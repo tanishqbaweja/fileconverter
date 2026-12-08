@@ -4,6 +4,21 @@ Updated 2026-12-08 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Release Wasm memory declarations audited in CI
+
+The fresh default package passed the new static gate: 19 standalone Wasm
+modules (86,559,950 B), each with the reviewed initial and maximum pages and
+the expected imported/shared topology. The existing package verifier matched
+all 93 engine files and found no qualification SVG binary or manifest. CI's
+release verification job now enforces the new audit; this result is local.
+[Test ledger](TESTED.md) · [Audit command](scripts/audit-release-wasm-memory.mjs).
+
+This closes the declaration check only. Runtime allocation and fail-safe
+recovery remain distinct; an explicit Wasm maximum does not prove the
+250 MiB process-tree limit. SVG and MKV publication decisions are unchanged.
+For A-08, the next evidence gap is changed-limit/memory-exhaustion handling in
+the actual runtime, not another static check or unchanged MKV stress run.
+
 ## Private DOCX list marker styling verified
 
 The streamed DOCX-to-HTML candidate now preserves explicit list-symbol

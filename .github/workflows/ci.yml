@@ -335,6 +335,9 @@ jobs:
       - run: npx tsc --noEmit --incremental false
       - run: npm test
 
+      - name: Audit the staged release WebAssembly memory declarations
+        run: node scripts/audit-release-wasm-memory.mjs
+
       - name: Run network privacy and offline browser tests
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: output/playwright/verify-results.json

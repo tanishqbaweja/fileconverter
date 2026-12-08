@@ -2194,8 +2194,16 @@ Build the default application locally:
 ```powershell
 npm ci
 npm run build
+node scripts/audit-release-wasm-memory.mjs
 node scripts/verify-svg-package-mode.mjs release
 ```
+
+The release CI job checks the actual `dist/client` WebAssembly binaries against
+the reviewed file inventory and each module's initial and maximum linear-memory
+pages, including whether the memory is imported and shared. A missing, malformed,
+unbounded, changed, or extra standalone module fails the audit. This static
+check does not measure Chromium process memory, JavaScript allocations, or
+WebAssembly embedded in other asset formats, and does not qualify a route.
 
 The default client package omits the unqualified browser SVG engine and its
 manifest. Both URLs are denied before static asset lookup, including on

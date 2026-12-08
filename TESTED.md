@@ -1,5 +1,19 @@
 # Tested conversion ledger
 
+2026-12-08 UTC **staged release Wasm declaration audit PASS**. Fresh default
+production build with `WITHIN_LOCAL_SVG_QUALIFICATION=0`, Node 24.7.0.
+`node scripts/audit-release-wasm-memory.mjs`: 19 valid standalone modules,
+86,559,950 B; all 19 match exact initial/maximum pages and imported/shared
+declarations. `node scripts/verify-svg-package-mode.mjs release`: 93 exact
+engine files matched; no SVG qualification package. 19 focused tests pass,
+including 13 new checks (missing/changed limits, missing/unknown modules,
+renamed Wasm, malformed bytes and links); scoped lint passes, portable suite
+includes the new file, and disposable test directories are removed. No media
+was accessed or generated. The `verify` CI job runs this gate on its release
+build; hosted CI was not run for this receipt. Static inspection only: no
+conversion speed, aggregate memory, OOM recovery or browser acceptance claim.
+[Contract](scripts/lib/release-wasm-memory.mjs) · [Controls](tests/release-wasm-memory.test.mjs).
+
 2026-12-08 UTC **private DOCX marker styling and recovery PASS**. Direct
 marker bold/italic/underline/strike and package theme/direct/automatic
 color, including explicit resets, remain isolated from paragraph text.
