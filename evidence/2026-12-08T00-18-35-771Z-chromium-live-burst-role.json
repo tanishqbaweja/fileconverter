@@ -1,0 +1,277 @@
+{
+  "status": "passed-live-role-control-not-memory-acceptance",
+  "scope": "No-media live renderer role witness with a reduced diagnostic trigger only",
+  "headless": true,
+  "browserServicesDisabled": false,
+  "conversions": 0,
+  "protectedFileRead": false,
+  "acceptanceMetric": false,
+  "failures": [],
+  "sourcePins": {
+    "scripts/check-live-chromium-burst-role.mjs": "2c842df5d38f313b29ac8c927d3628f2e97aef3c7b08fb89a861cd673aa7df75",
+    "scripts/lib/chromium-burst-role-witness.mjs": "a54b95fc826537bcae50259d3f6aedb6c27a5f9df57ebdd1c6716160e4ce9c19",
+    "scripts/lib/birth-aware-chromium-memory.mjs": "33dc6709599dac4908c66f739b394fd2faa9fe7816261c497f4d8fe5ff29764d"
+  },
+  "host": {
+    "acquiredAt": "2026-12-08T00:18:36.3069469Z",
+    "freePhysicalBytes": 7906508800,
+    "freeVirtualBytes": 12836749312,
+    "requiredPhysicalBytes": 2147483648,
+    "requiredVirtualBytes": 2147483648,
+    "safeToStart": true,
+    "primaryConversionLimitMiB": 250,
+    "primaryMemoryFormulaChanged": false,
+    "noProcessesKilled": true
+  },
+  "browser": {
+    "version": "158.0.8127.108",
+    "launcher": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "bytes": 4264600,
+      "sha256": "b0e30c8a3b531dee8f5688da8dac56c8d3beef311d45ad4f304830f47dfc6ce7",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "10696049116493972",
+        "birthtimeNs": "1796357250832059900",
+        "mtimeNs": "1796097416505225000"
+      }
+    },
+    "library": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\158.0.8127.108\\chrome.dll",
+      "bytes": 315749528,
+      "sha256": "b28afe12b30bc13f4b19ec63d37b3110e764221a7a231d0bee7c2f741b8c5e18",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "26177172835194658",
+        "birthtimeNs": "1796357250842818700",
+        "mtimeNs": "1796097425678550000"
+      }
+    }
+  },
+  "witness": {
+    "scope": "bounded-cdp-role-witness-not-memory-acceptance",
+    "root": {
+      "pid": 37064,
+      "parentPid": 6560,
+      "createdAt": "2026-12-08T00:18:37.1616455Z",
+      "creationFileTime": "134411627171616455"
+    },
+    "blank": {
+      "sequence": 5,
+      "timestamp": "2026-12-08T00:18:38.8887867Z"
+    },
+    "limits": {
+      "minimumBytes": 4194304,
+      "maximumQueries": 4,
+      "maximumCandidatesPerQuery": 2,
+      "maximumCdpRows": 128,
+      "maximumQueryMs": 500,
+      "maximumBracketDelayMs": 750
+    },
+    "rows": [
+      {
+        "before": {
+          "sequence": 8,
+          "timestamp": "2026-12-08T00:18:39.2149478Z"
+        },
+        "requestedAt": 1796689119308,
+        "repliedAt": 1796689119311,
+        "after": {
+          "sequence": 9,
+          "timestamp": "2026-12-08T00:18:39.3228468Z"
+        },
+        "status": "finished",
+        "candidates": [
+          {
+            "identity": {
+              "pid": 3776,
+              "parentPid": 37064,
+              "createdAt": "2026-12-08T00:18:38.9511701Z",
+              "creationFileTime": "134411627189511701"
+            },
+            "triggerPrivateBytes": 29200384,
+            "cdpType": "renderer",
+            "role": "renderer"
+          },
+          {
+            "identity": {
+              "pid": 35044,
+              "parentPid": 37064,
+              "createdAt": "2026-12-08T00:18:39.0106232Z",
+              "creationFileTime": "134411627190106232"
+            },
+            "triggerPrivateBytes": 22937600,
+            "cdpType": "renderer",
+            "role": "renderer"
+          }
+        ]
+      },
+      {
+        "before": {
+          "sequence": 10,
+          "timestamp": "2026-12-08T00:18:39.4327948Z"
+        },
+        "requestedAt": 1796689119512,
+        "repliedAt": 1796689119514,
+        "after": {
+          "sequence": 11,
+          "timestamp": "2026-12-08T00:18:39.5419290Z"
+        },
+        "status": "finished",
+        "candidates": [
+          {
+            "identity": {
+              "pid": 2412,
+              "parentPid": 37064,
+              "createdAt": "2026-12-08T00:18:39.0031567Z",
+              "creationFileTime": "134411627190031567"
+            },
+            "triggerPrivateBytes": 20004864,
+            "cdpType": "renderer",
+            "role": "renderer"
+          },
+          {
+            "identity": {
+              "pid": 21788,
+              "parentPid": 37064,
+              "createdAt": "2026-12-08T00:18:39.0030324Z",
+              "creationFileTime": "134411627190030324"
+            },
+            "triggerPrivateBytes": 15040512,
+            "cdpType": "renderer",
+            "role": "renderer"
+          }
+        ]
+      },
+      {
+        "before": {
+          "sequence": 16,
+          "timestamp": "2026-12-08T00:18:40.0866379Z"
+        },
+        "requestedAt": 1796689120150,
+        "repliedAt": 1796689120152,
+        "after": {
+          "sequence": 17,
+          "timestamp": "2026-12-08T00:18:40.1943525Z"
+        },
+        "status": "finished",
+        "candidates": [
+          {
+            "identity": {
+              "pid": 39056,
+              "parentPid": 37064,
+              "createdAt": "2026-12-08T00:18:40.0744402Z",
+              "creationFileTime": "134411627200744402"
+            },
+            "triggerPrivateBytes": 8691712,
+            "cdpType": "chrome.mojom.ProcessorMetrics",
+            "role": "chrome.mojom.ProcessorMetrics"
+          }
+        ]
+      },
+      {
+        "before": {
+          "sequence": 18,
+          "timestamp": "2026-12-08T00:18:40.3028116Z"
+        },
+        "requestedAt": 1796689120366,
+        "repliedAt": null,
+        "after": null,
+        "status": "closed-while-pending",
+        "candidates": [
+          {
+            "identity": {
+              "pid": 36628,
+              "parentPid": 37064,
+              "createdAt": "2026-12-08T00:18:40.1070985Z",
+              "creationFileTime": "134411627201070985"
+            },
+            "triggerPrivateBytes": 17924096,
+            "cdpType": null,
+            "role": null
+          },
+          {
+            "identity": {
+              "pid": 34100,
+              "parentPid": 37064,
+              "createdAt": "2026-12-08T00:18:40.2862431Z",
+              "creationFileTime": "134411627202862431"
+            },
+            "triggerPrivateBytes": 7176192,
+            "cdpType": null,
+            "role": null
+          }
+        ]
+      }
+    ],
+    "maximumPending": 1,
+    "queuedRequests": 0,
+    "acceptanceMetric": false,
+    "memoryFormulaChanged": false,
+    "processesExcluded": false
+  },
+  "detached": true,
+  "browserCleanup": {
+    "status": "owned-observed-pids-absent",
+    "identity": {
+      "pid": 37064,
+      "parentPid": 6560,
+      "createdAt": "2026-12-08T00:18:37.1616450Z"
+    },
+    "observedPids": [
+      532,
+      6388,
+      14172,
+      15304,
+      17616,
+      22296,
+      22324,
+      23464,
+      28900,
+      31012,
+      37064,
+      38028,
+      40640,
+      40908,
+      2412,
+      3776,
+      21788,
+      35044,
+      39056,
+      9312,
+      10324,
+      36628,
+      23176,
+      29924,
+      34100,
+      37424,
+      26680
+    ],
+    "observations": [
+      {
+        "acquiredAt": "2026-12-08T00:18:41.588Z",
+        "current": [],
+        "unavailable": null
+      }
+    ],
+    "commandErrors": [
+      {
+        "name": "Error",
+        "message": "Command failed: taskkill.exe /PID 37064 /T /F\nERROR: The process with PID 26728 (child process of PID 37064) could not be terminated.\r\nReason: The operation attempted is not supported.\r\r\n",
+        "code": 255
+      }
+    ],
+    "rootKillAttempted": true,
+    "rootIdentityMatched": true,
+    "individualChildKills": false,
+    "pidReuseTreatedConservatively": true,
+    "maximumCensusQueries": 4
+  },
+  "ownedRuntimeRemoved": true,
+  "archive": {
+    "file": "evidence/2026-12-08T00-18-35-771Z-chromium-live-burst-role-native.json.gz",
+    "sha256": "c5a098ad1dca991acae909b1f5c9fb75761ca35750f9295a0937e808bcbe19b0",
+    "decodedSha256": "cbceaa015af88ec882e1f3704f6ba478c2f1c6206939f914b5cda20ab0c424c9",
+    "samples": 20
+  }
+}

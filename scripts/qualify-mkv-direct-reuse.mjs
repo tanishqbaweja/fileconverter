@@ -66,6 +66,7 @@ import { assertMkvRecoveryPage, currentMkvProductionRecovery, readCurrentMkvProd
 import { near10GbContentReference, readNear10GbContentReference } from "./lib/mkv-near10gb-content-reference.mjs";
 import { buildMkvIoProfileModule, extractMkvIoProfile, readMkvIoProfile } from "./lib/mkv-direct-io-profile.mjs";
 import { mkvReadAbOrder, summarizeMkvReadAb } from "./lib/mkv-byob-read-fill.mjs";
+import { createChromiumBurstRoleWitness } from "./lib/chromium-burst-role-witness.mjs";
 import { readBuiltMkvConverterPage, stagePrivateMkvStaticPackage, verifyPrivateMkvStaticAssets, verifyServedMkvConverterPage } from "./lib/mkv-static-package.mjs";
 import { installPageListenerCensus } from "./lib/page-listener-census.mjs";
 
@@ -569,6 +570,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
   const runtime = await createOwnedRuntimeScratch(headerProductionStatic ? "mkv-static-delivery-" : "mkv-direct-reuse-");
   const env = { ...runtime.env, WRANGLER_SEND_METRICS: "false", NEXT_TELEMETRY_DISABLED: "1" };
   const samples = []; let server, chrome, identity, monitor, browser, page, timer, pending, activeAt, until, rejectStop, errorSeen, retention, losslessJournal;
+  let burstRoleWitness, burstRoleSession;
   const scalingView = largeScaling && !largeScalingRepeats && !headerProductionDirectScaling ? createScalingSampleView() : null;
   if (headerProductionDirectScaling) result.nativeJournalMode = "every-100ms-native-row-in-finite-scale-archive-no-thinning";
   let scalingValidation = false;
@@ -586,6 +588,10 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       phase: activeAt === undefined ? "baseline" : duringConversion(Date.parse(s.timestamp)) ? "conversion" : scalingValidation ? "independent-validation" : "cleanup" })) });
     const view = scalingView ? scalingView.select(batch, { validation: scalingValidation, duringConversion }) : batch.samples;
     assert.ok(samples.length + view.length <= (largeScaling ? 20000 : protectedFullDecode || headerProtected ? 20000 : protectedMode ? 9000 : 3000), "Finite native journal"); samples.push(...view);
+    // Start a diagnostic query without awaiting it. Budget failure still
+    // triggers the same cancellation on the same native batch.
+    try { burstRoleWitness?.observe(batch.samples, time => duringConversion(time)); }
+    catch { result.burstRoleWitnessUnavailable = true; }
     if (activeAt !== undefined) for (const row of batch.samples) {
       if (Date.parse(row.timestamp) >= activeAt && (until === undefined || Date.parse(row.timestamp) <= until) && duringConversion(Date.parse(row.timestamp)) && row.privateBytes !== null &&
           (row.privateBytes - result.blank.privateBytes) / 1048576 > report.peakLimitMiB) fail(new Error("Unchanged 250 MiB whole-Chromium gate exceeded"));
@@ -647,6 +653,15 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
     assert.ok(debugPort); browser = await chromium.connectOverCDP(`http://127.0.0.1:${debugPort}`);
     const context = browser.contexts()[0]; page = context.pages()[0]; await page.goto("about:blank");
     result.blank = await stable(drain, samples);
+    if (headerProductionStaticRepeats) {
+      try {
+        burstRoleSession = await browser.newBrowserCDPSession();
+        const blankRow = samples.findLast(s => s.timestamp === result.blank.lastTimestamp && s.privateBytes !== null && Array.isArray(s.processes));
+        burstRoleWitness = createChromiumBurstRoleWitness({ rootPid: identity.pid, blankRow, query: () => burstRoleSession.send("SystemInfo.getProcessInfo") });
+      } catch {
+        result.burstRoleWitnessUnavailable = true;
+      }
+    }
     if (headerProductionStaticSmall) {
       const inspectors = [...assets].filter(name => /^\/assets\/media-source-inspection\.worker-[\w-]+\.js$/.test(name));
       assert.equal(inspectors.length, 1, "Expected one compiled media inspection worker");
@@ -1166,6 +1181,10 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
     if (headerProductionDirectOriginal || headerProductionDirectScaling) for (const window of protectedWindows) window.end ??= until;
     clearInterval(timer); await pending?.catch(fail);
     if (monitor) { await drain().catch(fail); await monitor.close().catch(fail); result.observer = monitor.ownershipSummary(); }
+    if (burstRoleWitness) result.burstRoleWitness = burstRoleWitness.close();
+    if (burstRoleSession) {
+      result.burstRoleSessionDetached = await Promise.race([burstRoleSession.detach().then(() => true, () => false), pause(500, false)]);
+    }
     if (losslessJournal) {
       try {
         let receipt;
@@ -1265,6 +1284,7 @@ try {
   if (headerProductionDirectIoProfile) sourceFiles.push("scripts/lib/mkv-direct-io-profile.mjs");
   if (headerProductionDirectIoProfile) sourceFiles.push("scripts/lib/mkv-byob-read-fill.mjs");
   if (headerProductionStatic) sourceFiles.push("scripts/verify-mkv-hevc-header-reproduction.mjs");
+  if (headerProductionStaticRepeats) sourceFiles.push("scripts/lib/chromium-burst-role-witness.mjs");
   if (headerProtected) sourceFiles.push("scripts/lib/mkv-hevc-header-core-reference.mjs", hevcHeaderLoopReference.file,
     "scripts/lib/mkv-header-protected-reference.mjs", "scripts/lib/mkv-full-video-decode.mjs", protectedCompleteVideoReference.file,
     ...headerCoreH264References.map(ref => ref.file));

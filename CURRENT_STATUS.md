@@ -4,6 +4,25 @@ Updated 2026-12-08 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Earlier witness for a fresh high-memory Chrome child verified
+
+The served-static 5.35 GB repeat harness can now issue a nonblocking browser
+CDP process-info query when an active native batch shows a fresh Chrome child
+at or above 64 MiB. Four queries per session, one outstanding, two candidates
+each. Both the owned root and the child must have the same exact native birth
+in samples that bracket the CDP query. Missing/reused/already exited births
+stay unknown; no CPU counters, command lines, or media are recorded by it.
+Primary native samples, both memory limits, cancellation, and normal browser
+services are unchanged. Any observer cost remains inside the measured tree.
+
+Live no-media control (4 MiB diagnostic trigger only): three completed queries
+took 3/2/2 ms and matched four renderer and one Chrome service birth. The
+fourth, pending on shutdown, stayed unknown. Profile and owned processes
+removed. This does not retrospectively classify the 343.547 MiB failure.
+Next use the changed witness on the 5.35 GB repeat gate; inspect the exact
+birth metadata first if the limit trips again and never exclude a process.
+[Live control](evidence/2026-12-08T00-18-35-771Z-chromium-live-burst-role.json).
+
 ## Current served-static 5.35 GB repeat failed on a different process birth
 
 The post-inspection-worker build passed job 1: exact validated
@@ -19,9 +38,8 @@ not the persistent page renderer identified in November. It held 249.227
 MiB at the full-tree peak and independently reached 264.301 MiB. Role
 remains **unknown**: all 16 background classification calls had been
 spent and the after-cancel census missed it. The separate renderer
-was classified; that does not classify the transient child. Next build
-and verify a bounded, earlier role witness for such births before any
-repeat; don't rerun this case unchanged or drop the child from the total.
+was classified; that does not classify the transient child. The new early
+witness above is ready; don't rerun without it or drop the child from the total.
 [Report](evidence/2026-12-08T00-07-17-047Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json) ·
 [HTML](evidence/2026-12-08T00-07-17-047Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html).
 

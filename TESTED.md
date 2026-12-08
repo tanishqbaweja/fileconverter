@@ -1,5 +1,18 @@
 # Tested conversion ledger
 
+2026-12-08 UTC **early short-lived process role witness live control PASS**.
+Normal headless Chrome 158.0.8127.108, no app or media. Exact native birth
+bracketing confirmed four renderer identities and one Chrome ProcessorMetrics
+identity across three real browser CDP replies (3/2/2 ms); pending last
+request was not counted. Raw 20 rows authenticated; observed processes and
+owned profile removed. The 4 MiB trigger in this control only is not an
+acceptance or memory result. The production-repeat diagnostic uses 64 MiB,
+at most four calls per browser, independent of the older depleted CIM budget.
+Mock replay on the retained failing 5.35 GB timestamps selects the incident
+birth in an early batch; synthetic label does not classify the original.
+No cancellation wait, process exclusion, disabled service, or budget change.
+[Control receipt](evidence/2026-12-08T00-18-35-771Z-chromium-live-burst-role.json).
+
 2026-12-08 UTC **current served-static 5.35 GB repeats FAIL on job 2**.
 Normal headless Chrome 158.0.8127.108; current worker-inspection app,
 exact native build and generated source, zero overridden responses.

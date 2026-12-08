@@ -1,5 +1,14 @@
 # Remaining work audit
 
+2026-12-08 UTC A-09 / M-03 / T-07 **early role diagnostic implemented
+and live-verified; actual media repeat remains failed**. Existing native
+tree measurement and unchanged settled blank basis remain authoritative.
+A separate nonblocking browser CDP query resolves roles only when the
+exact native root and child births appear on both sides. Independent native
+replay and no-media browser control pass; original late child still unknown.
+Next one changed served-static repeat with early capture, no relaxed cap.
+[Control](evidence/2026-12-08T00-18-35-771Z-chromium-live-burst-role.json).
+
 2026-12-08 UTC M-03 / M-04 / T-07 **changed-build real 5.35 GB repeat
 gate failed**. One exact validated output; second job exceeded the
 unchanged 250 MiB complete-tree cap at 343.547 MiB and cancelled. No
