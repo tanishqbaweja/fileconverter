@@ -1,5 +1,17 @@
 # Tested conversion ledger
 
+2026-12-08 UTC **Matroska/WebM source presentation disclosure PASS**. The
+780,989 B rotated MKV and a generated 31,108 B anamorphic WebM matched
+FFprobe and the headless production source panel. Both required 4,096 B of
+inspection. The MKV showed 90° counterclockwise/BT.709 limited; the WebM
+showed 180×90 coded versus 240×90 display/BT.709 limited and no rotation.
+84 focused tests, TypeScript, scoped lint, release build and Wasm audit
+passed. Header-only tests cover crop-before-display defaults, aspect
+units, partial color, nonflat projection and ambiguous fields. Owned
+profile/scratch/generated fixture removed; no production conversion,
+`test.mkv` access, manual coverage or output-retention claim.
+[Receipt](evidence/2026-12-08-matroska-video-presentation.json).
+
 2026-12-08 UTC **bounded ISO video presentation disclosure PASS**. Three
 genuine MP4/MOV/3GP fixtures matched FFprobe's rotation, coded dimensions and
 pixel aspect. MP4 declares BT.709 limited range, MOV declares BT.709 without

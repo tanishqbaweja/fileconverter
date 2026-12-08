@@ -401,6 +401,9 @@ test("bounded Matroska inspection reports complex tracks and metadata", async ()
   assert.equal(result.streams[1].sampleRateHz, 48_000);
   assert.equal(result.streams[1].channelLayout, "Mono");
   assert.equal(result.streams[3].codec, "SubRip subtitle");
+  assert.deepEqual(result.streams[0].matroskaVideoPresentation, {
+    color: { matrix: 1, transfer: 1, primaries: 1, range: "limited" }, rotation: 90,
+  });
   assert.deepEqual(result.streams.map(({ languageTag }) => languageTag), [
     undefined, "eng", "spa", "fra",
   ]);
@@ -427,6 +430,7 @@ test("bounded WebM inspection reports genuine VP9 and Opus tracks", async () => 
   assert.equal(result.height, 180);
   assert.ok(Math.abs(result.frameRate - 24) < 0.000001);
   assert.deepEqual(result.streams.map((stream) => stream.codec), ["VP9", "Opus"]);
+  assert.deepEqual(result.streams[0].matroskaVideoPresentation, { color: { range: "limited" } });
   assert.deepEqual(result.streams.map(({ languageTag }) => languageTag), [undefined, "eng"]);
   assert.equal(result.streams[1].sampleRateHz, 48_000);
   assert.equal(result.streams[1].channelLayout, "Mono");

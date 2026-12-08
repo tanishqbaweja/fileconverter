@@ -270,6 +270,14 @@ Color comes from the container's `colr` declaration, not the codec bitstream;
 the QuickTime `nclc` form does not provide an explicit range. These are input
 facts, not promises that the selected output retains them.
 
+For Matroska and WebM, the source panel distinguishes coded resolution,
+visible size after container cropping, and declared display size or aspect
+ratio. It also shows explicit color fields and recognizes flat rotation
+without treating spherical projection or a flip as a simple rotation.
+These fields use the existing header scan without extra file reads.
+See [Matroska display geometry](https://www.rfc-editor.org/rfc/rfc9559.html#section-5.1.4.1.28.12)
+and [projection](https://www.rfc-editor.org/rfc/rfc9559.html#section-5.1.4.1.28.41).
+
 ISO-BMFF subtitle inspection recognizes `tx3g`, `wvtt` and `stpp` sample
 descriptions, not generic QuickTime chapter text. Declaring an ISO WebVTT
 track does not make its packet framing interchangeable with other containers.

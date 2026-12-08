@@ -2,18 +2,14 @@
 // Run with --browser (and the Playwright CLI wrapper configured) for UI coverage.
 import "./lib/hidden-unit-subprocesses.mjs";
 import assert from "node:assert/strict";
-import { execFile, spawn } from "node:child_process";
-import { once } from "node:events";
+import { execFile } from "node:child_process";
 import { openAsBlob } from "node:fs";
-import { writeFile } from "node:fs/promises";
-import { createServer } from "node:net";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { inspectMediaSource } from "../lib/media-source-inspection.ts";
+import { checkSourcePanelInOwnedChrome } from "./lib/check-source-panel-in-owned-chrome.mjs";
 import { inspectStressHostMemory } from "./lib/host-memory-preflight.mjs";
-import { createOwnedRuntimeScratch, finishOwnedCleanup } from "./lib/owned-runtime-scratch.mjs";
-import { startOwnedProductionTestServer } from "./lib/owned-production-test-server.mjs";
+import { createOwnedRuntimeScratch } from "./lib/owned-runtime-scratch.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const native = promisify(execFile);
@@ -60,53 +56,12 @@ try {
     assert.ok(inspected.inspectedBytes < 1024);
     rows.push({ format, bytes: blob.size, readBytes: inspected.inspectedBytes, codedSize: [video.width, video.height], facts });
   }
-  if (browser) await checkBrowser(runtime);
+  if (browser) await checkSourcePanelInOwnedChrome({ root, runtime, cases: [{
+    input: path.join(runtime.directory, "presentation.mp4"), includes: ["container rotation: 90° counterclockwise",
+      "declared pixel aspect: 4:3", "declared color: BT.709 (limited range)"],
+  }] });
   receipt = { fixtureOracle: "FFprobe", rows, headlessBrowserSourceInspection: browser, conversionRun: false, publicAcceptance: false };
 } finally {
   await runtime.close();
 }
 console.log(JSON.stringify({ ...receipt, ownedScratchRemoved: true }));
-
-async function checkBrowser(runtime) {
-  const wrapper = process.env.WITHIN_PLAYWRIGHT_WRAPPER;
-  assert.ok(wrapper && path.isAbsolute(wrapper), "Set WITHIN_PLAYWRIGHT_WRAPPER to the absolute Playwright CLI wrapper path");
-  const probe = createServer();
-  probe.listen(0, "127.0.0.1");
-  await once(probe, "listening");
-  const { port } = probe.address();
-  await new Promise((resolve, reject) => probe.close(error => error ? reject(error) : resolve()));
-  const server = await startOwnedProductionTestServer({ root, directory: runtime.directory, env: runtime.env, port });
-  const preload = pathToFileURL(path.join(import.meta.dirname, "lib/hidden-unit-subprocesses.mjs")).href;
-  const env = { ...runtime.env, MSYS2_ARG_CONV_EXCL: "*", XDG_CACHE_HOME: path.join(runtime.directory, "cli-cache"),
-    npm_config_cache: path.join(runtime.directory, "npm-cache"), npm_config_fetch_retries: "0",
-    NODE_OPTIONS: [process.env.NODE_OPTIONS, `--import=${preload}`].filter(Boolean).join(" ") };
-  const session = path.basename(runtime.directory);
-  async function cli(...args) {
-    const child = spawn(process.env.WITHIN_PLAYWRIGHT_BASH ?? "bash", [wrapper.replaceAll("\\", "/"), "--session", session, ...args],
-      { env, cwd: runtime.directory, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
-    let output = "";
-    for (const stream of [child.stdout, child.stderr]) stream.on("data", data => { output = (output + data).slice(-16000); });
-    const [code] = await once(child, "close");
-    assert.equal(code, 0, output);
-    return output;
-  }
-  try {
-    const scenario = path.join(runtime.directory, "scenario.js");
-    await writeFile(scenario, `async page => {
-      await page.getByTestId("file-input").setInputFiles(${JSON.stringify(path.join(runtime.directory, "presentation.mp4"))});
-      await page.getByText("Source inspection", { exact: true }).click();
-      const stream = page.locator("dd").filter({hasText: "container rotation: 90° counterclockwise"});
-      await stream.waitFor({state: "visible", timeout: 10000});
-      const text = await stream.textContent();
-      if (!text.includes("declared pixel aspect: 4:3") || !text.includes("declared color: BT.709 (limited range)")) throw new Error(text);
-      return "ISO_PRESENTATION_UI_PASS";
-    }`);
-    await cli("open", server.baseURL, "--browser=chrome", "--persistent",
-      `--profile=${path.join(runtime.directory, "profile")}`, "--idle-timeout=60000");
-    // CLI open first captures a snapshot; this assertion waits for the actual
-    // production inspection worker's asynchronous result in the source panel.
-    assert.match(await cli("run-code", `--filename=${scenario}`), /ISO_PRESENTATION_UI_PASS/);
-  } finally {
-    await finishOwnedCleanup([() => cli("close"), () => server.close()]);
-  }
-}

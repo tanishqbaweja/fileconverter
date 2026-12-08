@@ -1,5 +1,13 @@
 # Remaining work audit
 
+2026-12-08 UTC M-03 **Matroska/WebM source presentation disclosure**.
+Coded size, crop/display size or aspect, color and flat/other projection
+facts come from a bounded TrackEntry scan. Real MKV and WebM controls
+matched independent FFprobe and headless production UI with no extra
+file reads. Destination preservation, exact mapping of nonflat projection
+and the withheld full-size MKV route remain separate open issues.
+[Receipt](evidence/2026-12-08-matroska-video-presentation.json).
+
 2026-12-08 UTC M-03 **bounded ISO source rotation/aspect/color disclosure**.
 The source panel exposes declared facts for MP4/MOV/3GP independently of the
 destination. Genuine input checks and a headless production MP4 UI control

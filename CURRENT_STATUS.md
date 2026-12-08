@@ -4,6 +4,17 @@ Updated 2026-12-08 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Matroska/WebM presentation facts visible before conversion
+
+The same 4 KiB scout fast path now discloses container crop, display units,
+color and projection/flat rotation when unambiguous. The 780,989 B MKV
+showed 90° counterclockwise and BT.709 limited; the generated 31,108 B WebM
+showed 180×90 coded and 240×90 display. FFprobe and both headless source
+panels agreed. [Receipt](evidence/2026-12-08-matroska-video-presentation.json).
+No additional reads, conversion speed, output-preservation, or public route
+claim. Next source-disclosure work should compare selected-destination
+behavior; there is no need to replay unchanged ISO or Matroska source tests.
+
 ## ISO container presentation facts visible before conversion
 
 The bounded MP4/MOV/3GP source inspection now discloses exact right-angle

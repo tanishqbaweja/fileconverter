@@ -1,0 +1,29 @@
+{
+  "scope": "Matroska/WebM source presentation declarations, not output preservation",
+  "runner": "scripts/check-matroska-video-presentation.mjs --browser",
+  "oracle": "FFprobe",
+  "rows": [
+    {
+      "format": "mkv",
+      "fixture": "fixtures/media/complex-remux-source.mkv",
+      "bytes": 780989,
+      "inspectedBytes": 4096,
+      "codedSize": [640, 360],
+      "facts": { "rotation": 90, "color": { "matrix": 1, "transfer": 1, "primaries": 1, "range": "limited" } }
+    },
+    {
+      "format": "webm",
+      "fixture": "generated two-second VP9 control; removed",
+      "bytes": 31108,
+      "inspectedBytes": 4096,
+      "codedSize": [180, 90],
+      "facts": { "displaySize": { "width": 240, "height": 90, "unit": "pixels" }, "color": { "matrix": 1, "transfer": 1, "primaries": 1, "range": "limited" } }
+    }
+  ],
+  "headlessBrowserSourceInspection": true,
+  "focusedTestsPassed": 84,
+  "ownedScratchRemoved": true,
+  "testMkvAccessed": false,
+  "conversionRun": false,
+  "publicAcceptance": false
+}

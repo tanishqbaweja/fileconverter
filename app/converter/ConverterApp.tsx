@@ -244,15 +244,31 @@ function describeSourceStream(stream: SourceStreamInspection): string {
   const facts = [stream.codec];
   if (stream.width && stream.height) facts.push(`${stream.width}×${stream.height}`);
   if (stream.isoVideoPresentation) {
-    const { rotation, pixelAspect, color } = stream.isoVideoPresentation;
+    const { rotation, pixelAspect } = stream.isoVideoPresentation;
     if (rotation === "other") facts.push("container display transform is not a simple rotation");
     else if (rotation) facts.push(`container rotation: ${rotation}° counterclockwise`);
     if (pixelAspect) facts.push(`declared pixel aspect: ${pixelAspect.join(":")}`);
-    if (color) {
-      const codes = `${color.primaries}/${color.transfer}/${color.matrix}`;
-      const label = codes === "1/1/1" ? "BT.709" : `primaries/transfer/matrix ${codes}`;
-      facts.push(`declared color: ${label}${color.range ? ` (${color.range} range)` : ""}`);
+  }
+  if (stream.matroskaVideoPresentation) {
+    const { croppedSize, displaySize, projection, rotation } = stream.matroskaVideoPresentation;
+    if (croppedSize) facts.push(`after container crop: ${croppedSize.join("×")}`);
+    if (displaySize) {
+      const { width, height, unit } = displaySize;
+      facts.push(unit === "ratio" ? `declared display aspect: ${width}:${height}`
+        : `declared display size: ${width}×${height} ${unit === "unknown" ? "(unit unspecified)" : unit}`);
     }
+    if (projection) facts.push(`declared projection: ${projection}`);
+    if (rotation === "other") facts.push("container display transform is not a simple rotation");
+    else if (rotation) facts.push(`container rotation: ${Math.abs(rotation)}° ${rotation < 0 ? "clockwise" : "counterclockwise"}`);
+  }
+  const color = stream.isoVideoPresentation?.color ?? stream.matroskaVideoPresentation?.color;
+  if (color) {
+    const { primaries, transfer, matrix, range } = color;
+    const colorCodes = [["primaries", primaries], ["transfer", transfer], ["matrix", matrix]]
+      .filter(([, value]) => value !== undefined).map(([name, value]) => `${name} ${value}`);
+    const label = primaries === 1 && transfer === 1 && matrix === 1 ? "BT.709" : colorCodes.join(", ");
+    if (label) facts.push(`declared color: ${label}${range ? ` (${range} range)` : ""}`);
+    else if (range) facts.push(`declared color range: ${range}`);
   }
   if (stream.frameRate) facts.push(`${stream.frameRate.toFixed(2)} fps`);
   if (stream.sampleRateHz) {

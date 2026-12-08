@@ -42,6 +42,63 @@ const mkv = (...tracks) => observedBlob(
   ebml("18538067", ebml("1654ae6b", ...tracks)),
 );
 
+function ebmlUint(id, value) {
+  const bytes = Buffer.alloc(2);
+  bytes.writeUInt16BE(value);
+  return ebml(id, value < 256 ? bytes.subarray(1) : bytes);
+}
+
+function ebmlAngle(id, value, wide = false) {
+  const bytes = Buffer.alloc(wide ? 8 : 4);
+  if (wide) bytes.writeDoubleBE(value); else bytes.writeFloatBE(value);
+  return ebml(id, bytes);
+}
+
+const videoBody = (...elements) => ebml("e0", ebmlUint("b0", 640), ebmlUint("ba", 360), ...elements);
+const mkvVideo = (...body) => ebml("ae", ebmlUint("83", 1), ebml("86", Buffer.from("V_VP9")), ...body);
+const facts = async (...body) => (await inspectMediaSource(mkv(mkvVideo(...body)), "mkv")).streams[0];
+
+test("Matroska applies pixel crop before display defaults and reports signed flat roll and only declared color", async () => {
+  const stream = await facts(videoBody(
+    ebmlUint("54cc", 10), ebmlUint("54dd", 6), ebmlUint("54bb", 4), ebmlUint("54aa", 4),
+    ebmlUint("54b0", 704), // Omitted pixel-unit display height defaults to the cropped height.
+    ebml("7670", ebmlAngle("7675", -90, true)),
+    ebml("55b0", ebmlUint("55b1", 9), ebmlUint("55ba", 16), ebmlUint("55bb", 2), ebmlUint("55b9", 3)),
+  ));
+  assert.deepEqual([stream.width, stream.height], [640, 360]);
+  assert.deepEqual(stream.matroskaVideoPresentation, {
+    croppedSize: [624, 352], displaySize: { width: 704, height: 352, unit: "pixels" }, rotation: -90,
+    color: { matrix: 9, transfer: 16, range: "color-dependent" },
+  });
+});
+
+test("Matroska keeps display aspect separate from pixel size and spherical projection separate from flat rotation", async () => {
+  const stream = await facts(videoBody(ebmlUint("54b2", 3), ebmlUint("54b0", 16), ebmlUint("54ba", 9),
+    ebml("7670", ebmlUint("7671", 1), ebml("7672", Buffer.alloc(12)), ebmlAngle("7675", 90))));
+  assert.deepEqual(stream.matroskaVideoPresentation, { displaySize: { width: 16, height: 9, unit: "ratio" }, projection: "equirectangular" });
+  const flip = await facts(videoBody(ebml("7670", ebmlAngle("7673", 180), ebmlAngle("7675", 0))));
+  assert.deepEqual(flip.matroskaVideoPresentation, { rotation: "other" });
+});
+
+test("ambiguous Matroska presentation data is omitted without discarding base stream facts", async () => {
+  const color = ebml("55b0", ebmlUint("55bb", 1));
+  const roll = ebml("7670", ebmlAngle("7675", 90));
+  const badColor = ebml("55b0", ebmlUint("55bb", 1), Buffer.from([0x55, 0xbb, 0x87, 0x01]));
+  for (const body of [
+    [videoBody(color), videoBody(roll)],
+    [videoBody(color, color, roll, roll)],
+    [videoBody(badColor, ebml("7670", ebmlAngle("7675", 190)))],
+    [videoBody(ebmlUint("54b2", 3), ebmlUint("54b0", 16), ebmlUint("54cc", 640))],
+    [videoBody(ebml("55b0", ebmlUint("55bb", 1), ebmlUint("55bb", 9)), ebml("7670", ebmlAngle("7675", 90), ebmlAngle("7675", 90)))],
+    [videoBody(color, ...Array.from({ length: 32 }, () => ebml("ec", Buffer.alloc(0))))],
+    [ebml("e1", videoBody(color, roll))],
+  ]) {
+    const stream = await facts(...body);
+    assert.equal(stream.codec, "VP9");
+    assert.equal(stream.matroskaVideoPresentation, undefined);
+  }
+});
+
 function tags(inspection) {
   return inspection.streams.map(({ languageTag }) => languageTag);
 }

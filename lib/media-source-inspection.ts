@@ -32,6 +32,15 @@ export interface IsoVideoPresentation {
   color?: { primaries: number; transfer: number; matrix: number; range?: "full" | "limited" };
 }
 
+export interface MatroskaVideoPresentation {
+  croppedSize?: readonly [width: number, height: number];
+  displaySize?: { width: number; height: number; unit: "pixels" | "cm" | "in" | "ratio" | "unknown" };
+  /** Signed counterclockwise degrees, only for a flat rotation. */
+  rotation?: number | "other";
+  projection?: "equirectangular" | "cubemap" | "mesh";
+  color?: { primaries?: number; transfer?: number; matrix?: number; range?: "full" | "limited" | "color-dependent" };
+}
+
 export interface SourceStreamInspection {
   mediaType: "audio" | "video" | "subtitle";
   codec: string;
@@ -43,6 +52,8 @@ export interface SourceStreamInspection {
   languageTag?: string;
   /** Optional ISO container declarations, not codec-level or output metadata. */
   isoVideoPresentation?: IsoVideoPresentation;
+  /** Matroska/WebM track declarations, not codec payload or output metadata. */
+  matroskaVideoPresentation?: MatroskaVideoPresentation;
   durationSeconds: number | null;
   bitrateBps: number | null;
   sampleRateHz: number | null;
@@ -1759,6 +1770,7 @@ interface MatroskaTrack {
   height: number | null;
   legacyLanguage?: string | null;
   extendedLanguage?: string | null;
+  videoHeader?: { start: number; end: number } | null;
 }
 
 function ebmlVint(
@@ -1808,6 +1820,98 @@ function matroskaCodec(codecId: string): string {
       "S_TEXT/WEBVTT": "WebVTT subtitle",
     } as Record<string, string>
   )[codecId] ?? codecId;
+}
+
+type EbmlSpan = { start: number; end: number };
+const DISPLAY_UNITS = ["pixels", "cm", "in", "ratio", "unknown"] as const;
+const DISPLAY_FIELDS = new Set([0xb0, 0xba, 0x54aa, 0x54bb, 0x54cc, 0x54dd, 0x54b0, 0x54ba, 0x54b2, 0x55b0, 0x7670]);
+const COLOR_FIELDS = new Set([0x55b1, 0x55b9, 0x55ba, 0x55bb]);
+const PROJECTION_FIELDS = new Set([0x7671, 0x7672, 0x7673, 0x7674, 0x7675]);
+
+function readMatroskaVideoPresentation(
+  bytes: Uint8Array<ArrayBuffer>, view: DataView, video: EbmlSpan,
+  integer: (start: number, length: number) => number | null, takeElement: () => boolean,
+): MatroskaVideoPresentation | undefined {
+  // These optional fields use only an already-read prefix. A malformed or
+  // over-budget child never invalidates the mandatory stream summary.
+  function fields(span: EbmlSpan, keys: ReadonlySet<number>) {
+    const found = new Map<number, EbmlSpan | null>();
+    for (let offset = span.start, count = 0; offset < span.end; count++) {
+      if (count >= 32 || !takeElement()) return;
+      const id = ebmlVint(bytes, offset, false);
+      if (!id || id.length > 4 || id.value === null) return;
+      const size = ebmlVint(bytes, offset + id.length, true);
+      if (!size || size.value === null) return;
+      const start = offset + id.length + size.length;
+      if (start > span.end || size.value > span.end - start) return;
+      const end = start + size.value;
+      if (keys.has(id.value)) found.set(id.value, found.has(id.value) ? null : { start, end });
+      offset = end;
+    }
+    return found;
+  }
+  function uint(selected: Map<number, EbmlSpan | null>, id: number, fallback: number | null = null) {
+    if (!selected.has(id)) return fallback;
+    const field = selected.get(id);
+    return field ? integer(field.start, field.end - field.start) : null;
+  }
+  const selected = fields(video, DISPLAY_FIELDS);
+  if (!selected) return;
+  const facts: MatroskaVideoPresentation = {};
+  const width = uint(selected, 0xb0), height = uint(selected, 0xba);
+  const left = uint(selected, 0x54cc, 0), right = uint(selected, 0x54dd, 0);
+  const top = uint(selected, 0x54bb, 0), bottom = uint(selected, 0x54aa, 0);
+  const croppedWidth = width && left !== null && right !== null ? width - left - right : 0;
+  const croppedHeight = height && top !== null && bottom !== null ? height - top - bottom : 0;
+  if (croppedWidth > 0 && croppedHeight > 0) {
+    if (croppedWidth !== width || croppedHeight !== height) facts.croppedSize = [croppedWidth, croppedHeight];
+    const unitCode = uint(selected, 0x54b2, 0);
+    if (unitCode !== null && unitCode < DISPLAY_UNITS.length && (selected.has(0x54b0) || selected.has(0x54ba))) {
+      const unit = DISPLAY_UNITS[unitCode];
+      const displayWidth = uint(selected, 0x54b0, unit === "pixels" ? croppedWidth : null);
+      const displayHeight = uint(selected, 0x54ba, unit === "pixels" ? croppedHeight : null);
+      if (displayWidth && displayHeight) facts.displaySize = { width: displayWidth, height: displayHeight, unit };
+    }
+  }
+
+  const color = selected.get(0x55b0);
+  const colors = color && fields(color, COLOR_FIELDS);
+  if (colors) {
+    const declared = (id: number) => {
+      const value = uint(colors, id);
+      return value !== null && value <= 255 && value !== 2 ? value : undefined;
+    };
+    const matrix = declared(0x55b1), transfer = declared(0x55ba), primaries = declared(0x55bb);
+    const rangeCode = uint(colors, 0x55b9);
+    const range = rangeCode === 1 ? "limited" : rangeCode === 2 ? "full" : rangeCode === 3 ? "color-dependent" : undefined;
+    if (matrix !== undefined || transfer !== undefined || primaries !== undefined || range) {
+      facts.color = { ...(matrix !== undefined ? { matrix } : {}), ...(transfer !== undefined ? { transfer } : {}),
+        ...(primaries !== undefined ? { primaries } : {}), ...(range ? { range } : {}) };
+    }
+  }
+
+  const projection = selected.get(0x7670);
+  const pose = projection && fields(projection, PROJECTION_FIELDS);
+  if (pose) {
+    const kind = uint(pose, 0x7671, 0);
+    if (kind === 1 || kind === 2 || kind === 3) facts.projection = (["equirectangular", "cubemap", "mesh"] as const)[kind - 1];
+    if (kind === 0 && !pose.has(0x7672)) {
+      const angle = (id: number, limit: number) => {
+        if (!pose.has(id)) return 0;
+        const field = pose.get(id);
+        if (!field) return null;
+        const length = field.end - field.start;
+        const value = length === 4 ? view.getFloat32(field.start) : length === 8 ? view.getFloat64(field.start) : NaN;
+        return Number.isFinite(value) && Math.abs(value) <= limit ? value : null;
+      };
+      const yaw = angle(0x7673, 180), pitch = angle(0x7674, 90), roll = angle(0x7675, 180);
+      if (yaw !== null && pitch !== null && roll !== null) {
+        if (yaw || pitch) facts.rotation = "other";
+        else if (roll) facts.rotation = roll;
+      }
+    }
+  }
+  return Object.keys(facts).length ? facts : undefined;
 }
 
 async function inspectMatroska(file: Blob): Promise<MediaSourceInspection> {
@@ -1935,20 +2039,27 @@ async function inspectMatroska(file: Blob): Promise<MediaSourceInspection> {
         const cleanEnd = parseChildren(
           dataStart, dataEnd, depth + 1, nextTrack, completeTrack ? "complete-track" : undefined,
         );
-        if (!cleanEnd) nextTrack.extendedLanguage = null;
+        if (!cleanEnd) {
+          nextTrack.extendedLanguage = null;
+          nextTrack.videoHeader = null;
+        }
         tracks.push(nextTrack);
       } else if (
         [0x1a45dfa3, 0x18538067, 0x1549a966, 0x1654ae6b, 0xe0, 0xe1].includes(
           elementId,
         )
       ) {
+        if (track && elementId === 0xe0 && languageScope === "complete-track") {
+          track.videoHeader = track.videoHeader === undefined && complete && size.value !== null
+            ? { start: dataStart, end: dataEnd } : null;
+        }
         const isSegment = elementId === 0x18538067 && depth === 0 && segment === undefined;
         if (isSegment) {
           const extent = size.value === null ? file.size : declaredEnd;
           if (Number.isSafeInteger(extent) && extent <= file.size) segment = { start: dataStart, end: extent };
         }
         parseChildren(
-          dataStart, dataEnd, depth + 1, track, elementId === 0x1654ae6b ? "tracks" : undefined, isSegment && segment !== undefined,
+          dataStart, dataEnd, depth + 1, track, elementId === 0x1654ae6b && directSegment ? "tracks" : undefined, isSegment && segment !== undefined,
         );
       } else if (complete) {
         const length = declaredEnd - dataStart;
@@ -2056,6 +2167,7 @@ async function inspectMatroska(file: Blob): Promise<MediaSourceInspection> {
   const durationSeconds = durationUnits
     ? finitePositive((durationUnits * timecodeScaleNs) / 1_000_000_000)
     : null;
+  let presentationElements = 0;
   const streams: SourceStreamInspection[] = tracks.flatMap((track) => {
     if (!track.codecId || ![1, 2, 17].includes(track.type ?? 0)) return [];
     const mediaType = track.type === 1
@@ -2065,10 +2177,14 @@ async function inspectMatroska(file: Blob): Promise<MediaSourceInspection> {
         : "subtitle";
     const resolvedChannels = mediaType === "audio" ? track.channels : null;
     const languageTag = track.extendedLanguage === undefined ? track.legacyLanguage : track.extendedLanguage;
+    const presentation = mediaType === "video" && track.videoHeader
+      ? readMatroskaVideoPresentation(bytes, view, track.videoHeader, integer, () => ++presentationElements <= 1024)
+      : undefined;
     return [{
       mediaType,
       codec: matroskaCodec(track.codecId),
       ...(languageTag ? { languageTag } : {}),
+      ...(presentation ? { matroskaVideoPresentation: presentation } : {}),
       durationSeconds,
       bitrateBps: null,
       sampleRateHz:
