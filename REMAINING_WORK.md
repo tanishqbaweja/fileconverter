@@ -1,5 +1,12 @@
 # Remaining work audit
 
+2026-12-08 UTC M-03 **bounded ISO source rotation/aspect/color disclosure**.
+The source panel exposes declared facts for MP4/MOV/3GP independently of the
+destination. Genuine input checks and a headless production MP4 UI control
+passed. Color unavailable at the container level stays undisclosed; no output
+preservation, full metadata inventory, or format promotion claim. The latest
+MKV repeat decision is unchanged. [Receipt](evidence/2026-12-08-iso-video-presentation.json).
+
 2026-12-08 UTC A-08 / T-07 **BZIP2 and XZ rollback and small recovery**.
 Partial setup now frees any acquired native resources on allocation trap,
 zero allocation, or reader setup failure. Real pinned BZIP2, full XZ and

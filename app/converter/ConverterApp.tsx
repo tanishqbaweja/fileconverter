@@ -243,6 +243,17 @@ function formatBitrate(bitsPerSecond: number): string {
 function describeSourceStream(stream: SourceStreamInspection): string {
   const facts = [stream.codec];
   if (stream.width && stream.height) facts.push(`${stream.width}×${stream.height}`);
+  if (stream.isoVideoPresentation) {
+    const { rotation, pixelAspect, color } = stream.isoVideoPresentation;
+    if (rotation === "other") facts.push("container display transform is not a simple rotation");
+    else if (rotation) facts.push(`container rotation: ${rotation}° counterclockwise`);
+    if (pixelAspect) facts.push(`declared pixel aspect: ${pixelAspect.join(":")}`);
+    if (color) {
+      const codes = `${color.primaries}/${color.transfer}/${color.matrix}`;
+      const label = codes === "1/1/1" ? "BT.709" : `primaries/transfer/matrix ${codes}`;
+      facts.push(`declared color: ${label}${color.range ? ` (${color.range} range)` : ""}`);
+    }
+  }
   if (stream.frameRate) facts.push(`${stream.frameRate.toFixed(2)} fps`);
   if (stream.sampleRateHz) {
     facts.push(`${stream.sampleRateHz.toLocaleString("en-US")} Hz`);

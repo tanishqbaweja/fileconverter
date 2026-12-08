@@ -1,0 +1,17 @@
+{
+  "scope": "Bounded source declarations only; no output-preservation or conversion claim",
+  "runner": "scripts/check-iso-video-presentation.mjs --browser",
+  "fixtureOracle": "FFprobe stream fields and atom trace",
+  "maximumInspectionBytes": 65536,
+  "rows": [
+    { "format": "mp4", "bytes": 12782, "readBytes": 471, "codedSize": [160, 96], "facts": { "rotation": 90, "pixelAspect": [4, 3], "color": { "primaries": 1, "transfer": 1, "matrix": 1, "range": "limited" } } },
+    { "format": "mov", "bytes": 12796, "readBytes": 490, "codedSize": [160, 96], "facts": { "rotation": 90, "pixelAspect": [4, 3], "color": { "primaries": 1, "transfer": 1, "matrix": 1 } } },
+    { "format": "3gp", "bytes": 12646, "readBytes": 436, "codedSize": [160, 96], "facts": { "rotation": 90, "pixelAspect": [4, 3] } }
+  ],
+  "negativeOracle": "The 3GP fixture has BT.709 in its codec bitstream but no colr atom in the FFprobe atom trace; the bounded inspector does not report color for it.",
+  "headlessBrowserSourceInspection": { "format": "mp4", "counterclockwiseRotation": true, "pixelAspect": true, "colorAndRange": true },
+  "ownedScratchRemoved": true,
+  "testMkvAccessed": false,
+  "conversionRun": false,
+  "publicAcceptance": false
+}

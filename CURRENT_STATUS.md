@@ -4,6 +4,19 @@ Updated 2026-12-08 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## ISO container presentation facts visible before conversion
+
+The bounded MP4/MOV/3GP source inspection now discloses exact right-angle
+`tkhd` rotation, declared pixel aspect and `nclc`/`nclx` color. It does not
+turn exotic transforms into angles or infer absent range/codec fields.
+FFprobe verified three genuine input fixtures (436–490 B inspected);
+the MP4 page displayed all three facts in headless Chrome. No conversion
+path, route qualification or MKV decision changed. The 3GP fixture has
+codec-level BT.709 but no `colr` and correctly reports no container color.
+Broader container and destination-specific disclosure are still open; there
+is no reason to rerun these ISO controls without a relevant parser change.
+[Receipt](evidence/2026-12-08-iso-video-presentation.json).
+
 ## BZIP2 and XZ allocation failure recovery verified
 
 Both adapters now own codec resources during partial setup, including when

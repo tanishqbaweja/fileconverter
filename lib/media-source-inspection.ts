@@ -25,6 +25,13 @@ export const MAX_IVF_INSPECTION_BYTES = 44;
 const MAX_TRACK_LANGUAGE_BYTES = 63;
 const MAX_TRACK_LANGUAGES_IN_SUMMARY = 16;
 
+export interface IsoVideoPresentation {
+  /** Only exact right-angle rotations, counterclockwise as in FFprobe. */
+  rotation?: 90 | 180 | 270 | "other";
+  pixelAspect?: readonly [horizontal: number, vertical: number];
+  color?: { primaries: number; transfer: number; matrix: number; range?: "full" | "limited" };
+}
+
 export interface SourceStreamInspection {
   mediaType: "audio" | "video" | "subtitle";
   codec: string;
@@ -34,6 +41,8 @@ export interface SourceStreamInspection {
   isoSubtitleSampleEntry?: "tx3g" | "wvtt" | "stpp";
   /** Declared header language, when available; not an output-preservation guarantee. */
   languageTag?: string;
+  /** Optional ISO container declarations, not codec-level or output metadata. */
+  isoVideoPresentation?: IsoVideoPresentation;
   durationSeconds: number | null;
   bitrateBps: number | null;
   sampleRateHz: number | null;
@@ -1042,6 +1051,8 @@ interface IsoTrack {
   multipleMediaBoxes?: boolean;
   subtitleHandler?: boolean;
   subtitleEntry?: SourceStreamInspection["isoSubtitleSampleEntry"] | null;
+  matrixOffset?: number | null;
+  visualEntry?: IsoBox | null;
 }
 
 const ISO_SUBTITLE_LABELS = {
@@ -1050,6 +1061,22 @@ const ISO_SUBTITLE_LABELS = {
   stpp: "ISO-BMFF XML subtitle (stpp)",
 } as const;
 type IsoChildScope = "track" | "media" | "media-info" | "sample-table";
+const ISO_VISUAL_ENTRIES = new Set(["avc1", "avc3", "hvc1", "hev1", "av01", "vp08", "vp09", "mp4v", "m2v1", "m2v2", "s263"]);
+const ISO_PRESENTATION_BOXES = 24;
+
+function declaredIsoRotation(matrix: DataView): IsoVideoPresentation["rotation"] {
+  // QuickTime matrix order a,b,u,c,d,v,x,y,w. Accept exact rotations only;
+  // x/y can translate the rotated image back into the viewport.
+  const [a, b, u, c, d, v, x, y, w] = Array.from({ length: 9 }, (_, index) => matrix.getInt32(index * 4));
+  if (w === 0 && !a && !b && !u && !c && !d && !v && !x && !y) return;
+  if (u !== 0 || v !== 0 || w !== 0x4000_0000) return "other";
+  const unit = 0x1_0000;
+  if (a === unit && d === unit && !b && !c) return x || y ? "other" : undefined;
+  if (a === -unit && d === -unit && !b && !c) return 180;
+  if (!a && !d && b === -unit && c === unit) return 90;
+  if (!a && !d && b === unit && c === -unit) return 270;
+  return "other";
+}
 
 // Apple QuickTime File Format, "Language code values": only the documented
 // Script Manager codes, indexed by their on-disk value (0–94 and 128–138).
@@ -1177,6 +1204,7 @@ async function inspectIsoBmff(file: Blob): Promise<AudioSourceInspection> {
     let headerSize = 8;
     let size = size32;
     if (size32 === 1) {
+      if (offset + 16 > parentEnd) throw new Error("An ISO-BMFF extended box header is truncated.");
       const extended = await read(offset + 8, 8);
       size = safeUint64Be(extended, 0) ?? 0;
       headerSize = 16;
@@ -1193,6 +1221,51 @@ async function inspectIsoBmff(file: Blob): Promise<AudioSourceInspection> {
       end: offset + size,
     };
   };
+
+  async function readVideoPresentation(track: IsoTrack): Promise<IsoVideoPresentation | undefined> {
+    const facts: IsoVideoPresentation = {};
+    if (track.matrixOffset != null && inspectedBytes + 36 <= MAX_ISO_BMFF_INSPECTION_BYTES) {
+      const rotation = declaredIsoRotation(await read(track.matrixOffset, 36));
+      if (rotation !== undefined) facts.rotation = rotation;
+    }
+    const entry = track.visualEntry;
+    if (entry) {
+      // Finish mandatory reads first. Never read codec config or profile data
+      // just to display these optional container properties.
+      let aspect: IsoBox | null | undefined, color: IsoBox | null | undefined;
+      let offset = entry.dataStart + 78;
+      try {
+        for (let count = 0; offset < entry.end && count < ISO_PRESENTATION_BOXES; count += 1) {
+          const child = await readBox(offset, entry.end);
+          if (child.type === "pasp") aspect = aspect === undefined ? child : null;
+          if (child.type === "colr") color = color === undefined ? child : null;
+          offset = child.end;
+        }
+      } catch {
+        // Invalid optional structure or exhausted global read budget cannot
+        // invalidate mandatory stream facts or certify a partial declaration.
+        offset = -1;
+      }
+      if (offset === entry.end) {
+        if (aspect && aspect.end - aspect.dataStart === 8 && inspectedBytes + 8 <= MAX_ISO_BMFF_INSPECTION_BYTES) {
+          const spacing = await read(aspect.dataStart, 8);
+          const horizontal = spacing.getUint32(0), vertical = spacing.getUint32(4);
+          if (horizontal && vertical) facts.pixelAspect = [horizontal, vertical];
+        }
+        const colorLength = color ? color.end - color.dataStart : 0;
+        if (color && (colorLength === 10 || colorLength === 11) && inspectedBytes + colorLength <= MAX_ISO_BMFF_INSPECTION_BYTES) {
+          const value = await read(color.dataStart, colorLength);
+          const kind = ascii(value, 0, 4);
+          if ((kind === "nclc" && colorLength === 10) ||
+              (kind === "nclx" && colorLength === 11 && !(value.getUint8(10) & 0x7f))) {
+            facts.color = { primaries: value.getUint16(4), transfer: value.getUint16(6), matrix: value.getUint16(8),
+              ...(kind === "nclx" ? { range: value.getUint8(10) & 0x80 ? "full" : "limited" } as const : {}) };
+          }
+        }
+      }
+    }
+    return Object.keys(facts).length ? facts : undefined;
+  }
 
   const brands: string[] = [];
   const tracks: IsoTrack[] = [];
@@ -1344,15 +1417,22 @@ async function inspectIsoBmff(file: Blob): Promise<AudioSourceInspection> {
         movieHeader = box;
       } else if (box.type === "tkhd" && track) {
         const length = Math.min(32, box.end - box.dataStart);
+        let version = -1;
         if (length >= 20) {
           const tkhd = await read(box.dataStart, length);
-          if (tkhd.getUint8(0) === 1) {
+          version = tkhd.getUint8(0);
+          if (version === 1) {
             track.trackId = length >= 24 ? tkhd.getUint32(20, false) : null;
             track.movieDurationUnits = null;
           } else {
             track.trackId = tkhd.getUint32(12, false);
             track.movieDurationUnits = length >= 24 ? tkhd.getUint32(20, false) : null;
           }
+        }
+        if (scope === "track") {
+          const matrix = version === 0 ? 40 : version === 1 ? 52 : null;
+          track.matrixOffset = track.matrixOffset === undefined && matrix !== null &&
+            box.dataStart + matrix + 44 <= box.end ? box.dataStart + matrix : null;
         }
       } else if (box.type === "trex" && box.end - box.dataStart >= 20) {
         const trex = await read(box.dataStart, 20);
@@ -1393,13 +1473,18 @@ async function inspectIsoBmff(file: Blob): Promise<AudioSourceInspection> {
         track.extendedLanguageBox = track.extendedLanguageBox === undefined ? box : null;
       } else if (box.type === "stsd" && track) {
         const firstSubtitleDescription = scope === "sample-table" && track.subtitleEntry === undefined;
+        const firstVisualDescription = scope === "sample-table" && track.visualEntry === undefined;
         if (scope === "sample-table") track.subtitleEntry = null;
+        if (scope === "sample-table") track.visualEntry = null;
         if (box.end - box.dataStart < 16) { offset = box.end; continue; }
         const stsd = await read(box.dataStart, 8);
         const entryCount = stsd.getUint32(4, false);
         if (entryCount > 0) {
           const entry = await readBox(box.dataStart + 8, box.end);
           const available = entry.end - entry.dataStart;
+          if (firstVisualDescription && entryCount === 1 && entry.end === box.end && available >= 78 && ISO_VISUAL_ENTRIES.has(entry.type)) {
+            track.visualEntry = entry;
+          }
           if (firstSubtitleDescription && entryCount === 1 && entry.end === box.end &&
               available >= 8 && Object.hasOwn(ISO_SUBTITLE_LABELS, entry.type)) {
             track.subtitleEntry = entry.type as keyof typeof ISO_SUBTITLE_LABELS;
@@ -1514,6 +1599,7 @@ async function inspectIsoBmff(file: Blob): Promise<AudioSourceInspection> {
     }
   }
   const streams: SourceStreamInspection[] = [];
+  const presentationTracks: IsoTrack[] = [];
   for (const track of tracks) {
     const subtitle = !track.multipleMediaBoxes && track.subtitleHandler && track.subtitleEntry;
     const mediaType = track.handler === "soun" ? "audio" : track.handler === "vide" ? "video" : subtitle ? "subtitle" : null;
@@ -1583,6 +1669,7 @@ async function inspectIsoBmff(file: Blob): Promise<AudioSourceInspection> {
             amrModeIndex
           ]
         : null;
+    presentationTracks.push(track);
     streams.push({
       mediaType,
       codec,
@@ -1602,6 +1689,14 @@ async function inspectIsoBmff(file: Blob): Promise<AudioSourceInspection> {
           ? finitePositive(track.sampleCount / durationSeconds)
           : null,
     });
+  }
+  for (const [index, stream] of streams.entries()) {
+    // index is the filtered stream position, not the source trak position.
+    if (stream.mediaType !== "video") continue;
+    const track = presentationTracks[index];
+    if (track.multipleMediaBoxes) continue;
+    const facts = await readVideoPresentation(track);
+    if (facts) stream.isoVideoPresentation = facts;
   }
   addTrackLanguageSummary(metadataSignals, streams);
   const primary = streams.find((stream) => stream.mediaType === "video") ??

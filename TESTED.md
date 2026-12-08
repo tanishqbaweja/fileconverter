@@ -1,5 +1,18 @@
 # Tested conversion ledger
 
+2026-12-08 UTC **bounded ISO video presentation disclosure PASS**. Three
+genuine MP4/MOV/3GP fixtures matched FFprobe's rotation, coded dimensions and
+pixel aspect. MP4 declares BT.709 limited range, MOV declares BT.709 without
+range, and 3GP emits no container color despite color in the codec bitstream.
+The initial oracle expected a 3GP `colr`; FFprobe's atom trace established its
+absence and the final test asserts this explicitly. The source inspector
+read 471/490/436 B respectively, below the unchanged 64 KiB ceiling. The
+source panel displayed the MP4 values in a headless Chrome release build.
+94 focused checks, TypeScript, scoped lint and build passed; malformed or
+duplicate fields do not mask base stream facts. All disposable fixtures and
+browser scratch removed. No conversion was run and `test.mkv` was untouched.
+[Receipt](evidence/2026-12-08-iso-video-presentation.json).
+
 2026-12-08 UTC **BZIP2/XZ partial allocation and recovery PASS**. Real pinned
 BZIP2, full XZ and compact XZ Wasm allocators trapped when asked for a whole
 heap after context and input allocations; rollback freed the input/destroyed

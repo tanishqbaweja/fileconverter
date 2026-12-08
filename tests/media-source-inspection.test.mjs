@@ -274,8 +274,8 @@ test("bounded ISO-BMFF inspection handles AAC and fragmented ALAC M4A", async ()
 
 test("bounded ISO-BMFF inspection reports genuine MOV and 3GP video plus audio tracks", async () => {
   for (const [name, format, container, inspectedBytes, audioLanguage] of [
-    ["quicktime-source.mov", "mov", "QuickTime / MOV", 1_784, "en"],
-    ["mobile-video-source.3gp", "3gp", "3GP / ISO-BMFF", 1_782, "eng"],
+    ["quicktime-source.mov", "mov", "QuickTime / MOV", 1_844, "en"],
+    ["mobile-video-source.3gp", "3gp", "3GP / ISO-BMFF", 1_842, "eng"],
   ]) {
     const source = await trackedNamedFixture(name);
     const result = await inspectMediaSource(source, format);
@@ -289,6 +289,7 @@ test("bounded ISO-BMFF inspection reports genuine MOV and 3GP video plus audio t
     assert.ok(Math.abs(result.frameRate - 24.006) < 0.001);
     assert.equal(result.bitrateBps, 1_740_889);
     assert.equal(result.streams.length, 2);
+    assert.deepEqual(result.streams[0].isoVideoPresentation, { pixelAspect: [1, 1] });
     assert.deepEqual(result.streams.map((stream) => stream.mediaType), [
       "video",
       "audio",
@@ -311,6 +312,71 @@ test("bounded ISO-BMFF inspection reports genuine MOV and 3GP video plus audio t
     "mp4",
   );
   assert.equal(mp4Route?.codec, "H.264/AVC");
+});
+
+function isoBox(type, ...contents) {
+  const payload = Buffer.concat(contents);
+  const header = Buffer.alloc(8);
+  header.writeUInt32BE(payload.byteLength + 8);
+  header.write(type, 4, 4, "ascii");
+  return Buffer.concat([header, payload]);
+}
+
+const presentationMatrix = [0, -65536, 0, 65536, 0, 0, 0, 0, 0x4000_0000];
+function isolatedPresentation({ version = 0, matrix = presentationMatrix, extensions = [], duplicateTrackHeader = false, entryCount = 1 } = {}) {
+  const header = Buffer.alloc(version === 1 ? 96 : 84);
+  header[0] = version;
+  matrix.forEach((value, index) => header.writeInt32BE(value, (version === 1 ? 52 : 40) + index * 4));
+  const trackHeader = isoBox("tkhd", header);
+  const handler = Buffer.alloc(12);
+  handler.write("vide", 8, 4, "ascii");
+  const sample = Buffer.alloc(78);
+  sample.writeUInt16BE(640, 24);
+  sample.writeUInt16BE(360, 26);
+  const count = Buffer.alloc(8);
+  count.writeUInt32BE(entryCount, 4);
+  const description = isoBox("stsd", count, isoBox("avc1", sample, ...extensions));
+  const movie = isoBox("moov", isoBox("trak", trackHeader, ...(duplicateTrackHeader ? [trackHeader] : []),
+    isoBox("mdia", isoBox("hdlr", handler), isoBox("minf", isoBox("stbl", description)))));
+  return trackingBlob(new Blob([isoBox("ftyp", Buffer.from("isom")), movie]));
+}
+
+const aspect4by3 = isoBox("pasp", Buffer.from([0, 0, 0, 4, 0, 0, 0, 3]));
+const nclx709 = isoBox("colr", Buffer.from([110, 99, 108, 120, 0, 1, 0, 1, 0, 1, 128]));
+
+test("ISO presentation describes both tkhd versions, aspect, and explicit color range without reading codec data", async () => {
+  for (const version of [0, 1]) {
+    const source = isolatedPresentation({ version, extensions: [isoBox("avcC", Buffer.alloc(65_536)), aspect4by3, nclx709] });
+    const result = await inspectMediaSource(source, "mp4");
+    assert.deepEqual(result.streams[0].isoVideoPresentation, { rotation: 90, pixelAspect: [4, 3],
+      color: { primaries: 1, transfer: 1, matrix: 1, range: "full" } });
+    assert.ok(result.inspectedBytes < 512);
+    assert.equal(result.inspectedBytes, source.reads.reduce((sum, [start, end]) => sum + end - start, 0));
+    assert.ok(source.reads.every(([start, end]) => end - start <= 36));
+  }
+});
+
+test("ISO presentation does not infer range from nclc or a rotation from a reflected matrix", async () => {
+  const nclc = isoBox("colr", Buffer.from([110, 99, 108, 99, 0, 9, 0, 16, 0, 9]));
+  const source = isolatedPresentation({ matrix: [-65536, 0, 0, 0, 65536, 0, 0, 0, 0x4000_0000], extensions: [nclc] });
+  const result = await inspectMediaSource(source, "mov");
+  assert.deepEqual(result.streams[0].isoVideoPresentation, { rotation: "other", color: { primaries: 9, transfer: 16, matrix: 9 } });
+});
+
+test("duplicate, malformed, over-budget, and multi-entry presentation declarations do not suppress the base stream", async () => {
+  const invalidChild = Buffer.from([0, 0, 0, 1, 102, 114, 101, 101, 0]);
+  const zeroAspect = isoBox("pasp", Buffer.from([0, 0, 0, 1, 0, 0, 0, 0]));
+  for (const options of [
+    { duplicateTrackHeader: true, extensions: [aspect4by3, aspect4by3, nclx709, nclx709] },
+    { duplicateTrackHeader: true, extensions: [aspect4by3, nclx709, invalidChild] },
+    { duplicateTrackHeader: true, extensions: [zeroAspect] },
+    { duplicateTrackHeader: true, extensions: [aspect4by3, ...Array.from({ length: 24 }, () => isoBox("free"))] },
+    { duplicateTrackHeader: true, entryCount: 2, extensions: [aspect4by3, nclx709] },
+  ]) {
+    const result = await inspectMediaSource(isolatedPresentation(options), "mp4");
+    assert.equal(result.streams[0].codec, "H.264/AVC");
+    assert.equal(result.streams[0].isoVideoPresentation, undefined);
+  }
 });
 
 test("bounded Matroska inspection reports complex tracks and metadata", async () => {

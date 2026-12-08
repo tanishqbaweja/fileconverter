@@ -262,6 +262,14 @@ The preview shows at most 16 tags plus an overflow count. It describes the
 source; it does not select an output track or guarantee language preservation
 in the destination.
 
+For MP4, MOV and 3GP, the same source panel reports declared video display
+rotation, pixel aspect and color when present and unambiguous within that
+budget. Coded dimensions are shown separately from the
+[track display matrix](https://developer.apple.com/documentation/quicktime-file-format/matrices).
+Color comes from the container's `colr` declaration, not the codec bitstream;
+the QuickTime `nclc` form does not provide an explicit range. These are input
+facts, not promises that the selected output retains them.
+
 ISO-BMFF subtitle inspection recognizes `tx3g`, `wvtt` and `stpp` sample
 descriptions, not generic QuickTime chapter text. Declaring an ISO WebVTT
 track does not make its packet framing interchangeable with other containers.
