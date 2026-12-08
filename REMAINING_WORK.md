@@ -1,12 +1,24 @@
 # Remaining work audit
 
+2026-12-08 UTC A-09 / M-03 / T-07 **actual repeat failure now attributed
+to a short-lived on-device model service birth**. Early CDP label tied to
+two native identity samples and the full-tree peak (248.090 MiB child,
+343.395 MiB over blank, above 250). Browser cancels second job; first
+output exact, no third or cold fourth. With the same observed service
+footprint only 1.910 MiB remains for the rest of the tree above the blank
+baseline; this result does not justify a small app tuning as a fix.
+Separate earlier blank Chrome control confirms service can run without
+this app. Keep route withheld and normal services/baseline/limits intact;
+continue other product requirements, no unchanged replays. The previous
+unclassified December birth is not retroactively resolved. [Report](evidence/2026-12-08T00-21-23-811Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json).
+
 2026-12-08 UTC A-09 / M-03 / T-07 **early role diagnostic implemented
 and live-verified; actual media repeat remains failed**. Existing native
 tree measurement and unchanged settled blank basis remain authoritative.
 A separate nonblocking browser CDP query resolves roles only when the
 exact native root and child births appear on both sides. Independent native
 replay and no-media browser control pass; original late child still unknown.
-Next one changed served-static repeat with early capture, no relaxed cap.
+The subsequent changed served-static repeat is recorded above.
 [Control](evidence/2026-12-08T00-18-35-771Z-chromium-live-burst-role.json).
 
 2026-12-08 UTC M-03 / M-04 / T-07 **changed-build real 5.35 GB repeat

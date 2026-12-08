@@ -4,6 +4,28 @@ Updated 2026-12-08 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Repeated 5.35 GB failure attributed to Chrome's on-device model service
+
+The live early witness identified the dominant exact process birth as
+`on_device_model.mojom.OnDeviceModelService`. It started 180.585 s after
+the Chrome root, and the 8 ms query was bracketed by native samples of that
+same birth. It used 248.090 MiB at the **343.395 MiB** whole-tree peak;
+the 250 MiB gate failed and cancelled job 2 after 5,947,362 B reported
+output. No job 3 or fresh fourth. Job 1 produced the exact validated
+5,350,648,699 B MP4 in 126.989 s (198.965 MiB peak, 3.523 MiB cleanup).
+No controlled speed comparison. All owned scratch/output and browser
+processes were cleaned up; protected size and SHA were unchanged.
+
+Keep this route withheld. No more identical stress runs on this Chrome
+configuration: the separate [blank-page control](evidence/2026-10-22-chromium-startup-model-service.json)
+also saw this service with no app or selected media (older Chrome). The
+current evidence does not establish which code triggered it or identify
+the preceding December run's unknown birth. Do not disable services,
+drop their bytes, or shift the settled baseline. Continue other open
+product requirements until there is a distinct compliant MKV change.
+[Native replay](evidence/2026-12-08T00-21-23-811Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json) ·
+[HTML](evidence/2026-12-08T00-21-23-811Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html).
+
 ## Earlier witness for a fresh high-memory Chrome child verified
 
 The served-static 5.35 GB repeat harness can now issue a nonblocking browser
@@ -19,8 +41,7 @@ Live no-media control (4 MiB diagnostic trigger only): three completed queries
 took 3/2/2 ms and matched four renderer and one Chrome service birth. The
 fourth, pending on shutdown, stayed unknown. Profile and owned processes
 removed. This does not retrospectively classify the 343.547 MiB failure.
-Next use the changed witness on the 5.35 GB repeat gate; inspect the exact
-birth metadata first if the limit trips again and never exclude a process.
+The witness was subsequently used in the 343.395 MiB failure above.
 [Live control](evidence/2026-12-08T00-18-35-771Z-chromium-live-burst-role.json).
 
 ## Current served-static 5.35 GB repeat failed on a different process birth

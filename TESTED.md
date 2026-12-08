@@ -1,5 +1,19 @@
 # Tested conversion ledger
 
+2026-12-08 UTC **5.35 GB repeat with early roles FAIL; dominant process
+identified**. Normal headless Chrome 158.0.8127.108, exact served-static
+build, unchanged 250/96 MiB limits. Job 1 exact 5,350,648,699 B MP4 in
+126.989 s, peak 198.965 MiB and cleanup 3.523 MiB. Job 2 full-tree peak
+343.395 MiB; cancelled at 5,947,362 B with no completed output. No third
+job or fourth fresh session. An 8 ms early CDP response between native
+samples 1653/1654 labeled exact PID 35832 as Chrome's on-device model
+service. Born 180.585 s after browser root, 248.090 MiB at the primary
+peak 1661. Later census missed it again. All bytes counted, no substituted
+responses. Replay authenticated 1,674 native rows including 1,233 valid
+conversion rows and one unavailable sample. All owned artifacts removed,
+original size/SHA unchanged. No causal app trigger, speed, or public claim.
+[Report](evidence/2026-12-08T00-21-23-811Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json).
+
 2026-12-08 UTC **early short-lived process role witness live control PASS**.
 Normal headless Chrome 158.0.8127.108, no app or media. Exact native birth
 bracketing confirmed four renderer identities and one Chrome ProcessorMetrics

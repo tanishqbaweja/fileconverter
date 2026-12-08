@@ -8,6 +8,7 @@ import { chooseMkvBudgetRoleCandidates } from "../scripts/lib/owned-burst-role.m
 import { summarizeProtectedWindow } from "../scripts/lib/mkv-protected-repeat-contract.mjs";
 import { reconcileNativeBirthRole } from "../scripts/lib/native-birth-role.mjs";
 import { summarizeLifecycleTrace } from "../scripts/lib/lifecycle-allocation-attribution.mjs";
+import { replayChromiumBurstRoles, sameChromiumBirth } from "../scripts/lib/replay-chromium-burst-role.mjs";
 
 const read = file => readFile(new URL(`../${file}`, import.meta.url));
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
@@ -237,4 +238,36 @@ test("the worker-inspection build fails its real 5.35 GB repeat on a distinct la
   assert.equal(reconcileNativeBirthRole(burst, census).reason, "witness-not-classified");
   assert.equal(a.budgetFailureRoleDiagnostic.roles[0].result.type, null);
   assert.equal(a.budgetFailureRoleDiagnostic.roles[1].result.type, "renderer");
+});
+
+test("early native-bracketed evidence identifies Chrome's model service without excusing the repeat failure", async () => {
+  const file = "evidence/2026-12-08T00-21-23-811Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json";
+  const bytes = await read(file), r = JSON.parse(bytes), [a] = r.arms, [first, second] = a.cases;
+  assert.equal(sha(bytes), "c63c0f68095830d18b9fc9f891c4848a1c4d963197d6a9a7c05aaabd7206b6c4");
+  assert.equal(r.status, "failed-not-acceptance"); assert.equal(r.arms.length, 1); assert.equal(a.cases.length, 2);
+  assert.equal(r.peakLimitMiB, 250); assert.equal(r.cleanupLimitMiB, 96); assert.equal(r.publicAcceptance, false);
+  assert.equal(r.browserServicesDisabled, false); assert.equal(a.staticPackage.browserResponseBodiesOverridden, 0);
+  assert.equal(first.state, "complete"); assert.equal(first.metrics.outputBytes, 5350648699);
+  assert.equal(first.validation.outputSha256, r.productionDirectScaleContentReference.outputSha256);
+  assert.equal(first.memory.incrementalPrivateMiB, 198.96484375); assert.equal(first.cleanupAboveIdleMiB, 3.5234375);
+  assert.equal(second.state, undefined); assert.equal(a.preCleanupJob.state, "cancelled");
+  assert.equal(a.preCleanupJob.metrics.outputBytes, 5947362);
+  assert.ok(first.outputRemoved && a.ownedRuntimeRemoved && a.serverCleanup.ownedRootAbsent && r.fixtureRuntimeRemoved);
+  assert.equal(a.browserCleanup.status, "owned-observed-pids-absent"); assert.deepEqual(r.originalAfter, r.originalBefore);
+  const archive = await read(a.archive.file); assert.equal(sha(archive), a.archive.sha256);
+  const raw = gunzipSync(archive, { maxOutputLength: 32 * 1048576 }); assert.equal(sha(raw), a.archive.decodedSha256);
+  const samples = JSON.parse(raw); assert.equal(samples.length, 1674);
+  const [service] = replayChromiumBurstRoles(a.burstRoleWitness, samples);
+  assert.equal(service.role, "on_device_model.mojom.OnDeviceModelService");
+  assert.equal(service.pid, 35832); assert.equal(service.creationFileTime, "134411631213260881");
+  const [witness] = a.burstRoleWitness.rows;
+  assert.equal(witness.repliedAt - witness.requestedAt, 8);
+  assert.equal(Date.parse(service.createdAt) - Date.parse(a.identity.createdAt), 180585);
+  const peak = samples.find(s => s.sequence === a.memory.peak.sequence); assert.deepEqual(peak, a.memory.peak);
+  const p = peak.processes.find(row => sameChromiumBirth(row, service));
+  assert.equal(p.privateBytes / 1048576, 248.08984375);
+  assert.equal(peak.processes.reduce((n, p) => n + p.privateBytes, 0), peak.privateBytes);
+  assert.equal((peak.privateBytes - a.blank.privateBytes) / 1048576, 343.39453125);
+  assert.equal(a.memory.validSamples, 1233); assert.equal(a.memory.unavailableSamples, 1);
+  assert.equal(a.budgetFailureRoleDiagnostic.roles[0].result.type, null);
 });

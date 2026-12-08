@@ -5,6 +5,7 @@ import test from "node:test";
 import { setImmediate as settle } from "node:timers/promises";
 import { gunzipSync } from "node:zlib";
 import { burstRoleLimits, createChromiumBurstRoleWitness } from "../scripts/lib/chromium-burst-role-witness.mjs";
+import { replayChromiumBurstRoles } from "../scripts/lib/replay-chromium-burst-role.mjs";
 
 const mib = 1048576, time = Date.parse("2026-12-08T00:00:00Z");
 const timestamp = ms => new Date(time + ms).toISOString().replace("Z", "0000Z");
@@ -102,5 +103,10 @@ test("live Chrome role control independently matches exact native before and aft
     }
   }
   assert.deepEqual(roles, ["renderer", "renderer", "renderer", "renderer", "chrome.mojom.ProcessorMetrics"]);
+  assert.deepEqual(replayChromiumBurstRoles(w, raw).map(c => c.role), roles);
+  const altered = structuredClone(raw);
+  const first = w.rows[0];
+  altered.find(s => s.sequence === first.after.sequence).processes.find(p => p.pid === first.candidates[0].identity.pid).creationFileTime = "134411627189511700";
+  assert.throws(() => replayChromiumBurstRoles(w, altered));
   assert.ok(w.rows.find(d => d.status === "closed-while-pending").candidates.every(c => c.role === null));
 });
