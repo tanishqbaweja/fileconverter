@@ -1,0 +1,18 @@
+{
+  "scope": "Source-specific preflight messages and physical output check; not new conversion qualification",
+  "runner": "scripts/check-destination-presentation.mjs",
+  "input": { "fixture": "fixtures/media/complex-remux-source.mkv", "bytes": 780989, "rotation": 90 },
+  "preflightOnly": ["mkv-to-mpeg-ts"],
+  "outputs": [
+    { "profile": "mkv-to-flv", "bytes": 732930, "rotation": null, "rotationDropWarning": true, "matchesUnrotatedSourceFrames": 72, "colorMatchesSource": true, "audioStreams": 1, "ownedOutputEntriesAfterRemoval": 0 },
+    { "profile": "mkv-to-mov", "bytes": 783021, "rotation": 90, "rotationDropWarning": false, "matchesUnrotatedSourceFrames": 72, "colorMatchesSource": true, "audioStreams": 2, "ownedOutputEntriesAfterRemoval": 0 }
+  ],
+  "destination": "Browser OPFS test destination with disposable disk-backed validation copies",
+  "independentValidators": ["FFprobe format/stream metadata", "FFmpeg decoded frame SHA-256 with autorotation disabled"],
+  "headless": true,
+  "ownedScratchRemoved": true,
+  "testMkvAccessed": false,
+  "fullTreeMeasured": false,
+  "publicAcceptance": false,
+  "remainingConflict": "The registry describes rejection of rotation on compatible AVI/OGV packet-copy routes while the shared native source has a warn-and-drop branch. No change or new runtime claim for those routes."
+}

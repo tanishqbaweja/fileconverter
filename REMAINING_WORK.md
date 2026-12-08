@@ -1,5 +1,15 @@
 # Remaining work audit
 
+2026-12-08 UTC M-03 **preflight distinguishes explicitly excluded rotation
+from copied pixels**. Tested selected MPEG-TS, FLV and MOV notices and two
+actual FLV/MOV outputs from a small known rotated MKV. Both decoded picture
+sequences exactly match the unrotated source; the MOV retains rotation and
+the FLV drops it with a runtime warning. Remaining contradiction: published
+AVI/OGV metadata-limitations claim rejection while `within_remux.c` has
+an explicit warn-and-drop branch. Check compatible rotated fixtures in
+those exact browser paths before updating claims or implementation.
+[Receipt](evidence/2026-12-08-destination-presentation.json).
+
 2026-12-08 UTC M-03 **Matroska/WebM source presentation disclosure**.
 Coded size, crop/display size or aspect, color and flat/other projection
 facts come from a bounded TrackEntry scan. Real MKV and WebM controls

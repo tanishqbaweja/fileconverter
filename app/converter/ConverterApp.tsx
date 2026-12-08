@@ -2426,6 +2426,11 @@ export function ConverterApp() {
                             Stream {stream.streamIndex + 1}: {stream.codec}
                           </strong>
                           {stream.detail}
+                          {stream.presentationNotes?.length ? (
+                            <small className="plan-presentation-note" data-testid={`media-plan-presentation-${stream.streamIndex}`}>
+                              {stream.presentationNotes.join(" ")}
+                            </small>
+                          ) : null}
                         </span>
                       </li>
                     ))}

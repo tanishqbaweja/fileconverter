@@ -53,6 +53,52 @@ function inspection(streams, metadataSignals = []) {
   };
 }
 
+test("a file-specific rotation warning distinguishes dropped metadata from copied video", () => {
+  const video = { ...stream("video", "H.264"), matroskaVideoPresentation: { rotation: 90, color: { matrix: 1 } } };
+  const source = inspection([video, stream("audio", "AAC")]);
+  for (const [id, destination] of [["mkv-to-flv", "FLV"], ["mkv-to-mpeg-ts", "MPEG-TS"], ["mkv-to-h264", "H.264 elementary"]]) {
+    const plan = planMediaConversion(profile(id), source);
+    assert.equal(plan.streams[0].action, "copy");
+    assert.deepEqual(plan.blockingReasons, []);
+    const [rotation, color] = plan.streams[0].presentationNotes;
+    assert.ok(rotation.includes(`This ${destination} route drops that metadata`));
+    assert.match(rotation, /90° counterclockwise.*pixels are not rotated/);
+    assert.match(color, /declares color.*does not verify/);
+    assert.equal(plan.streams[1].presentationNotes, undefined);
+  }
+  for (const id of ["mkv-to-mov", "mkv-to-3gp"]) {
+    const plan = planMediaConversion(profile(id), source);
+    assert.match(plan.streams[0].presentationNotes[0], /can retain compatible rotation.*muxer checks/);
+    assert.doesNotMatch(plan.streams[0].presentationNotes[0], /drops|guarantee/);
+  }
+});
+
+test("rotation notes never infer source facts or promises for excluded, blocked or unverified tracks", () => {
+  const rotated = { ...stream("video", "H.264"), isoVideoPresentation: { rotation: 270, pixelAspect: [1, 1] } };
+  const plain = stream("video", "H.264");
+  const audio = stream("audio", "AAC");
+  const flv = profile("mp4-to-flv");
+  const second = planMediaConversion(flv, inspection([plain, rotated, audio]));
+  assert.deepEqual(second.streams.map(({ presentationNotes }) => presentationNotes), [undefined, undefined, undefined]);
+  const incompatible = planMediaConversion(flv, inspection([rotated, stream("audio", "Opus")]));
+  assert.ok(incompatible.blockingReasons.length);
+  assert.equal(incompatible.streams[0].presentationNotes, undefined);
+  const pending = planMediaConversion(profile("mp4-to-mkv"), inspection([rotated, audio]));
+  assert.match(pending.streams[0].presentationNotes[0], /270° counterclockwise.*cannot confirm/);
+  const nonflat = { ...plain, matroskaVideoPresentation: { rotation: "other", displaySize: { width: 4, height: 3, unit: "ratio" } } };
+  const transform = planMediaConversion(profile("mkv-to-flv"), inspection([nonflat, audio]));
+  assert.match(transform.streams[0].presentationNotes[0], /not a simple rotation.*cannot confirm/);
+  assert.match(transform.streams[0].presentationNotes[1], /declares display geometry.*does not verify/);
+});
+
+test("IVF drops flat display rotation while an unresolved OGV route makes no exclusion promise", () => {
+  const video = { ...stream("video", "VP9"), matroskaVideoPresentation: { rotation: -90 } };
+  assert.match(planMediaConversion(profile("mkv-to-ivf"), inspection([video])).streams[0].presentationNotes[0], /90° clockwise.*IVF route drops/);
+  const ogv = planMediaConversion(profile("mkv-to-ogv"), inspection([{ ...video, codec: "Theora" }]));
+  assert.match(ogv.streams[0].presentationNotes[0], /cannot confirm/);
+  assert.doesNotMatch(ogv.streams[0].presentationNotes[0], /drops|retains/);
+});
+
 test("private MPEG-2 plan encodes first video, copies each compatible audio and defers other streams without silent exclusion", () => {
   const source = inspection([stream("video", "HEVC/H.265"), stream("audio", "AAC"), stream("audio", "MP3"),
     stream("subtitle", "ASS subtitle"), stream("video", "AV1"), stream("audio", "unknown")], ["Attachments", "Chapters", "Tags"]);

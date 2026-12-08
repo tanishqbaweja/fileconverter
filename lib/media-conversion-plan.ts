@@ -19,6 +19,8 @@ export interface MediaStreamPlan {
   codec: string;
   action: MediaPlanAction;
   detail: string;
+  /** Source-specific presentation consequences, separate from packet handling. */
+  presentationNotes?: readonly string[];
 }
 
 export interface MediaConversionPlan {
@@ -44,6 +46,16 @@ const AUDIO_EXTRACTION_CODECS: Readonly<Record<string, string>> = {
 };
 
 const VIDEO_ELEMENTARY_OUTPUTS = new Set(["h264", "hevc", "m2v", "m4v"]);
+// These routes have independently validated container rotation copy evidence.
+// Do not infer preservation for every input from the destination format alone.
+const COMPATIBLE_ROTATION_COPY_PROFILES = new Set([
+  "mkv-to-mov", "mkv-to-3gp", "mov-to-mkv", "3gp-to-mkv", "mov-to-3gp", "3gp-to-mov",
+]);
+const ROTATION_EXCLUDING_REMUX_OUTPUTS = new Map([
+  ["mpeg-ts", "MPEG-TS"], ["flv", "FLV"], ["ivf", "IVF"],
+  ["h264", "H.264 elementary"], ["hevc", "HEVC elementary"],
+  ["m2v", "MPEG-2 elementary"], ["m4v", "MPEG-4 Part 2 elementary"],
+]);
 const LOSSLESS_AUDIO_OUTPUTS = new Set(["wav", "aiff", "flac", "alac"]);
 const VIDEO_REENCODE_DECODER_CODECS = new Set([
   "H.264",
@@ -133,6 +145,38 @@ function metadataSummary(inspection: MediaSourceInspection): string {
     return "No metadata signals were found by the bounded source scan. The engine still validates complete stream and container metadata during conversion.";
   }
   return `Detected ${inspection.metadataSignals.join(", ")}. Exact tag, chapter, artwork, attachment, language, and container handling follows the selected destination limitations below.`;
+}
+
+function withPresentationNotes(
+  profile: ConversionProfile, source: SourceStreamInspection, plan: MediaStreamPlan,
+): MediaStreamPlan {
+  if (source.mediaType !== "video" || (plan.action !== "copy" && plan.action !== "re-encode")) return plan;
+  const iso = source.isoVideoPresentation, matroska = source.matroskaVideoPresentation;
+  const rotation = iso?.rotation ?? matroska?.rotation;
+  const isRemuxCopy = plan.action === "copy" && profile.route === "stream-copy" && profile.engine === "ffmpeg-remux";
+  const destinationWithoutRotation = isRemuxCopy ? ROTATION_EXCLUDING_REMUX_OUTPUTS.get(profile.output) : undefined;
+  const notes: string[] = [];
+  if (typeof rotation === "number" && Number.isFinite(rotation) && rotation !== 0) {
+    const degrees = `${Math.abs(rotation)}° ${rotation < 0 ? "clockwise" : "counterclockwise"}`;
+    if (destinationWithoutRotation) {
+      notes.push(`The source declares ${degrees} of display rotation. This ${destinationWithoutRotation} route drops that metadata; the copied video pixels are not rotated.`);
+    } else if (isRemuxCopy && COMPATIBLE_ROTATION_COPY_PROFILES.has(profile.id)) {
+      notes.push(`The source declares ${degrees} of display rotation. This route can retain compatible rotation as metadata without rotating the copied pixels; the muxer checks the actual stream.`);
+    } else {
+      notes.push(`The source declares ${degrees} of display rotation. This preview cannot confirm whether the chosen route will preserve or apply it.`);
+    }
+  } else if (rotation === "other" || matroska?.projection) {
+    notes.push("The source declares a display transform or projection that is not a simple rotation. This preview cannot confirm its handling in the output.");
+  }
+  const otherFacts = [
+    matroska?.croppedSize ? "crop" : "",
+    matroska?.displaySize ? "display geometry" : iso?.pixelAspect && iso.pixelAspect[0] !== iso.pixelAspect[1] ? "pixel aspect" : "",
+    iso?.color || matroska?.color ? "color" : "",
+  ].filter(Boolean);
+  if (otherFacts.length) {
+    notes.push(`The source declares ${otherFacts.join(", ")}. This preview does not verify that the destination preserves those exact values.`);
+  }
+  return notes.length ? { ...plan, presentationNotes: notes } : plan;
 }
 
 function mkvCompatible(stream: SourceStreamInspection): boolean {
@@ -834,7 +878,7 @@ export function planMediaConversion(
     );
   }
   return {
-    streams: plannedStreams,
+    streams: blockingReasons.length ? plannedStreams : plannedStreams.map((plan) => withPresentationNotes(profile, streams[plan.streamIndex], plan)),
     blockingReasons: [...new Set(blockingReasons)],
     metadataSummary: metadataSummary(inspection),
   };

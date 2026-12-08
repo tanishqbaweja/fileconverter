@@ -9,6 +9,24 @@ import { finishOwnedCleanup } from "./owned-runtime-scratch.mjs";
 import { startOwnedProductionTestServer } from "./owned-production-test-server.mjs";
 
 export async function checkSourcePanelInOwnedChrome({ root, runtime, cases }) {
+  const output = await runScenarioInOwnedChrome({ root, runtime, scenarioCode: `async page => {
+    const cases = ${JSON.stringify(cases)};
+    for (const [index, { input, includes, excludes = [] }] of cases.entries()) {
+      if (index) await page.reload();
+      await page.getByTestId("file-input").setInputFiles(input);
+      const panel = page.getByTestId("source-inspection");
+      await panel.getByText("Source inspection", { exact: true }).click();
+      const stream = panel.locator("dd").filter({hasText: includes[0]});
+      await stream.waitFor({state: "visible", timeout: 10000});
+      const text = await stream.textContent();
+      if (!includes.every(value => text.includes(value)) || excludes.some(value => text.includes(value))) throw new Error(text);
+    }
+    return "SOURCE_PANEL_PASS:" + cases.length;
+  }` });
+  assert.ok(output.includes(`SOURCE_PANEL_PASS:${cases.length}`));
+}
+
+export async function runScenarioInOwnedChrome({ root, runtime, scenarioCode, testMode = false }) {
   const wrapper = process.env.WITHIN_PLAYWRIGHT_WRAPPER;
   assert.ok(wrapper && path.isAbsolute(wrapper), "Set WITHIN_PLAYWRIGHT_WRAPPER to the absolute Playwright CLI wrapper path");
   const probe = createServer();
@@ -33,24 +51,11 @@ export async function checkSourcePanelInOwnedChrome({ root, runtime, cases }) {
   }
   try {
     const scenario = path.join(runtime.directory, "scenario.js");
-    await writeFile(scenario, `async page => {
-      const cases = ${JSON.stringify(cases)};
-      for (const [index, { input, includes, excludes = [] }] of cases.entries()) {
-        if (index) await page.reload();
-        await page.getByTestId("file-input").setInputFiles(input);
-        const panel = page.getByTestId("source-inspection");
-        await panel.getByText("Source inspection", { exact: true }).click();
-        const stream = panel.locator("dd").filter({hasText: includes[0]});
-        await stream.waitFor({state: "visible", timeout: 10000});
-        const text = await stream.textContent();
-        if (!includes.every(value => text.includes(value)) || excludes.some(value => text.includes(value))) throw new Error(text);
-      }
-      return "SOURCE_PANEL_PASS:" + cases.length;
-    }`);
-    await cli("open", server.baseURL, "--browser=chrome", "--persistent",
+    await writeFile(scenario, scenarioCode);
+    await cli("open", `${server.baseURL}/${testMode ? "?test=1" : ""}`, "--browser=chrome", "--persistent",
       `--profile=${path.join(runtime.directory, "profile")}`, "--idle-timeout=60000");
     // Capture the CLI's initial snapshot, then wait for the worker-backed facts.
-    assert.ok((await cli("run-code", `--filename=${scenario}`)).includes(`SOURCE_PANEL_PASS:${cases.length}`));
+    return await cli("run-code", `--filename=${scenario}`);
   } finally {
     await finishOwnedCleanup([() => cli("close"), () => server.close()]);
   }

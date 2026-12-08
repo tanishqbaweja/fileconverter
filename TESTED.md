@@ -1,5 +1,18 @@
 # Tested conversion ledger
 
+2026-12-08 UTC **selected-destination rotation disclosure PASS**. Headless
+production UI on the 780,989 B rotated MKV showed the MPEG-TS and FLV drop
+notices and the MOV compatible-retention notice. Actual FLV (732,930 B)
+had no display matrix, carried one AAC stream, and warned at runtime.
+Actual MOV (783,021 B) kept the 90° matrix and both AAC streams. Independent
+FFprobe and decoded frame SHA-256 verified the formats, BT.709 limited
+color and all 72 unrotated frames on both outputs. Terminal queues were
+empty; the OPFS files, validation copies and owned scratch were removed.
+83 focused tests, TypeScript, scoped lint and release build passed. MPEG-TS
+was a new UI check only. AVI/OGV registry/native wording conflict is open;
+no new route, size scale, throughput, native picker, or 250 MiB claim.
+[Receipt](evidence/2026-12-08-destination-presentation.json).
+
 2026-12-08 UTC **Matroska/WebM source presentation disclosure PASS**. The
 780,989 B rotated MKV and a generated 31,108 B anamorphic WebM matched
 FFprobe and the headless production source panel. Both required 4,096 B of

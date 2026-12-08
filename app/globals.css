@@ -614,6 +614,12 @@ h1 em {
   line-height: 1.4;
 }
 
+.plan-presentation-note {
+  border-inline-start: 2px solid var(--line);
+  font-size: inherit;
+  padding-inline-start: 0.45rem;
+}
+
 .plan-action {
   border: 1px solid var(--line);
   border-radius: 999px;

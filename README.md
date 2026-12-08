@@ -278,6 +278,14 @@ These fields use the existing header scan without extra file reads.
 See [Matroska display geometry](https://www.rfc-editor.org/rfc/rfc9559.html#section-5.1.4.1.28.12)
 and [projection](https://www.rfc-editor.org/rfc/rfc9559.html#section-5.1.4.1.28.41).
 
+When the bounded scan finds a rotation, the conversion plan distinguishes
+the selected route's treatment of rotation metadata from its treatment of
+video pixels. For example, an FLV or MPEG-TS stream copy can drop the display
+rotation without rotating the video itself. A compatible MOV stream copy
+can preserve rotation as metadata. Non-simple transforms and unverified
+fields are identified without promising that the output will retain them.
+[Small browser and output check](evidence/2026-12-08-destination-presentation.json).
+
 ISO-BMFF subtitle inspection recognizes `tx3g`, `wvtt` and `stpp` sample
 descriptions, not generic QuickTime chapter text. Declaring an ISO WebVTT
 track does not make its packet framing interchangeable with other containers.

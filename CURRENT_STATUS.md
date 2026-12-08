@@ -4,6 +4,22 @@ Updated 2026-12-08 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Conversion plan distinguishes packet copy from rotation metadata
+
+The selected route now tells the user about detected rotation before
+conversion, when a reviewed copy route drops it, can keep compatible
+rotation, or has no confirmed mapping. No known limitation is applied
+to an excluded/blocked stream or taken as a claim of pixel autorotation.
+Headless Chrome switched one small rotated MKV between MPEG-TS, FLV
+and MOV. The two actual outputs (FLV/MOV) independently matched all 72
+unrotated source frames; FLV dropped 90° with a runtime warning and MOV
+retained 90°. All owned files were removed. [Receipt](evidence/2026-12-08-destination-presentation.json).
+
+Next M-03 gap: AVI/OGV registry language says rotation is rejected,
+but the shared native source warns that it is excluded. Verify a small
+rotated, codec-compatible fixture through each actual shipped worker
+before reconciling those claims. No MKV-wide, full-tree, or scaling pass.
+
 ## Matroska/WebM presentation facts visible before conversion
 
 The same 4 KiB scout fast path now discloses container crop, display units,
@@ -12,8 +28,8 @@ showed 90° counterclockwise and BT.709 limited; the generated 31,108 B WebM
 showed 180×90 coded and 240×90 display. FFprobe and both headless source
 panels agreed. [Receipt](evidence/2026-12-08-matroska-video-presentation.json).
 No additional reads, conversion speed, output-preservation, or public route
-claim. Next source-disclosure work should compare selected-destination
-behavior; there is no need to replay unchanged ISO or Matroska source tests.
+claim. The newer checkpoint compares selected destinations; there is no
+need to replay unchanged ISO or Matroska source tests.
 
 ## ISO container presentation facts visible before conversion
 
