@@ -11,10 +11,19 @@ import { inspectStressHostMemory } from "./lib/host-memory-preflight.mjs";
 import { createOwnedRuntimeScratch } from "./lib/owned-runtime-scratch.mjs";
 
 const root = path.resolve(import.meta.dirname, ".."), assets = path.join(root, "dist/client/assets");
-const jsonReframing = process.argv[2] === "--json-reframing";
-assert.equal(process.argv.length, jsonReframing ? 3 : 2, "Use no arguments or --json-reframing");
-const baselineCommit = jsonReframing ? "2144de0d489c747a1ba815f53b0872067230a983" : "1394e6c4b78b25baa7e22b60e6eeca8509c92949";
-const baselineSha = jsonReframing ? "1823e3c892941b470e1283aabace3bf12a3662209c52ef281f30a5b7af8b74e4" : "b54570e32c2ce535b8bd5a19ce22ff2a904fa39fd65991af39949addffd64d73";
+const mode = process.argv[2];
+assert.ok(process.argv.length === 2 || (process.argv.length === 3 && ["--json-reframing", "--json-table", "--json-table-from-lexical", "--json-table-spans"].includes(mode)),
+  "Use no arguments, --json-reframing, --json-table, --json-table-from-lexical or --json-table-spans");
+const fromLexical = mode === "--json-table-from-lexical";
+const [baselineCommit, baselineSha, fixtureCount, oracle] = mode === "--json-table-spans"
+  ? [null, "b348d7c929887c81e314aa0b2e8bdeb9721c3ba5b24fc22f5ec7b096e726a2ac", 7, "Python JSON/CSV plus exact source lexemes"]
+  : mode === "--json-table" || fromLexical
+  ? [fromLexical ? null : "5066fe3adc3a0e645ced2bd2c696fd4235788470", fromLexical
+    ? "486ce863f0a1246dadfe4b02f96ec6656f712f075314ebdec34d9c5105c51e75"
+    : "e751faeb432e101da9abbe70393cae21b68dd2de1fbd520c2cbe3622d948042a", 10, "Python JSON and stdlib csv with exact numeric text"]
+  : mode === "--json-reframing"
+    ? ["2144de0d489c747a1ba815f53b0872067230a983", "1823e3c892941b470e1283aabace3bf12a3662209c52ef281f30a5b7af8b74e4", 6, "Python JSON/Decimal plus exact source lexemes"]
+    : ["1394e6c4b78b25baa7e22b60e6eeca8509c92949", "b54570e32c2ce535b8bd5a19ce22ff2a904fa39fd65991af39949addffd64d73", 2, "Python stdlib csv"];
 const command = promisify(execFile);
 async function worker() {
   const files = (await readdir(assets)).filter(name => /^conversion\.worker-[A-Za-z0-9_-]+\.js$/.test(name));
@@ -38,9 +47,9 @@ try {
   const python = configuredPython ?? (process.platform === "win32" ? "py" : "python3");
   const flags = !configuredPython && process.platform === "win32" ? ["-3"] : [];
   const { stdout } = await run(python, [...flags, "-I", "-B", path.join(import.meta.dirname, "lib/delimited-benchmark-fixture.py"), runtime.directory,
-    ...(jsonReframing ? ["--json-reframing"] : [])], 30000);
+    ...(mode ? [fromLexical ? "--json-table" : mode] : [])], 30000);
   const corpus = JSON.parse(stdout);
-  assert.equal(corpus.length, jsonReframing ? 6 : 2);
+  assert.equal(corpus.length, fixtureCount);
   assert.ok(corpus.every(test => test.inputBytes <= 24 * 1024 * 1024 && (test.expectedError || test.outputBytes <= 24 * 1024 * 1024)));
   await run(process.execPath, ["scripts/run-vinext.mjs", "build"], 90000);
   const candidate = await worker(), candidateSha = await sha(candidate);
@@ -69,9 +78,12 @@ try {
       verifiedChunksPerOutput: chunkSha256.length, baseline, candidate, medianBeforeMs, medianAfterMs,
       speedup: medianBeforeMs / medianAfterMs, maximumRead, maximumWrite, peakPending });
   }
-  receipt = { baselineCommit, baselineSha, candidateSha, cases, headless: true, measuredPairsPerFixture: 3,
-    ...(jsonReframing ? { correctnessChecks } : {}), warmupPairsPerFixture: 1, destination: "owned OPFS test destination",
-    oracle: `${jsonReframing ? "Python JSON/Decimal plus exact source lexemes" : "Python stdlib csv"}, indexed SHA-256 per 256 KiB`,
+  const baselineDescription = fromLexical ? "Exact lexical projection without compact identity probe"
+    : mode === "--json-table-spans" ? "Exact compact projection with per-character JSON array framing" : null;
+  receipt = { baselineCommit, ...(baselineDescription ? { baselineDescription } : {}),
+    baselineSha, candidateSha, cases, headless: true, measuredPairsPerFixture: 3,
+    ...(correctnessChecks.length ? { correctnessChecks } : {}), warmupPairsPerFixture: 1, destination: "owned OPFS test destination",
+    oracle: `${oracle}, indexed SHA-256 per 256 KiB`,
     fullTreeMeasured: false, releaseQualification: false };
 } finally {
   await runtime.close();

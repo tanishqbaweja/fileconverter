@@ -4,6 +4,35 @@ Updated 2026-12-08 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## All four JSON/NDJSON-to-CSV/TSV routes retain exact numeric text
+
+Independent Python oracles checked exact integers, exponents, negative zero,
+decimals and nested cells across a 256 KiB boundary. Duplicate top-level keys
+are rejected; all four error controls had written 262,144 B and left no output.
+Nested duplicates survive as JSON text. Fixed headers and bounded I/O remain.
+An equality-checked shortcut cut the exact parser's matched medians from
+677.255 to 543.730 ms (NDJSON→CSV) and 951.955 to 877.505 ms (JSON→TSV).
+This recovers part of the cost of exactness; it is not a speedup claim against
+the old lossy worker. [Exact and timing receipt](evidence/2026-12-08-json-table-compact-projection.json)
+· [initial lexical baseline](evidence/2026-12-08-json-table-lexical-baseline.json).
+
+The first 155,451,161 B JSON→TSV run failed cleanup drift at 104.313 MiB
+against 96 MiB. After switching array framing to bounded spans, the identical
+fixture produced the same 110,131,193 B in 12.668 s, matched all 421 chunks,
+peaked at 195.129 MiB above stable blank (116 valid, zero unavailable), and
+ended 16.098 MiB under its loaded baseline. No forbidden requests; owned data
+and all 36 observed Chrome PIDs were removed. This is one scale regression,
+not a repeat qualification or proof of why every byte was retained.
+Matched JSON→TSV speed improved independently from 883.955 to 706.475 ms;
+JSON→NDJSON exact framing and post-write rejection still pass.
+[Final scale](evidence/2026-12-08-json-table-scale-spans.json) ·
+[Matched spans](evidence/2026-12-08-json-array-framing-spans.json) ·
+[Earlier failure](evidence/2026-12-08-json-table-scale-cleanup-fail.json).
+Do not replay the unchanged failed worker or the small exact-number controls.
+Next distinct media task: inspect the M-09 CPU fallback's retained renderer
+allocations and choose a different bounded implementation/control; the
+300.871 MiB fallback failure is not cleared by data-route progress.
+
 ## JSON ↔ NDJSON no longer rounds or reserializes values
 
 Both directions validate and forward bounded source value text, keeping
@@ -18,9 +47,8 @@ in 5.152 s. All 551 chunks matched the independent oracle, and normal-service
 Chrome measured 168.648 MiB full-tree above blank (updater descendants
 included, 48 valid / zero unavailable samples). Owned files and processes
 were removed. [Scale receipt](evidence/2026-12-08-ndjson-reframing-scale.json).
-Next distinct data fidelity gap: JSON/NDJSON-to-CSV/TSV still uses JavaScript
-numeric precision. This limitation is disclosed; do not rerun the lexical
-controls to imply it is fixed.
+The separate table-projection numeric gap is closed by the newer checkpoint.
+Do not rerun unchanged reframing or table-projection controls for that gap.
 
 ## CSV/TSV parser speedup verified with byte-exact outputs
 

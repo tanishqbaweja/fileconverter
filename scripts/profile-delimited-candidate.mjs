@@ -23,9 +23,11 @@ import { selectOwnedLocalBrowserFile } from "./lib/select-owned-local-browser-fi
 import { classifyTimedTextBrowserRequest, collectTimedTextStaticPaths, summarizeTimedTextMemory } from "./lib/timed-text-browser-control.mjs";
 
 assert.equal(process.platform, "win32", "Windows native whole-tree monitor required");
-const jsonReframing = process.argv[2] === "--json-reframing";
-assert.equal(process.argv.length, jsonReframing ? 3 : 2, "Use no arguments or --json-reframing");
-const route = jsonReframing ? "ndjson-to-json" : "csv-to-tsv";
+const mode = process.argv[2];
+assert.ok(process.argv.length === 2 || (process.argv.length === 3 && ["--json-reframing", "--json-table"].includes(mode)),
+  "Use no arguments, --json-reframing or --json-table");
+const [route, fixtureMode] = mode === "--json-table" ? ["json-to-tsv", "--scale-json-table"]
+  : mode === "--json-reframing" ? ["ndjson-to-json", "--scale-json-reframing"] : ["csv-to-tsv", "--scale"];
 const root = path.resolve(import.meta.dirname, ".."), assets = path.join(root, "dist/client"), mib = 1048576;
 assert.match(process.env.SystemDrive ?? "", /^[a-z]:$/i);
 for (const target of [root, process.env.SystemDrive + path.sep]) {
@@ -76,7 +78,7 @@ try {
   const configuredPython = process.env.WITHIN_DELIMITED_PYTHON;
   const { stdout } = await exec(configuredPython ?? "py", [...(configuredPython ? [] : ["-3"]), "-I", "-B",
     path.join(import.meta.dirname, "lib/delimited-benchmark-fixture.py"), runtime.directory,
-    jsonReframing ? "--scale-json-reframing" : "--scale"],
+    fixtureMode],
   { cwd: root, env: runtime.env, windowsHide: true, timeout: 60000, maxBuffer: 131072 });
   const [{ input, chunkSha256, ...fixture }] = JSON.parse(stdout);
   assert.ok(fixture.inputBytes >= 128 * mib && fixture.outputBytes <= 150 * mib);
@@ -126,10 +128,12 @@ try {
   report.selection = await guard(selectOwnedLocalBrowserFile(page, input, runtime.directory));
   await guard(page.getByTestId("format-select").selectOption(route));
   activeStart = Date.now();
+  report.activeStart = new Date(activeStart).toISOString();
   timer = setInterval(() => { void drain().catch(safetyReject); }, 1000);
   await guard(page.getByTestId("convert-button").click());
   await guard(page.waitForFunction(() => ["complete", "error"].includes(window.__WITHIN_TEST__?.getState().jobState), null, { timeout: 30000 }));
   activeEnd = Date.now();
+  report.activeEnd = new Date(activeEnd).toISOString();
   const state = await page.evaluate(() => window.__WITHIN_TEST__.getState());
   assert.equal(state.jobState, "complete", state.error ?? state.phase);
   assert.equal(state.selectedProfileId, route);
@@ -142,6 +146,7 @@ try {
   assert.equal(metrics.pendingOperations, 0);
   assert.ok(metrics.peakPendingOperations <= 1);
   report.metrics = metrics;
+  report.verificationStart = new Date().toISOString();
   const proof = await guard(page.evaluate(async ({ name, total }) => {
     const root = await navigator.storage.getDirectory();
     try {
@@ -158,10 +163,12 @@ try {
   }, { name: state.batchOutputNames[0], total: fixture.outputBytes }));
   assert.deepEqual(proof, chunkSha256);
   report.verifiedOutputChunks = proof.length;
+  report.verificationEnd = new Date().toISOString();
   const cleaned = await stable();
+  report.cleaned = cleaned;
   report.cleanupDriftMiB = (cleaned.privateBytes - report.loaded.privateBytes) / mib;
-  assert.ok(report.cleanupDriftMiB <= 96);
   report.requests = requests;
+  assert.ok(report.cleanupDriftMiB <= 96);
   assert.ok(requests > 0 && report.forbiddenRequests === 0);
 } catch (error) { record(error); activeEnd ??= Date.now(); }
 finally {

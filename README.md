@@ -1915,10 +1915,12 @@ escapes, and member order (including duplicate names); it does not change how
 a downstream reader interprets those features. Only framing and line breaks
 are changed. See [RFC 8259 on JSON numbers](https://www.rfc-editor.org/rfc/rfc8259.html#section-6).
 Direct CSV/TSV-to-JSON writes one valid top-level array while retaining
-delimited values as strings. Direct JSON-to-CSV/TSV requires object elements,
-uses JavaScript numeric precision, fixes columns from the first object,
-serializes nested values as JSON text inside one field, reports and ignores
-later extra keys, and rejects scalar arrays. XML-to-NDJSON uses a strict
+delimited values as strings. JSON/NDJSON-to-CSV/TSV requires object rows,
+fixes columns from the first object, and retains exact numeric text, including
+in compact nested JSON cells. Missing and null fields are empty; later extra
+keys are reported and ignored. Duplicate top-level names are rejected because
+a table cannot represent both values in one column. Spreadsheet import may
+still round or reinterpret numbers. XML-to-NDJSON uses a strict
 incremental XML 1.0 tokenizer and emits ordered document, declaration, element,
 text, CDATA, comment, and processing-instruction events. It preserves qualified
 names and namespace declarations lexically, rejects DTDs and custom/external

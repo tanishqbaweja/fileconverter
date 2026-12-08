@@ -1,5 +1,47 @@
 # Tested conversion ledger
 
+2026-12-08 UTC **JSON/NDJSON → CSV/TSV exact table projection PASS**.
+Each of four production-worker routes matched indexed Python CSV-oracle
+bytes on exact integers, decimal zeros/precision, huge exponents, negative
+zero, nested duplicate members, prototype-like names, and a cross-chunk
+string. Duplicate decoded top-level names fail explicitly; all four controls
+left zero output after 262,144 B had been written. Three matched interleaved
+pairs (plus warmup) per ordinary 60,000-row fixture: the first exact lexical
+candidate cost 630.625 vs 465.480 ms and 936.910 vs 750.690 ms against the
+lossy baseline. Against that exact candidate in a second matched session, a
+small row identity check cut runtime from 677.255 to 543.730 ms and 951.955
+to 877.505 ms. Keep the shortcut; do not compare these medians across
+sessions as a matched speedup over the lossy route. Successful runs kept
+reads, writes and queued bytes within 256 KiB, with at most one pending write.
+65 focused checks, TypeScript, scoped lint, production build, 93 release
+engine files, 19 Wasm memory declarations and 402 public manifest entries
+passed. [Initial receipt](evidence/2026-12-08-json-table-lexical-baseline.json)
+· [optimized receipt](evidence/2026-12-08-json-table-compact-projection.json).
+
+2026-12-08 UTC **first exact JSON→TSV scale candidate: cleanup drift FAIL**.
+155,451,161 B → 110,131,193 B in 16.007 s; all 421 independent output chunks
+matched. Same normal-service Chrome tree peaked 200.879 MiB over blank
+(148 valid samples, none unavailable, 112 ms maximum gap). Stable cleanup
+drift was 104.313 MiB vs 96 MiB; no threshold was changed. The raw journal
+attributes most growth to one Chrome PID during conversion, without a
+confirmed process role. Owned output, scratch and all 39 PIDs were removed.
+[Failure receipt](evidence/2026-12-08-json-table-scale-cleanup-fail.json).
+
+2026-12-08 UTC **bounded JSON array framing speed and same-fixture scale PASS**.
+Spans replace per-character string assembly on JSON→CSV/TSV/NDJSON; readers
+release their lock even on failure. Successful hash and failed-after-write
+controls passed for all three routes. The matched, interleaved JSON→TSV
+median improved 883.955 → 706.475 ms (1.25×) relative to exact projection with
+the old array framer. All 68 focused tests, typecheck and scoped lint passed;
+the new production package retained the 93/19/402 release checks above.
+An identical 155,451,161 B fixture produced 110,131,193 B in 12.668 s. It
+matched all 421 chunks with 195.129 MiB active increment, 116 valid / zero
+missing samples, 112 ms maximum gap, −16.098 MiB cleanup drift, zero forbidden
+requests, and no retained owned data or Chrome births (36 absent). Separate
+normal Chrome sessions; one scale regression, not repeat qualification.
+[Matched receipt](evidence/2026-12-08-json-array-framing-spans.json) ·
+[Scale receipt](evidence/2026-12-08-json-table-scale-spans.json).
+
 2026-12-08 UTC **JSON ↔ NDJSON exact value framing and matched timing PASS**.
 Both directions preserved `9007199254740993`, `1e400`, `-0`, exact decimal
 digits, duplicate members and string escapes, including a value crossing the
@@ -14,8 +56,8 @@ passed. One separate 820,000-row scale job read 142,568,890 B and wrote
 peaked at 168.648 MiB above blank, including updater descendants (48 valid,
 zero unavailable, maximum 112 ms gap), with 60.957 MiB cleanup drift and
 no forbidden requests. Bounded 256 KiB I/O/queue, one pending write, no
-temporary files or owned process births left. JSON/NDJSON-to-CSV/TSV still
-use JavaScript numeric precision and object semantics; disclosed separately.
+temporary files or owned process births left. Table projection was outside
+the scope of this run; see the separate newer gate above.
 [Matched receipt](evidence/2026-12-08-json-reframing.json) · [scale receipt](evidence/2026-12-08-ndjson-reframing-scale.json).
 
 2026-12-08 UTC **CSV/TSV parser optimization and current-build scale PASS**.

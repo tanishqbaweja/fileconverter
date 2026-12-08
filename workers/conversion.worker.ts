@@ -49,8 +49,10 @@ import {
   type CompressionCodec,
 } from "./compressed-tar-transcode";
 import { runDocumentConversion } from "./document-conversion";
-import { createDelimitedRecordParser, MAX_TEXT_RECORD, MAX_TEXT_COLUMNS } from "./delimited-record-parser";
-import { isJsonWhitespace, validatedJsonValueText } from "./json-reframing";
+import { createDelimitedRecordParser, MAX_TEXT_RECORD } from "./delimited-record-parser";
+import { validatedJsonValueText } from "./json-reframing";
+import { projectJsonTableRow } from "./json-table-projection";
+import { createJsonArrayRecords } from "./json-array-records";
 import { runDocxToText } from "./docx-conversion";
 import { runEpubToText } from "./epub-conversion";
 import { runOdfConversion } from "./odf-conversion";
@@ -3765,6 +3767,32 @@ async function runDelimitedInput(
   await writer.flush();
 }
 
+function createJsonTableWriter(
+  writer: ReturnType<typeof createBoundedTextWriter>,
+  outputDelimiter: string,
+  source: "JSON" | "NDJSON",
+  jobId: string,
+) {
+  let headers: string[] | null = null;
+  let knownHeaders: Set<string> | null = null;
+  return async (text: string): Promise<void> => {
+    const row = projectJsonTableRow(text, source);
+    if (row === null) return;
+    if (!headers) {
+      headers = Object.keys(row);
+      if (!headers.length) throw new Error(`The first ${source} object has no fields.`);
+      knownHeaders = new Set(headers);
+      await writer.write(serializeDelimited(headers, outputDelimiter));
+    } else if (knownHeaders && Object.keys(row).some(key => !knownHeaders!.has(key))) {
+      knownHeaders = null;
+      post({ type: "warning", jobId,
+        message: `Later ${source} objects contain extra keys. They were ignored because output columns are fixed by the first object.`,
+      });
+    }
+    await writer.write(serializeDelimited(headers.map(header => row[header]), outputDelimiter));
+  };
+}
+
 async function runNdjsonInput(
   file: File,
   outputDelimiter: string,
@@ -3780,48 +3808,10 @@ async function runNdjsonInput(
     metrics,
     startedAt,
   );
-  let headers: string[] | null = null;
-  let warnedExtraKeys = false;
-
+  const writeRow = createJsonTableWriter(writer, outputDelimiter, "NDJSON", jobId);
   for await (const line of readLines(file, metrics)) {
     assertActive();
-    if (!line.trim()) continue;
-    const parsed: unknown = JSON.parse(line);
-    if (!parsed || Array.isArray(parsed) || typeof parsed !== "object") {
-      throw new Error("Each NDJSON line must contain one JSON object.");
-    }
-    const object = parsed as Record<string, unknown>;
-    const keys = Object.keys(object);
-    if (keys.length > MAX_TEXT_COLUMNS) {
-      throw new Error(
-        `An NDJSON object exceeds the ${MAX_TEXT_COLUMNS.toLocaleString("en-US")}-field safety limit.`,
-      );
-    }
-    if (!headers) {
-      headers = keys;
-      if (!headers.length) {
-        throw new Error("The first NDJSON object has no fields.");
-      }
-      await writer.write(serializeDelimited(headers, outputDelimiter));
-    } else if (
-      !warnedExtraKeys &&
-      keys.some((key) => !headers!.includes(key))
-    ) {
-      warnedExtraKeys = true;
-      post({
-        type: "warning",
-        jobId,
-        message:
-          "Later NDJSON objects contain extra keys. They were ignored because output columns are fixed by the first object.",
-      });
-    }
-    const row = headers.map((header) => {
-      const value = object[header];
-      return value != null && typeof value === "object"
-        ? JSON.stringify(value)
-        : value;
-    });
-    await writer.write(serializeDelimited(row, outputDelimiter));
+    await writeRow(line);
   }
   await writer.flush();
 }
@@ -3872,159 +3862,34 @@ async function runJsonArrayInput(
   );
   const reader = createBoundedFileInput(file, metrics).getReader();
   const decoder = new TextDecoder("utf-8", { fatal: true });
-  let started = false;
-  let ended = false;
-  let inValue = false;
-  let inString = false;
-  let escaped = false;
-  let depth = 0;
-  let value = "";
-  let needsValue = false;
-  let headers: string[] | null = null;
-  let warnedExtraKeys = false;
-
-  const finishValue = async (): Promise<void> => {
-    if (output === "ndjson") {
-      const text = validatedJsonValueText(value, true);
-      if (text === null) throw new Error("JSON array contains an empty element.");
-      await writer.write(`${text}\n`);
-    } else {
-      const parsed: unknown = JSON.parse(value);
-      if (!parsed || Array.isArray(parsed) || typeof parsed !== "object") {
-        throw new Error(
-          "Each JSON array element must be an object for delimited output.",
-        );
-      }
-      const object = parsed as Record<string, unknown>;
-      const keys = Object.keys(object);
-      if (keys.length > MAX_TEXT_COLUMNS) {
-        throw new Error(
-          `A JSON object exceeds the ${MAX_TEXT_COLUMNS.toLocaleString("en-US")}-field safety limit.`,
-        );
-      }
-      if (!headers) {
-        headers = keys;
-        if (!headers.length) {
-          throw new Error("The first JSON object has no fields.");
-        }
-        await writer.write(
-          serializeDelimited(headers, output === "csv" ? "," : "\t"),
-        );
-      } else if (
-        !warnedExtraKeys &&
-        keys.some((key) => !headers!.includes(key))
-      ) {
-        warnedExtraKeys = true;
-        post({
-          type: "warning",
-          jobId,
-          message:
-            "Later JSON objects contain extra keys. They were ignored because output columns are fixed by the first object.",
-        });
-      }
-      const row = headers.map((header) => {
-        const field = object[header];
-        return field != null && typeof field === "object"
-          ? JSON.stringify(field)
-          : field;
-      });
-      await writer.write(
-        serializeDelimited(row, output === "csv" ? "," : "\t"),
-      );
-    }
-    value = "";
-    inValue = false;
-    inString = false;
-    escaped = false;
-    depth = 0;
-  };
-
-  const consume = async (text: string): Promise<void> => {
-    for (const char of text) {
+  const records = createJsonArrayRecords();
+  const writeRow = output === "ndjson" ? null : createJsonTableWriter(writer, output === "csv" ? "," : "\t", "JSON", jobId);
+  const consume = async (chunk: string) => {
+    for (const value of records.consume(chunk)) {
       assertActive();
-      if (!started) {
-        if (isJsonWhitespace(char)) continue;
-        if (char !== "[") {
-          throw new Error("JSON input must contain one top-level array.");
-        }
-        started = true;
-        continue;
-      }
-      if (ended) {
-        if (!isJsonWhitespace(char)) {
-          throw new Error("Unexpected data follows the JSON array.");
-        }
-        continue;
-      }
-      if (!inValue) {
-        if (isJsonWhitespace(char)) continue;
-        if (char === "]") {
-          if (needsValue) {
-            throw new Error("JSON array cannot end with a trailing comma.");
-          }
-          ended = true;
-          continue;
-        }
-        if (char === ",") {
-          throw new Error("JSON array contains an empty element.");
-        }
-        inValue = true;
-        needsValue = false;
-      }
-
-      if (inString) {
-        value += char;
-        if (escaped) {
-          escaped = false;
-        } else if (char === "\\") {
-          escaped = true;
-        } else if (char === '"') {
-          inString = false;
-        }
-      } else if (char === '"') {
-        value += char;
-        inString = true;
-      } else if (char === "{" || char === "[") {
-        value += char;
-        depth += 1;
-      } else if (char === "}") {
-        value += char;
-        depth -= 1;
-        if (depth < 0) {
-          throw new Error("JSON array contains unbalanced object syntax.");
-        }
-      } else if (char === "]") {
-        if (depth > 0) {
-          value += char;
-          depth -= 1;
-        } else {
-          await finishValue();
-          ended = true;
-        }
-      } else if (char === "," && depth === 0) {
-        await finishValue();
-        needsValue = true;
-      } else {
-        value += char;
-      }
-
-      if (value.length > MAX_TEXT_RECORD) {
-        throw new Error("A JSON array element exceeds the 1 MiB safety limit.");
+      if (writeRow) await writeRow(value);
+      else {
+        const text = validatedJsonValueText(value, true);
+        if (text === null) throw new Error("JSON array contains an empty element.");
+        await writer.write(`${text}\n`);
       }
     }
   };
-
-  for (;;) {
-    assertActive();
-    const { done, value: chunk } = await reader.read();
-    if (done) break;
-    await consume(decoder.decode(chunk, { stream: true }));
+  try {
+    for (;;) {
+      assertActive();
+      const { done, value: chunk } = await reader.read();
+      if (done) break;
+      await consume(decoder.decode(chunk, { stream: true }));
+    }
+    await consume(decoder.decode());
+    records.finish();
+    await writer.flush();
+  } finally {
+    try { await reader.cancel(); }
+    catch { /* A read may already have closed or errored the stream. */ }
+    finally { reader.releaseLock(); }
   }
-  await consume(decoder.decode());
-  if (!started || !ended || inValue || inString || depth !== 0) {
-    throw new Error("JSON array is incomplete or malformed.");
-  }
-  await writer.flush();
 }
 
 async function runRecords(

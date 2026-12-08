@@ -1,0 +1,153 @@
+{
+  "baselineCommit": null,
+  "baselineDescription": "Exact lexical projection without compact identity probe",
+  "baselineSha": "486ce863f0a1246dadfe4b02f96ec6656f712f075314ebdec34d9c5105c51e75",
+  "candidateSha": "b348d7c929887c81e314aa0b2e8bdeb9721c3ba5b24fc22f5ec7b096e726a2ac",
+  "cases": [
+    {
+      "name": "ordinary-ndjson-to-csv",
+      "profileId": "ndjson-to-csv",
+      "rows": 60000,
+      "columns": 6,
+      "inputBytes": 8928890,
+      "inputSha256": "d081a55f56569b33b5ea417c6a784190e9e31418b0305fe6f63da9d897ee4014",
+      "outputBytes": 6348925,
+      "outputSha256": "53280a5a95397ba752eb4de9ad83b5a8fb9dd523b38db3fc5eb8b2992b97e7bb",
+      "verifiedChunksPerOutput": 25,
+      "baseline": [
+        684.1299999952316,
+        619.3900000154972,
+        677.255000025034
+      ],
+      "candidate": [
+        534.339999973774,
+        543.7299999892712,
+        588.7299999892712
+      ],
+      "medianBeforeMs": 677.255000025034,
+      "medianAfterMs": 543.7299999892712,
+      "speedup": 1.2455722510039864,
+      "maximumRead": 262144,
+      "maximumWrite": 262144,
+      "peakPending": 1
+    },
+    {
+      "name": "ordinary-json-to-tsv",
+      "profileId": "json-to-tsv",
+      "rows": 60000,
+      "columns": 6,
+      "inputBytes": 8988893,
+      "inputSha256": "1b804b21265550da31df0937d37ded1a2ae80db240c0a2c8e02e072b17a0c41d",
+      "outputBytes": 6348925,
+      "outputSha256": "8a12c92e9fd04c88d5d0173e7da0150a1e3d2b485711b379aa677bb94ed6d83e",
+      "verifiedChunksPerOutput": 25,
+      "baseline": [
+        951.955000013113,
+        951.4849999845028,
+        1016.6349999904633
+      ],
+      "candidate": [
+        932.3600000143051,
+        877.5049999952316,
+        867.8700000047684
+      ],
+      "medianBeforeMs": 951.955000013113,
+      "medianAfterMs": 877.5049999952316,
+      "speedup": 1.0848428214292636,
+      "maximumRead": 262144,
+      "maximumWrite": 262144,
+      "peakPending": 1
+    }
+  ],
+  "headless": true,
+  "measuredPairsPerFixture": 3,
+  "correctnessChecks": [
+    {
+      "name": "exact-json-to-csv",
+      "profileId": "json-to-csv",
+      "inputBytes": 275319,
+      "inputSha256": "e2c7024b7b077419be2875ce934e1c204ca45ec4294e1e5b904f4de60bb1adb8",
+      "outputBytes": 275262,
+      "outputSha256": "e885c66c63d3b4de5711f5ff1c212f210c9f059be94d94e04424e9b2684be7b5",
+      "verifiedChunks": 2
+    },
+    {
+      "name": "duplicate-json-to-csv",
+      "profileId": "json-to-csv",
+      "inputBytes": 275349,
+      "inputSha256": "9a9c913a4dc802fd3dc462b2ad47ec91c40d65b2b4ee895934b64818b691ef2b",
+      "observedError": {
+        "message": "A JSON table row contains a duplicate top-level key; one column cannot represent both values.",
+        "partialOutputBytes": 262144,
+        "leftovers": 0
+      }
+    },
+    {
+      "name": "exact-json-to-tsv",
+      "profileId": "json-to-tsv",
+      "inputBytes": 275319,
+      "inputSha256": "e2c7024b7b077419be2875ce934e1c204ca45ec4294e1e5b904f4de60bb1adb8",
+      "outputBytes": 275262,
+      "outputSha256": "fa657d0c4c18fdf0d8384d79a06a11cb5d35b9404cc1c5a77cfbe6f31a62da33",
+      "verifiedChunks": 2
+    },
+    {
+      "name": "duplicate-json-to-tsv",
+      "profileId": "json-to-tsv",
+      "inputBytes": 275349,
+      "inputSha256": "9a9c913a4dc802fd3dc462b2ad47ec91c40d65b2b4ee895934b64818b691ef2b",
+      "observedError": {
+        "message": "A JSON table row contains a duplicate top-level key; one column cannot represent both values.",
+        "partialOutputBytes": 262144,
+        "leftovers": 0
+      }
+    },
+    {
+      "name": "exact-ndjson-to-csv",
+      "profileId": "ndjson-to-csv",
+      "inputBytes": 275318,
+      "inputSha256": "e3c4ed457b3e50d7ed39cd7bb6216f806f8921e217399816d4bf50558e184ded",
+      "outputBytes": 275262,
+      "outputSha256": "e885c66c63d3b4de5711f5ff1c212f210c9f059be94d94e04424e9b2684be7b5",
+      "verifiedChunks": 2
+    },
+    {
+      "name": "duplicate-ndjson-to-csv",
+      "profileId": "ndjson-to-csv",
+      "inputBytes": 275348,
+      "inputSha256": "22ed9c1834122de27d1bfc1567a4b79cb22420a327874ba4a6d6e57cdbc6aae2",
+      "observedError": {
+        "message": "A NDJSON table row contains a duplicate top-level key; one column cannot represent both values.",
+        "partialOutputBytes": 262144,
+        "leftovers": 0
+      }
+    },
+    {
+      "name": "exact-ndjson-to-tsv",
+      "profileId": "ndjson-to-tsv",
+      "inputBytes": 275318,
+      "inputSha256": "e3c4ed457b3e50d7ed39cd7bb6216f806f8921e217399816d4bf50558e184ded",
+      "outputBytes": 275262,
+      "outputSha256": "fa657d0c4c18fdf0d8384d79a06a11cb5d35b9404cc1c5a77cfbe6f31a62da33",
+      "verifiedChunks": 2
+    },
+    {
+      "name": "duplicate-ndjson-to-tsv",
+      "profileId": "ndjson-to-tsv",
+      "inputBytes": 275348,
+      "inputSha256": "22ed9c1834122de27d1bfc1567a4b79cb22420a327874ba4a6d6e57cdbc6aae2",
+      "observedError": {
+        "message": "A NDJSON table row contains a duplicate top-level key; one column cannot represent both values.",
+        "partialOutputBytes": 262144,
+        "leftovers": 0
+      }
+    }
+  ],
+  "warmupPairsPerFixture": 1,
+  "destination": "owned OPFS test destination",
+  "oracle": "Python JSON and stdlib csv with exact numeric text, indexed SHA-256 per 256 KiB",
+  "fullTreeMeasured": false,
+  "releaseQualification": false,
+  "ownedScratchRemoved": true,
+  "decision": "Keep the short compact-row equality probe. It improves on exact lexical projection, not proven faster than the old lossy worker. The fallback remains authoritative whenever equality is not exact."
+}

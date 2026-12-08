@@ -1,11 +1,31 @@
 # Remaining work audit
 
+2026-12-08 UTC N-08 **exact JSON/NDJSON-to-CSV/TSV projection**. The four
+existing profiles now retain numeric text even inside nested JSON fields.
+Top-level duplicates fail explicitly because a fixed column cannot hold
+multiple members; later extra keys still warn and are ignored. Validated
+four exact-output and four post-write cleanup cases, including cross-chunk
+records. The small compact-row identity check reduced the cost of exactness
+in two matched controls. No new public capability or tested ceiling, manual
+coverage, full N-08 closeout, or absolute speed claim. Future spreadsheet
+imports may still reinterpret numbers. Do not replay this same precision
+gate unless the projection changes.
+[Matched receipt](evidence/2026-12-08-json-table-compact-projection.json).
+The initial candidate failed the unchanged 96 MiB cleanup-drift target.
+Bounded spans recovered this same 155.45 MB gate in a fresh normal-service
+Chrome run: 195.129 MiB active, −16.098 MiB cleanup drift, 421 exact chunks,
+zero forbidden traffic, and owned teardown. The changed framer also passed
+JSON→NDJSON fidelity/rejection and improved matched JSON→TSV timing by 1.25×.
+Do not replay the unchanged failed framer; multi-size and broader route
+qualification remain separate. [Failure](evidence/2026-12-08-json-table-scale-cleanup-fail.json)
+· [Final scale](evidence/2026-12-08-json-table-scale-spans.json).
+
 2026-12-08 UTC N-08 **exact JSON/NDJSON reframing**. Native syntax validation
 now precedes copying bounded text values, so number tokens, duplicate keys
 and escape spellings survive JSON-array ↔ NDJSON. Both directions passed
 independent byte checks and cleanup after malformed inputs with payload
-already written. JSON/NDJSON-to-CSV/TSV numeric fidelity is a separate open
-projection limitation and is now disclosed. Keep the existing record size,
+already written. JSON/NDJSON-to-CSV/TSV was outside that gate; the newer
+projection entry above records its separate fix. Keep the existing record size,
 read/write and queue limits. A single 142.6 MB scale regression on the same
 NDJSON worker passed byte, full-tree memory, network and cleanup controls;
 it does not qualify the full matrix or prove matched large speed.
