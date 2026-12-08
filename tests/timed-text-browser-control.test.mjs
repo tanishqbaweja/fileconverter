@@ -4,19 +4,52 @@ import { lstat, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { createOwnedRuntimeScratch } from "../scripts/lib/owned-runtime-scratch.mjs";
+import { assertTimedTextBrowserPinsEqual, timedTextAlternativeBrowserPaths } from "../scripts/lib/timed-text-browser-pins.mjs";
 import { assertTimedTextLaunch, assertTimedTextTerminal, classifyTimedTextBrowserRequest, collectTimedTextStaticPaths,
-  resolveTimedTextBrowserRun, summarizeTimedTextMemory, validateTimedTextPhysicalOutput } from "../scripts/lib/timed-text-browser-control.mjs";
+  resolveTimedTextBrowserRun, selectTimedTextBlankPage, summarizeTimedTextMemory, validateTimedTextPhysicalOutput } from "../scripts/lib/timed-text-browser-control.mjs";
 
-test("one explicit supported ISO-BMFF container per measured Chrome session", () => {
+test("one explicit supported ISO-BMFF container per pinned installed browser", () => {
   for (const container of ["mp4", "mov", "3gp"]) {
-    assert.deepEqual(resolveTimedTextBrowserRun([`--container=${container}`]), { container, profileId: `${container}-to-vtt`, preflightOnly: false, co64: false });
+    assert.deepEqual(resolveTimedTextBrowserRun([`--container=${container}`]), { container, profileId: `${container}-to-vtt`, preflightOnly: false, co64: false, browserId: "chrome" });
   }
   assert.equal(resolveTimedTextBrowserRun([]).profileId, "mp4-to-vtt");
   assert.equal(resolveTimedTextBrowserRun(["--preflight"]).preflightOnly, true);
-  assert.deepEqual(resolveTimedTextBrowserRun(["--co64-mp4"]), { container: "mp4", profileId: "mp4-to-vtt", preflightOnly: false, co64: true });
+  assert.deepEqual(resolveTimedTextBrowserRun(["--co64-mp4"]), { container: "mp4", profileId: "mp4-to-vtt", preflightOnly: false, co64: true, browserId: "chrome" });
+  for (const browserId of ["edge", "brave", "opera-gx"]) {
+    assert.deepEqual(resolveTimedTextBrowserRun([`--browser=${browserId}`, "--container=mov"]),
+      { container: "mov", profileId: "mov-to-vtt", preflightOnly: false, co64: false, browserId });
+  }
   for (const args of [["--container=mkv"], ["--container=mov", "--container=3gp"], ["--preflight", "--container=mov"], ["--container=3gp", "--co64-mp4"]]) {
     assert.throws(() => resolveTimedTextBrowserRun(args));
   }
+  for (const args of [["--browser=opera"], ["--browser=H:\\different.exe"], ["--browser=edge", "--browser=brave"]])
+    assert.throws(() => resolveTimedTextBrowserRun(args));
+});
+
+test("non-Chrome pins require the exact installed executable, library set, and stable identities", () => {
+  const version = "158.0.4370.61", edges = timedTextAlternativeBrowserPaths("edge", version);
+  assert.equal(edges.launcher, edges.executable);
+  assert.match(edges.rendererLibrary, /158\.0\.4370\.61\\msedge_renderer\.dll$/);
+  assert.match(timedTextAlternativeBrowserPaths("brave", "158.1.100.62").library, /158\.1\.100\.62\\chrome\.dll$/);
+  assert.match(timedTextAlternativeBrowserPaths("opera-gx", "140.0.6074.73").executable, /140\.0\.6074\.73\\opera\.exe$/);
+  assert.throws(() => timedTextAlternativeBrowserPaths("chrome", version));
+  assert.throws(() => timedTextAlternativeBrowserPaths("edge", "..\\wrong"));
+  const pin = { version, ...Object.fromEntries(Object.entries(edges).map(([role, path]) => [role,
+    { path, bytes: 500, sha256: "a".repeat(64), identity: { dev: "1", ino: "2", birthtimeNs: "3", mtimeNs: "4" } }])) };
+  assert.doesNotThrow(() => assertTimedTextBrowserPinsEqual("edge", pin, structuredClone(pin)));
+  for (const change of [other => { other.executable.path = other.library.path; }, other => { other.rendererLibrary.identity.ino = "5"; },
+    other => { delete other.rendererLibrary; }, other => { other.library.sha256 = "0".repeat(64); }]) {
+    const changed = structuredClone(pin); change(changed);
+    assert.throws(() => assertTimedTextBrowserPinsEqual("edge", pin, changed));
+  }
+});
+
+test("a first-run internal tab cannot stand in for the original blank launch target", () => {
+  const tab = (url, closed = false) => ({ url: () => url, isClosed: () => closed });
+  const internal = tab("opera://startpage"), blank = tab("about:blank");
+  assert.equal(selectTimedTextBlankPage([internal, blank]), blank);
+  assert.throws(() => selectTimedTextBlankPage([internal, tab("about:blank", true)]));
+  assert.throws(() => selectTimedTextBlankPage([blank, tab("about:blank")]));
 });
 
 test("request guard permits only shipped assets and exact loopback test navigations", async () => {

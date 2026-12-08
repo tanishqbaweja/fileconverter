@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
@@ -59,14 +60,21 @@ test("live app and worker source retain source-bound selection and bounded direc
     "await destination.writable.close()", "await destination?.writable.abort(error)"]) assert.ok(worker.includes(anchor), anchor);
 });
 
-test("only exact reviewed current bytes map back to their historical preimage", async () => {
+test("only exact reviewed historical bytes map back to the authenticated preimage", async () => {
+  const post = "71011623a7eb4ba5e346dbfb13f7c895fc6d1624";
+  const pre = "c02444cfe0098e10c95317723945a1dfc136ca2e";
+  const readRevision = (rev, file) => execFileSync("git", ["show", `${rev}:${file}`], { windowsHide: true, maxBuffer: 1048576 });
   for (const file of ["app/converter/ConverterApp.tsx", "workers/conversion.worker.ts",
     "lib/capability-registry.ts", "lib/conversion-protocol.ts", "lib/media-source-inspection.ts"]) {
-    const current = await readFile(file);
-    const archived = preTimedTextIntegration(file, current);
-    assert.notDeepEqual(archived, current);
+    // A later app/worker edit must not be assumed to match this old receipt.
+    const reviewed = readRevision(post, file);
+    const archived = preTimedTextIntegration(file, reviewed);
+    assert.notDeepEqual(archived, reviewed);
+    assert.deepEqual(archived, readRevision(pre, file));
     assert.equal(preTimedTextIntegration(file, archived), archived);
-    const unknown = Buffer.concat([current, Buffer.from("\n// unknown edit\n")]);
-    assert.equal(preTimedTextIntegration(file, unknown), unknown);
+    for (const input of [reviewed, await readFile(file)]) {
+      const unknown = Buffer.concat([input, Buffer.from("\n// unknown edit\n")]);
+      assert.equal(preTimedTextIntegration(file, unknown), unknown);
+    }
   }
 });

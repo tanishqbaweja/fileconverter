@@ -307,8 +307,11 @@ memory checks using real file handles inside an owned browser test directory.
 A [physical 4.57 GB MP4 control](evidence/2026-11-21-timed-text-physical-co64-mp4-browser.json)
 also passed with 6,144 selected payloads beyond 4 GiB. Each complete browser
 extraction read about 1.91 MB, and peak whole-tree memory was 70.77 MiB above
-blank. This does not qualify full video conversion, larger MOV/3GP, near-10GB,
-native-picker/external destinations, or other browsers. The routes stay private.
+blank. Small MP4 also passed in installed headless Edge, Brave, and Opera GX
+with the same output oracle, failure recovery, and complete-tree limits.
+[Installed-browser receipt](evidence/2026-12-08-timed-text-installed-browser-matrix.json).
+These results do not qualify full video conversion, larger MOV/3GP, near-10GB,
+native-picker/external destinations, or standard Opera. The routes stay private.
 
 ## Tested storage-error recovery
 

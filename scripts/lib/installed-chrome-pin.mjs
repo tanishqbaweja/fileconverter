@@ -9,12 +9,13 @@ import { promisify } from "node:util";
 // The serialized identity is explicitly a Windows Chrome pin, even when an
 // archived receipt is inspected on Linux. Actual inspection remains Windows-only.
 const exec=promisify(execFile),launcher=path.win32.resolve("C:/Program Files/Google/Chrome/Application/chrome.exe");
-async function installedVersion() {
-  const {stdout}=await exec("powershell.exe",["-NoProfile","-NonInteractive","-Command","$ErrorActionPreference='Stop'; (Get-Item -LiteralPath 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe').VersionInfo.ProductVersion"],
+export async function inspectWindowsLauncherVersion(file) {
+  assert.equal(process.platform,"win32");assert.equal(path.win32.resolve(file),file);
+  const {stdout}=await exec("powershell.exe",["-NoProfile","-NonInteractive","-Command",`$ErrorActionPreference='Stop'; (Get-Item -LiteralPath '${file.replaceAll("'", "''")}').VersionInfo.ProductVersion`],
     {windowsHide:true,timeout:5000,maxBuffer:16384});
   const version=stdout.trim();assert.match(version,/^\d+\.\d+\.\d+\.\d+$/);return version;
 }
-async function binary(file) {
+export async function inspectWindowsBrowserBinary(file) {
   const before=await lstat(file,{bigint:true});assert.ok(before.isFile()&&!before.isSymbolicLink());
   assert.equal((await realpath(file)).toLowerCase(),file.toLowerCase());assert.ok(before.size>0n&&before.size<=1073741824n);
   const digest=createHash("sha256");for await(const chunk of createReadStream(file,{highWaterMark:1048576}))digest.update(chunk);
@@ -23,9 +24,9 @@ async function binary(file) {
 }
 export async function inspectInstalledChromePin() {
   assert.equal(process.platform,"win32");
-  const version=await installedVersion();
-  const pin={version,launcher:await binary(launcher),library:await binary(path.join(path.dirname(launcher),version,"chrome.dll"))};
-  assert.equal(await installedVersion(),version,"Browser version changed during binary snapshot");
+  const version=await inspectWindowsLauncherVersion(launcher);
+  const pin={version,launcher:await inspectWindowsBrowserBinary(launcher),library:await inspectWindowsBrowserBinary(path.join(path.dirname(launcher),version,"chrome.dll"))};
+  assert.equal(await inspectWindowsLauncherVersion(launcher),version,"Browser version changed during binary snapshot");
   validateInstalledChromePin(pin);return pin;
 }
 export function validateInstalledChromePin(pin) {

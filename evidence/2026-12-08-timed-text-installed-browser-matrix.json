@@ -1,0 +1,398 @@
+{
+  "scope": "private-headless-timed-text-installed-browser-controls",
+  "publicPromotion": false,
+  "nativePickerVerified": false,
+  "headedVerified": false,
+  "results": [
+    {
+      "browserId": "edge",
+      "version": "158.0.4370.61",
+      "protocol": "Edg/158.0.4370.61",
+      "browserBinaryPin": {
+        "version": "158.0.4370.61",
+        "launcher": {
+          "path": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+          "bytes": 5379952,
+          "sha256": "a650903e4105d1524e5e71aa19a38879699a803e9393bb60be5a5238c5ed85bd",
+          "identity": {
+            "dev": "1386679384",
+            "ino": "61924494876522877",
+            "birthtimeNs": "1796433283779196000",
+            "mtimeNs": "1796266803239336700"
+          }
+        },
+        "executable": {
+          "path": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+          "bytes": 5379952,
+          "sha256": "a650903e4105d1524e5e71aa19a38879699a803e9393bb60be5a5238c5ed85bd",
+          "identity": {
+            "dev": "1386679384",
+            "ino": "61924494876522877",
+            "birthtimeNs": "1796433283779196000",
+            "mtimeNs": "1796266803239336700"
+          }
+        },
+        "library": {
+          "path": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\158.0.4370.61\\msedge.dll",
+          "bytes": 385876808,
+          "sha256": "a2ac3aaf0d57e88a493675d1589d36f93c244b2a5dba59849dd7e4b514a0ddf3",
+          "identity": {
+            "dev": "1386679384",
+            "ino": "16325548649416048",
+            "birthtimeNs": "1796433269250628900",
+            "mtimeNs": "1796266843019237500"
+          }
+        },
+        "rendererLibrary": {
+          "path": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\158.0.4370.61\\msedge_renderer.dll",
+          "bytes": 243328328,
+          "sha256": "34d17a70ce6712609c7631979528890c28597e5f23b48dfb0b997670b57fd9f2",
+          "identity": {
+            "dev": "1386679384",
+            "ino": "119063915148805641",
+            "birthtimeNs": "1796433270647663300",
+            "mtimeNs": "1796266913757239500"
+          }
+        }
+      },
+      "container": "mp4",
+      "profileId": "mp4-to-vtt",
+      "executedHead": "a09266af8c6cfef476ba4ab4d7ddb3f7515a296f",
+      "sourcePins": {
+        "scripts/qualify-timed-text-webvtt.mjs": "445f9bd63e9ea37ad2766f71279e0a84eccdf90d81fc6a1be43f47b3c2191e56",
+        "scripts/lib/timed-text-browser-control.mjs": "7ab5505ed18d55d15d0f4be8a70fa274b7cbe9fda7ee6e23b5b16ae88e6ff165",
+        "scripts/lib/timed-text-browser-pins.mjs": "2e32a9eea96920255c84292db444d501f303de9342367378ddcdb2749c9cc060",
+        "scripts/lib/installed-chrome-pin.mjs": "284fce7f2268b95c72ec3a0e6ba0c55ab4ae04f61389fd045e9ada66ff724cff",
+        "scripts/lib/installed-compatibility-plan.mjs": "58fa3b7c719d47d443d5ba458e8dac5552ad39826db2b12c3113d014fa4afbb2",
+        "scripts/lib/timed-text-browser-fixture.mjs": "84c1b9e522062fcb634cdd4cb47a5cd02db8dfb4ce475b18fe32975f907668ed",
+        "scripts/lib/birth-aware-chromium-memory.mjs": "33dc6709599dac4908c66f739b394fd2faa9fe7816261c497f4d8fe5ff29764d",
+        "scripts/lib/windows-tree-monitor.cs": "4854ca5f6a5b50eedf1c2c8f37d4dc5c9494376a225bae224f577b4c18e00a82",
+        "scripts/lib/windows-process-birth-proof.cs": "d7c9900dba5fa4f225a56dca5c8513d9daa7a576e178b8c4da8cf5b03bfae06d",
+        "scripts/lib/windows-tree-monitor-birth-aware.ps1": "cc2bd8b1cfeae4f98668d32e47afdc65039fb35489d6247db1071568b3259278",
+        "fixtures/media/quicktime-source.mov": "9ac80798a1f55fa3f39f43bb579e8e1271c5895d76d6db8b87e923160626d62f",
+        "app/converter/ConverterApp.tsx": "7611a878e9cbae59ea4d62174e0b282708901c228e500f2dbb4647bce0c47aff",
+        "workers/conversion.worker.ts": "49280ddb1d28e6ddc7b68fc59bff2959deabbe3bf4830983db339f388d99c6f2",
+        "workers/iso-timed-text-webvtt.ts": "ccae00848da9f6f93af9c4e8b770136b9870d7ea6b7d291cf4cacdfc5bc726ec",
+        "lib/timed-text-qualification.ts": "13217256456dfa6a2c934218a4b260109480443cb55bc68f07a545c515dfea3a",
+        "lib/capability-registry.ts": "5d8ca6b0afe545845a69196ef41f30c71106daed726d8476eb11260226ac1386",
+        "package-lock.json": "cebcd0caf95382203084b900aecb06dbd5fb10bc8743ddb202a7a137582f603e"
+      },
+      "productionWorker": {
+        "url": "/assets/conversion.worker-KgEUpp0Y.js",
+        "sha256": "d3331112193dc4e39d6533feff698e85c51f1277f6131a5455616250e0cb855e"
+      },
+      "fixture": {
+        "inputBytes": 2848588,
+        "container": "mp4",
+        "majorBrand": "isom",
+        "trackIds": [
+          3,
+          4
+        ],
+        "selectedTrackId": 4,
+        "expected": {
+          "cues": 6144,
+          "bytes": 2155445,
+          "sha256": "1eff4945944e8d3f88e8210567dedcb1f42c38afef48f36f947aacdc13620f12"
+        },
+        "decoyOracle": {
+          "cues": 1,
+          "bytes": 79,
+          "sha256": "84d2abcae152abdb9839d69be48b7099352b0ca2210b3df1bc44ef38d52a051a"
+        },
+        "selectedPacketCount": 12289,
+        "nativeTool": "ffprobe version N-122712-g7e3781e3ca-20260211 Copyright (c) 2007-2026 the FFmpeg developers"
+      },
+      "outputCount": 5,
+      "outcomes": [
+        "complete",
+        "complete",
+        "complete",
+        "cancelled",
+        "complete",
+        "error",
+        "complete"
+      ],
+      "wholeTreeActiveMiB": 157.2578125,
+      "maximumCleanupDriftMiB": 39.484375,
+      "validActiveSamples": 813,
+      "unavailableActiveSamples": 2,
+      "nativeRowsReplayed": 891,
+      "rootAndObservedPidsAbsent": 35,
+      "maxReadBytes": 16384,
+      "maxWriteBytes": 65536,
+      "maxPending": 1,
+      "forbiddenRequests": 0,
+      "scratchRemoved": true,
+      "localReport": "output/playwright/2026-12-08T07-04-43-294Z-timed-text-edge.json",
+      "localReportSha256": "478800928a359756e5996640cc7261ce90424177b41735b3c735bb838d28f938",
+      "localNativeJournal": "output/playwright/2026-12-08T07-04-43-294Z-timed-text-edge-native-memory.json.gz",
+      "localNativeJournalSha256": "77b9cfbfa84ec1d1f5d298c84cef22d07161caa7d4ca160df82e99bfb40a4acd"
+    },
+    {
+      "browserId": "brave",
+      "version": "158.1.100.62",
+      "protocol": "Chrome/158.0.8127.108",
+      "browserBinaryPin": {
+        "version": "158.1.100.62",
+        "launcher": {
+          "path": "C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
+          "bytes": 4165712,
+          "sha256": "fadaa9b1958b85248267eca592f6c22f0a2dc00d2e4cc07048b71fef7def0df0",
+          "identity": {
+            "dev": "1386679384",
+            "ino": "15199648743478347",
+            "birthtimeNs": "1796240206077866100",
+            "mtimeNs": "1796211057084898000"
+          }
+        },
+        "executable": {
+          "path": "C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
+          "bytes": 4165712,
+          "sha256": "fadaa9b1958b85248267eca592f6c22f0a2dc00d2e4cc07048b71fef7def0df0",
+          "identity": {
+            "dev": "1386679384",
+            "ino": "15199648743478347",
+            "birthtimeNs": "1796240206077866100",
+            "mtimeNs": "1796211057084898000"
+          }
+        },
+        "library": {
+          "path": "C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\158.1.100.62\\chrome.dll",
+          "bytes": 340966992,
+          "sha256": "8a522dba372ab2a3404d62157b5cc789c70667a0cf8bcd5c402ee64225d04223",
+          "identity": {
+            "dev": "1386679384",
+            "ino": "14918173766642136",
+            "birthtimeNs": "1796240204787401100",
+            "mtimeNs": "1796211057253047000"
+          }
+        }
+      },
+      "container": "mp4",
+      "profileId": "mp4-to-vtt",
+      "executedHead": "a09266af8c6cfef476ba4ab4d7ddb3f7515a296f",
+      "sourcePins": {
+        "scripts/qualify-timed-text-webvtt.mjs": "445f9bd63e9ea37ad2766f71279e0a84eccdf90d81fc6a1be43f47b3c2191e56",
+        "scripts/lib/timed-text-browser-control.mjs": "7ab5505ed18d55d15d0f4be8a70fa274b7cbe9fda7ee6e23b5b16ae88e6ff165",
+        "scripts/lib/timed-text-browser-pins.mjs": "2e32a9eea96920255c84292db444d501f303de9342367378ddcdb2749c9cc060",
+        "scripts/lib/installed-chrome-pin.mjs": "284fce7f2268b95c72ec3a0e6ba0c55ab4ae04f61389fd045e9ada66ff724cff",
+        "scripts/lib/installed-compatibility-plan.mjs": "58fa3b7c719d47d443d5ba458e8dac5552ad39826db2b12c3113d014fa4afbb2",
+        "scripts/lib/timed-text-browser-fixture.mjs": "84c1b9e522062fcb634cdd4cb47a5cd02db8dfb4ce475b18fe32975f907668ed",
+        "scripts/lib/birth-aware-chromium-memory.mjs": "33dc6709599dac4908c66f739b394fd2faa9fe7816261c497f4d8fe5ff29764d",
+        "scripts/lib/windows-tree-monitor.cs": "4854ca5f6a5b50eedf1c2c8f37d4dc5c9494376a225bae224f577b4c18e00a82",
+        "scripts/lib/windows-process-birth-proof.cs": "d7c9900dba5fa4f225a56dca5c8513d9daa7a576e178b8c4da8cf5b03bfae06d",
+        "scripts/lib/windows-tree-monitor-birth-aware.ps1": "cc2bd8b1cfeae4f98668d32e47afdc65039fb35489d6247db1071568b3259278",
+        "fixtures/media/quicktime-source.mov": "9ac80798a1f55fa3f39f43bb579e8e1271c5895d76d6db8b87e923160626d62f",
+        "app/converter/ConverterApp.tsx": "7611a878e9cbae59ea4d62174e0b282708901c228e500f2dbb4647bce0c47aff",
+        "workers/conversion.worker.ts": "49280ddb1d28e6ddc7b68fc59bff2959deabbe3bf4830983db339f388d99c6f2",
+        "workers/iso-timed-text-webvtt.ts": "ccae00848da9f6f93af9c4e8b770136b9870d7ea6b7d291cf4cacdfc5bc726ec",
+        "lib/timed-text-qualification.ts": "13217256456dfa6a2c934218a4b260109480443cb55bc68f07a545c515dfea3a",
+        "lib/capability-registry.ts": "5d8ca6b0afe545845a69196ef41f30c71106daed726d8476eb11260226ac1386",
+        "package-lock.json": "cebcd0caf95382203084b900aecb06dbd5fb10bc8743ddb202a7a137582f603e"
+      },
+      "productionWorker": {
+        "url": "/assets/conversion.worker-KgEUpp0Y.js",
+        "sha256": "d3331112193dc4e39d6533feff698e85c51f1277f6131a5455616250e0cb855e"
+      },
+      "fixture": {
+        "inputBytes": 2848610,
+        "container": "mp4",
+        "majorBrand": "isom",
+        "trackIds": [
+          3,
+          4
+        ],
+        "selectedTrackId": 4,
+        "expected": {
+          "cues": 6144,
+          "bytes": 2155445,
+          "sha256": "1eff4945944e8d3f88e8210567dedcb1f42c38afef48f36f947aacdc13620f12"
+        },
+        "decoyOracle": {
+          "cues": 1,
+          "bytes": 79,
+          "sha256": "84d2abcae152abdb9839d69be48b7099352b0ca2210b3df1bc44ef38d52a051a"
+        },
+        "selectedPacketCount": 12289,
+        "nativeTool": "ffprobe version N-122712-g7e3781e3ca-20260211 Copyright (c) 2007-2026 the FFmpeg developers"
+      },
+      "outputCount": 5,
+      "outcomes": [
+        "complete",
+        "complete",
+        "complete",
+        "cancelled",
+        "complete",
+        "error",
+        "complete"
+      ],
+      "wholeTreeActiveMiB": 119.875,
+      "maximumCleanupDriftMiB": 43.71484375,
+      "validActiveSamples": 690,
+      "unavailableActiveSamples": 0,
+      "nativeRowsReplayed": 767,
+      "rootAndObservedPidsAbsent": 34,
+      "maxReadBytes": 16384,
+      "maxWriteBytes": 65536,
+      "maxPending": 1,
+      "forbiddenRequests": 0,
+      "scratchRemoved": true,
+      "localReport": "output/playwright/2026-12-08T07-07-12-077Z-timed-text-brave.json",
+      "localReportSha256": "b9dcf99836e61e51c0d6eb3544b9811b6880cc1bb69be74e79def467539ae3c7",
+      "localNativeJournal": "output/playwright/2026-12-08T07-07-12-077Z-timed-text-brave-native-memory.json.gz",
+      "localNativeJournalSha256": "beff61632b61b75f9248aca37ae7fb983994e78101445ca66b734f79664a8de3"
+    },
+    {
+      "browserId": "opera-gx",
+      "version": "140.0.6074.73",
+      "protocol": "Chrome/157.0.8103.79",
+      "browserBinaryPin": {
+        "version": "140.0.6074.73",
+        "launcher": {
+          "path": "C:\\Users\\slato\\AppData\\Local\\Programs\\Opera GX\\opera.exe",
+          "bytes": 3086792,
+          "sha256": "911ec7589e08afe906ddad1f4829a758be86b37053c91c106fb847db3a205c44",
+          "identity": {
+            "dev": "1386679384",
+            "ino": "218424581927505683",
+            "birthtimeNs": "1796047229233150000",
+            "mtimeNs": "1796047199141162200"
+          }
+        },
+        "executable": {
+          "path": "C:\\Users\\slato\\AppData\\Local\\Programs\\Opera GX\\140.0.6074.73\\opera.exe",
+          "bytes": 3086792,
+          "sha256": "911ec7589e08afe906ddad1f4829a758be86b37053c91c106fb847db3a205c44",
+          "identity": {
+            "dev": "1386679384",
+            "ino": "21110623254066747",
+            "birthtimeNs": "1796047224123274200",
+            "mtimeNs": "1796047199141162200"
+          }
+        },
+        "library": {
+          "path": "C:\\Users\\slato\\AppData\\Local\\Programs\\Opera GX\\140.0.6074.73\\opera_browser.dll",
+          "bytes": 294049224,
+          "sha256": "aa05ddf8196d29538b179b5fbff197bcab1771b0b59972a55acabc046cc47b1b",
+          "identity": {
+            "dev": "1386679384",
+            "ino": "14636698789721674",
+            "birthtimeNs": "1796047224252415700",
+            "mtimeNs": "1796047201186876500"
+          }
+        }
+      },
+      "container": "mp4",
+      "profileId": "mp4-to-vtt",
+      "executedHead": "a09266af8c6cfef476ba4ab4d7ddb3f7515a296f",
+      "sourcePins": {
+        "scripts/qualify-timed-text-webvtt.mjs": "d69240a8a28a615271c8d2825dfb5e5a6fca4022571aa11a8bd7e2b859de1c4f",
+        "scripts/lib/timed-text-browser-control.mjs": "36b74afae387f58728846f9c16d0a642b727398ac6bab2babce738f48fee6288",
+        "scripts/lib/timed-text-browser-pins.mjs": "2e32a9eea96920255c84292db444d501f303de9342367378ddcdb2749c9cc060",
+        "scripts/lib/installed-chrome-pin.mjs": "284fce7f2268b95c72ec3a0e6ba0c55ab4ae04f61389fd045e9ada66ff724cff",
+        "scripts/lib/installed-compatibility-plan.mjs": "58fa3b7c719d47d443d5ba458e8dac5552ad39826db2b12c3113d014fa4afbb2",
+        "scripts/lib/timed-text-browser-fixture.mjs": "84c1b9e522062fcb634cdd4cb47a5cd02db8dfb4ce475b18fe32975f907668ed",
+        "scripts/lib/birth-aware-chromium-memory.mjs": "33dc6709599dac4908c66f739b394fd2faa9fe7816261c497f4d8fe5ff29764d",
+        "scripts/lib/windows-tree-monitor.cs": "4854ca5f6a5b50eedf1c2c8f37d4dc5c9494376a225bae224f577b4c18e00a82",
+        "scripts/lib/windows-process-birth-proof.cs": "d7c9900dba5fa4f225a56dca5c8513d9daa7a576e178b8c4da8cf5b03bfae06d",
+        "scripts/lib/windows-tree-monitor-birth-aware.ps1": "cc2bd8b1cfeae4f98668d32e47afdc65039fb35489d6247db1071568b3259278",
+        "fixtures/media/quicktime-source.mov": "9ac80798a1f55fa3f39f43bb579e8e1271c5895d76d6db8b87e923160626d62f",
+        "app/converter/ConverterApp.tsx": "7611a878e9cbae59ea4d62174e0b282708901c228e500f2dbb4647bce0c47aff",
+        "workers/conversion.worker.ts": "49280ddb1d28e6ddc7b68fc59bff2959deabbe3bf4830983db339f388d99c6f2",
+        "workers/iso-timed-text-webvtt.ts": "ccae00848da9f6f93af9c4e8b770136b9870d7ea6b7d291cf4cacdfc5bc726ec",
+        "lib/timed-text-qualification.ts": "13217256456dfa6a2c934218a4b260109480443cb55bc68f07a545c515dfea3a",
+        "lib/capability-registry.ts": "5d8ca6b0afe545845a69196ef41f30c71106daed726d8476eb11260226ac1386",
+        "package-lock.json": "cebcd0caf95382203084b900aecb06dbd5fb10bc8743ddb202a7a137582f603e"
+      },
+      "productionWorker": {
+        "url": "/assets/conversion.worker-KgEUpp0Y.js",
+        "sha256": "d3331112193dc4e39d6533feff698e85c51f1277f6131a5455616250e0cb855e"
+      },
+      "fixture": {
+        "inputBytes": 2848588,
+        "container": "mp4",
+        "majorBrand": "isom",
+        "trackIds": [
+          3,
+          4
+        ],
+        "selectedTrackId": 4,
+        "expected": {
+          "cues": 6144,
+          "bytes": 2155445,
+          "sha256": "1eff4945944e8d3f88e8210567dedcb1f42c38afef48f36f947aacdc13620f12"
+        },
+        "decoyOracle": {
+          "cues": 1,
+          "bytes": 79,
+          "sha256": "84d2abcae152abdb9839d69be48b7099352b0ca2210b3df1bc44ef38d52a051a"
+        },
+        "selectedPacketCount": 12289,
+        "nativeTool": "ffprobe version N-122712-g7e3781e3ca-20260211 Copyright (c) 2007-2026 the FFmpeg developers"
+      },
+      "outputCount": 5,
+      "outcomes": [
+        "complete",
+        "complete",
+        "complete",
+        "cancelled",
+        "complete",
+        "error",
+        "complete"
+      ],
+      "wholeTreeActiveMiB": 60.203125,
+      "maximumCleanupDriftMiB": 5.6640625,
+      "validActiveSamples": 693,
+      "unavailableActiveSamples": 0,
+      "nativeRowsReplayed": 789,
+      "rootAndObservedPidsAbsent": 36,
+      "maxReadBytes": 16384,
+      "maxWriteBytes": 65536,
+      "maxPending": 1,
+      "forbiddenRequests": 0,
+      "scratchRemoved": true,
+      "localReport": "output/playwright/2026-12-08T07-10-40-942Z-timed-text-opera-gx.json",
+      "localReportSha256": "7ef15a7bb5eec5fcf691069330217bc049dd0c15f925a148884c4f2cd3f239b8",
+      "localNativeJournal": "output/playwright/2026-12-08T07-10-40-942Z-timed-text-opera-gx-native-memory.json.gz",
+      "localNativeJournalSha256": "07c23c28ee685e37b43bab52cd3a5e54195a531125ea07dbb8ece75e4994d23c"
+    }
+  ],
+  "requirementIds": [
+    "M-03",
+    "N-07",
+    "T-05"
+  ],
+  "failedEarlierControl": {
+    "browserId": "opera-gx",
+    "status": "failed-not-qualification",
+    "version": "140.0.6074.73",
+    "protocol": "Chrome/157.0.8103.79",
+    "stage": "first app navigation",
+    "error": "net::ERR_ABORTED",
+    "requestCount": 0,
+    "jobs": 0,
+    "validActiveMemory": false,
+    "blankPrivateBytes": 723480576,
+    "observedPidsAbsent": 34,
+    "ownedServerAbsent": true,
+    "scratchRemoved": true,
+    "localReport": "output/playwright/2026-12-08T07-09-00-788Z-timed-text-opera-gx.json",
+    "localReportSha256": "e2ac4f9075ba0c0919897254783533d16f126d1cbc98b858592454cedc21de38",
+    "localNativeJournal": "output/playwright/2026-12-08T07-09-00-788Z-timed-text-opera-gx-native-memory.json.gz",
+    "localNativeJournalSha256": "a8336c2bf84e982be7fad92cb0cf9855dce80e1acfab4dc3bb0e724e18a81861"
+  },
+  "operaGxChangedControl": {
+    "launchTargets": 2,
+    "originalBlankTargets": 1,
+    "decision": "Select the single existing about:blank launch tab by URL; do not redirect an arbitrary first tab, close other tabs, or disable browser services. This is a distinct driver change, not a replay of conversion logic."
+  },
+  "limits": {
+    "activeMiB": 250,
+    "cleanupMiB": 96,
+    "readBytes": 131072,
+    "writeAndQueueBytes": 65536,
+    "pendingWrites": 1
+  },
+  "boundary": "One fresh headless normal-service window per installed browser, MP4 only. No standard Opera, native picker, external-drive, broader multi-size, manual, VP9 re-encoding, or public qualification claim."
+}

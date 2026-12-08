@@ -4,6 +4,23 @@ Updated 2026-12-08 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Private MP4 subtitle export passes in installed Edge, Brave and Opera GX
+
+The same production worker extracted the selected 6,144-cue `tx3g` track
+into five oracle-exact WebVTT outputs per browser. Each passed repeated
+conversion, real-payload cancellation, write rejection, and both recoveries.
+Normal-service full-tree peaks were 157.258 (Edge), 119.875 (Brave) and 60.203
+(Opera GX) MiB above their own blank baselines. Cleanup drift stayed at or
+below 43.715 MiB; no forbidden requests or owned conversions/profiles remained.
+Replayed 2,447 native rows. Opera GX initially aborted app navigation before
+any conversion; selecting the single original blank tab from two observed
+tabs fixed the driver in a separate run. Nothing was disabled or excluded.
+[Matrix and failure receipt](evidence/2026-12-08-timed-text-installed-browser-matrix.json).
+MP4-only compatibility, not standard Opera, larger MOV/3GP, native picker,
+headed coverage, public promotion or a CPU VP9/MKV acceptance change. Do not
+replay these small controls unchanged. A distinct next subtitle gate is
+larger physical MOV/3GP and selected-destination qualification.
+
 ## All four JSON/NDJSON-to-CSV/TSV routes retain exact numeric text
 
 Independent Python oracles checked exact integers, exponents, negative zero,
@@ -29,9 +46,9 @@ JSON→NDJSON exact framing and post-write rejection still pass.
 [Matched spans](evidence/2026-12-08-json-array-framing-spans.json) ·
 [Earlier failure](evidence/2026-12-08-json-table-scale-cleanup-fail.json).
 Do not replay the unchanged failed worker or the small exact-number controls.
-Next distinct media task: inspect the M-09 CPU fallback's retained renderer
-allocations and choose a different bounded implementation/control; the
-300.871 MiB fallback failure is not cleared by data-route progress.
+The newer VP9 specialist below supersedes the earlier 300.871 MiB failure as
+the current starting point. Its small recovery gate passed; its full-original
+normal-Chrome startup still failed. Do not replay either unchanged.
 
 ## JSON ↔ NDJSON no longer rounds or reserializes values
 

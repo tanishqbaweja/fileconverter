@@ -1,5 +1,24 @@
 # Tested conversion ledger
 
+2026-12-08 UTC **private MP4 timed-text installed-browser controls PASS**.
+Edge 158.0.4370.61, Brave 158.1.100.62 and Opera GX 140.0.6074.73 in separate
+fresh, normal-service headless sessions ran 21 jobs: five exact outputs per
+browser, plus real-output cancellation and an injected writer rejection.
+All 15 outputs matched the independent 6,144-cue / 2,155,445 B oracle.
+Whole-tree active increments 157.258/119.875/60.203 MiB with unchanged 250 MiB
+limit; maximum cleanup 39.484/43.715/5.664 MiB over loaded idle. Replayed all
+2,447 native rows, no forbidden app requests, owned servers and 105 observed
+browser PIDs gone across the successful runs; no converted file, fixture or
+profile retained. First Opera GX navigation returned `net::ERR_ABORTED` before
+any job (34 observed PIDs gone). The changed driver selected the one original
+`about:blank` tab from two launch targets; the first failure remains recorded.
+The initial 22/23 focused result exposed a stale archival fixture assumption.
+The test now authenticates the actual historical commit and still rejects
+unknown later bytes; 24 focused checks, scoped lint, TypeScript, builds and
+402 public manifest entries passed. No production converter/profile change,
+standard Opera, manual/native-picker, media stress, or public acceptance.
+[Matrix](evidence/2026-12-08-timed-text-installed-browser-matrix.json).
+
 2026-12-08 UTC **JSON/NDJSON → CSV/TSV exact table projection PASS**.
 Each of four production-worker routes matched indexed Python CSV-oracle
 bytes on exact integers, decimal zeros/precision, huge exponents, negative

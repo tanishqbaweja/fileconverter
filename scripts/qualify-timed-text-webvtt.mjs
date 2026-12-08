@@ -17,7 +17,7 @@ import { cancelBrowserConversionBeforeCleanup } from "./lib/cancel-browser-conve
 import { connectRealmSampler } from "./lib/cdp-realm-memory.mjs";
 import { stableWindow } from "./lib/chromium-private-memory.mjs";
 import { inspectStressHostMemory } from "./lib/host-memory-preflight.mjs";
-import { assertInstalledChromePinsEqual, inspectInstalledChromePin } from "./lib/installed-chrome-pin.mjs";
+import { assertTimedTextBrowserPinsEqual, inspectTimedTextBrowserPin } from "./lib/timed-text-browser-pins.mjs";
 import { assertOpfsOutputValidationBackingUnchanged, bindOpfsOutputValidationBacking } from "./lib/opfs-output-validation-backing.mjs";
 import { cleanupOwnedChromium, queryObservedPidCensus } from "./lib/owned-chromium-cleanup.mjs";
 import { startOwnedProductionTestServer } from "./lib/owned-production-test-server.mjs";
@@ -26,7 +26,7 @@ import { reconcileChromiumBirths } from "./lib/reconcile-chromium-births.mjs";
 import { queryReliableProcessIdentity } from "./lib/reliable-owned-identity.mjs";
 import { selectOwnedLocalBrowserFile } from "./lib/select-owned-local-browser-file.mjs";
 import { assertTimedTextLaunch, assertTimedTextTerminal, classifyTimedTextBrowserRequest, collectTimedTextStaticPaths, CLEANUP_MIB_LIMIT,
-  observeTimedTextLaunches, PRIVATE_MIB_LIMIT, resolveTimedTextBrowserRun, summarizeTimedTextMemory, validateTimedTextPhysicalOutput } from "./lib/timed-text-browser-control.mjs";
+  observeTimedTextLaunches, PRIVATE_MIB_LIMIT, resolveTimedTextBrowserRun, selectTimedTextBlankPage, summarizeTimedTextMemory, validateTimedTextPhysicalOutput } from "./lib/timed-text-browser-control.mjs";
 import { createTimedTextCancellationFixture, TIMED_TEXT_CANCEL_OUTPUT_NAME as outputName,
   TIMED_TEXT_CO64_SEED, TIMED_TEXT_CO64_WORK_BYTES } from "./lib/timed-text-browser-fixture.mjs";
 
@@ -34,8 +34,8 @@ const repo = path.resolve(import.meta.dirname, ".."), exec = promisify(execFile)
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
 const systemDrive = process.env.SystemDrive;
 const minimumDiskBytes = 512 * mib;
-const { container, profileId, preflightOnly, co64 } = resolveTimedTextBrowserRun(process.argv.slice(2));
-assert.equal(process.platform, "win32", "Windows Chrome whole-tree observer required");
+const { container, profileId, preflightOnly, co64, browserId } = resolveTimedTextBrowserRun(process.argv.slice(2));
+assert.equal(process.platform, "win32", "Windows complete browser-tree observer required");
 assert.match(systemDrive ?? "", /^[A-Z]:$/i, "Windows system drive unavailable");
 const disk = await statfs(systemDrive + path.sep);
 assert.ok(disk.bavail * disk.bsize >= minimumDiskBytes,
@@ -46,22 +46,23 @@ assert.ok(repositoryDisk.bavail * repositoryDisk.bsize >= requiredRepositoryByte
 const hostMemory = await inspectStressHostMemory();
 assert.equal(hostMemory.safeToStart, true, "Host requires at least 2 GiB each of free physical and virtual memory");
 if (preflightOnly) {
-  console.log(JSON.stringify({ status: "headroom-pass-browser-not-launched", hostMemory, minimumDiskBytes,
+  console.log(JSON.stringify({ status: "headroom-pass-browser-not-launched", browserId, hostMemory, minimumDiskBytes,
     systemFreeBytes: disk.bavail * disk.bsize, repositoryFreeBytes: repositoryDisk.bavail * repositoryDisk.bsize }));
   process.exit(0);
 }
 
 const stamp = new Date().toISOString().replaceAll(/[:.]/g, "-"), samples = [];
-const basename = co64 ? `${stamp}-timed-text-co64-mp4` : container === "mp4" ? `${stamp}-timed-text` : `${stamp}-timed-text-${container}`;
-const report = { status: "not-completed", stamp, scope: `private-headless-${container}-timed-text-${co64 ? "physical-co64-" : ""}direct-handle-control`, container, profileId, co64, hostMemory,
+const containerLabel = co64 ? "-co64-mp4" : container === "mp4" ? "" : `-${container}`;
+const basename = `${stamp}-timed-text${containerLabel}${browserId === "chrome" ? "" : `-${browserId}`}`;
+const report = { status: "not-completed", stamp, scope: `private-headless-${container}-timed-text-${co64 ? "physical-co64-" : ""}direct-handle-control`, browserId, container, profileId, co64, hostMemory,
   sourcePins: {}, cases: [], forbiddenRequests: [], requestCount: 0, realmSamples: [], failures: [],
   systemFreeBytes: disk.bavail * disk.bsize, repositoryFreeBytes: repositoryDisk.bavail * repositoryDisk.bsize, requiredRepositoryBytes,
   privateMiBLimit: PRIVATE_MIB_LIMIT, cleanupMiBLimit: CLEANUP_MIB_LIMIT,
-  memoryFormula: "(peak complete Chrome process-tree private bytes - same stable clean blank Chrome private bytes) / 1048576",
+  memoryFormula: "(peak complete browser process-tree private bytes - same stable clean blank browser private bytes) / 1048576",
   headless: true, headedVerified: false, nativePickerVerified: false, externalDestinationVerified: false,
   browserServicesDisabled: false, protectedOriginalRead: false, publicPromotion: false, scalingVerified: false,
   destinationScope: "Real FileSystemFileHandle in an owned OPFS test directory, no native picker" };
-let runtime, server, chrome, birth, browser, page, monitor, drainTimer, pendingDrain, realm, pendingRealm;
+let runtime, server, child, birth, browser, page, monitor, drainTimer, pendingDrain, realm, pendingRealm;
 let controlStart, controlEnd, failed = false, rejectSafety;
 const safety = new Promise((_, reject) => { rejectSafety = reject; });
 void safety.catch(() => {});
@@ -102,9 +103,12 @@ const observeRealms = () => {
 };
 
 try {
-  runtime = await createOwnedRuntimeScratch("timed-text-chrome-");
+  // Pin the exact installed binaries before spending resources on a build or fixture.
+  report.browserPin = await inspectTimedTextBrowserPin(browserId);
+  runtime = await createOwnedRuntimeScratch(`timed-text-${browserId}-`);
   const env = runtime.env;
   for (const file of ["scripts/qualify-timed-text-webvtt.mjs", "scripts/lib/timed-text-browser-control.mjs",
+    "scripts/lib/timed-text-browser-pins.mjs", "scripts/lib/installed-chrome-pin.mjs", "scripts/lib/installed-compatibility-plan.mjs",
     "scripts/lib/timed-text-browser-fixture.mjs", "scripts/lib/birth-aware-chromium-memory.mjs", "scripts/lib/windows-tree-monitor.cs",
     "scripts/lib/windows-process-birth-proof.cs", "scripts/lib/windows-tree-monitor-birth-aware.ps1",
     co64 ? TIMED_TEXT_CO64_SEED : "fixtures/media/quicktime-source.mov", "app/converter/ConverterApp.tsx", "workers/conversion.worker.ts",
@@ -116,6 +120,9 @@ try {
     { cwd: repo, env, windowsHide: true, timeout: 120000, maxBuffer: 262144 });
   const staticPaths = await collectTimedTextStaticPaths(path.join(repo, "dist/client"));
   report.allowedProductionAssetCount = staticPaths.size;
+  const workerAssets = [...staticPaths].filter(url => /^\/assets\/conversion\.worker-[A-Za-z0-9_-]+\.js$/u.test(url));
+  assert.equal(workerAssets.length, 1, "Expected one production conversion worker");
+  report.productionWorker = { url: workerAssets[0], sha256: sha(await readFile(path.join(repo, "dist/client", workerAssets[0].slice(1)))) };
   const fixtureSeed = co64 ? TIMED_TEXT_CO64_SEED : "fixtures/media/quicktime-source.mov";
   if (co64) console.log("Generating one real >4 GiB fixture on the repository drive; no browser started yet.");
   const { input, ...fixture } = await createTimedTextCancellationFixture(runtime, path.join(repo, fixtureSeed), container, co64);
@@ -123,7 +130,6 @@ try {
   report.fixture = fixture;
   if (co64) assert.equal(fixture.physicalScale?.allLateSelectedCuesPhysicallyAboveFourGiB, true);
   if (co64) console.log(`Verified source bytes=${fixture.inputBytes}; start of selected cues=${fixture.physicalScale.firstCueOffset}.`);
-  report.browserPin = await inspectInstalledChromePin();
   const port = await new Promise((resolve, reject) => {
     const reserve = createServer();
     reserve.once("error", reject);
@@ -134,31 +140,37 @@ try {
   const { chromium } = await import("playwright");
   const profile = path.join(runtime.directory, "profile");
   const args = ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "about:blank"];
-  await writeFile(path.join(runtime.directory, "chrome-launch-intent.json"), JSON.stringify({ args, executable: report.browserPin.launcher.path }), { flag: "wx" });
-  chrome = spawn(report.browserPin.launcher.path, args, { cwd: repo, env, windowsHide: true, stdio: "ignore" });
-  await once(chrome, "spawn");
-  birth = await queryReliableProcessIdentity(chrome.pid);
-  assert.ok(birth, "Fresh Chrome identity unavailable");
+  const executable = (report.browserPin.executable ?? report.browserPin.launcher).path;
+  await writeFile(path.join(runtime.directory, "browser-launch-intent.json"), JSON.stringify({ args, executable, browserId }), { flag: "wx" });
+  child = spawn(executable, args, { cwd: repo, env, windowsHide: true, stdio: "ignore" });
+  await once(child, "spawn");
+  birth = await queryReliableProcessIdentity(child.pid);
+  assert.ok(birth, "Fresh browser identity unavailable");
   report.browserBirth = birth;
-  await writeFile(path.join(runtime.directory, "chrome-launch-birth.json"), JSON.stringify(birth), { flag: "wx" });
-  monitor = await startClassifiedChromiumMemoryMonitor(chrome.pid, runtime.directory, 100);
+  await writeFile(path.join(runtime.directory, "browser-launch-birth.json"), JSON.stringify(birth), { flag: "wx" });
+  monitor = await startClassifiedChromiumMemoryMonitor(child.pid, runtime.directory, 100);
   let activePort;
   for (let remaining = 75; remaining > 0; remaining--) {
     try { activePort = (await readFile(path.join(profile, "DevToolsActivePort"), "utf8")).split(/\r?\n/)[0]; }
     catch (error) { if (error.code !== "ENOENT") throw error; }
     if (/^\d+$/.test(activePort ?? "")) break;
-    assert.equal(chrome.exitCode, null, "Owned Chrome exited during startup");
+    assert.equal(child.exitCode, null, "Owned browser exited during startup");
     await pause(200);
   }
   assert.match(activePort ?? "", /^\d+$/);
   const debuggerUrl = `http://127.0.0.1:${activePort}`;
   browser = await chromium.connectOverCDP(debuggerUrl, { timeout: 15000 });
+  assert.equal(browser.contexts().length, 1);
   const context = browser.contexts()[0];
-  page = context.pages()[0];
+  const launchPages = context.pages();
+  report.launchTargets = { count: launchPages.length, blankCount: launchPages.filter(p => !p.isClosed() && p.url() === "about:blank").length };
+  page = selectTimedTextBlankPage(launchPages);
   page.setDefaultTimeout(15000);
-  await page.goto("about:blank");
   report.blank = await stable();
+  assert.equal(page.url(), "about:blank", "Startup tab navigated before the stable clean baseline");
   const debuggerInfo = await (await fetch(`${debuggerUrl}/json/version`, { signal: AbortSignal.timeout(3000) })).json();
+  assert.match(debuggerInfo.Browser, /^[\w -]{1,64}\/[\d.]{1,32}$/u);
+  report.browserProtocolVersion = debuggerInfo.Browser;
   realm = await connectRealmSampler(debuggerInfo.webSocketDebuggerUrl, server.baseURL);
   await context.addInitScript(`window.__WITHIN_AUDIO_VALIDATION_CHUNK__=(${encodeBoundedValidationChunk.toString()});`);
   await context.addInitScript(`(${observeTimedTextLaunches.toString()})(); window.__WITHIN_TIMED_TEXT_CANCEL__=(${cancelAfterRealBrowserPayload.toString()});`);
@@ -325,18 +337,22 @@ finally {
   });
   if (server) await cleanup(async () => { report.serverCleanup = await server.close(); });
   if (runtime) await cleanup(async () => {
-    assert.ok(!chrome?.pid || report.browserGone, "Retain profile if owned Chrome absence was not proven");
+    assert.ok(!child?.pid || report.browserGone, "Retain profile if owned browser absence was not proven");
     await runtime.close(); await assert.rejects(lstat(runtime.directory), { code: "ENOENT" }); report.scratchRemoved = true;
   });
   await cleanup(async () => {
     for (const [file, digest] of Object.entries(report.sourcePins)) assert.equal(sha(await readFile(path.join(repo, file))), digest);
-    if (report.browserPin) assertInstalledChromePinsEqual(report.browserPin, await inspectInstalledChromePin());
+    if (report.browserPin) assertTimedTextBrowserPinsEqual(browserId, report.browserPin, await inspectTimedTextBrowserPin(browserId));
   });
   if (controlStart !== undefined) await cleanup(async () => {
     report.controlWindow = { startedAtMs: controlStart, endedAtMs: controlEnd };
+    if (failed && !report.loaded && report.cases.length === 0) {
+      report.memoryUnavailable = "No conversion launched: browser/app startup did not reach loaded idle";
+      return;
+    }
     report.memory = summarizeTimedTextMemory(samples, controlStart, controlEnd, report.blank, report.loaded);
     assert.ok(report.memory.incrementalPrivateMiB <= PRIVATE_MIB_LIMIT);
-    assert.ok(report.memory.maxSampleGapMs <= 1000, "Insufficient Chrome sampling coverage");
+    assert.ok(report.memory.maxSampleGapMs <= 1000, "Insufficient browser sampling coverage");
     for (const row of report.cases) {
       if (row.terminalAt === undefined) continue;
       row.memory = summarizeTimedTextMemory(samples, row.started, row.terminalAt, report.blank, report.loaded);

@@ -4,19 +4,31 @@ import { createReadStream } from "node:fs";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { classifyPrivateRequest } from "./private-browser-request.mjs";
+import { TIMED_TEXT_BROWSERS } from "./timed-text-browser-pins.mjs";
 
 export const PRIVATE_MIB_LIMIT = 250;
 export const CLEANUP_MIB_LIMIT = 96;
 const MIB = 1048576;
 
 export function resolveTimedTextBrowserRun(args) {
-  assert.ok(args.length <= 1, "Choose one isolated container or --preflight");
-  const preflightOnly = args[0] === "--preflight";
-  const co64 = args[0] === "--co64-mp4";
-  const match = /^--container=(mp4|mov|3gp)$/.exec(args[0] ?? "");
-  assert.ok(!args.length || preflightOnly || co64 || match, "Use --container=mp4, --container=mov, --container=3gp or --co64-mp4");
+  const browsers = args.filter(arg => arg.startsWith("--browser="));
+  const mode = args.filter(arg => !arg.startsWith("--browser="));
+  assert.ok(mode.length <= 1 && browsers.length <= 1, "Choose one installed browser and one isolated container or --preflight");
+  const browserId = browsers[0]?.slice("--browser=".length) ?? "chrome";
+  assert.ok(TIMED_TEXT_BROWSERS.includes(browserId), "Use --browser=chrome|edge|brave|opera-gx");
+  const preflightOnly = mode[0] === "--preflight";
+  const co64 = mode[0] === "--co64-mp4";
+  const match = /^--container=(mp4|mov|3gp)$/.exec(mode[0] ?? "");
+  assert.ok(!mode.length || preflightOnly || co64 || match, "Use --container=mp4, --container=mov, --container=3gp or --co64-mp4");
   const container = match?.[1] ?? "mp4";
-  return { container, profileId: `${container}-to-vtt`, preflightOnly, co64 };
+  return { container, profileId: `${container}-to-vtt`, preflightOnly, co64, browserId };
+}
+
+/** Choose the observed launch tab, never repurpose a browser-owned welcome/internal target. */
+export function selectTimedTextBlankPage(pages) {
+  const blanks = pages.filter(page => !page.isClosed() && page.url() === "about:blank");
+  assert.equal(blanks.length, 1, "Exactly one original about:blank launch target is required");
+  return blanks[0];
 }
 
 // This inspection wraps only the real Worker boundary and never changes the
