@@ -4,6 +4,9 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
+import { assertMkvRecoveryPage, replayMkvProductionRecovery } from "./lib/mkv-current-production-recovery.mjs";
+import { largeScalingReference, readLargeScalingReference } from "./lib/mkv-large-scaling-reference.mjs";
+import { mkvStaticSmallReference, readMkvStaticSmallReference } from "./lib/mkv-static-small-reference.mjs";
 
 const root = path.resolve(import.meta.dirname, ".."), mib = 1048576, file = process.argv[2];
 assert.equal(process.argv.length, 3);
@@ -11,9 +14,39 @@ assert.match(file, /^evidence\/\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z-mkv-hevc-he
 const sha = b => createHash("sha256").update(b).digest("hex"), fmt = n => n == null ? "unavailable" : n.toFixed(3);
 const bytes = await readFile(path.join(root, file)), report = JSON.parse(bytes);
 assert.ok(["failed-not-acceptance", "passed-production-static-5gb-repeats-not-public-acceptance"].includes(report.status));
+const passed = report.status === "passed-production-static-5gb-repeats-not-public-acceptance";
 assert.equal(report.staticDelivery.responseBodiesOverridden, false);
+assert.equal(report.peakLimitMiB, 250); assert.equal(report.cleanupLimitMiB, 96);
+for (const key of ["headed", "browserServicesDisabled", "nativeConversionUsed", "productionFilesReplaced", "publicAcceptance", "speedGainProven"])
+  assert.equal(report[key], false);
+assert.deepEqual(report.originalBefore, report.originalAfter);
+const read = relative => readFile(path.join(root, relative));
+const expected = readLargeScalingReference(await read(largeScalingReference.file), report.candidateBuild);
+assert.deepEqual(report.productionDirectScaleContentReference, expected);
+assert.equal(report.fixture.sha256, expected.sourceSha256);
+assert.equal(report.fixture.bytes, expected.sourceBytes);
+const recovery = await replayMkvProductionRecovery(report, read);
+assert.deepEqual(report.productionDirectRecoveryReference, recovery);
+const served = recovery.page ? recovery : readMkvStaticSmallReference(await read(mkvStaticSmallReference.file), report.candidateBuild, recovery.workerSha256);
+assert.deepEqual(report.servedSmallRecoveryReference, served);
+if (passed) {
+  assert.deepEqual(report.arms.map(a => a.cases.length), [3, 1]);
+  assert.notDeepEqual(report.arms[0].identity, report.arms[1].identity);
+  assert.ok(report.fixtureRuntimeRemoved);
+  assert.deepEqual(report.failures, []);
+}
 const data = [];
 for (const [i, a] of report.arms.entries()) {
+  assert.equal(a.staticPackage.browserResponseBodiesOverridden, 0);
+  assert.equal(a.releaseWorker.sha256, recovery.workerSha256);
+  if (recovery.page) assertMkvRecoveryPage(a.productionPageBinding, recovery);
+  if (passed) {
+    assert.deepEqual(a.failures, []); assert.deepEqual(a.forbiddenRequests, []);
+    assert.ok(a.ownedRuntimeRemoved && a.serverCleanup.ownedRootAbsent);
+    assert.ok(a.browserCleanup.status === "owned-observed-pids-absent" || a.birthCleanup?.allObservedBirthsAbsent);
+    assert.deepEqual(a.engineResponses, { module: a.cases.length, wasm: a.cases.length });
+    assert.deepEqual(a.directEngineRequests, a.engineResponses);
+  }
   assert.equal(a.archive.file, file.replace(/\.json$/, `-production-direct-session${i + 1}-native.json.gz`));
   const packed = await readFile(path.join(root, a.archive.file));
   assert.equal(sha(packed), a.archive.sha256);
@@ -29,6 +62,19 @@ for (const [i, a] of report.arms.entries()) {
     if (c.memory) assert.equal(delta, c.memory.incrementalPrivateMiB);
     const terminal = c.state ?? (j === a.cases.length - 1 ? a.preCleanupJob?.state : null) ?? "unverified";
     assert.ok(["complete", "cancelled", "error", "unverified"].includes(terminal));
+    if (c.outputRemoved && c.validation?.candidateGate?.passed) {
+      assert.equal(terminal, "complete");
+      assert.equal(c.metrics.outputBytes, expected.outputBytes);
+      assert.equal(c.validation.outputSha256, expected.outputSha256);
+      assert.equal(c.validation.fullDecodedContentInheritedThroughWholeOutputIdentity, true);
+      assert.equal(c.metrics.peakPendingOperations, 1); assert.equal(c.metrics.pendingOperations, 0);
+    }
+    if (passed) {
+      assert.equal(terminal, "complete"); assert.ok(c.outputRemoved && c.validation?.candidateGate?.passed);
+      assert.ok(valid.length > 0 && delta <= 250);
+      assert.equal(c.cleanupAboveIdleMiB, (c.cleanupStable.privateBytes - a.loaded.privateBytes) / mib);
+      assert.ok(c.cleanupAboveIdleMiB <= 96);
+    }
     data.push({ session: i + 1, job: j + 1, terminal, delta, valid: valid.length, missing: active.length - valid.length,
       seconds: c.metrics ? c.metrics.elapsedMs / 1000 : null, bytes: c.outputRemoved ? c.metrics.outputBytes : null, completeVerified: Boolean(c.outputRemoved && c.validation?.candidateGate?.passed) });
   }

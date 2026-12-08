@@ -4,6 +4,27 @@ Updated 2026-12-08 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Current served-static 5.35 GB repeat failed on a different process birth
+
+The post-inspection-worker build passed job 1: exact validated
+5,350,648,699 B MP4 in 89.841 s, 189.750 MiB above settled blank,
+6.402 MiB after cleanup over loaded idle. Job 2 hit **343.547 MiB**
+against the unchanged 250 MiB limit and was cancelled, with 570,715,997 B
+reported by the terminal worker. No job 3 or cold fourth. Actual served
+code, no response substitution; output/profile/fixture cleanup passed,
+protected SHA unchanged. No speed-up or regression isolated by this test.
+
+The largest growth was a new child seen for 14 samples in about 1.4 s,
+not the persistent page renderer identified in November. It held 249.227
+MiB at the full-tree peak and independently reached 264.301 MiB. Role
+remains **unknown**: all 16 background classification calls had been
+spent and the after-cancel census missed it. The separate renderer
+was classified; that does not classify the transient child. Next build
+and verify a bounded, earlier role witness for such births before any
+repeat; don't rerun this case unchanged or drop the child from the total.
+[Report](evidence/2026-12-08T00-07-17-047Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json) ·
+[HTML](evidence/2026-12-08T00-07-17-047Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html).
+
 ## Media header parsing moved off the page; new exact small MKV gate passes
 
 Each eligible source selection now uses a short-lived dedicated parser worker.
@@ -19,8 +40,8 @@ payload cancellation, write failure and both recoveries. Whole-tree
 all disposable data removed, protected SHA unchanged. The earlier browser
 attempt only failed the harness's visibility check inside collapsed details.
 No speed or causal memory improvement is proven across different Chrome builds.
-Next run the actual served-static 5.35 GB 3+1 gate on this changed exact build;
-the previous 250.781 MiB failure is still recorded. No public release yet.
+The changed build's 5.35 GB repeat failed as recorded above; the previous
+250.781 MiB failure also remains recorded. No public release yet.
 [New small receipt](evidence/2026-12-08T00-03-25-859Z-mkv-hevc-header-core-production-static-small.json).
 
 ## Previous post-OPFS MKV small recovery gate

@@ -1,13 +1,24 @@
 # Remaining work audit
 
+2026-12-08 UTC M-03 / M-04 / T-07 **changed-build real 5.35 GB repeat
+gate failed**. One exact validated output; second job exceeded the
+unchanged 250 MiB complete-tree cap at 343.547 MiB and cancelled. No
+third or clean fourth. Initial cleanup 6.402 MiB over idle; the failure
+was dominated by a distinct late Chrome birth, not proved to be the
+renderer or an on-device utility. 16 background census calls were
+spent before it appeared and one after-cancel query missed it. Build
+a bounded role witness that can catch a short-lived high-memory birth
+before another replay, and keep all normal Chrome processes/services,
+both limits, and the settled baseline. [Report](evidence/2026-12-08T00-07-17-047Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json).
+
 2026-12-08 UTC A-07 / M-03 / T-05 **media header inspection moved to
 dedicated worker; current exact small MKV gate passed**. No parser budget,
 conversion routing, quality, or codec change. Cancel obsolete inspections
 without leaving bounded header parsing on the page. Verified five actual
 worker lifecycles, three exact outputs, cancellation and write-error recovery
-on the current installed Chrome. Next 5.35 GB 3+1 on this changed topology
-and exact new pins; past failed repeat retained, no assumption that moving
-header inspection explains it. [Receipt](evidence/2026-12-08T00-03-25-859Z-mkv-hevc-header-core-production-static-small.json).
+on the current installed Chrome. The changed topology's subsequent repeat
+failure is above; no assumption that moving header inspection resolved the
+old renderer behavior. [Receipt](evidence/2026-12-08T00-03-25-859Z-mkv-hevc-header-core-production-static-small.json).
 
 2026-11-22 UTC M-03 / T-05 **current exact served-static small MKV
 recovery reverified**. The updated page with OPFS coordination and

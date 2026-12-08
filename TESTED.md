@@ -1,5 +1,21 @@
 # Tested conversion ledger
 
+2026-12-08 UTC **current served-static 5.35 GB repeats FAIL on job 2**.
+Normal headless Chrome 158.0.8127.108; current worker-inspection app,
+exact native build and generated source, zero overridden responses.
+Job 1 exact 5,350,648,699 B output (89.841 s, 189.750 MiB, 6.402 MiB
+cleanup); job 2 343.547 MiB and production cancellation at 570,715,997 B
+terminal output count, no validated file or further repetition. 1,660
+raw rows, 1,267 conversion samples, zero unavailable. Late Chrome child
+PID 32484 is exact-birth bound for 14 samples: 249.227 MiB at the full-tree
+peak, separate child peak 264.301 MiB. Role unknown; 16-query classifier
+cap exhausted and child exited before the budget census. Separately
+identified persistent renderer remains in the total and does not explain
+this child's role. Disposables removed and protected SHA/size unchanged.
+Offline report check replays both the new and historical evidence with
+unchanged acceptance limits, exact content references and no public claim.
+[Report](evidence/2026-12-08T00-07-17-047Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json).
+
 2026-12-08 UTC **production media inspection worker and exact small MKV
 recovery PASS**. Pure parser/worker lifecycle/inspection and MKV regressions:
 232 focused tests, production build, TypeScript and lint passed. Source
