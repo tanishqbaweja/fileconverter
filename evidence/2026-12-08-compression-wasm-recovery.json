@@ -1,0 +1,40 @@
+{
+  "scope": "Headless Chrome production-browser recovery at fixture scale, not process-tree memory or route qualification",
+  "runner": "scripts/check-compression-wasm-recovery.mjs",
+  "buildMode": "default release",
+  "destination": "owned OPFS test destination",
+  "failureControls": [
+    {
+      "profile": "xz-decompress",
+      "fixture": "fixtures/compression/memory-limit.xz",
+      "injection": null,
+      "error": "XZ input requires more than the 32 MiB decoder memory limit.",
+      "wasmBytes": 50331648,
+      "outputBytes": 0,
+      "outputEntries": 0
+    },
+    {
+      "profile": "bzip2-decompress",
+      "fixture": "fixtures/compression/sample.txt.bz2",
+      "injection": "One loader response changed the second JS-side allocation request to 8388608 bytes; the unchanged pinned Wasm allocator trapped.",
+      "error": "Aborted(OOM). Build with -sASSERTIONS for more info.",
+      "wasmBytes": 8388608,
+      "outputBytes": 0,
+      "outputEntries": 0
+    }
+  ],
+  "samePageRecovery": {
+    "fixtures": ["fixtures/compression/sample.txt.xz", "fixtures/compression/sample.txt.bz2"],
+    "bytesPerOutput": 122,
+    "sha256PerOutput": "e99f76401672fe6f4baf1ff4bd1b155da0d65d03669ff93ad2c95b5e10883f21",
+    "outputEntriesAfterValidation": 0
+  },
+  "terminalQueueBytes": 0,
+  "terminalPendingOperations": 0,
+  "headless": true,
+  "ownedRuntimeDirectoriesRemaining": 0,
+  "testMkvAccessed": false,
+  "fullTreeMeasured": false,
+  "publicAcceptance": false,
+  "firstRunCorrection": "The initial harness expected the compact 24 MiB decoder heap. This standalone route uses the full 48 MiB engine; its input-level decoder memory limit is 32 MiB. Corrected the assertion only."
+}

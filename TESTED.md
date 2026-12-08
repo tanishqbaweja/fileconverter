@@ -1,5 +1,23 @@
 # Tested conversion ledger
 
+2026-12-08 UTC **BZIP2/XZ partial allocation and recovery PASS**. Real pinned
+BZIP2, full XZ and compact XZ Wasm allocators trapped when asked for a whole
+heap after context and input allocations; rollback freed the input/destroyed
+the handle and the same heap reused the pointer. Eight focused checks passed,
+including zero allocation, cleanup trap and reader lock controls. The final
+combined run passed 26 tests. Fresh release build, scoped lint, TypeScript
+and release binary audits passed.
+Headless Chrome in the production app: unchanged `memory-limit.xz` rejected
+at a 32 MiB decoder limit (full 48 MiB heap); a one-request BZIP2 JS loader
+control caused a genuine Wasm OOM in the unchanged 8 MiB binary. Neither
+job emitted output; both had zero terminal queue/operations and no leftover
+entries. Same-page recoveries each matched the pinned 122 B SHA-256, then were
+deleted. First browser attempt used the wrong XZ heap assertion (24 MiB is
+the compact decoder) and stopped; only that expectation was corrected for
+the completed run. Owned CLI/server/profile scratch removed; no `test.mkv`
+access, headed/native destination, speed, or full-tree acceptance claim.
+[Receipt](evidence/2026-12-08-compression-wasm-recovery.json) · [Runner](scripts/check-compression-wasm-recovery.mjs).
+
 2026-12-08 UTC **staged release Wasm declaration audit PASS**. Fresh default
 production build with `WITHIN_LOCAL_SVG_QUALIFICATION=0`, Node 24.7.0.
 `node scripts/audit-release-wasm-memory.mjs`: 19 valid standalone modules,

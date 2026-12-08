@@ -1,5 +1,6 @@
 import type { ConversionMetrics } from "../lib/conversion-protocol";
 import { recordWasmMemory } from "./wasm-metrics";
+import { cancelWasmStreamReader, openWasmStreamIo } from "./wasm-stream-io";
 
 const MODULE_URL = "/engines/bzip2/within-bzip2.mjs";
 const WASM_URL = "/engines/bzip2/within-bzip2.wasm";
@@ -73,26 +74,16 @@ export async function runBzip2Conversion({
   assertActive();
 
   recordWasmMemory(metrics, "bzip2", codecModule.HEAPU8.buffer.byteLength);
-  const handle = codecModule._within_bzip2_create(decompress ? 1 : 0);
-  if (!handle) {
-    throw new Error("The BZIP2 engine could not allocate its fixed memory.");
-  }
-  const inputPointer = codecModule._malloc(INPUT_BUFFER_BYTES);
-  const outputPointer = codecModule._malloc(OUTPUT_BUFFER_BYTES);
-  if (!inputPointer || !outputPointer) {
-    if (inputPointer) codecModule._free(inputPointer);
-    if (outputPointer) codecModule._free(outputPointer);
-    codecModule._within_bzip2_destroy(handle);
-    throw new Error("The BZIP2 engine could not allocate its bounded I/O buffers.");
-  }
+  const { handle, inputPointer, outputPointer, close } = openWasmStreamIo(
+    codecModule, () => codecModule._within_bzip2_create(decompress ? 1 : 0),
+    (handle) => codecModule._within_bzip2_destroy(handle), INPUT_BUFFER_BYTES, OUTPUT_BUFFER_BYTES,
+    "The BZIP2 engine could not allocate its fixed memory.", "The BZIP2 engine could not allocate its bounded I/O buffers.",
+  );
 
   const phase = decompress ? "Decompressing BZIP2" : "Compressing BZIP2";
-  const byobReader = inputStream
-    ? null
-    : file.stream().getReader({ mode: "byob" });
-  const streamReader = inputStream?.getReader() ?? null;
+  let byobReader: ReadableStreamBYOBReader | null = null;
+  let streamReader: ReadableStreamDefaultReader<Uint8Array<ArrayBuffer>> | null = null;
   const countSourceBytes = trackInputMetrics ?? !inputStream;
-  let readBuffer = new Uint8Array(INPUT_BUFFER_BYTES);
   let streamFinished = false;
   let expandedBytes = 0;
 
@@ -157,6 +148,9 @@ export async function runBzip2Conversion({
   };
 
   try {
+    if (inputStream) streamReader = inputStream.getReader();
+    else byobReader = file.stream().getReader({ mode: "byob" });
+    let readBuffer = new Uint8Array(INPUT_BUFFER_BYTES);
     for (;;) {
       assertActive();
       const { done, value } = byobReader
@@ -227,11 +221,8 @@ export async function runBzip2Conversion({
     if (countSourceBytes) metrics.inputBytes = file.size;
     progress(phase);
   } finally {
-    await byobReader?.cancel().catch(() => {});
-    await streamReader?.cancel().catch(() => {});
-    codecModule._free(outputPointer);
-    codecModule._free(inputPointer);
-    codecModule._within_bzip2_destroy(handle);
+    try { await cancelWasmStreamReader(byobReader ?? streamReader); }
+    finally { close(); }
   }
 }
 

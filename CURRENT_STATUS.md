@@ -4,6 +4,22 @@ Updated 2026-12-08 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## BZIP2 and XZ allocation failure recovery verified
+
+Both adapters now own codec resources during partial setup, including when
+an allocator throws or the input reader cannot open. The three pinned Wasm
+modules (BZIP2, XZ, compact XZ decoder) all released their partially acquired
+handle and input buffer after a real, deliberately oversized allocation
+trapped. The freed allocation was reusable in the same heap.
+
+In the production app, headless Chrome rejected an unchanged XZ fixture at
+the 32 MiB decoder limit and recovered after a forced allocation triggered
+BZIP2's real OOM. Both failures left zero output entries, and same-page
+retries produced the exact 122 B payload. [Receipt](evidence/2026-12-08-compression-wasm-recovery.json).
+This is a scoped fixture-size check, not a browser-wide cap, native destination,
+or other-engine recovery claim. The shared worker changed; past exact-build
+media receipts are still historical, and no unchanged MKV retest is planned.
+
 ## Release Wasm memory declarations audited in CI
 
 The fresh default package passed the new static gate: 19 standalone Wasm
@@ -16,8 +32,7 @@ release verification job now enforces the new audit; this result is local.
 This closes the declaration check only. Runtime allocation and fail-safe
 recovery remain distinct; an explicit Wasm maximum does not prove the
 250 MiB process-tree limit. SVG and MKV publication decisions are unchanged.
-For A-08, the next evidence gap is changed-limit/memory-exhaustion handling in
-the actual runtime, not another static check or unchanged MKV stress run.
+See the newer compression recovery evidence above for one runtime slice.
 
 ## Private DOCX list marker styling verified
 

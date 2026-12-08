@@ -1,5 +1,6 @@
 import type { ConversionMetrics } from "../lib/conversion-protocol";
 import { recordWasmMemory } from "./wasm-metrics";
+import { cancelWasmStreamReader, openWasmStreamIo } from "./wasm-stream-io";
 
 const MODULE_URL = "/engines/xz/within-xz.mjs";
 const WASM_URL = "/engines/xz/within-xz.wasm";
@@ -84,30 +85,17 @@ export async function runXzConversion({
     compactDecoder ? "xz-decoder" : "xz",
     codecModule.HEAPU8.buffer.byteLength,
   );
-  const handle = codecModule._within_xz_create(decompress ? 1 : 0);
-  if (!handle) {
-    throw new Error(
-      compactDecoder
-        ? "The compact XZ decoder could not allocate its fixed memory."
-        : "The XZ engine could not allocate its fixed memory.",
-    );
-  }
-  const inputPointer = codecModule._malloc(INPUT_BUFFER_BYTES);
-  const outputPointer = codecModule._malloc(OUTPUT_BUFFER_BYTES);
-  if (!inputPointer || !outputPointer) {
-    if (inputPointer) codecModule._free(inputPointer);
-    if (outputPointer) codecModule._free(outputPointer);
-    codecModule._within_xz_destroy(handle);
-    throw new Error("The XZ engine could not allocate its bounded I/O buffers.");
-  }
+  const { handle, inputPointer, outputPointer, close } = openWasmStreamIo(
+    codecModule, () => codecModule._within_xz_create(decompress ? 1 : 0),
+    (handle) => codecModule._within_xz_destroy(handle), INPUT_BUFFER_BYTES, OUTPUT_BUFFER_BYTES,
+    compactDecoder ? "The compact XZ decoder could not allocate its fixed memory." : "The XZ engine could not allocate its fixed memory.",
+    "The XZ engine could not allocate its bounded I/O buffers.",
+  );
 
   const phase = decompress ? "Decompressing XZ" : "Compressing XZ";
-  const byobReader = inputStream
-    ? null
-    : file.stream().getReader({ mode: "byob" });
-  const streamReader = inputStream?.getReader() ?? null;
+  let byobReader: ReadableStreamBYOBReader | null = null;
+  let streamReader: ReadableStreamDefaultReader<Uint8Array<ArrayBuffer>> | null = null;
   const countSourceBytes = trackInputMetrics ?? !inputStream;
-  let readBuffer = new Uint8Array(INPUT_BUFFER_BYTES);
   let streamFinished = false;
   let expandedBytes = 0;
 
@@ -166,6 +154,9 @@ export async function runXzConversion({
   };
 
   try {
+    if (inputStream) streamReader = inputStream.getReader();
+    else byobReader = file.stream().getReader({ mode: "byob" });
+    let readBuffer = new Uint8Array(INPUT_BUFFER_BYTES);
     for (;;) {
       assertActive();
       const { done, value } = byobReader
@@ -236,11 +227,8 @@ export async function runXzConversion({
     if (countSourceBytes) metrics.inputBytes = file.size;
     progress(phase);
   } finally {
-    await byobReader?.cancel().catch(() => {});
-    await streamReader?.cancel().catch(() => {});
-    codecModule._free(outputPointer);
-    codecModule._free(inputPointer);
-    codecModule._within_xz_destroy(handle);
+    try { await cancelWasmStreamReader(byobReader ?? streamReader); }
+    finally { close(); }
   }
 }
 
