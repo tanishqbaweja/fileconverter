@@ -4000,7 +4000,11 @@ export const conversionProfiles: readonly ConversionProfile[] = (
             : []),
       ],
       fidelityLimitations:
-        input === "json" || output === "json"
+        (input === "ndjson" && output === "json") || (input === "json" && output === "ndjson")
+          ? ["Values are validated and copied as JSON text, retaining numeric precision, object member order and spelling. Framing and line breaks are normalized; downstream JSON readers can still interpret numbers or duplicate keys differently."]
+          : (input === "json" || input === "ndjson") && (output === "csv" || output === "tsv")
+          ? ["For table output, numbers use JavaScript numeric precision and decoded objects follow JavaScript property semantics; exact numeric literals and duplicate keys are not preserved."]
+          : output === "json"
           ? [
               "JSON whitespace and equivalent lexical representations are normalized during streaming serialization.",
             ]

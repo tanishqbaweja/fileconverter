@@ -1,4 +1,4 @@
-// Matched production-browser CSV -> TSV benchmark. No user input or external server.
+// Matched production-browser record benchmarks. No user input or external server.
 import "./lib/hidden-unit-subprocesses.mjs";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
@@ -11,8 +11,10 @@ import { inspectStressHostMemory } from "./lib/host-memory-preflight.mjs";
 import { createOwnedRuntimeScratch } from "./lib/owned-runtime-scratch.mjs";
 
 const root = path.resolve(import.meta.dirname, ".."), assets = path.join(root, "dist/client/assets");
-const baselineCommit = "1394e6c4b78b25baa7e22b60e6eeca8509c92949";
-const baselineSha = "b54570e32c2ce535b8bd5a19ce22ff2a904fa39fd65991af39949addffd64d73";
+const jsonReframing = process.argv[2] === "--json-reframing";
+assert.equal(process.argv.length, jsonReframing ? 3 : 2, "Use no arguments or --json-reframing");
+const baselineCommit = jsonReframing ? "2144de0d489c747a1ba815f53b0872067230a983" : "1394e6c4b78b25baa7e22b60e6eeca8509c92949";
+const baselineSha = jsonReframing ? "1823e3c892941b470e1283aabace3bf12a3662209c52ef281f30a5b7af8b74e4" : "b54570e32c2ce535b8bd5a19ce22ff2a904fa39fd65991af39949addffd64d73";
 const command = promisify(execFile);
 async function worker() {
   const files = (await readdir(assets)).filter(name => /^conversion\.worker-[A-Za-z0-9_-]+\.js$/.test(name));
@@ -35,10 +37,11 @@ try {
   const configuredPython = process.env.WITHIN_DELIMITED_PYTHON;
   const python = configuredPython ?? (process.platform === "win32" ? "py" : "python3");
   const flags = !configuredPython && process.platform === "win32" ? ["-3"] : [];
-  const { stdout } = await run(python, [...flags, "-I", "-B", path.join(import.meta.dirname, "lib/delimited-benchmark-fixture.py"), runtime.directory], 30000);
+  const { stdout } = await run(python, [...flags, "-I", "-B", path.join(import.meta.dirname, "lib/delimited-benchmark-fixture.py"), runtime.directory,
+    ...(jsonReframing ? ["--json-reframing"] : [])], 30000);
   const corpus = JSON.parse(stdout);
-  assert.equal(corpus.length, 2);
-  assert.ok(corpus.every(test => test.inputBytes <= 24 * 1024 * 1024 && test.outputBytes <= 24 * 1024 * 1024));
+  assert.equal(corpus.length, jsonReframing ? 6 : 2);
+  assert.ok(corpus.every(test => test.inputBytes <= 24 * 1024 * 1024 && (test.expectedError || test.outputBytes <= 24 * 1024 * 1024)));
   await run(process.execPath, ["scripts/run-vinext.mjs", "build"], 90000);
   const candidate = await worker(), candidateSha = await sha(candidate);
   assert.notEqual(candidateSha, baselineSha);
@@ -47,19 +50,28 @@ try {
   const raw = result.match(/DELIMITED_BENCHMARK_RESULT\s+(\[[^\r\n]+\])/u)?.[1];
   assert.ok(raw, result);
   const timings = JSON.parse(raw.startsWith('[{\\"') ? JSON.parse(`"${raw}"`) : raw);
+  assert.equal(timings.length, corpus.length);
   const median = values => values.toSorted((a, b) => a - b)[1];
-  const cases = corpus.map(({ name: fixtureName, rows, columns, inputBytes, inputSha256,
-    outputBytes, outputSha256, chunkSha256 }, index) => {
-    const { name, baseline, candidate, maximumRead, maximumWrite, peakPending } = timings[index];
+  const cases = [], correctnessChecks = [];
+  for (const [index, { name: fixtureName, profileId, rows, columns, inputBytes, inputSha256, correctnessOnly,
+    outputBytes, outputSha256, chunkSha256, expectedError }] of corpus.entries()) {
+    const { name, baseline, candidate, maximumRead, maximumWrite, peakPending, observedError, verifiedChunks } = timings[index];
     assert.equal(name, fixtureName);
+    if (correctnessOnly) {
+      if (expectedError) assert.ok(observedError?.message.includes(expectedError) && observedError.partialOutputBytes >= 262144);
+      else assert.equal(verifiedChunks, chunkSha256.length);
+      correctnessChecks.push({ name, profileId, inputBytes, inputSha256, outputBytes, outputSha256, observedError, verifiedChunks });
+      continue;
+    }
     assert.ok([baseline, candidate].every(times => times.length === 3 && times.every(ms => ms > 0)));
     const medianBeforeMs = median(baseline), medianAfterMs = median(candidate);
-    return { name, rows, columns, inputBytes, inputSha256, outputBytes, outputSha256,
+    cases.push({ name, profileId: profileId ?? "csv-to-tsv", rows, columns, inputBytes, inputSha256, outputBytes, outputSha256,
       verifiedChunksPerOutput: chunkSha256.length, baseline, candidate, medianBeforeMs, medianAfterMs,
-      speedup: medianBeforeMs / medianAfterMs, maximumRead, maximumWrite, peakPending };
-  });
+      speedup: medianBeforeMs / medianAfterMs, maximumRead, maximumWrite, peakPending });
+  }
   receipt = { baselineCommit, baselineSha, candidateSha, cases, headless: true, measuredPairsPerFixture: 3,
-    warmupPairsPerFixture: 1, destination: "owned OPFS test destination", oracle: "Python stdlib csv, indexed SHA-256 per 256 KiB",
+    ...(jsonReframing ? { correctnessChecks } : {}), warmupPairsPerFixture: 1, destination: "owned OPFS test destination",
+    oracle: `${jsonReframing ? "Python JSON/Decimal plus exact source lexemes" : "Python stdlib csv"}, indexed SHA-256 per 256 KiB`,
     fullTreeMeasured: false, releaseQualification: false };
 } finally {
   await runtime.close();
@@ -70,6 +82,10 @@ async function exercise(page, { baseline, candidate, corpus }) {
   const check = (ok, message) => { if (!ok) throw new Error(message); };
   const rows = [];
   let variant = "candidate", served = 0;
+  const hasOwnedOutput = () => page.evaluate(async () => {
+    for await (const name of (await navigator.storage.getDirectory()).keys()) if (name.startsWith("within-test-")) return true;
+    return false;
+  });
   await page.context().route(`**/assets/${candidate}`, async route => {
     const selected = variant;
     if (selected === "baseline") {
@@ -83,19 +99,28 @@ async function exercise(page, { baseline, candidate, corpus }) {
   });
   for (const fixture of corpus) {
     const timings = { name: fixture.name, baseline: [], candidate: [], maximumRead: 0, maximumWrite: 0, peakPending: 0 };
-    for (let pair = 0; pair <= 3; pair++) {
-      for (const selected of pair % 2 ? ["candidate", "baseline"] : ["baseline", "candidate"]) {
+    const profileId = fixture.profileId ?? "csv-to-tsv";
+    for (let pair = 0; pair <= (fixture.correctnessOnly ? 0 : 3); pair++) {
+      for (const selected of fixture.correctnessOnly ? ["candidate"] : pair % 2 ? ["candidate", "baseline"] : ["baseline", "candidate"]) {
         variant = selected;
         const before = served;
         await page.reload();
         await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready", null, { timeout: 10000 });
         check(served > before, `Worker byte selection was not observed: ${selected}`);
         await page.getByTestId("file-input").setInputFiles(fixture.input);
-        await page.getByTestId("format-select").selectOption("csv-to-tsv");
+        await page.getByTestId("format-select").selectOption(profileId);
         await page.getByTestId("convert-button").click();
         await page.waitForFunction(() => ["complete", "error"].includes(window.__WITHIN_TEST__.getState().jobState), null, { timeout: 30000 });
         const state = await page.evaluate(() => window.__WITHIN_TEST__.getState());
-        check(state.jobState === "complete" && state.opfsName?.startsWith("within-test-csv-to-tsv-"), JSON.stringify(state));
+        if (fixture.expectedError) {
+          check(state.jobState === "error" && state.error.includes(fixture.expectedError) && !state.opfsName &&
+            state.metrics.outputBytes >= 262144, JSON.stringify(state));
+          await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready", null, { timeout: 10000 });
+          check(!(await hasOwnedOutput()), "Malformed input left an owned output behind");
+          timings.observedError = { message: state.error, partialOutputBytes: state.metrics.outputBytes, leftovers: 0 };
+          continue;
+        }
+        check(state.jobState === "complete" && state.opfsName?.startsWith(`within-test-${profileId}-`), JSON.stringify(state));
         const proof = await page.evaluate(async ({ name, outputBytes }) => {
           const root = await navigator.storage.getDirectory();
           try {
@@ -110,12 +135,9 @@ async function exercise(page, { baseline, candidate, corpus }) {
             return chunks;
           } finally { await root.removeEntry(name); }
         }, { name: state.opfsName, outputBytes: fixture.outputBytes });
-        check(JSON.stringify(proof) === JSON.stringify(fixture.chunkSha256), "Output differs from the independent TSV oracle");
-        const leftovers = await page.evaluate(async () => {
-          for await (const name of (await navigator.storage.getDirectory()).keys()) if (name.startsWith("within-test-")) return true;
-          return false;
-        });
-        check(!leftovers, "Owned output left behind");
+        check(JSON.stringify(proof) === JSON.stringify(fixture.chunkSha256), "Output differs from the independent record oracle");
+        check(!(await hasOwnedOutput()), "Owned output left behind");
+        if (fixture.correctnessOnly) timings.verifiedChunks = proof.length;
         const m = state.metrics;
         check(m.inputBytes === fixture.inputBytes && m.outputBytes === fixture.outputBytes &&
           m.maxReadChunkBytes <= 262144 && m.maxWriteChunkBytes <= 262144 && m.peakQueuedBytes <= 262144 &&

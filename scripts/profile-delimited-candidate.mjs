@@ -1,4 +1,4 @@
-// One current-build CSV/TSV scale regression in normal-service headless Chrome.
+// One current-build record scale regression in normal-service headless Chrome.
 import "./lib/hidden-unit-subprocesses.mjs";
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
@@ -23,6 +23,9 @@ import { selectOwnedLocalBrowserFile } from "./lib/select-owned-local-browser-fi
 import { classifyTimedTextBrowserRequest, collectTimedTextStaticPaths, summarizeTimedTextMemory } from "./lib/timed-text-browser-control.mjs";
 
 assert.equal(process.platform, "win32", "Windows native whole-tree monitor required");
+const jsonReframing = process.argv[2] === "--json-reframing";
+assert.equal(process.argv.length, jsonReframing ? 3 : 2, "Use no arguments or --json-reframing");
+const route = jsonReframing ? "ndjson-to-json" : "csv-to-tsv";
 const root = path.resolve(import.meta.dirname, ".."), assets = path.join(root, "dist/client"), mib = 1048576;
 assert.match(process.env.SystemDrive ?? "", /^[a-z]:$/i);
 for (const target of [root, process.env.SystemDrive + path.sep]) {
@@ -32,7 +35,7 @@ for (const target of [root, process.env.SystemDrive + path.sep]) {
 assert.ok((await inspectStressHostMemory()).safeToStart, "Need 2 GiB each of physical and virtual memory available");
 const pin = await inspectInstalledChromePin(), exec = promisify(execFile);
 const runtime = await createOwnedRuntimeScratch("delimited-profile-");
-const report = { route: "csv-to-tsv", chromeVersion: pin.version, headless: true, browserServicesDisabled: false,
+const report = { route, chromeVersion: pin.version, headless: true, browserServicesDisabled: false,
   memoryFormula: "(peak complete Chrome tree private bytes − stable blank private bytes) / 1048576",
   primaryLimitMiB: 250, cleanupLimitMiB: 96, forbiddenRequests: 0, failures: [], singleScaleRegression: true };
 const samples = [];
@@ -72,7 +75,8 @@ try {
   report.workerSha256 = createHash("sha256").update(await readFile(path.join(assets, "assets", filenames[0]))).digest("hex");
   const configuredPython = process.env.WITHIN_DELIMITED_PYTHON;
   const { stdout } = await exec(configuredPython ?? "py", [...(configuredPython ? [] : ["-3"]), "-I", "-B",
-    path.join(import.meta.dirname, "lib/delimited-benchmark-fixture.py"), runtime.directory, "--scale"],
+    path.join(import.meta.dirname, "lib/delimited-benchmark-fixture.py"), runtime.directory,
+    jsonReframing ? "--scale-json-reframing" : "--scale"],
   { cwd: root, env: runtime.env, windowsHide: true, timeout: 60000, maxBuffer: 131072 });
   const [{ input, chunkSha256, ...fixture }] = JSON.parse(stdout);
   assert.ok(fixture.inputBytes >= 128 * mib && fixture.outputBytes <= 150 * mib);
@@ -120,7 +124,7 @@ try {
   await guard(page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready"));
   report.loaded = await stable();
   report.selection = await guard(selectOwnedLocalBrowserFile(page, input, runtime.directory));
-  await guard(page.getByTestId("format-select").selectOption("csv-to-tsv"));
+  await guard(page.getByTestId("format-select").selectOption(route));
   activeStart = Date.now();
   timer = setInterval(() => { void drain().catch(safetyReject); }, 1000);
   await guard(page.getByTestId("convert-button").click());
@@ -128,7 +132,7 @@ try {
   activeEnd = Date.now();
   const state = await page.evaluate(() => window.__WITHIN_TEST__.getState());
   assert.equal(state.jobState, "complete", state.error ?? state.phase);
-  assert.equal(state.selectedProfileId, "csv-to-tsv");
+  assert.equal(state.selectedProfileId, route);
   assert.equal(state.batchOutputNames.length, 1);
   const metrics = state.metrics;
   for (const key of ["maxReadChunkBytes", "maxWriteChunkBytes", "peakQueuedBytes"]) assert.ok(metrics[key] <= 262144, key);

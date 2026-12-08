@@ -1,0 +1,26 @@
+{
+  "scope": "Matched headless production JSON-array and NDJSON reframing, with exact precision and malformed-output controls",
+  "runner": "scripts/benchmark-delimited-parsing.mjs --json-reframing",
+  "baselineCommit": "2144de0d489c747a1ba815f53b0872067230a983",
+  "baselineWorkerSha256": "1823e3c892941b470e1283aabace3bf12a3662209c52ef281f30a5b7af8b74e4",
+  "candidateWorkerSha256": "e751faeb432e101da9abbe70393cae21b68dd2de1fbd520c2cbe3622d948042a",
+  "method": "One warmup pair, three interleaved pairs per fixture, same installed headless Chrome and OPFS destination. Compact inputs intentionally have byte-identical baseline/candidate outputs; Python standards-library JSON, Decimal and indexed 256 KiB SHA-256 are the oracle.",
+  "cases": [
+    { "profile": "ndjson-to-json", "rows": 65000, "inputBytes": 11233890, "outputBytes": 11363895, "outputSha256": "7d40512ad6cdc19658cd744fb1165b4ed05ec27872035223a8516ca859bb1115", "baselineMs": [442.470, 455.010, 459.780], "candidateMs": [416.480, 350.790, 349.465], "medianBeforeMs": 455.010, "medianAfterMs": 350.790, "speedup": 1.2971 },
+    { "profile": "json-to-ndjson", "rows": 65000, "inputBytes": 11298893, "outputBytes": 11233890, "outputSha256": "e8228ba7237566bdf615268fdff72bdf6b57720e02c574f73a483133309a3225", "baselineMs": [856.980, 918.085, 846.995], "candidateMs": [848.785, 801.850, 793.055], "medianBeforeMs": 856.980, "medianAfterMs": 801.850, "speedup": 1.0688 }
+  ],
+  "exactValueChecks": [
+    { "profile": "ndjson-to-json", "outputBytes": 275146, "outputSha256": "2afbcd9b3fe31e2a2ef46989e31c58072815b5e40599e44fb002ca5b5b7166be", "verifiedChunks": 2 },
+    { "profile": "json-to-ndjson", "outputBytes": 275192, "outputSha256": "451a93aa6eb669bbf869257f6ea2536dcdb99421927bb3ff779b76f65aecae15", "verifiedChunks": 2 }
+  ],
+  "malformedControls": [
+    { "profile": "json-to-ndjson", "reason": "trailing comma", "partialOutputBytes": 262144, "leftoverEntries": 0 },
+    { "profile": "ndjson-to-json", "reason": "line of non-JSON whitespace", "partialOutputBytes": 262144, "leftoverEntries": 0 }
+  ],
+  "maximumReadBytes": 262144,
+  "maximumWriteBytes": 262144,
+  "peakPendingOperations": 1,
+  "ownedScratchRemoved": true,
+  "testMkvAccessed": false,
+  "fullTreeMeasuredInThisBenchmark": false
+}

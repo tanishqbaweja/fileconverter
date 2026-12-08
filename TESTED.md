@@ -1,5 +1,23 @@
 # Tested conversion ledger
 
+2026-12-08 UTC **JSON ↔ NDJSON exact value framing and matched timing PASS**.
+Both directions preserved `9007199254740993`, `1e400`, `-0`, exact decimal
+digits, duplicate members and string escapes, including a value crossing the
+256 KiB read/write boundary. The malformed trailing-comma and invalid
+whitespace controls failed after a 262,144 B write and left no outputs.
+For the matched compact fixtures, all outputs matched the independent
+oracle byte for byte: 455.010 → 350.790 ms NDJSON-to-JSON and
+856.980 → 801.850 ms JSON-to-NDJSON (three interleaved pairs per route).
+60 focused checks, TypeScript, scoped lint and 402 public manifest entries
+passed. One separate 820,000-row scale job read 142,568,890 B and wrote
+144,208,895 B in 5.152 s. All 551 chunks matched; normal-service Chrome
+peaked at 168.648 MiB above blank, including updater descendants (48 valid,
+zero unavailable, maximum 112 ms gap), with 60.957 MiB cleanup drift and
+no forbidden requests. Bounded 256 KiB I/O/queue, one pending write, no
+temporary files or owned process births left. JSON/NDJSON-to-CSV/TSV still
+use JavaScript numeric precision and object semantics; disclosed separately.
+[Matched receipt](evidence/2026-12-08-json-reframing.json) · [scale receipt](evidence/2026-12-08-ndjson-reframing-scale.json).
+
 2026-12-08 UTC **CSV/TSV parser optimization and current-build scale PASS**.
 Matched headless CSV-to-TSV, one warmup plus three interleaved pairs per
 fixture: 6 columns / 6,300,010 B improved 515.525 → 291.320 ms (1.77×);

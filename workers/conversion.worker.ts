@@ -50,6 +50,7 @@ import {
 } from "./compressed-tar-transcode";
 import { runDocumentConversion } from "./document-conversion";
 import { createDelimitedRecordParser, MAX_TEXT_RECORD, MAX_TEXT_COLUMNS } from "./delimited-record-parser";
+import { isJsonWhitespace, validatedJsonValueText } from "./json-reframing";
 import { runDocxToText } from "./docx-conversion";
 import { runEpubToText } from "./epub-conversion";
 import { runOdfConversion } from "./odf-conversion";
@@ -3843,10 +3844,10 @@ async function runNdjsonToJson(
   await writer.write("[\r\n");
   for await (const line of readLines(file, metrics)) {
     assertActive();
-    if (!line.trim()) continue;
-    const parsed: unknown = JSON.parse(line);
+    const value = validatedJsonValueText(line, false);
+    if (value === null) continue;
     await writer.write(
-      `${first ? "" : ",\r\n"}${JSON.stringify(parsed)}`,
+      `${first ? "" : ",\r\n"}${value}`,
     );
     first = false;
   }
@@ -3883,14 +3884,12 @@ async function runJsonArrayInput(
   let warnedExtraKeys = false;
 
   const finishValue = async (): Promise<void> => {
-    const trimmed = value.trim();
-    if (!trimmed) {
-      throw new Error("JSON array contains an empty element.");
-    }
-    const parsed: unknown = JSON.parse(trimmed);
     if (output === "ndjson") {
-      await writer.write(`${JSON.stringify(parsed)}\n`);
+      const text = validatedJsonValueText(value, true);
+      if (text === null) throw new Error("JSON array contains an empty element.");
+      await writer.write(`${text}\n`);
     } else {
+      const parsed: unknown = JSON.parse(value);
       if (!parsed || Array.isArray(parsed) || typeof parsed !== "object") {
         throw new Error(
           "Each JSON array element must be an object for delimited output.",
@@ -3944,7 +3943,7 @@ async function runJsonArrayInput(
     for (const char of text) {
       assertActive();
       if (!started) {
-        if (/\s/.test(char) || char === "\uFEFF") continue;
+        if (isJsonWhitespace(char)) continue;
         if (char !== "[") {
           throw new Error("JSON input must contain one top-level array.");
         }
@@ -3952,13 +3951,13 @@ async function runJsonArrayInput(
         continue;
       }
       if (ended) {
-        if (!/\s/.test(char)) {
+        if (!isJsonWhitespace(char)) {
           throw new Error("Unexpected data follows the JSON array.");
         }
         continue;
       }
       if (!inValue) {
-        if (/\s/.test(char)) continue;
+        if (isJsonWhitespace(char)) continue;
         if (char === "]") {
           if (needsValue) {
             throw new Error("JSON array cannot end with a trailing comma.");

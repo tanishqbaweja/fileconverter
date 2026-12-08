@@ -1909,10 +1909,14 @@ metadata, cue identifiers, positioning, regions, and CSS are disclosed. TTML
 rejects DTDs and custom entities, accepts
 clock/second/millisecond time expressions, and maps only basic italic, bold,
 underline, and line-break styling. CSV/TSV quoting is parsed across chunk
-boundaries; NDJSON and JSON-array routes preserve nested values but normalize
-equivalent JSON whitespace and lexical forms. Direct CSV/TSV-to-JSON writes one
-valid top-level array while retaining delimited values as strings. Direct
-JSON-to-CSV/TSV requires object elements, fixes columns from the first object,
+boundaries. JSON-array ↔ NDJSON validates each bounded value and writes its
+original JSON text. This preserves numeric precision and spelling, string
+escapes, and member order (including duplicate names); it does not change how
+a downstream reader interprets those features. Only framing and line breaks
+are changed. See [RFC 8259 on JSON numbers](https://www.rfc-editor.org/rfc/rfc8259.html#section-6).
+Direct CSV/TSV-to-JSON writes one valid top-level array while retaining
+delimited values as strings. Direct JSON-to-CSV/TSV requires object elements,
+uses JavaScript numeric precision, fixes columns from the first object,
 serializes nested values as JSON text inside one field, reports and ignores
 later extra keys, and rejects scalar arrays. XML-to-NDJSON uses a strict
 incremental XML 1.0 tokenizer and emits ordered document, declaration, element,

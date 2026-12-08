@@ -4,6 +4,24 @@ Updated 2026-12-08 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## JSON ↔ NDJSON no longer rounds or reserializes values
+
+Both directions validate and forward bounded source value text, keeping
+numeric lexemes (including huge exponents and negative zero), duplicate
+members and escapes. Exact-output and malformed-after-write cleanup passed
+in the production browser. In matched compact-input tests, NDJSON-to-JSON
+improved 455.010 → 350.790 ms and JSON-to-NDJSON 856.980 → 801.850 ms.
+[Matched and exact-value receipt](evidence/2026-12-08-json-reframing.json).
+
+One current NDJSON-to-JSON scale job converted 142,568,890 B to 144,208,895 B
+in 5.152 s. All 551 chunks matched the independent oracle, and normal-service
+Chrome measured 168.648 MiB full-tree above blank (updater descendants
+included, 48 valid / zero unavailable samples). Owned files and processes
+were removed. [Scale receipt](evidence/2026-12-08-ndjson-reframing-scale.json).
+Next distinct data fidelity gap: JSON/NDJSON-to-CSV/TSV still uses JavaScript
+numeric precision. This limitation is disclosed; do not rerun the lexical
+controls to imply it is fixed.
+
 ## CSV/TSV parser speedup verified with byte-exact outputs
 
 The worker now scans plain text in spans and tracks record size in constant

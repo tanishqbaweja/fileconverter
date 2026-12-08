@@ -1,5 +1,16 @@
 # Remaining work audit
 
+2026-12-08 UTC N-08 **exact JSON/NDJSON reframing**. Native syntax validation
+now precedes copying bounded text values, so number tokens, duplicate keys
+and escape spellings survive JSON-array ↔ NDJSON. Both directions passed
+independent byte checks and cleanup after malformed inputs with payload
+already written. JSON/NDJSON-to-CSV/TSV numeric fidelity is a separate open
+projection limitation and is now disclosed. Keep the existing record size,
+read/write and queue limits. A single 142.6 MB scale regression on the same
+NDJSON worker passed byte, full-tree memory, network and cleanup controls;
+it does not qualify the full matrix or prove matched large speed.
+[Receipt](evidence/2026-12-08-json-reframing.json) · [Scale](evidence/2026-12-08-ndjson-reframing-scale.json).
+
 2026-12-08 UTC A-04 / N-08 **measured delimited parser speedup**.
 The shared CSV/TSV decoder uses constant-time size accounting and
 a bounded span scan; escaped quotes count toward the same limit and
