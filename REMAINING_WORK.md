@@ -1,13 +1,21 @@
 # Remaining work audit
 
+2026-12-08 UTC M-02 / M-03 **explicit destination retained, AVI/OGV
+rotation contract reconciled**. Two small compatible production copy
+outputs dropped the 90° display matrix with warnings and matched every
+decoded source frame. Corrected registry and preview; controlled a late
+source-inspection race so a picked destination is not overwritten by
+the default. No native binary, qualification status or held route changed.
+Broader transforms and aggregate memory remain open.
+[Receipt](evidence/2026-12-08-avi-ogv-rotation-and-selection.json).
+
 2026-12-08 UTC M-03 **preflight distinguishes explicitly excluded rotation
 from copied pixels**. Tested selected MPEG-TS, FLV and MOV notices and two
 actual FLV/MOV outputs from a small known rotated MKV. Both decoded picture
 sequences exactly match the unrotated source; the MOV retains rotation and
-the FLV drops it with a runtime warning. Remaining contradiction: published
+the FLV drops it with a runtime warning. This exposed a contradiction: published
 AVI/OGV metadata-limitations claim rejection while `within_remux.c` has
-an explicit warn-and-drop branch. Check compatible rotated fixtures in
-those exact browser paths before updating claims or implementation.
+an explicit warn-and-drop branch. The newer receipt above resolves it.
 [Receipt](evidence/2026-12-08-destination-presentation.json).
 
 2026-12-08 UTC M-03 **Matroska/WebM source presentation disclosure**.

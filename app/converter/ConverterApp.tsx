@@ -474,6 +474,7 @@ export function ConverterApp() {
     ((worker: Worker, batch: ActiveBatch, index: number) => Promise<void>) | null
   >(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const userSelectedDestinationRef = useRef(false);
   const testBridgeStateRef = useRef<TestBridgeState | null>(null);
   const testMode =
     typeof window !== "undefined" &&
@@ -583,7 +584,9 @@ export function ConverterApp() {
             ? "complete"
             : "unsupported",
         );
-        if (inspection && batchFiles.length === 1) {
+        // Inspection can finish after the user chooses a different output.
+        // Only refine the untouched default; the explicit choice has its own plan.
+        if (inspection && batchFiles.length === 1 && !userSelectedDestinationRef.current) {
           const candidates = profiles;
           const initialProfile = preferredProfileFor(inputFormat, candidates);
           if (initialProfile) {
@@ -1075,6 +1078,7 @@ export function ConverterApp() {
   const acceptFiles = useCallback(
     (nextFiles: File[]) => {
       if (jobState === "running") return;
+      userSelectedDestinationRef.current = false;
       setAutomaticRouteNotice(null);
       if (nextFiles.length > MAX_BATCH_FILES) {
         setFile(null);
@@ -1949,6 +1953,7 @@ export function ConverterApp() {
                     data-testid="format-select"
                     value={profileId ?? ""}
                     onChange={(event) => {
+                      userSelectedDestinationRef.current = true;
                       const nextProfileId = event.target.value;
                       const nextProfile = profiles.find(
                         (profile) => profile.id === nextProfileId,

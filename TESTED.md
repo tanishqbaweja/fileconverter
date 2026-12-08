@@ -1,5 +1,19 @@
 # Tested conversion ledger
 
+2026-12-08 UTC **AVI/OGV rotation contract and destination race PASS**.
+Headless production `mp4-to-avi` 51,830 B → 343,472 B and `mkv-to-ogv`
+34,433 B → 33,959 B: both copied the compatible video, warned, and lost
+the 90° display matrix while all 24 decoded frames per output remained
+exact (FFprobe and FFmpeg with autorotation disabled). Two early attempts
+did not prove the intended copy route; an encoding warning and missing
+Copy badge exposed the late default selection. After the fix, a held real
+inspection proved the explicit OGV choice survived and its output name
+matched the requested worker route. The rebuilt UI verified both updated
+notices without repeating any conversions. 85 focused checks, 402 public
+manifest entries, TypeScript, scoped lint and production builds passed.
+All converted files/fixtures removed; no native picker, 250 MiB, `test.mkv`
+or new public route qualification. [Receipt](evidence/2026-12-08-avi-ogv-rotation-and-selection.json).
+
 2026-12-08 UTC **selected-destination rotation disclosure PASS**. Headless
 production UI on the 780,989 B rotated MKV showed the MPEG-TS and FLV drop
 notices and the MOV compatible-retention notice. Actual FLV (732,930 B)

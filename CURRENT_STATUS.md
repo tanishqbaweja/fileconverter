@@ -4,6 +4,20 @@ Updated 2026-12-08 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## AVI/OGV rotation contract and early destination selection fixed
+
+The exact MP4-to-AVI and MKV-to-OGV copy routes warned and dropped 90°
+display metadata; both outputs matched all 24 unrotated source frame
+hashes. Registry and per-source preview now agree with the shipped
+behavior, rather than claiming rejection. No native engine or profile
+visibility changed; the separate MKV-to-AVI hold still applies.
+
+The check exposed an async selection bug: the preferred route could
+overwrite a user's earlier choice once source inspection finished. A
+deliberately held real inspection now verifies that OGV stays chosen
+through completion and conversion. The final text-only browser pass checked
+both updated previews without reconverting. [Receipt](evidence/2026-12-08-avi-ogv-rotation-and-selection.json).
+
 ## Conversion plan distinguishes packet copy from rotation metadata
 
 The selected route now tells the user about detected rotation before
@@ -15,10 +29,8 @@ and MOV. The two actual outputs (FLV/MOV) independently matched all 72
 unrotated source frames; FLV dropped 90° with a runtime warning and MOV
 retained 90°. All owned files were removed. [Receipt](evidence/2026-12-08-destination-presentation.json).
 
-Next M-03 gap: AVI/OGV registry language says rotation is rejected,
-but the shared native source warns that it is excluded. Verify a small
-rotated, codec-compatible fixture through each actual shipped worker
-before reconciling those claims. No MKV-wide, full-tree, or scaling pass.
+The AVI/OGV registry conflict uncovered by this work is resolved in the
+newer checkpoint above. No MKV-wide, full-tree, or scaling pass.
 
 ## Matroska/WebM presentation facts visible before conversion
 

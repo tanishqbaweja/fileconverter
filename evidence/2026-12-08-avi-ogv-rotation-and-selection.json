@@ -1,0 +1,28 @@
+{
+  "scope": "Headless production packet-copy checks of two small rotated fixtures, then UI-only verification of corrected disclosures",
+  "runner": "scripts/check-destination-presentation.mjs --avi-ogv",
+  "finalPreviewRunner": "scripts/check-destination-presentation.mjs --avi-ogv-preview",
+  "stagedRemuxWasmSha256": "3979aaebab7dae4e298902a2cfd18a4f53fe2ccd142526687c5ac1049e471b17",
+  "outputs": [
+    { "profile": "mp4-to-avi", "codec": "mpeg4", "inputBytes": 51830, "outputBytes": 343472, "inputRotation": 90, "outputRotation": null, "dropWarning": true, "decodedFramesEqual": 24, "ownedOutputEntriesAfterRemoval": 0 },
+    { "profile": "mkv-to-ogv", "codec": "theora", "inputBytes": 34433, "outputBytes": 33959, "inputRotation": 90, "outputRotation": null, "dropWarning": true, "decodedFramesEqual": 24, "ownedOutputEntriesAfterRemoval": 0 }
+  ],
+  "earlySelection": {
+    "profile": "mkv-to-ogv",
+    "control": "Hold one real source-inspection dispatch, explicitly select OGV, release the unmodified message, require selected profile and Copy badge, then verify OPFS output identity.",
+    "selectedRouteRetainedAfterInspection": true,
+    "alsoVerifiedOnFinalPreviewBuild": true
+  },
+  "finalPreview": { "aviWarningVerified": true, "ogvWarningVerified": true, "conversionsRerun": false },
+  "priorAttempts": [
+    "A run observed an unexpected MPEG-4 encode warning without proving the intended profile identity. No AVI/OGV qualification attributed to it.",
+    "An exact-route retry did not reach the Copy badge. Source review found the late automatic-default overwrite; the controlled delayed-inspection test passed after guarding explicit user selection."
+  ],
+  "oracle": ["FFprobe container/codec and display matrix", "FFmpeg SHA-256 of every decoded frame with autorotation disabled"],
+  "focusedTestsPassed": 85,
+  "publicEvidenceEntriesAudited": 402,
+  "ownedScratchRemoved": true,
+  "testMkvAccessed": false,
+  "fullTreeMeasured": false,
+  "publicAcceptance": false
+}

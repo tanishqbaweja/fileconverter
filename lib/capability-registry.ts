@@ -5705,7 +5705,7 @@ export const conversionProfiles: readonly ConversionProfile[] = (
       metadataLimitations: [
         "The certified input contains Theora video with optional Vorbis audio in Matroska; incompatible codecs are rejected before conversion.",
         "Compatible Theora and Vorbis streams are copied; subtitles, attachments, attached pictures, data streams, chapters, and incompatible streams are explicitly excluded.",
-        "Display-rotation metadata cannot be represented by OGV and is rejected rather than silently changing presentation.",
+        "The OGV copy route drops source display-rotation metadata with a warning. It does not rotate the copied video pixels.",
         "The streaming Ogg output has no seek index; compatible text metadata is copied only where Ogg can represent it.",
       ],
       fidelityLimitations: [
@@ -5813,7 +5813,7 @@ export const conversionProfiles: readonly ConversionProfile[] = (
       metadataLimitations: [
         "The certified input contains MPEG-4 Part 2 or MPEG-2 video with optional MP3 audio in Matroska; incompatible codecs are rejected before conversion.",
         "Compatible MPEG-4 Part 2 or MPEG-2 video and MP3 streams are copied; subtitles, attachments, attached pictures, data streams, chapters, and incompatible streams are explicitly excluded.",
-        "Display-rotation metadata cannot be represented reliably by AVI and is rejected rather than silently changing presentation.",
+        "The AVI copy route drops source display-rotation metadata with a warning. It does not rotate the copied video pixels.",
         "AVI cannot retain all Matroska metadata, language, disposition, or timestamp fields; the conversion reports each excluded field class.",
         "The seekable OpenDML output uses 8 MiB RIFF segments and a pre-reserved master index sized for 128 GiB of output.",
         "The unpublished MKV-to-AVI candidate writes the random-access OpenDML mux into quota-preflighted browser-private storage, then copies it through one backpressured 64 KiB buffer and deletes the stage. Current Chrome cold-session memory peaks still exceed 250 MiB, so this route is withheld.",
@@ -5847,7 +5847,7 @@ export const conversionProfiles: readonly ConversionProfile[] = (
           input === "3gp"
             ? "Compatible MPEG-4 Part 2 video is copied; audio, subtitles, attachments, attached pictures, data streams, chapters, and incompatible streams are explicitly excluded."
             : "Compatible MPEG-4 Part 2 or MPEG-2 video and MP3 streams are copied; subtitles, attachments, attached pictures, data streams, chapters, and incompatible streams are explicitly excluded.",
-          "Display-rotation metadata cannot be represented reliably by AVI and is rejected rather than silently changing presentation.",
+          "The AVI copy route drops source display-rotation metadata with a warning. It does not rotate the copied video pixels.",
           "AVI cannot retain every source-container metadata, language, disposition, or timestamp field; the conversion reports each excluded field class.",
           "The seekable OpenDML output uses 8 MiB RIFF segments and a pre-reserved master index sized for 128 GiB of output.",
           ...(input === "mp4" || input === "mov" || input === "3gp" || input === "mpeg-ts"

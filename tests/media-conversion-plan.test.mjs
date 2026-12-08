@@ -91,12 +91,21 @@ test("rotation notes never infer source facts or promises for excluded, blocked 
   assert.match(transform.streams[0].presentationNotes[1], /declares display geometry.*does not verify/);
 });
 
-test("IVF drops flat display rotation while an unresolved OGV route makes no exclusion promise", () => {
+test("IVF, AVI and OGV copy routes warn about a drop without changing codec or publication policy", () => {
   const video = { ...stream("video", "VP9"), matroskaVideoPresentation: { rotation: -90 } };
   assert.match(planMediaConversion(profile("mkv-to-ivf"), inspection([video])).streams[0].presentationNotes[0], /90° clockwise.*IVF route drops/);
-  const ogv = planMediaConversion(profile("mkv-to-ogv"), inspection([{ ...video, codec: "Theora" }]));
-  assert.match(ogv.streams[0].presentationNotes[0], /cannot confirm/);
-  assert.doesNotMatch(ogv.streams[0].presentationNotes[0], /drops|retains/);
+  for (const [id, codec, format] of [["mkv-to-ogv", "Theora", "OGV"], ["mp4-to-avi", "MPEG-4 Part 2", "AVI"]]) {
+    const destination = profile(id);
+    const plan = planMediaConversion(destination, inspection([{ ...video, codec }]));
+    assert.equal(plan.streams[0].action, "copy");
+    assert.deepEqual(plan.blockingReasons, []);
+    assert.match(plan.streams[0].presentationNotes[0], new RegExp(`${format} route drops.*pixels are not rotated`));
+    assert.ok(destination.metadataLimitations.some(note => note.includes("drops source display-rotation metadata with a warning")));
+  }
+  assert.equal(profile("mkv-to-avi").public, false);
+  const encoded = planMediaConversion(profile("avi-to-ogv"), inspection([{ ...video, codec: "MPEG-4 Part 2" }]));
+  assert.equal(encoded.streams[0].action, "re-encode");
+  assert.match(encoded.streams[0].presentationNotes[0], /cannot confirm/);
 });
 
 test("private MPEG-2 plan encodes first video, copies each compatible audio and defers other streams without silent exclusion", () => {

@@ -52,7 +52,7 @@ const COMPATIBLE_ROTATION_COPY_PROFILES = new Set([
   "mkv-to-mov", "mkv-to-3gp", "mov-to-mkv", "3gp-to-mkv", "mov-to-3gp", "3gp-to-mov",
 ]);
 const ROTATION_EXCLUDING_REMUX_OUTPUTS = new Map([
-  ["mpeg-ts", "MPEG-TS"], ["flv", "FLV"], ["ivf", "IVF"],
+  ["mpeg-ts", "MPEG-TS"], ["flv", "FLV"], ["ivf", "IVF"], ["avi", "AVI"], ["ogv", "OGV"],
   ["h264", "H.264 elementary"], ["hevc", "HEVC elementary"],
   ["m2v", "MPEG-2 elementary"], ["m4v", "MPEG-4 Part 2 elementary"],
 ]);
@@ -159,11 +159,11 @@ function withPresentationNotes(
   if (typeof rotation === "number" && Number.isFinite(rotation) && rotation !== 0) {
     const degrees = `${Math.abs(rotation)}° ${rotation < 0 ? "clockwise" : "counterclockwise"}`;
     if (destinationWithoutRotation) {
-      notes.push(`The source declares ${degrees} of display rotation. This ${destinationWithoutRotation} route drops that metadata; the copied video pixels are not rotated.`);
+      notes.push(`The source declares a ${degrees} display rotation. This ${destinationWithoutRotation} route drops that metadata; the copied video pixels are not rotated.`);
     } else if (isRemuxCopy && COMPATIBLE_ROTATION_COPY_PROFILES.has(profile.id)) {
-      notes.push(`The source declares ${degrees} of display rotation. This route can retain compatible rotation as metadata without rotating the copied pixels; the muxer checks the actual stream.`);
+      notes.push(`The source declares a ${degrees} display rotation. This route can retain compatible rotation as metadata without rotating the copied pixels; the muxer checks the actual stream.`);
     } else {
-      notes.push(`The source declares ${degrees} of display rotation. This preview cannot confirm whether the chosen route will preserve or apply it.`);
+      notes.push(`The source declares a ${degrees} display rotation. This preview cannot confirm whether the chosen route will preserve or apply it.`);
     }
   } else if (rotation === "other" || matroska?.projection) {
     notes.push("The source declares a display transform or projection that is not a simple rotation. This preview cannot confirm its handling in the output.");
