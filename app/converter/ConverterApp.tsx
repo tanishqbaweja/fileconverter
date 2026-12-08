@@ -26,11 +26,11 @@ import {
   detectBrowserCapabilities,
   type BrowserCapabilities,
 } from "../../lib/browser-capabilities";
-import {
-  inspectMediaSource,
-  type MediaSourceInspection,
-  type SourceStreamInspection,
+import type {
+  MediaSourceInspection,
+  SourceStreamInspection,
 } from "../../lib/media-source-inspection";
+import { inspectMediaSourceInWorker } from "../../lib/media-source-inspection-client";
 import {
   inspectStructuredSource,
   type StructuredSourceInspection,
@@ -539,7 +539,7 @@ export function ConverterApp() {
           imageInspection,
           packageInspection,
         ] = await Promise.all([
-          inspectMediaSource(file, inputFormat),
+          inspectMediaSourceInWorker(file, inputFormat, inspectionAbortController.signal),
           inspectStructuredSource(file, inputFormat),
           inspectImageSource(file, inputFormat, inspectionAbortController.signal),
           inspectPackageSource(file, inputFormat),

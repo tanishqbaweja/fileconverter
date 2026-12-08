@@ -1,5 +1,14 @@
 # Remaining work audit
 
+2026-12-08 UTC A-07 / M-03 / T-05 **media header inspection moved to
+dedicated worker; current exact small MKV gate passed**. No parser budget,
+conversion routing, quality, or codec change. Cancel obsolete inspections
+without leaving bounded header parsing on the page. Verified five actual
+worker lifecycles, three exact outputs, cancellation and write-error recovery
+on the current installed Chrome. Next 5.35 GB 3+1 on this changed topology
+and exact new pins; past failed repeat retained, no assumption that moving
+header inspection explains it. [Receipt](evidence/2026-12-08T00-03-25-859Z-mkv-hevc-header-core-production-static-small.json).
+
 2026-11-22 UTC M-03 / T-05 **current exact served-static small MKV
 recovery reverified**. The updated page with OPFS coordination and
 unchanged worker/native core passed content, real-write cancellation,

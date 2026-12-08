@@ -752,7 +752,12 @@ Hard limits:
 - ZIP central directory: 8 MiB; ZIP64, encryption, links, and special files:
   rejected
 
-The worker is terminated after completion, cancellation, or failure. A failed or
+Supported audio and video source previews read bounded headers in a short-lived
+dedicated worker. Selecting another file cancels the old preview; only the
+inspection summary is returned to the page. The parser loads on demand and
+does not change the conversion engine or its memory limits.
+
+The conversion worker is terminated after completion, cancellation, or failure. A failed or
 cancelled OPFS job truncates and removes its app-owned entry. Startup and manual
 cleanup remove only known converter scratch files, never directories or
 user-selected destination files. Tabs running this version coordinate with Web

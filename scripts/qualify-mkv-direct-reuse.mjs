@@ -647,6 +647,17 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
     assert.ok(debugPort); browser = await chromium.connectOverCDP(`http://127.0.0.1:${debugPort}`);
     const context = browser.contexts()[0]; page = context.pages()[0]; await page.goto("about:blank");
     result.blank = await stable(drain, samples);
+    if (headerProductionStaticSmall) {
+      const inspectors = [...assets].filter(name => /^\/assets\/media-source-inspection\.worker-[\w-]+\.js$/.test(name));
+      assert.equal(inspectors.length, 1, "Expected one compiled media inspection worker");
+      const [asset] = inspectors;
+      const inspection = result.mediaInspection = { asset, sha256: await hashFile(path.join(root, "dist/client", asset.slice(1))), created: 0, closed: 0 };
+      page.on("worker", worker => {
+        if (worker.url() !== server.baseURL + asset) return;
+        inspection.created++;
+        worker.once("close", () => inspection.closed++);
+      });
+    }
     await context.addInitScript(`window.__WITHIN_AUDIO_VALIDATION_CHUNK__=(${encodeBoundedValidationChunk.toString()});`);
     if (headerProductionDirect) await context.addInitScript(observeCorrectedDirectLaunches);
     if (headerProductionStaticListenerCensus) {
@@ -780,6 +791,10 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       assert.ok(!largeRun || (!fault && !cancel), "Large acceptance jobs do not use the small adverse cases");
       const selected = headerProductionDirectSmall && cancel ? baseline.cancellationFixture.file : fixture;
       const row = { fault, selection: await guard(protectedMode ? selectExactLocalOriginal(page, selected) : selectOwnedLocalBrowserFile(page, selected, fixtureRuntime.directory)) };
+      if (headerProductionStaticSmall) {
+        await guard(page.getByTestId("media-inspection-status").getByText(/These stream facts came from bounded local header reads/).waitFor({ state: "attached", timeout: 10000 }));
+        row.mediaInspectionRendered = true;
+      }
       if (protectedMode) report.originalMediaSelected = row.selection.completeOriginalSelected;
       if (cancel) row.cancel = sustained || headerProductionDirectSmall ? "after-positive-destination-writes" : "during-authenticated-wasm-load-before-native-packets";
       result.cases.push(row);
@@ -1088,6 +1103,10 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       if (headerProductionStaticListenerCensus) assert.equal(result.listenerRegistrationCensus.activeAfter1GiB?.jobState, "running", "No active listener census; diagnostic incomplete");
     }
     if (headerProductionDirectIoProfile) assert.ok(result.cases[0].ioProfile, "Diagnostic did not produce valid timing; content and cleanup checks ran separately");
+    if (headerProductionStaticSmall) {
+      assert.equal(result.mediaInspection.created, result.cases.length, "One dedicated media inspector per selection");
+      assert.equal(result.mediaInspection.closed, result.mediaInspection.created, "All source inspectors must retire while the page is live");
+    }
     assert.equal(errorSeen, undefined); assert.deepEqual(result.forbiddenRequests, []);
     if (staged) { assert.equal(result.workerResponses, 0); assert.ok(result.releaseWorker.requests > 0); }
     else if (headerProductionDirect) {
@@ -1238,7 +1257,7 @@ try {
   if (headerStagedOriginalRepeats) sourceFiles.push("scripts/lib/mkv-header-staged-reference.mjs", headerStagedReference.file);
   if (headerStagedCachedCore) sourceFiles.push("scripts/lib/mkv-header-native-cache.mjs", ...headerNativeCodeCache.map(entry => entry.file));
   if (headerProductionDirect) sourceFiles.push("app/converter/ConverterApp.tsx", "lib/mkv-corrected-direct-qualification.ts", "workers/mkv-corrected-direct-output.ts",
-    "lib/opfs-activity.ts", "scripts/lib/mkv-static-package.mjs",
+    "lib/opfs-activity.ts", "scripts/lib/mkv-static-package.mjs", "lib/media-source-inspection.ts", "lib/media-source-inspection-client.ts", "workers/media-source-inspection.worker.ts",
     "scripts/lib/mkv-header-native-cache.mjs", ...headerNativeCodeCache.map(entry => entry.file),
     "scripts/lib/production-worker-binding.mjs", "scripts/lib/mkv-hevc-header-core-reference.mjs", hevcHeaderLoopReference.file);
   if (headerProductionDirectOriginal || headerProductionDirectScaling) sourceFiles.push("scripts/lib/mkv-current-production-recovery.mjs", currentMkvProductionRecovery.file);
@@ -1302,6 +1321,10 @@ try {
     assert.equal(workers.length, 1);
     assert.equal(await hashFile(path.join(root, "dist/client", workers[0].slice(1))),
       report.productionDirectRecoveryReference.workerSha256, "Production worker bundle does not match small recovery");
+    const inspector = report.productionDirectRecoveryReference.inspector;
+    assert.ok(assets.has(inspector.asset));
+    assert.equal(await hashFile(path.join(root, "dist/client", inspector.asset.slice(1))),
+      inspector.sha256, "Media inspection worker bundle does not match small recovery");
     if (headerProductionStaticRepeats) report.servedSmallRecoveryReference = report.productionDirectRecoveryReference;
   }
   if (protectedMode) {

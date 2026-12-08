@@ -24,11 +24,14 @@ const pins = {
 };
 
 export function preMkvCorrectedDirectIntegration(file, bytes) {
-  // Only the reviewed OPFS activity change is also reversible here. The live
-  // qualification paths keep requiring their exact original production pins.
+  // Only these reviewed page changes are also reversible here. Live
+  // qualification still requires the explicit current production pins.
   const hash = sha(bytes);
-  const opfsActivityApp = file === "app/converter/ConverterApp.tsx" && hash === "27967d4d9342da03350348a00c8436dcc0fba0160dab9ffcea02a723ce80c0a8";
-  if (!Object.hasOwn(pins, file) || (hash !== pins[file][1] && !opfsActivityApp)) return bytes;
+  const reviewedApp = file === "app/converter/ConverterApp.tsx" && [
+    "27967d4d9342da03350348a00c8436dcc0fba0160dab9ffcea02a723ce80c0a8",
+    "011a6e112ed3cfca11bb84f5b0847e642d26a558595d5fdbc27c0d29a292815d",
+  ].includes(hash);
+  if (!Object.hasOwn(pins, file) || (hash !== pins[file][1] && !reviewedApp)) return bytes;
   const archived = execFileSync("git", ["show", `f3ecde6d234f407bbb55712110acefc2a0777d80:${file}`],
     { windowsHide: true, maxBuffer: 1_048_576 });
   assert.equal(sha(archived), pins[file][0], file);

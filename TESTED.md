@@ -1,5 +1,22 @@
 # Tested conversion ledger
 
+2026-12-08 UTC **production media inspection worker and exact small MKV
+recovery PASS**. Pure parser/worker lifecycle/inspection and MKV regressions:
+232 focused tests, production build, TypeScript and lint passed. Source
+preview moved to a dedicated worker, returns a summary, and cancels obsolete
+work; unchanged bounded parser. Entry bundle 355,546 → 304,350 B uncompressed,
+lazy worker 52,638 B. Normal headless Chrome 158.0.8127.108: five actual
+inspector targets opened/closed, three exact validated 11,894,121 B MP4s,
+cancel observed at 10,907,600 B, real injected write failure and both recoveries.
+159.586 MiB complete-tree peak/28.453 MiB stable cleanup, 251 valid/zero
+missing, output/profile/fixture removed, protected size/SHA unchanged.
+The [initial attempt](evidence/2026-12-08T00-02-17-001Z-mkv-hevc-header-core-production-static-small.json)
+confirmed one worker closed but failed a visibility assertion on collapsed
+details before starting conversion. Corrected harness checked DOM attachment.
+The [passing receipt](evidence/2026-12-08T00-03-25-859Z-mkv-hevc-header-core-production-static-small.json)
+pins the new compiled page and both worker bundles. No matched speed/memory
+claim, large-repeat acceptance, or native-picker/manual coverage inferred.
+
 2026-11-22 UTC **post-OPFS-change served-static MKV small gate PASS**.
 Status order complete/cancelled/complete/error/complete; three exact
 11,894,121 B independently validated outputs with unchanged SHA, cancel

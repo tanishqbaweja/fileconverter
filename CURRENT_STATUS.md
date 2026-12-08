@@ -1,10 +1,29 @@
 # Current project checkpoint
 
-Updated 2026-11-22 (local). Read this first after resuming; then follow the cited receipts.
+Updated 2026-12-08 (local). Read this first after resuming; then follow the cited receipts.
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
-## Current MKV small recovery gate refreshed
+## Media header parsing moved off the page; new exact small MKV gate passes
+
+Each eligible source selection now uses a short-lived dedicated parser worker.
+Changing files terminates the obsolete worker, and the page receives only the
+bounded summary. The converter entry bundle dropped from 355,546 to 304,350 B
+uncompressed; the 52,638 B worker is loaded only for supported media. The
+converter worker, native core, and parser byte ceilings are unchanged.
+
+The new served-static small gate on Chrome 158.0.8127.108 observed five
+inspectors start and all five close, three byte-identical 11,894,121 B MP4s,
+payload cancellation, write failure and both recoveries. Whole-tree
+159.586 MiB over blank, 28.453 MiB cleanup over loaded idle; no missing samples,
+all disposable data removed, protected SHA unchanged. The earlier browser
+attempt only failed the harness's visibility check inside collapsed details.
+No speed or causal memory improvement is proven across different Chrome builds.
+Next run the actual served-static 5.35 GB 3+1 gate on this changed exact build;
+the previous 250.781 MiB failure is still recorded. No public release yet.
+[New small receipt](evidence/2026-12-08T00-03-25-859Z-mkv-hevc-header-core-production-static-small.json).
+
+## Previous post-OPFS MKV small recovery gate
 
 The post-cleanup build passed the served-static MKV small gate: three
 byte-identical validated 11,894,121 B MP4s, cancellation after real
@@ -12,10 +31,9 @@ destination writes, and recovery from an injected bounded-write error.
 Whole-Chromium 189.297 MiB over settled blank and 37.273 MiB cleanup
 over loaded idle. Browser and outputs removed; protected SHA unchanged.
 The actual served page bundle and unchanged worker were authenticated.
-Future large runs now require the new exact page/runtime and native-core
-receipt before generating large fixtures. No repeat, native picker, or
-public acceptance. Resume at the distinct renderer retention question;
-the failed 5.35 GB repeat result has not changed.
+At that checkpoint, large runs gained exact compiled page and native-core
+preflight. The new post-inspection-worker receipt now also pins the parser
+worker. No repeat, native picker, or public acceptance at either checkpoint.
 [Small receipt](evidence/2026-11-22T08-27-44-808Z-mkv-hevc-header-core-production-static-small.json).
 
 ## Two-tab temporary-storage cleanup verified
