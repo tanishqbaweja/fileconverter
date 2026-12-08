@@ -16,10 +16,15 @@ DOCX-to-HTML is a private localhost qualification candidate, not a published
 conversion. It streams main-document paragraphs, bounded horizontal/vertical
 table merges and supported inherited emphasis into escaped static HTML.
 Numbered/bulleted lists now retain supported labels, levels, instance continuation,
-restarts, start overrides and paragraph-style inheritance. Numbering uses a
+restarts, start overrides and paragraph-style inheritance. Explicit numbering-symbol
+bold, italic, underline, strike and RGB/theme color apply to the marker only;
+underline patterns normalize to single. Numbering uses a
 1 MiB metadata-part cap, 1,024 definitions/instances and nine levels; counters
 do not grow with paragraph count. Original marker fonts, tab/indent geometry,
 picture/legacy markers and other numbering systems are not fully reproduced.
+The [styled-marker control](evidence/2026-12-08T00-34-11-104Z-docx-html-qualification.json)
+independently validated 13 styled markers in each of four byte-identical
+headless outputs, including recovery after cancellation and write rejection.
 Explicit HTTP/HTTPS/mailto links, escaped tooltips and bookmark positions are
 preserved without fetching targets. Unsafe, relative and package targets retain
 inactive display text. Navigation has no-referrer/noopener protections; following

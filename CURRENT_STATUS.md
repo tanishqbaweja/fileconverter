@@ -4,6 +4,22 @@ Updated 2026-12-08 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Private DOCX list marker styling verified
+
+The streamed DOCX-to-HTML candidate now preserves explicit list-symbol
+bold, italic, underline, strike, and safe RGB/theme color on the marker
+only. It doesn't copy font names, exact Word underline patterns, or
+geometry. The no-media-change update modifies the shared converter bundle;
+the previous exact MKV worker receipts remain historical to their build.
+
+The genuine headless Chrome control generated four byte-identical
+228,164 B HTML files; independent validation checked 13 styled markers,
+18 semantic cases, nested lists/tables and paragraph isolation. Payload
+cancellation, injected write rejection and recovery passed. Whole-tree
+79.480 MiB, 434 valid samples and zero unavailable; all owned outputs
+removed and `test.mkv` unchanged. No public promotion, new scale, native
+picker, or headed/manual claim. [Receipt](evidence/2026-12-08T00-34-11-104Z-docx-html-qualification.json).
+
 ## Repeated 5.35 GB failure attributed to Chrome's on-device model service
 
 The live early witness identified the dominant exact process birth as

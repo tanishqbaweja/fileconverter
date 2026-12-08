@@ -38,6 +38,24 @@ test("headings keep their semantic level inside list items; labels never execute
   const r=await convert(p,{numberingXml:numbering(level(0,"decimal","&lt;img src=secret&gt; %1"))});
   assert.ok(r.html.includes('<li value="1"><h2'));assert.ok(r.html.includes("&lt;img src=secret&gt; 1\t"));assert.ok(!r.html.includes("<img"));assertStructure(r.html);
 });
+test("explicit list symbol emphasis and safe RGB apply to the marker, not its text run or other levels", async () => {
+  const styled = level(0, "decimal", "%1.", '<w:rPr><w:b/><w:i/><w:u w:val="double"/><w:strike/><w:color w:val="B12C3D"/></w:rPr>');
+  const reset = level(1, "decimal", "%2)", '<w:rPr><w:b w:val="0"/><w:i w:val="off"/><w:u w:val="none"/><w:color w:val="auto"/></w:rPr>');
+  const r = await convert(paragraph("plain words") + paragraph("nested words", 1, 1) + paragraph("not a list", 0), { numberingXml: numbering(styled + reset) });
+  assert.ok(r.html.includes('<span class="docx-list-marker" style="white-space:pre-wrap;font-weight:bold;font-style:italic;text-decoration-line:underline line-through;color:#b12c3d">1.\t</span>plain words'));
+  assert.ok(r.html.includes('<span class="docx-list-marker" style="white-space:pre-wrap;font-weight:normal;font-style:normal;text-decoration-line:none;color:CanvasText">1)\t</span>nested words'));
+  assert.ok(r.html.includes('<p>not a list</p>')); assertStructure(r.html);
+  assert.ok(r.warnings.some(w => w.includes("Explicit marker emphasis")));
+});
+
+test("marker style cannot inject CSS, take nested or foreign properties, or repeat a supported property", async () => {
+  const levelWith = xml => numbering(level(0, "decimal", "%1", xml));
+  const r = await convert(paragraph("words"), { numberingXml: levelWith('<w:rPr xmlns:x="urn:foreign"><x:b/><w:rPrChange><w:rPr><w:i/></w:rPr></w:rPrChange></w:rPr>') });
+  assert.deepEqual(markers(r.html), ["1\t"]);
+  for (const xml of ['<w:rPr><w:color w:val="red;display:none"/></w:rPr>', '<w:rPr><w:b/><w:b w:val="false"/></w:rPr>', '<w:rPr/><w:rPr/>']) {
+    await assert.rejects(convert(paragraph("words"), { numberingXml: levelWith(xml) }), /color|repeats/);
+  }
+});
 test("tables close surrounding lists; cell-local list markup cannot leak across nested cells or append tail",async()=>{
   const r=await convert(paragraph("before")+`<w:tbl><w:tr><w:tc>${paragraph("cell")}<w:tbl><w:tr><w:tc>${paragraph("nested")}</w:tc></w:tr></w:tbl>${paragraph("after nested")}</w:tc><w:tc>${paragraph("other cell")}</w:tc></w:tr></w:tbl>`+paragraph("tail"));
   assert.deepEqual(markers(r.html),["1.\t","2.\t","3.\t","4.\t","5.\t","6.\t"]);assertStructure(r.html);

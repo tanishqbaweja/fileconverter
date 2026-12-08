@@ -1,5 +1,20 @@
 # Tested conversion ledger
 
+2026-12-08 UTC **private DOCX marker styling and recovery PASS**. Direct
+marker bold/italic/underline/strike and package theme/direct/automatic
+color, including explicit resets, remain isolated from paragraph text.
+Real Word fixture with 13 styled markers and 18 list/table cases.
+Four byte-identical physical 228,164 B HTML results, three same-page
+repeats plus recovery; positive-payload cancellation armed at 1,310,720 B,
+bounded write rejection, no leftovers. The independent validator rejects
+wrong theme color, lost strike, and paragraph spill. 64 KiB max writes and
+queue, one pending operation; 79.480 MiB whole-tree/434 valid/zero missing,
+owned scratch gone and protected SHA/size unchanged. Production build,
+TypeScript, lint and all 205 focused assertions passed. Historical exact
+source/driver replay retained.
+Private headless evidence only, not page-layout fidelity or promotion.
+[Report](evidence/2026-12-08T00-34-11-104Z-docx-html-qualification.json).
+
 2026-12-08 UTC **5.35 GB repeat with early roles FAIL; dominant process
 identified**. Normal headless Chrome 158.0.8127.108, exact served-static
 build, unchanged 250/96 MiB limits. Job 1 exact 5,350,648,699 B MP4 in

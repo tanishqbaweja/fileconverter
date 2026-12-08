@@ -42,7 +42,7 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
     hyperlinks = await readDocxHyperlinkModel(runtime, entries);
   }), writer = htmlWriter(runtime);
   runtime.warn("Explicit DOCX HTTP/HTTPS/mailto hyperlinks and local bookmark positions are preserved without fetching targets; unsafe/relative/package links retain display text but are inactive. Frame targets, browsing history, document-location hints and field-code links are not reproduced; nested hyperlinks are rejected. Relationships are capped at1MiB/4096entries/1024links and bookmarks at4096names.");
-  runtime.warn("Supported DOCX decimal, repeated-letter, Roman and Unicode-bullet list labels, instance continuation, level restarts and inherited paragraph-style numbering are preserved in streamed HTML lists. Marker fonts, original tab stops and indent geometry are normalized; picture/legacy markers, linked numbering styles and other numbering systems are rejected when used.");
+  runtime.warn("Supported DOCX decimal, repeated-letter, Roman and Unicode-bullet list labels, instance continuation, level restarts and inherited paragraph-style numbering are preserved in streamed HTML lists. Explicit marker emphasis and RGB/theme color apply to the marker only. Marker fonts, original tab stops and indent geometry are normalized; picture/legacy markers, linked numbering styles and other numbering systems are rejected when used.");
   if (outlines!.definitionCount) runtime.warn(`DOCX outline metadata read ${outlines!.definitionCount} style definitions from a referenced internal package part.`);
   const stack: Frame[] = [], blocks: Block[] = [], cells: Cell[] = [], tables: Table[] = [];
   let rootSeen = false, rootClosed = false, bodySeen = false, bodyDepth = 0, textDepth = 0, suppressed = 0;
@@ -95,7 +95,17 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
     const attributes = ariaHeading + (css ? ` style="${css}"` : "");
     await writer.markup(`<${paragraph.tag}${attributes}>`); paragraph.opened = true;
     if (marker) {
-      await writer.markup('<span class="docx-list-marker" style="white-space:pre-wrap">');
+      let css = "white-space:pre-wrap";
+      const style = marker.style;
+      if (style?.bold !== undefined) css += `;font-weight:${style.bold ? "bold" : "normal"}`;
+      if (style?.italic !== undefined) css += `;font-style:${style.italic ? "italic" : "normal"}`;
+      if (style?.underline !== undefined || style?.strike !== undefined) {
+        const decoration = style.underline ? (style.strike ? "underline line-through" : "underline") : (style.strike ? "line-through" : "none");
+        css += `;text-decoration-line:${decoration}`;
+      }
+      const color = style?.color ? outlines.color(undefined, undefined, style.color) : undefined;
+      if (color) css += `;color:${color}`;
+      await writer.markup(`<span class="docx-list-marker" style="${css}">`);
       await writer.text(marker.text + marker.suffix); await writer.markup("</span>");
     }
   };

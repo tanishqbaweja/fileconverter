@@ -39,7 +39,8 @@ assert.equal(process.platform, "win32");
 const memoryDiagnostic = process.argv[2] === "--outline-memory-diagnostic";
 const outlineSmall = process.argv[2] === "--outline-small-control";
 const tableVertical = process.argv[2] === "--table-vertical-control";
-const numberingControl = process.argv[2] === "--numbering-control";
+const styledMarkerControl = process.argv[2] === "--numbering-styled-control";
+const numberingControl = process.argv[2] === "--numbering-control" || styledMarkerControl;
 const runVerticalControl = process.argv[2] === "--color-alignment-vertical-control";
 const colorAlignmentControl = process.argv[2] === "--color-alignment-control" || runVerticalControl;
 const colorControl = process.argv[2] === "--color-control" || colorAlignmentControl;
@@ -100,6 +101,7 @@ if (emphasisControl) report.scope = "Changed supported inherited style emphasis:
 if (tableSmall) report.scope = "New native DOCX horizontal span and nested table fixture with repeated async handle writes and recovery; not stress, speed, native picker, full Word layout or promotion";
 if (tableVertical) report.scope = "Native two-by-two Word merge with a nested table, a flushed row-span patch, later output chunks, repeated async handle writes and recovery; not stress, speed, native picker or promotion";
 if (numberingControl) report.scope = "Native Word numbered/bullet/inherited/restarted lists and nested tables through actual async selected-handle production writes; three repeats and adverse recovery, not full Word/scaling/native-picker/public qualification";
+if (styledMarkerControl) report.scope += "; independent exact marker emphasis, theme/direct color and paragraph isolation";
 if (colorControl) report.scope = "Native Word RGB, automatic, inherited and theme text color through actual async selected-handle production writes; three repeats and adverse recovery, not full Word/scaling/native-picker/public qualification";
 if (colorAlignmentControl) report.scope = "Combined native DOCX colors, inherited/direct paragraph alignment and RTL layout edges with independently validated headings, repeated async selected-handle writes and adverse recovery; not scaling, native picker, full Word layout or public qualification";
 if (runVerticalControl) report.scope = "Combined native DOCX color, paragraph alignment, and baseline/superscript/subscript checked on every formatted segment, with repeats and adverse recovery; not scaling, native picker, full Word layout or public qualification";
@@ -178,7 +180,8 @@ assert parser.csp and parser.current is None
 print(json.dumps({'sha256':h.hexdigest(),'paragraphs':len(parser.paragraphs),'tableCells':parser.tags['td'],'strong':parser.tags['strong'],'italic':parser.tags['em'],'csp':parser.csp,'validator':'independent Python streaming HTMLParser, exact Unicode paragraph content and semantic tag counts'}))
 `;
 const semanticFixtureArgs = (...args) => [tableFixtureHelper, ...args,
-  ...(colorAlignmentControl ? [DOCX_COLOR_ALIGNMENT_FIXTURE_FLAG] : []), ...(runVerticalControl ? [DOCX_RUN_VERTICAL_FIXTURE_FLAG] : [])];
+  ...(colorAlignmentControl ? [DOCX_COLOR_ALIGNMENT_FIXTURE_FLAG] : []), ...(runVerticalControl ? [DOCX_RUN_VERTICAL_FIXTURE_FLAG] : []),
+  ...(styledMarkerControl ? ["--styled-markers"] : [])];
 const validateArgs = file => smallSemantic ? semanticFixtureArgs("validate", file) : ["-c", validator, file];
 let runtime, server, chrome, chromeBirth, browser, page, context, monitor, timer, pending = null, observerError = null, traceStarted = false;
 let realmSampler, realmPending = null, rejectSafetyStop;
@@ -258,6 +261,9 @@ try {
   if (numberingControl) validatorCases.push(["wrong-list-label", referenceHtml.replace("A.i)", "A.ii)"), false],
     ["wrong-list-level", referenceHtml.replace('data-docx-list-level="1"', 'data-docx-list-level="2"'), false],
     ["wrong-restart-value", referenceHtml.replace('value="7"', 'value="8"'), false]);
+  if (styledMarkerControl) validatorCases.push(["wrong-marker-theme", referenceHtml.replace("#1367a2", "#990000"), false],
+    ["lost-marker-strike", referenceHtml.replace("underline line-through", "underline"), false],
+    ["marker-style-spilled-into-paragraph", referenceHtml.replace('<p><span class="docx-list-marker"', '<p style="font-weight:bold"><span class="docx-list-marker"'), false]);
   if (hyperlinkFeature) validatorCases.push(["wrong-link-target", referenceHtml.replace("example.invalid/path", "other.invalid/path"), false],
     ["lost-bookmark", referenceHtml.replace('id="docx-bookmark-', 'data-dropped="docx-bookmark-'), false],
     ["lost-link-emphasis", referenceHtml.replace("<strong>", "").replace("</strong>", ""), false],
@@ -497,6 +503,10 @@ try {
         assert.equal(validated.nestedHtmlListsAndTablesVerified, true);
         assert.ok(state.warnings.some(message => message.includes("instance continuation")));
       }
+      if (styledMarkerControl) {
+        assert.equal(validated.styledMarkerCases, 13);
+        assert.equal(validated.allMarkerStylesAndParagraphIsolationVerified, true);
+      }
       if (hyperlinkFeature) {
         assert.equal(validated.semanticCases, 10); assert.equal(validated.allHyperlinksBookmarksTextAndEmphasisVerified, true);
         assert.equal(validated.unsafeTargetsInactive, true); assert.equal(validated.nestedHtmlTablesVerified, true);
@@ -707,6 +717,7 @@ try {
   }
   if (scaling) report.completedDocumentScalingControlVerified = true;
   if (numberingControl) report.status = "passed-private-docx-numbering-and-recovery-not-scaling-or-promotion";
+  if (styledMarkerControl) report.status = "passed-private-docx-marker-styles-and-recovery-not-scaling-or-promotion";
   if (colorControl) report.status = "passed-private-docx-color-and-recovery-not-scaling-or-promotion";
   if (colorAlignmentControl) report.status = "passed-private-docx-color-alignment-and-recovery-not-scaling-or-promotion";
   if (runVerticalControl) report.status = "passed-private-docx-color-alignment-vertical-and-recovery-not-scaling-or-promotion";

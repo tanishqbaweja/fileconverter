@@ -1,5 +1,14 @@
 # Remaining work audit
 
+2026-12-08 UTC N-08 **bounded DOCX list-symbol emphasis and color
+closed for the private headless control**. Explicit marker properties
+never become paragraph-run properties. Four exact outputs, 13 styled
+markers per file (18 list/table cases), independent theme/strike/spill
+negative controls, cancellation/rejection recovery and full-tree small
+memory verified. Original font, geometry, precise underline appearance,
+broader numbering/office/scale/native destinations remain open. No public
+claim. [Receipt](evidence/2026-12-08T00-34-11-104Z-docx-html-qualification.json).
+
 2026-12-08 UTC A-09 / M-03 / T-07 **actual repeat failure now attributed
 to a short-lived on-device model service birth**. Early CDP label tied to
 two native identity samples and the full-tree peak (248.090 MiB child,

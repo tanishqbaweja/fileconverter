@@ -1,19 +1,22 @@
 import type { ZipEntry } from "./archive-conversion";
 import type { DocxRuntime } from "./docx-conversion";
-import { metadataElements, type Element } from "./docx-outline";
+import { docxEmphasisKey, metadataElements, parseDocxEmphasisValue, type DocxEmphasis, type Element } from "./docx-outline";
+import { parseDocxColor, type DocxColor } from "./docx-colors";
 
 const WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const RELS = "http://schemas.openxmlformats.org/package/2006/relationships";
 const NUMBERING_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering";
 export const DOCX_NUMBERING_LIMITS = Object.freeze({ definitions: 1024, instances: 1024, levels: 9,
   labelCharacters: 256, maximumCounter: 2147483647 });
+type MarkerStyle = Partial<DocxEmphasis> & { color?: DocxColor };
+const hasMarkerStyle = (style: MarkerStyle) => style.bold !== undefined || style.italic !== undefined || style.underline !== undefined || style.strike !== undefined || style.color !== undefined;
 type Level = { start?: number; format?: string; text?: string; suffix?: string; restart?: number;
-  legal?: boolean; style?: string; unsupported?: string };
+  legal?: boolean; style?: string; unsupported?: string; markerStyle?: MarkerStyle };
 type Abstract = { levels: Map<number, Level>; unsupported?: string };
 type Override = { start?: number; level?: Level };
 type Instance = { abstractId?: number; overrides: Map<number, Override> };
 export type DocxNumberingReference = { numId?: number; level?: number };
-export type DocxListMarker = { numId: number; level: number; value: number; text: string; suffix: string; ordered: boolean };
+export type DocxListMarker = { numId: number; level: number; value: number; text: string; suffix: string; ordered: boolean; style?: Readonly<MarkerStyle> };
 export type DocxNumberingModel = { definitionCount: number; instanceCount: number;
   next(reference: DocxNumberingReference, styleIds?: readonly string[]): DocxListMarker | undefined };
 const attr = (e: Element, local: string, uri = WORD) => e.attributes.get(uri + "\0" + local);
@@ -56,6 +59,7 @@ export async function readDocxNumberingModel(runtime: DocxRuntime, entries: Read
     let instance: { element: Element; value: Instance } | undefined;
     let override: { element: Element; value: Override; index: number } | undefined;
     let level: { element: Element; value: Level } | undefined;
+    let runProperties: { element: Element; value: MarkerStyle } | undefined;
     for await (const e of metadataElements(runtime, entry, WORD, "numbering")) {
       runtime.assertActive();
       if (word(e, "abstractNum") && e.depth === 2) {
@@ -86,6 +90,10 @@ export async function readDocxNumberingModel(runtime: DocxRuntime, entries: Read
         level = { element: e, value };
       } else if (abstract && e.parent === abstract.element && e.uri === WORD && ["numStyleLink", "styleLink"].includes(e.local)) {
         abstract.value.unsupported = "linked numbering styles";
+      } else if (runProperties && e.parent === runProperties.element && e.uri === WORD) {
+        const key = docxEmphasisKey(e.local);
+        if (key) once(runProperties.value, key, parseDocxEmphasisValue(e.local, attr(e, "val")));
+        else if (e.local === "color") once(runProperties.value, "color", parseDocxColor(name => attr(e, name)));
       } else if (level && e.parent === level.element && e.uri === WORD) {
         const val = attr(e, "val"), target = level.value;
         switch (e.local) {
@@ -104,6 +112,10 @@ export async function readDocxNumberingModel(runtime: DocxRuntime, entries: Read
           case "pStyle":
             if (!val || val.length > 256) throw new Error("DOCX numbering paragraph style is invalid.");
             once(target, "style", val); break;
+          case "rPr": {
+            const value: MarkerStyle = {};
+            once(target, "markerStyle", value); runProperties = { element: e, value }; break;
+          }
           case "lvlPicBulletId": case "legacy": target.unsupported = "picture or legacy list markers"; break;
         }
       }
@@ -147,7 +159,7 @@ export async function readDocxNumberingModel(runtime: DocxRuntime, entries: Read
       }
       if (text.length > 8192) throw new Error("DOCX expanded numbering label exceeds its bounded limit.");
       return { numId, level: index, value, text, suffix: level.suffix === "nothing" ? "" : level.suffix === "space" ? " " : "\t",
-        ordered: format !== "bullet" && format !== "none" };
+        ordered: format !== "bullet" && format !== "none", ...(level.markerStyle && hasMarkerStyle(level.markerStyle) ? { style: level.markerStyle } : {}) };
     } };
 }
 
