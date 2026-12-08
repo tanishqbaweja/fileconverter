@@ -1,5 +1,15 @@
 # Remaining work audit
 
+2026-12-08 UTC A-04 / N-08 **measured delimited parser speedup**.
+The shared CSV/TSV decoder uses constant-time size accounting and
+a bounded span scan; escaped quotes count toward the same limit and
+terminal quoted empty records are retained. Exact matched CSV-to-TSV
+headless outputs show 1.77×/2.98× fixture speedups. A separate 136.375 MB
+current-build real-handle job passed exact byte, 250 MiB full-tree,
+cleanup and network checks. Do not generalize to all routes or replay
+unchanged fixtures without a specific gate. [Timing](evidence/2026-12-08-delimited-speed.json) ·
+[Scale](evidence/2026-12-08-delimited-scale.json).
+
 2026-12-08 UTC M-02 / M-03 **explicit destination retained, AVI/OGV
 rotation contract reconciled**. Two small compatible production copy
 outputs dropped the 90° display matrix with warnings and matched every

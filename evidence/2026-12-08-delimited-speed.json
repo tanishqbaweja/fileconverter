@@ -1,0 +1,19 @@
+{
+  "scope": "Matched headless production-worker CSV-to-TSV timing, not whole-tree or route requalification",
+  "runner": "scripts/benchmark-delimited-parsing.mjs",
+  "baselineCommit": "1394e6c4b78b25baa7e22b60e6eeca8509c92949",
+  "baselineWorkerSha256": "b54570e32c2ce535b8bd5a19ce22ff2a904fa39fd65991af39949addffd64d73",
+  "candidateWorkerSha256": "1823e3c892941b470e1283aabace3bf12a3662209c52ef281f30a5b7af8b74e4",
+  "method": "Same browser, local OPFS destination and byte-identical fixture per arm; one warmup pair, three interleaved pairs. Measure worker elapsed time. Validate every run against the independent Python standard-library TSV oracle in bounded 256 KiB chunks.",
+  "cases": [
+    { "name": "common", "rows": 60000, "columns": 6, "inputBytes": 6300010, "inputSha256": "8ad07d35d14afd75b158aeb98f66fd40cd074b34e1629e16847c681aecf8f12f", "outputBytes": 6300010, "outputSha256": "9660ffeca69caf2b416326ae59182e5aab01e8887e257f612aa3dfd88df9142b", "verifiedChunksPerOutput": 25, "baselineMs": [471.645, 515.525, 518.640], "candidateMs": [287.280, 291.320, 377.840], "medianBeforeMs": 515.525, "medianAfterMs": 291.320, "speedup": 1.7696 },
+    { "name": "wide", "rows": 18000, "columns": 64, "inputBytes": 19638014, "inputSha256": "004eb137ff78422ece67e0c157e310e245634f41ce46c5457ef247540cf605e5", "outputBytes": 19638014, "outputSha256": "75eefeb01910a0a2ce1ca37938253d796b31420f18b38d5a728a5be6301f522d", "verifiedChunksPerOutput": 75, "baselineMs": [1783.750, 1847.040, 1861.560], "candidateMs": [559.030, 680.380, 619.960], "medianBeforeMs": 1847.040, "medianAfterMs": 619.960, "speedup": 2.9793 }
+  ],
+  "maximumReadBytes": 262144,
+  "maximumWriteBytes": 262144,
+  "peakPendingOperations": 1,
+  "allOutputsMatchedIndependentOracle": true,
+  "ownedScratchRemoved": true,
+  "testMkvAccessed": false,
+  "fullTreeMeasuredInThisBenchmark": false
+}

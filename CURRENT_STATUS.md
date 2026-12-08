@@ -4,6 +4,23 @@ Updated 2026-12-08 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## CSV/TSV parser speedup verified with byte-exact outputs
+
+The worker now scans plain text in spans and tracks record size in constant
+time. Two matched CSV-to-TSV Chrome tests improved from 515.525 to 291.320 ms
+(1.77×, 6 columns) and 1,847.040 to 619.960 ms (2.98×, 64 columns).
+All outputs matched the independent standard-library CSV/TSV oracle;
+256 KiB reads/writes and one operation in flight are unchanged.
+[Matched timing](evidence/2026-12-08-delimited-speed.json).
+
+The exact same candidate converted one 136,375,008 B source to a real owned
+file handle in 9.414 s. Normal-service headless Chrome peaked at 125.465 MiB
+above stable blank (87 valid, zero unavailable); output matched all 521
+oracle chunks, no forbidden requests, owned data/processes removed.
+[Scale receipt](evidence/2026-12-08-delimited-scale.json).
+Do not treat this single scale point as a matched large speedup or repeat
+qualification of every delimited route. No large MKV work was replayed.
+
 ## AVI/OGV rotation contract and early destination selection fixed
 
 The exact MP4-to-AVI and MKV-to-OGV copy routes warned and dropped 90°

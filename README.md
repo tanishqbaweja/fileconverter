@@ -2798,6 +2798,15 @@ Each three-run category generated only its required source inside this
 repository and removed that source, every converted output, and its browser
 profile after validation.
 
+The current CSV/TSV parser scans ordinary text spans and keeps one running
+record size rather than summing completed fields for each character. Matched
+headless CSV-to-TSV runs were 1.77× faster on a six-column file and 2.98×
+faster on a 64-column file, with byte-exact outputs. A separate 136.4 MB
+candidate run completed in 9.41 seconds at 125.5 MiB incremental full-tree
+private memory. The 256 KiB reads and writes and one-write backpressure are
+unchanged. [Matched benchmark](evidence/2026-12-08-delimited-speed.json) ·
+[Scale control](evidence/2026-12-08-delimited-scale.json).
+
 The QuickTime category used one genuine 149,251,969-byte `qt  ` MOV source for
 all nine runs. MOV-to-MP4 completed in 0.87-1.13 seconds, MOV-to-M4A in
 0.42-0.69 seconds, and MOV-to-WAV in 9.31-9.77 seconds. Each route produced a

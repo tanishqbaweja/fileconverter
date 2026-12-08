@@ -49,6 +49,7 @@ import {
   type CompressionCodec,
 } from "./compressed-tar-transcode";
 import { runDocumentConversion } from "./document-conversion";
+import { createDelimitedRecordParser, MAX_TEXT_RECORD, MAX_TEXT_COLUMNS } from "./delimited-record-parser";
 import { runDocxToText } from "./docx-conversion";
 import { runEpubToText } from "./epub-conversion";
 import { runOdfConversion } from "./odf-conversion";
@@ -91,8 +92,6 @@ const MAX_WRITE_CHUNK = 256 * 1024;
 const ARCHIVE_WASM_WRITE_CHUNK = 64 * 1024;
 const DIRECT_REMUX_WRITE_CHUNK = 1024 * 1024;
 const STAGED_MKV_COPY_CHUNK = 512 * 1024;
-const MAX_TEXT_RECORD = 1024 * 1024;
-const MAX_TEXT_COLUMNS = 4_096;
 const MAX_GZIP_EXPANSION_RATIO = 100;
 const MAX_GZIP_OUTPUT = 64 * 1024 * 1024 * 1024;
 const MAX_IMAGE_INPUT_BYTES = 64 * 1024 * 1024;
@@ -3655,111 +3654,32 @@ async function runAssSubtitles(
 
 async function* readDelimitedRecords(
   file: File,
-  delimiter: string,
+  delimiter: "," | "\t",
   metrics: ConversionMetrics,
 ): AsyncGenerator<string[]> {
   const reader = createBoundedFileInput(file, metrics).getReader();
   const decoder = new TextDecoder("utf-8", { fatal: true });
-  let fields: string[] = [];
-  let field = "";
-  let inQuotes = false;
-  let afterQuote = false;
-  let skipLf = false;
+  const parser = createDelimitedRecordParser(delimiter);
   let firstChunk = true;
-
-  const recordSize = (): number =>
-    field.length + fields.reduce((sum, value) => sum + value.length, 0);
-
-  const consume = function* (text: string): Generator<string[]> {
-    for (const char of text) {
-      if (skipLf) {
-        skipLf = false;
-        if (char === "\n") continue;
+  try {
+    for (;;) {
+      assertActive();
+      const { done, value } = await reader.read();
+      if (done) break;
+      let decoded = decoder.decode(value, { stream: true });
+      if (firstChunk) {
+        decoded = decoded.replace(/^\uFEFF/, "");
+        firstChunk = false;
       }
-      if (inQuotes) {
-        if (afterQuote) {
-          if (char === '"') {
-            field += '"';
-            afterQuote = false;
-            continue;
-          }
-          inQuotes = false;
-          afterQuote = false;
-          if (
-            char !== delimiter &&
-            char !== "\n" &&
-            char !== "\r"
-          ) {
-            throw new Error(
-              "Invalid delimited file: unexpected data follows a closing quote.",
-            );
-          }
-        } else if (char === '"') {
-          afterQuote = true;
-          continue;
-        } else {
-          field += char;
-          if (recordSize() > MAX_TEXT_RECORD) {
-            throw new Error("A delimited record exceeds the 1 MiB safety limit.");
-          }
-          continue;
-        }
-      }
-
-      if (char === '"') {
-        if (field.length !== 0) {
-          throw new Error(
-            "Invalid delimited file: a quote begins inside an unquoted field.",
-          );
-        }
-        inQuotes = true;
-      } else if (char === delimiter) {
-        if (fields.length >= MAX_TEXT_COLUMNS - 1) {
-          throw new Error(
-            `A delimited record exceeds the ${MAX_TEXT_COLUMNS.toLocaleString("en-US")}-column safety limit.`,
-          );
-        }
-        fields.push(field);
-        field = "";
-      } else if (char === "\n" || char === "\r") {
-        if (fields.length >= MAX_TEXT_COLUMNS) {
-          throw new Error(
-            `A delimited record exceeds the ${MAX_TEXT_COLUMNS.toLocaleString("en-US")}-column safety limit.`,
-          );
-        }
-        fields.push(field);
-        field = "";
-        const record = fields;
-        fields = [];
-        if (char === "\r") skipLf = true;
-        yield record;
-      } else {
-        field += char;
-      }
-      if (recordSize() > MAX_TEXT_RECORD) {
-        throw new Error("A delimited record exceeds the 1 MiB safety limit.");
-      }
+      yield* parser.consume(decoded);
     }
-  };
-
-  for (;;) {
-    assertActive();
-    const { done, value } = await reader.read();
-    if (done) break;
-    let decoded = decoder.decode(value, { stream: true });
-    if (firstChunk) {
-      decoded = decoded.replace(/^\uFEFF/, "");
-      firstChunk = false;
-    }
-    yield* consume(decoded);
-  }
-  yield* consume(decoder.decode());
-  if (inQuotes && !afterQuote) {
-    throw new Error("Invalid delimited file: a quoted field is not closed.");
-  }
-  if (field.length || fields.length) {
-    fields.push(field);
-    yield fields;
+    yield* parser.consume(decoder.decode());
+    const last = parser.finish();
+    if (last) yield last;
+  } finally {
+    try { await reader.cancel(); }
+    catch { /* A read may already have closed or errored the stream. */ }
+    finally { reader.releaseLock(); }
   }
 }
 
@@ -3786,7 +3706,7 @@ function normalizedHeaders(values: readonly string[]): string[] {
 
 async function runDelimitedInput(
   file: File,
-  sourceDelimiter: string,
+  sourceDelimiter: "," | "\t",
   output: "csv" | "tsv" | "ndjson" | "json",
   destination: RandomAccessDestination,
   jobId: string,

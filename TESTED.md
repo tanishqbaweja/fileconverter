@@ -1,5 +1,22 @@
 # Tested conversion ledger
 
+2026-12-08 UTC **CSV/TSV parser optimization and current-build scale PASS**.
+Matched headless CSV-to-TSV, one warmup plus three interleaved pairs per
+fixture: 6 columns / 6,300,010 B improved 515.525 → 291.320 ms (1.77×);
+64 columns / 19,638,014 B improved 1,847.040 → 619.960 ms (2.98×).
+All outputs matched independently generated, indexed 256 KiB SHA-256
+chunks. A separate 125,000-row, 136,375,008 B normal-service Chrome job
+finished in 9.414 s, validated 521 chunks, measured 125.465 MiB full-tree
+above stable blank (87 valid, zero unavailable, max 123 ms gap), with
+34.020 MiB cleanup drift and zero forbidden requests. One pending write,
+256 KiB reads/writes/queue, no Wasm. Unit controls cover split quotes,
+CRLF, Unicode, malformed input, terminal empty quoted fields and the
+size/column ceilings including escaped quotes. 57 focused tests, scoped
+lint, TypeScript, build, 402 public manifest records and release packaging
+passed. All owned outputs/fixtures/browser profiles were removed. No
+native-picker, large matched before/after, or blanket qualification claim.
+[Timing receipt](evidence/2026-12-08-delimited-speed.json) · [scale receipt](evidence/2026-12-08-delimited-scale.json).
+
 2026-12-08 UTC **AVI/OGV rotation contract and destination race PASS**.
 Headless production `mp4-to-avi` 51,830 B → 343,472 B and `mkv-to-ogv`
 34,433 B → 33,959 B: both copied the compatible video, warned, and lost
