@@ -17,10 +17,11 @@ export function resolveTimedTextBrowserRun(args) {
   const browserId = browsers[0]?.slice("--browser=".length) ?? "chrome";
   assert.ok(TIMED_TEXT_BROWSERS.includes(browserId), "Use --browser=chrome|edge|brave|opera-gx");
   const preflightOnly = mode[0] === "--preflight";
-  const co64 = mode[0] === "--co64-mp4";
+  const physical = /^--co64-(mp4|mov|3gp)$/.exec(mode[0] ?? "");
+  const co64 = physical !== null;
   const match = /^--container=(mp4|mov|3gp)$/.exec(mode[0] ?? "");
-  assert.ok(!mode.length || preflightOnly || co64 || match, "Use --container=mp4, --container=mov, --container=3gp or --co64-mp4");
-  const container = match?.[1] ?? "mp4";
+  assert.ok(!mode.length || preflightOnly || co64 || match, "Use --container=mp4|mov|3gp or --co64-mp4, --co64-mov, --co64-3gp");
+  const container = physical?.[1] ?? match?.[1] ?? "mp4";
   return { container, profileId: `${container}-to-vtt`, preflightOnly, co64, browserId };
 }
 

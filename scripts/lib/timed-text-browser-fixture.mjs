@@ -2,25 +2,35 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { lstat, readFile, writeFile } from "node:fs/promises";
+import { lstat, open, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { verifyTimedTextCo64Table } from "./timed-text-co64-table.mjs";
 
 const CUE_COUNT = 6144;
 const MAX_NATIVE_BYTES = 4 * 1024 ** 2;
 const MAX_INPUT_BYTES = 6 * 1024 ** 2;
 export const TIMED_TEXT_CANCEL_INPUT_NAME = "within-test-timed-text-cancellation.mp4";
 export const TIMED_TEXT_CANCEL_OUTPUT_NAME = "within-test-timed-text-cancellation.vtt";
-export const TIMED_TEXT_CO64_SEED = "fixtures/media/within-test-synthetic-hevc-aac.mkv";
 export const TIMED_TEXT_CO64_WORK_BYTES = 10 * 1024 ** 3;
 const CO64_MIN_OFFSET = 2 ** 32;
 const CO64_FF_LIMIT = 6 * 1024 ** 3;
-const CO64_LOOP_REPEATS = 768;
 const CO64_START_MS = 20_000_000;
 // FFmpeg's tx3g mux clock is 1/1,000,000 here. Separate genuine calibration
 // cues limit an individual early delta to ~1e9 ticks; one 5.5-hour gap was
 // actually clipped by the fixture muxer. The later 6,144 cues still ALL have
 // to live physically after the 4 GiB boundary, regardless of these markers.
 const CO64_CALIBRATION_COUNT = 20;
+const hevcSeed = Object.freeze({ path: "fixtures/media/within-test-synthetic-hevc-aac.mkv", bytes: 5945271,
+  sha256: "5b8fdc40c1679299442736984826ff4d01be2e69915906ea4e31c0dde267dedc", codec: "hevc", frames: 288, loops: 768 });
+const config = Object.freeze({ mp4: hevcSeed, mov: hevcSeed,
+  "3gp": Object.freeze({ path: "fixtures/media/mobile-video-source.3gp", bytes: 937085,
+    sha256: "539481414789229431ef9054d16c4da74fea6164b9bb86d6e9297a0cfc48eee7", codec: "h264", frames: 96, loops: 5000 }),
+});
+
+export function timedTextCo64Seed(container) {
+  assert.ok(Object.hasOwn(config, container), "No pinned large fixture for this container");
+  return config[container];
+}
 
 const clock = (ms) => new Date(ms).toISOString().slice(11, 23);
 const timing = (index) => `${clock(100 + index * 100)} --> ${clock(160 + index * 100)}`;
@@ -64,12 +74,13 @@ function decodedCueOracle(decoded, count, expectedTiming, expectedText) {
 // must close scratch in finally. No native processes perform browser jobs.
 export async function createTimedTextCancellationFixture(scratch, seed, container = "mp4", co64 = false) {
   assert.ok(["mp4", "mov", "3gp"].includes(container), "Unknown fixture container");
-  assert.ok(!co64 || container === "mp4");
-  if (co64) {
+  const recipe = co64 ? timedTextCo64Seed(container) : null;
+  if (recipe) {
     const hash = createHash("sha256");
-    assert.equal((await lstat(seed)).size, 5945271);
+    const stat = await lstat(seed);
+    assert.ok(stat.isFile() && stat.size === recipe.bytes);
     for await (const chunk of createReadStream(seed, { highWaterMark: 262144 })) hash.update(chunk);
-    assert.equal(hash.digest("hex"), "5b8fdc40c1679299442736984826ff4d01be2e69915906ea4e31c0dde267dedc");
+    assert.equal(hash.digest("hex"), recipe.sha256);
   }
   const ffmpeg = process.env.WITHIN_FFMPEG_EXECUTABLE ?? "ffmpeg";
   const ffprobe = process.env.WITHIN_FFPROBE_EXECUTABLE ?? "ffprobe";
@@ -88,7 +99,7 @@ export async function createTimedTextCancellationFixture(scratch, seed, containe
   const srt = Array.from({ length: CUE_COUNT + markerCount }, (_, i) => `${i + 1}\n${selectedTiming(i).replaceAll(".", ",")}\n${selectedCueText(i)}\n\n`).join("");
   assert.ok(Buffer.byteLength(srt) < MAX_NATIVE_BYTES);
   const generationStarted = Date.now();
-  nativeRun(ffmpeg, [...common, "-n", ...(co64 ? ["-stream_loop", String(CO64_LOOP_REPEATS - 1)] : []), "-i", seed, "-f", "srt", "-i", decoy, "-f", "srt", "-i", "pipe:0",
+  nativeRun(ffmpeg, [...common, "-n", ...(recipe ? ["-stream_loop", String(recipe.loops - 1)] : []), "-i", seed, "-f", "srt", "-i", decoy, "-f", "srt", "-i", "pipe:0",
     "-map", "0:v:0", "-map", "0:a:0", "-map", "1:s:0", "-map", "2:s:0",
     "-map_chapters", "-1", "-map_metadata", "-1", "-c:v", "copy", "-c:a", "copy", "-c:s", "mov_text",
     "-tag:s:0", "tx3g", "-tag:s:1", "tx3g", "-metadata:s:s:0", "language=fra", "-metadata:s:s:1", "language=spa",
@@ -110,7 +121,7 @@ export async function createTimedTextCancellationFixture(scratch, seed, containe
   assert.ok(Number(subtitle[1].nb_frames) >= CUE_COUNT);
   const srtOutput = (i, target) => ["-map", `0:s:${i}`, "-c:s", "srt", "-f", "srt", target];
   let decoyText, selectedText, physicalScale;
-  if (co64) {
+  if (recipe) {
     const decoyCopy = path.join(scratch.directory, "oracle-decoy.srt");
     selectedText = nativeRun(ffmpeg, [...common, "-n", "-i", input, ...srtOutput(0, decoyCopy), ...srtOutput(1, "pipe:1")], scratch, undefined, 180_000);
     assert.ok((await lstat(decoyCopy)).size < 4096);
@@ -126,12 +137,22 @@ export async function createTimedTextCancellationFixture(scratch, seed, containe
     assert.ok(firstCueOffset >= CO64_MIN_OFFSET && lastCueEnd <= info.size, "Every late selected cue must physically follow the 4 GiB boundary");
     // FFprobe's declared video sample count proves the whole native loop was
     // muxed. Four-GiB padding, sparse-file tricks and file-size truncation
-    // cannot provide this exact count from the source's 288 HEVC frames.
+    // cannot provide this exact count from the pinned seed's frames.
     const videoFrames = Number(streams[0].nb_frames);
-    assert.equal(videoFrames, CO64_LOOP_REPEATS * 288);
+    assert.equal(streams[0].codec_name, recipe.codec);
+    assert.equal(videoFrames, recipe.loops * recipe.frames);
+    const file = await open(input, "r");
+    let offsetTable;
+    try {
+      offsetTable = await verifyTimedTextCo64Table(info.size, trackIds[1], async (offset, length) => {
+        const bytes = Buffer.alloc(length);
+        assert.equal((await file.read(bytes, 0, length, offset)).bytesRead, length);
+        return bytes;
+      });
+    } finally { await file.close(); }
     const hash = createHash("sha256");
     for await (const data of createReadStream(input, { highWaterMark: 1048576 })) hash.update(data);
-    physicalScale = { loops: CO64_LOOP_REPEATS, videoFrames, firstCueOffset, lastCueEnd, timelineCalibrationCues: markerCount,
+    physicalScale = { loops: recipe.loops, videoFrames, videoCodec: recipe.codec, firstCueOffset, lastCueEnd, offsetTable, timelineCalibrationCues: markerCount,
       lateCueCount: CUE_COUNT, allLateSelectedCuesPhysicallyAboveFourGiB: true,
       sourceSha256: hash.digest("hex"), generationElapsedMs, browserReencodedVideo: false, protectedOriginalSelected: false };
   } else {

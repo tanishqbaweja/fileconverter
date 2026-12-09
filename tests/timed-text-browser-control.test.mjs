@@ -11,10 +11,10 @@ import { assertTimedTextLaunch, assertTimedTextTerminal, classifyTimedTextBrowse
 test("one explicit supported ISO-BMFF container per pinned installed browser", () => {
   for (const container of ["mp4", "mov", "3gp"]) {
     assert.deepEqual(resolveTimedTextBrowserRun([`--container=${container}`]), { container, profileId: `${container}-to-vtt`, preflightOnly: false, co64: false, browserId: "chrome" });
+    assert.deepEqual(resolveTimedTextBrowserRun([`--co64-${container}`]), { container, profileId: `${container}-to-vtt`, preflightOnly: false, co64: true, browserId: "chrome" });
   }
   assert.equal(resolveTimedTextBrowserRun([]).profileId, "mp4-to-vtt");
   assert.equal(resolveTimedTextBrowserRun(["--preflight"]).preflightOnly, true);
-  assert.deepEqual(resolveTimedTextBrowserRun(["--co64-mp4"]), { container: "mp4", profileId: "mp4-to-vtt", preflightOnly: false, co64: true, browserId: "chrome" });
   for (const browserId of ["edge", "brave", "opera-gx"]) {
     assert.deepEqual(resolveTimedTextBrowserRun([`--browser=${browserId}`, "--container=mov"]),
       { container: "mov", profileId: "mov-to-vtt", preflightOnly: false, co64: false, browserId });
@@ -22,7 +22,7 @@ test("one explicit supported ISO-BMFF container per pinned installed browser", (
   for (const args of [["--container=mkv"], ["--container=mov", "--container=3gp"], ["--preflight", "--container=mov"], ["--container=3gp", "--co64-mp4"]]) {
     assert.throws(() => resolveTimedTextBrowserRun(args));
   }
-  for (const args of [["--browser=opera"], ["--browser=H:\\different.exe"], ["--browser=edge", "--browser=brave"]])
+  for (const args of [["--co64-mkv"], ["--browser=opera"], ["--browser=H:\\different.exe"], ["--browser=edge", "--browser=brave"]])
     assert.throws(() => resolveTimedTextBrowserRun(args));
 });
 

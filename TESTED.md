@@ -1,5 +1,29 @@
 # Tested conversion ledger
 
+2026-12-08/09 UTC **physical MOV and 3GP timed text beyond 4 GiB PASS**.
+Two real native-mux fixtures: 4,570,039,154 B MOV / HEVC-AAC with 221,184
+video frames, and 4,684,843,683 B 3GP / AVC-AAC with 480,000 video frames.
+The 3GP HEVC seed probe failed before header write and was replaced by the
+pinned AVC source, not by a renamed file or a smaller substitute. Independent
+bounded atom checks saw the selected track's genuine `co64`; FFprobe verified
+6,144 late cue positions and timestamps per container, starting at byte
+4,558,723,510 (MOV) or 4,629,690,268 (3GP). Separate normal-service headless
+Chrome 158.0.8127.108 runs on the same production worker repeated three
+same-page jobs, actual-payload cancellation, injected write rejection and
+both recoveries. All ten completed 2,156,616 B WebVTT outputs matched the
+native decoded-cue oracle with 6,164 cues per file, reading 1,911,786 B
+(MOV) or 1,924,426 B (3GP) in each completion. Per-case timings are retained,
+not a matched speed comparison. Complete trees peaked 90.254/116.672 MiB
+above stable blank; cleanup peaks 37.969/48.496 MiB. Replayed 1,867 native
+rows; one unavailable active sample in each session accounted for. No
+forbidden app requests, both servers and all 82 observed browser PIDs gone;
+all generated media, profile and scratch removed. `test.mkv` not used.
+24 focused checks, typecheck, lint, 93 engine files, 19 Wasm declarations and
+402 public manifest checks pass. No native picker, headed, video re-encode,
+near-10GB, large other-browser, or public acceptance.
+[MOV receipt](evidence/2026-12-08-timed-text-physical-co64-mov-browser.json)
+· [3GP receipt](evidence/2026-12-09-timed-text-physical-co64-3gp-browser.json).
+
 2026-12-08 UTC **private MP4 timed-text installed-browser controls PASS**.
 Edge 158.0.4370.61, Brave 158.1.100.62 and Opera GX 140.0.6074.73 in separate
 fresh, normal-service headless sessions ran 21 jobs: five exact outputs per

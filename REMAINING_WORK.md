@@ -1,5 +1,17 @@
 # Remaining work audit
 
+2026-12-08/09 UTC M-03 / M-04 / N-07 / P-08 **physical MOV and 3GP timed-text
+scaling gates passed in Chrome**. Two independent real 64-bit late-track
+fixtures (>4 GiB), each with 6,144 late cues, three repeat successes plus
+both recoveries, independently matched all physical output bytes. Highest
+complete-tree increment 116.672 MiB, cleanup 48.496 MiB, ≤1.93 MB source reads
+per completion, no retained disposable data or forbidden app requests. Run this scope
+again only if the extractor or corresponding acceptance target changes.
+Still private; production external-picker integration, other-browser large
+coverage, broader formats, manual validation and full video remain separate.
+[MOV](evidence/2026-12-08-timed-text-physical-co64-mov-browser.json)
+· [3GP](evidence/2026-12-09-timed-text-physical-co64-3gp-browser.json).
+
 2026-12-08 UTC M-03 / N-07 / T-05 **private MP4 embedded subtitle compatibility**.
 Installed Edge, Brave and Opera GX all passed selected-track exact output,
 repeat, real cancellation, injected write failure and recovery on the same

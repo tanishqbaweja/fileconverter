@@ -6,6 +6,7 @@ import path from "node:path";
 import { gunzipSync } from "node:zlib";
 import { assertTimedTextLaunch, assertTimedTextTerminal } from "./lib/timed-text-browser-control.mjs";
 import { assertTimedTextBrowserPinsEqual, TIMED_TEXT_BROWSERS } from "./lib/timed-text-browser-pins.mjs";
+import { timedTextCo64Seed } from "./lib/timed-text-browser-fixture.mjs";
 
 const MIB = 1048576;
 const sha = contents => createHash("sha256").update(contents).digest("hex");
@@ -41,6 +42,24 @@ for (const file of filenames) {
   if (report.browserCleanup.status === "owned-observed-pids-absent") assert.deepEqual(report.browserCleanup.observations.at(-1).current, []);
   assertTimedTextBrowserPinsEqual(report.browserId, report.browserPin, report.browserPin);
   assert.match(report.productionWorker.sha256, /^[a-f0-9]{64}$/);
+  if (report.co64) {
+    const recipe = timedTextCo64Seed(report.container), scale = report.fixture.physicalScale;
+    assert.equal(scale.loops, recipe.loops);
+    assert.equal(scale.videoFrames, recipe.frames * recipe.loops);
+    assert.equal(scale.videoCodec, recipe.codec);
+    assert.equal(scale.allLateSelectedCuesPhysicallyAboveFourGiB, true);
+    assert.equal(scale.lateCueCount, 6144);
+    assert.equal(scale.timelineCalibrationCues, 20);
+    assert.equal(report.fixture.expected.cues, scale.lateCueCount + scale.timelineCalibrationCues);
+    assert.ok(scale.firstCueOffset >= 2 ** 32 && scale.lastCueEnd > scale.firstCueOffset && scale.lastCueEnd <= report.fixture.inputBytes);
+    assert.equal(scale.offsetTable.type, "co64");
+    assert.equal(scale.offsetTable.selectedTrackId, report.fixture.selectedTrackId);
+    assert.ok(scale.offsetTable.lastChunkOffset >= 2 ** 32 && scale.offsetTable.lastChunkOffset < report.fixture.inputBytes);
+    assert.ok(scale.offsetTable.offsetTableAt < report.fixture.inputBytes && scale.offsetTable.readBytes <= 512 * 24);
+    assert.match(scale.sourceSha256, /^[a-f0-9]{64}$/);
+    assert.equal(scale.browserReencodedVideo, false);
+    assert.equal(scale.protectedOriginalSelected, false);
+  }
 
   assert.equal(report.rawMemoryFile, file.replace(/\.json$/, "-native-memory.json.gz"));
   const journalBytes = await read(report.rawMemoryFile, 4 * MIB);
@@ -106,6 +125,7 @@ for (const file of filenames) {
     assertTimedTextLaunch(row.launch, report.fixture, report.fixture.selectedTrackId, kind === "error" ? "write" : null);
     assertTimedTextTerminal({ jobState: row.terminal, selectedProfileId: report.profileId, opfsName: null,
       metrics: row.metrics, error: row.error }, kind, output.bytes, report.profileId);
+    if (report.co64) assert.ok(row.metrics.inputBytes <= 4 * MIB);
     if (kind === "complete") {
       assert.deepEqual(row.validated, { bytes: output.bytes, sha256: output.sha256, maximumReadBytes: 65536 });
       assert.equal(row.binding.logicalBytes, output.bytes);
@@ -128,6 +148,10 @@ for (const file of filenames) {
     unavailableActiveSamples: report.memory.unavailableSamples, nativeRowsReplayed: journal.length, rootAndObservedPidsAbsent: observedPids.size,
     maxReadBytes: Math.max(...report.cases.map(row => row.metrics.maxReadChunkBytes)), maxWriteBytes: Math.max(...report.cases.map(row => row.metrics.maxWriteChunkBytes)),
     maxPending: Math.max(...report.cases.map(row => row.metrics.peakPendingOperations)), forbiddenRequests: 0, scratchRemoved: true,
+    ...(report.co64 ? { cases: report.cases.map(row => ({ scenario: row.scenario, terminal: row.terminal,
+      outputBytes: row.metrics.outputBytes, inputReadBytes: row.metrics.inputBytes, elapsedMs: row.metrics.elapsedMs,
+      exactOutputSha256: row.validated?.sha256 ?? null, cancelArmedAtBytes: row.trigger?.armedMetrics.outputBytes ?? null,
+      peakPrivateMiB: row.memory.incrementalPrivateMiB })) } : {}),
     localReport: `output/playwright/${file}`, localReportSha256: sha(bytes), localNativeJournal: `output/playwright/${report.rawMemoryFile}`,
     localNativeJournalSha256: report.rawMemorySha256 });
 }

@@ -310,8 +310,13 @@ extraction read about 1.91 MB, and peak whole-tree memory was 70.77 MiB above
 blank. Small MP4 also passed in installed headless Edge, Brave, and Opera GX
 with the same output oracle, failure recovery, and complete-tree limits.
 [Installed-browser receipt](evidence/2026-12-08-timed-text-installed-browser-matrix.json).
-These results do not qualify full video conversion, larger MOV/3GP, near-10GB,
-native-picker/external destinations, or standard Opera. The routes stay private.
+Separate normal-service headless Chrome runs also passed with physical 64-bit
+subtitle offsets in [4.57 GB MOV](evidence/2026-12-08-timed-text-physical-co64-mov-browser.json)
+and [4.68 GB 3GP](evidence/2026-12-09-timed-text-physical-co64-3gp-browser.json).
+All ten complete outputs matched the independent cue oracle; each extraction
+read under 1.93 MB from its source. These results do not qualify full video
+conversion, near-10GB, native-picker/external destinations, larger files on
+other browsers, or standard Opera. The routes stay private.
 
 ## Tested storage-error recovery
 

@@ -1,8 +1,25 @@
 # Current project checkpoint
 
-Updated 2026-12-08 (local). Read this first after resuming; then follow the cited receipts.
+Updated 2026-12-09 (local). Read this first after resuming; then follow the cited receipts.
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
+
+## Physical MOV and 3GP subtitle offsets beyond 4 GiB passed
+
+The same production worker extracted an explicitly selected `tx3g` track from
+4,570,039,154 B MOV and 4,684,843,683 B 3GP files in separate normal-service
+Chrome sessions. An independent atom walk bound the selected track to its
+real 64-bit `co64` table; FFprobe verified all 6,144 late cue offsets and
+clocks per container. Five exact outputs each, including both recoveries,
+matched the decoded cue oracle. For each completion the worker read only
+1,911,786 B (MOV) or 1,924,426 B (3GP); no video was re-encoded.
+Whole-tree peaks 90.254/116.672 MiB, cleanup 37.969/48.496 MiB worst per
+container, 1,867 native rows replayed, zero forbidden app requests. All owned
+fixtures, outputs, profiles and processes removed. The original was untouched.
+[MOV receipt](evidence/2026-12-08-timed-text-physical-co64-mov-browser.json)
+· [3GP receipt and rejected HEVC fixture](evidence/2026-12-09-timed-text-physical-co64-3gp-browser.json).
+Do not replay unchanged. Still private: native picker/external destinations,
+headed coverage, broader large-browser runs and public routing remain open.
 
 ## Private MP4 subtitle export passes in installed Edge, Brave and Opera GX
 
@@ -16,10 +33,10 @@ Replayed 2,447 native rows. Opera GX initially aborted app navigation before
 any conversion; selecting the single original blank tab from two observed
 tabs fixed the driver in a separate run. Nothing was disabled or excluded.
 [Matrix and failure receipt](evidence/2026-12-08-timed-text-installed-browser-matrix.json).
-MP4-only compatibility, not standard Opera, larger MOV/3GP, native picker,
-headed coverage, public promotion or a CPU VP9/MKV acceptance change. Do not
-replay these small controls unchanged. A distinct next subtitle gate is
-larger physical MOV/3GP and selected-destination qualification.
+MP4-only compatibility, not standard Opera, native picker, headed coverage,
+public promotion or a CPU VP9/MKV acceptance change. Do not replay these
+small controls unchanged. Larger physical MOV/3GP are covered by the separate
+Chrome checkpoint above, not by this installed-browser matrix.
 
 ## All four JSON/NDJSON-to-CSV/TSV routes retain exact numeric text
 

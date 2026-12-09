@@ -1,0 +1,212 @@
+{
+  "browserId": "chrome",
+  "version": "158.0.8127.108",
+  "protocol": "Chrome/158.0.8127.108",
+  "browserBinaryPin": {
+    "version": "158.0.8127.108",
+    "launcher": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "bytes": 4264600,
+      "sha256": "b0e30c8a3b531dee8f5688da8dac56c8d3beef311d45ad4f304830f47dfc6ce7",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "10696049116493972",
+        "birthtimeNs": "1796357250832059900",
+        "mtimeNs": "1796097416505225000"
+      }
+    },
+    "library": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\158.0.8127.108\\chrome.dll",
+      "bytes": 315749528,
+      "sha256": "b28afe12b30bc13f4b19ec63d37b3110e764221a7a231d0bee7c2f741b8c5e18",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "26177172835194658",
+        "birthtimeNs": "1796357250842818700",
+        "mtimeNs": "1796097425678550000"
+      }
+    }
+  },
+  "container": "3gp",
+  "profileId": "3gp-to-vtt",
+  "executedHead": "c52abb2e6511adbf6c2d27a0e4a0d0e7c6bfc96a",
+  "sourcePins": {
+    "scripts/qualify-timed-text-webvtt.mjs": "e793a524fb11e32178aa905441300e74a552f206ae30e7c99123808018b21c46",
+    "scripts/lib/timed-text-browser-control.mjs": "44300fe3933138a5f2193ce2cc5212973e0a552b5c194d4a1757613cde1bb5eb",
+    "scripts/lib/timed-text-browser-pins.mjs": "2e32a9eea96920255c84292db444d501f303de9342367378ddcdb2749c9cc060",
+    "scripts/lib/installed-chrome-pin.mjs": "284fce7f2268b95c72ec3a0e6ba0c55ab4ae04f61389fd045e9ada66ff724cff",
+    "scripts/lib/installed-compatibility-plan.mjs": "58fa3b7c719d47d443d5ba458e8dac5552ad39826db2b12c3113d014fa4afbb2",
+    "scripts/lib/timed-text-browser-fixture.mjs": "108c3b8b7c3ab591d788717294ad3678cdd854f9af07a61e18900b1d1df208c6",
+    "scripts/lib/birth-aware-chromium-memory.mjs": "33dc6709599dac4908c66f739b394fd2faa9fe7816261c497f4d8fe5ff29764d",
+    "scripts/lib/windows-tree-monitor.cs": "4854ca5f6a5b50eedf1c2c8f37d4dc5c9494376a225bae224f577b4c18e00a82",
+    "scripts/lib/windows-process-birth-proof.cs": "d7c9900dba5fa4f225a56dca5c8513d9daa7a576e178b8c4da8cf5b03bfae06d",
+    "scripts/lib/windows-tree-monitor-birth-aware.ps1": "cc2bd8b1cfeae4f98668d32e47afdc65039fb35489d6247db1071568b3259278",
+    "scripts/lib/timed-text-co64-table.mjs": "83e4d7af171b650960f2585d695dfdebc2eed5916be337dd7d07dcebb1e6c444",
+    "fixtures/media/mobile-video-source.3gp": "539481414789229431ef9054d16c4da74fea6164b9bb86d6e9297a0cfc48eee7",
+    "app/converter/ConverterApp.tsx": "7611a878e9cbae59ea4d62174e0b282708901c228e500f2dbb4647bce0c47aff",
+    "workers/conversion.worker.ts": "49280ddb1d28e6ddc7b68fc59bff2959deabbe3bf4830983db339f388d99c6f2",
+    "workers/iso-timed-text-webvtt.ts": "ccae00848da9f6f93af9c4e8b770136b9870d7ea6b7d291cf4cacdfc5bc726ec",
+    "lib/timed-text-qualification.ts": "13217256456dfa6a2c934218a4b260109480443cb55bc68f07a545c515dfea3a",
+    "lib/capability-registry.ts": "5d8ca6b0afe545845a69196ef41f30c71106daed726d8476eb11260226ac1386",
+    "package-lock.json": "cebcd0caf95382203084b900aecb06dbd5fb10bc8743ddb202a7a137582f603e"
+  },
+  "productionWorker": {
+    "url": "/assets/conversion.worker-KgEUpp0Y.js",
+    "sha256": "d3331112193dc4e39d6533feff698e85c51f1277f6131a5455616250e0cb855e"
+  },
+  "fixture": {
+    "inputBytes": 4684843683,
+    "container": "3gp",
+    "majorBrand": "3gp6",
+    "trackIds": [
+      3,
+      4
+    ],
+    "selectedTrackId": 4,
+    "expected": {
+      "cues": 6164,
+      "bytes": 2156616,
+      "sha256": "f7e3a3d6c1c9b75d24590e861bdf0e0bbaf32e3bcdacbdb653c6fcffc0467db0"
+    },
+    "decoyOracle": {
+      "cues": 1,
+      "bytes": 79,
+      "sha256": "84d2abcae152abdb9839d69be48b7099352b0ca2210b3df1bc44ef38d52a051a"
+    },
+    "physicalScale": {
+      "loops": 5000,
+      "videoFrames": 480000,
+      "videoCodec": "h264",
+      "firstCueOffset": 4629690268,
+      "lastCueEnd": 4667877925,
+      "offsetTable": {
+        "type": "co64",
+        "selectedTrackId": 4,
+        "entries": 1598,
+        "lastChunkOffset": 4667614748,
+        "offsetTableAt": 4684830883,
+        "readBytes": 368
+      },
+      "timelineCalibrationCues": 20,
+      "lateCueCount": 6144,
+      "allLateSelectedCuesPhysicallyAboveFourGiB": true,
+      "sourceSha256": "380d067d4a6cc4476b3dbb6e3c4634412cc4df029abe44f724768aa849977862",
+      "generationElapsedMs": 67360,
+      "browserReencodedVideo": false,
+      "protectedOriginalSelected": false
+    },
+    "selectedPacketCount": 12329,
+    "nativeTool": "ffprobe version N-122712-g7e3781e3ca-20260211 Copyright (c) 2007-2026 the FFmpeg developers"
+  },
+  "outputCount": 5,
+  "outcomes": [
+    "complete",
+    "complete",
+    "complete",
+    "cancelled",
+    "complete",
+    "error",
+    "complete"
+  ],
+  "wholeTreeActiveMiB": 116.671875,
+  "maximumCleanupDriftMiB": 48.49609375,
+  "validActiveSamples": 796,
+  "unavailableActiveSamples": 1,
+  "nativeRowsReplayed": 952,
+  "rootAndObservedPidsAbsent": 39,
+  "maxReadBytes": 16384,
+  "maxWriteBytes": 65536,
+  "maxPending": 1,
+  "forbiddenRequests": 0,
+  "scratchRemoved": true,
+  "cases": [
+    {
+      "scenario": "same-page-repeat-1",
+      "terminal": "complete",
+      "outputBytes": 2156616,
+      "inputReadBytes": 1924426,
+      "elapsedMs": 1405.9400000572205,
+      "exactOutputSha256": "f7e3a3d6c1c9b75d24590e861bdf0e0bbaf32e3bcdacbdb653c6fcffc0467db0",
+      "cancelArmedAtBytes": null,
+      "peakPrivateMiB": 76.0546875
+    },
+    {
+      "scenario": "same-page-repeat-2",
+      "terminal": "complete",
+      "outputBytes": 2156616,
+      "inputReadBytes": 1924426,
+      "elapsedMs": 1383.0999999642372,
+      "exactOutputSha256": "f7e3a3d6c1c9b75d24590e861bdf0e0bbaf32e3bcdacbdb653c6fcffc0467db0",
+      "cancelArmedAtBytes": null,
+      "peakPrivateMiB": 68.4296875
+    },
+    {
+      "scenario": "same-page-repeat-3",
+      "terminal": "complete",
+      "outputBytes": 2156616,
+      "inputReadBytes": 1924426,
+      "elapsedMs": 1552.2950000166893,
+      "exactOutputSha256": "f7e3a3d6c1c9b75d24590e861bdf0e0bbaf32e3bcdacbdb653c6fcffc0467db0",
+      "cancelArmedAtBytes": null,
+      "peakPrivateMiB": 77.21875
+    },
+    {
+      "scenario": "cancel-after-payload",
+      "terminal": "cancelled",
+      "outputBytes": 65536,
+      "inputReadBytes": 128997,
+      "elapsedMs": 256.05000001192093,
+      "exactOutputSha256": null,
+      "cancelArmedAtBytes": 65536,
+      "peakPrivateMiB": 65.41015625
+    },
+    {
+      "scenario": "same-page-recovery-after-cancel",
+      "terminal": "complete",
+      "outputBytes": 2156616,
+      "inputReadBytes": 1924426,
+      "elapsedMs": 1367.6549999713898,
+      "exactOutputSha256": "f7e3a3d6c1c9b75d24590e861bdf0e0bbaf32e3bcdacbdb653c6fcffc0467db0",
+      "cancelArmedAtBytes": null,
+      "peakPrivateMiB": 73.62890625
+    },
+    {
+      "scenario": "actual-writer-injected-fault",
+      "terminal": "error",
+      "outputBytes": 0,
+      "inputReadBytes": 99825,
+      "elapsedMs": 258.4599999785423,
+      "exactOutputSha256": null,
+      "cancelArmedAtBytes": null,
+      "peakPrivateMiB": 85.0703125
+    },
+    {
+      "scenario": "same-browser-recovery-after-fault",
+      "terminal": "complete",
+      "outputBytes": 2156616,
+      "inputReadBytes": 1924426,
+      "elapsedMs": 1400.7549999952316,
+      "exactOutputSha256": "f7e3a3d6c1c9b75d24590e861bdf0e0bbaf32e3bcdacbdb653c6fcffc0467db0",
+      "cancelArmedAtBytes": null,
+      "peakPrivateMiB": 116.671875
+    }
+  ],
+  "localReport": "output/playwright/2026-12-09T08-14-11-872Z-timed-text-co64-3gp.json",
+  "localReportSha256": "3a00f0e0598dc53383f3da1f819c68f2b1a7eacbf4857a69062d5a1cab18c074",
+  "localNativeJournal": "output/playwright/2026-12-09T08-14-11-872Z-timed-text-co64-3gp-native-memory.json.gz",
+  "localNativeJournalSha256": "420caeda2fc250eb965cfd9622e3ef661d39bc6c00c49ce58f72e302e66e12f4",
+  "requirementIds": [
+    "M-03",
+    "M-04",
+    "N-07",
+    "P-08"
+  ],
+  "command": "node scripts/qualify-timed-text-webvtt.mjs --co64-3gp",
+  "correspondingMovReceipt": "evidence/2026-12-08-timed-text-physical-co64-mov-browser.json",
+  "qualification": "Private production headless selected-track extraction to an owned real OPFS file handle; no release, external-picker, video-reencode, larger-than-this-fixture or near-10GB claim.",
+  "initialNativeProbe": {
+    "source": "fixtures/media/within-test-synthetic-hevc-aac.mkv",
+    "verdict": "The installed FFmpeg 3GP muxer rejected the HEVC stream before header write, not a browser or codec feasibility result.",
+    "decision": "Use the existing pinned AVC/AAC 3GP seed; two-loop native control verified 192 real AVC frames, 378 AAC packets and both text clocks through 7.800 s. The distinct larger run uses 5,000 loops and independently verifies 480,000 genuine frames."
+  }
+}

@@ -28,7 +28,7 @@ import { selectOwnedLocalBrowserFile } from "./lib/select-owned-local-browser-fi
 import { assertTimedTextLaunch, assertTimedTextTerminal, classifyTimedTextBrowserRequest, collectTimedTextStaticPaths, CLEANUP_MIB_LIMIT,
   observeTimedTextLaunches, PRIVATE_MIB_LIMIT, resolveTimedTextBrowserRun, selectTimedTextBlankPage, summarizeTimedTextMemory, validateTimedTextPhysicalOutput } from "./lib/timed-text-browser-control.mjs";
 import { createTimedTextCancellationFixture, TIMED_TEXT_CANCEL_OUTPUT_NAME as outputName,
-  TIMED_TEXT_CO64_SEED, TIMED_TEXT_CO64_WORK_BYTES } from "./lib/timed-text-browser-fixture.mjs";
+  timedTextCo64Seed, TIMED_TEXT_CO64_WORK_BYTES } from "./lib/timed-text-browser-fixture.mjs";
 
 const repo = path.resolve(import.meta.dirname, ".."), exec = promisify(execFile), mib = 1048576;
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
@@ -52,7 +52,7 @@ if (preflightOnly) {
 }
 
 const stamp = new Date().toISOString().replaceAll(/[:.]/g, "-"), samples = [];
-const containerLabel = co64 ? "-co64-mp4" : container === "mp4" ? "" : `-${container}`;
+const containerLabel = co64 ? `-co64-${container}` : container === "mp4" ? "" : `-${container}`;
 const basename = `${stamp}-timed-text${containerLabel}${browserId === "chrome" ? "" : `-${browserId}`}`;
 const report = { status: "not-completed", stamp, scope: `private-headless-${container}-timed-text-${co64 ? "physical-co64-" : ""}direct-handle-control`, browserId, container, profileId, co64, hostMemory,
   sourcePins: {}, cases: [], forbiddenRequests: [], requestCount: 0, realmSamples: [], failures: [],
@@ -107,11 +107,12 @@ try {
   report.browserPin = await inspectTimedTextBrowserPin(browserId);
   runtime = await createOwnedRuntimeScratch(`timed-text-${browserId}-`);
   const env = runtime.env;
+  const fixtureSeed = co64 ? timedTextCo64Seed(container).path : "fixtures/media/quicktime-source.mov";
   for (const file of ["scripts/qualify-timed-text-webvtt.mjs", "scripts/lib/timed-text-browser-control.mjs",
     "scripts/lib/timed-text-browser-pins.mjs", "scripts/lib/installed-chrome-pin.mjs", "scripts/lib/installed-compatibility-plan.mjs",
     "scripts/lib/timed-text-browser-fixture.mjs", "scripts/lib/birth-aware-chromium-memory.mjs", "scripts/lib/windows-tree-monitor.cs",
     "scripts/lib/windows-process-birth-proof.cs", "scripts/lib/windows-tree-monitor-birth-aware.ps1",
-    co64 ? TIMED_TEXT_CO64_SEED : "fixtures/media/quicktime-source.mov", "app/converter/ConverterApp.tsx", "workers/conversion.worker.ts",
+    "scripts/lib/timed-text-co64-table.mjs", fixtureSeed, "app/converter/ConverterApp.tsx", "workers/conversion.worker.ts",
     "workers/iso-timed-text-webvtt.ts", "lib/timed-text-qualification.ts", "lib/capability-registry.ts", "package-lock.json"]) {
     report.sourcePins[file] = sha(await readFile(path.join(repo, file)));
   }
@@ -123,8 +124,7 @@ try {
   const workerAssets = [...staticPaths].filter(url => /^\/assets\/conversion\.worker-[A-Za-z0-9_-]+\.js$/u.test(url));
   assert.equal(workerAssets.length, 1, "Expected one production conversion worker");
   report.productionWorker = { url: workerAssets[0], sha256: sha(await readFile(path.join(repo, "dist/client", workerAssets[0].slice(1)))) };
-  const fixtureSeed = co64 ? TIMED_TEXT_CO64_SEED : "fixtures/media/quicktime-source.mov";
-  if (co64) console.log("Generating one real >4 GiB fixture on the repository drive; no browser started yet.");
+  if (co64) console.log(`Generating one real >4 GiB ${container.toUpperCase()} fixture on the repository drive; no browser started yet.`);
   const { input, ...fixture } = await createTimedTextCancellationFixture(runtime, path.join(repo, fixtureSeed), container, co64);
   report.fixtureSeed = fixtureSeed;
   report.fixture = fixture;
