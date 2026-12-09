@@ -1,5 +1,13 @@
 # Remaining work audit
 
+2026-12-09 UTC T-10 **repaired hosted portable gate passed** (3,103/3,107,
+four skips), but the exact workflow is still failed: browser privacy/hosting
+20/21 on a stale inspection read assertion. Independent slice measurements
+and focused headless browser checks now agree on the corrected fixture counts
+without changing the 64 KiB limits. Next run the separate complete privacy
+gate and then the independent conversion matrix; default full CI unchanged.
+[Evidence](evidence/2026-12-09-hosted-portable-f96a93d5.json).
+
 2026-12-09 UTC P-05 / P-06 / T-06 / T-07 / T-09 / T-10 **release checkpoint
 for `2b1fc01e`: HOLD**. Compared the actual remote `main` and `media-options`
 heads, verified the retained 402-profile inventory and checked the local

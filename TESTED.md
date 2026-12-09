@@ -1,5 +1,18 @@
 # Tested conversion ledger
 
+2026-12-09 UTC **repaired hosted portable PASS; browser 20/21**.
+Exact `f96a93d5` run `48417393045`: 3,103 portable passes, four skips,
+no failures, 165 qualification files unrun. Production build and release
+Wasm checks passed; hosted cleanup succeeded. The only browser failure
+was an old MOV read count (1,784 expected vs 1,844 observed under 65,536 B).
+Independent slice tally and production headless replay on seven tracked
+fixtures confirmed MOV 1,844 B, 3GP 1,842 B, WebM 4,096 B and unchanged
+downstream counts. Updated exact assertions and kept caps; no converter,
+Wasm, or publication change. No user file selected or conversion launched.
+11 workflow contract checks, lint and TypeScript passed. Separate
+`privacy-verify` and `browser-matrix` options avoid rerunning green units.
+[Receipt](evidence/2026-12-09-hosted-portable-f96a93d5.json).
+
 2026-12-09 UTC **release audit / exact hosted check FAIL; corrected portable
 suite PASS locally**. Run `48260135242` on `2b1fc01e` passed manifest, lint,
 TypeScript and build; 11 archival assertions failed before runner shutdown.

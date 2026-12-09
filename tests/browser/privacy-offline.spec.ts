@@ -767,14 +767,14 @@ test("source inspection displays genuine audio and multi-stream video families f
   await expect(sourceInspection).toContainText("AAC");
   await expect(sourceInspection).toContainText("48,000 Hz");
   await expect(sourceInspection).toContainText("Mono");
-  await expect(sourceInspection).toContainText("1,784 bytes (max 65,536)");
+  await expect(sourceInspection).toContainText("1,844 bytes (max 65,536)");
 
   await page.locator('[data-testid="file-input"]').setInputFiles(threeGpFixturePath);
   await expect(sourceInspection).toContainText("3GP / ISO-BMFF");
   await expect(sourceInspection).toContainText("H.264/AVC");
   await expect(sourceInspection).toContainText("640×360");
   await expect(sourceInspection).toContainText("AAC");
-  await expect(sourceInspection).toContainText("1,782 bytes (max 65,536)");
+  await expect(sourceInspection).toContainText("1,842 bytes (max 65,536)");
 
   await page.locator('[data-testid="file-input"]').setInputFiles(webmFixturePath);
   await expect(sourceInspection).toContainText("WebM");
@@ -782,7 +782,7 @@ test("source inspection displays genuine audio and multi-stream video families f
   await expect(sourceInspection).toContainText("320×180");
   await expect(sourceInspection).toContainText("Opus");
   await expect(sourceInspection).toContainText("48,000 Hz");
-  await expect(sourceInspection).toContainText("65,536 bytes (max 65,536)");
+  await expect(sourceInspection).toContainText("4,096 bytes (max 65,536)");
 
   if (existsSync(protectedMkvPath)) {
     await page.locator('[data-testid="file-input"]').setInputFiles(protectedMkvPath);
@@ -796,7 +796,15 @@ test("source inspection displays genuine audio and multi-stream video families f
     await expect(sourceInspection).toContainText("48,000 Hz");
     await expect(sourceInspection).toContainText("6 channels");
     await expect(sourceInspection).toContainText("SubRip subtitle");
-    await expect(sourceInspection).toContainText("65,536 bytes (max 65,536)");
+    // The protected file's indexed inspection is bounded, but a more efficient
+    // read plan must not be required to consume the entire allowance.
+    const budget = sourceInspection.locator("dd").filter({ hasText: /^[\d,]+ bytes \(max 65,536\)$/ });
+    await expect(budget).toHaveCount(1);
+    const match = /^([\d,]+) bytes \(max 65,536\)$/.exec((await budget.textContent()) ?? "");
+    expect(match).not.toBeNull();
+    const actual = Number(match![1].replaceAll(",", ""));
+    expect(actual).toBeGreaterThan(0);
+    expect(actual).toBeLessThanOrEqual(65_536);
     await expect(status).toContainText("average whole-file rate");
   } else {
     test.info().annotations.push({

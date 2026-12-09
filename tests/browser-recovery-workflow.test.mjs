@@ -28,6 +28,38 @@ test("new recovery selector runs only two incomplete suites while normal selecti
   assert.deepEqual(JSON.parse(matches[1]), ["media-remux", "streaming-conversions"]);
   assert.deepEqual(JSON.parse(matches[2]), ["image-conversions", "media-remux", "audio-source-metadata", "audio-destination-scopes", "streaming-conversions"]);
 });
+test("browser-matrix runs all five conversion suites without repeating portable or engine verification", async () => {
+  const workflow = await load(), jobs = workflow.jobs;
+  assert.ok(workflow.on.workflow_dispatch.inputs.engine.options.includes("browser-matrix"));
+  assert.match(jobs["engine-matrix"].if, /inputs.engine != 'browser-matrix'/);
+  assert.doesNotMatch(jobs.verify.if, /browser-matrix/);
+  assert.match(jobs["browser-conversions"].if, /inputs.engine == 'browser-matrix'/);
+  assert.equal(jobs["browser-conversions"].strategy["fail-fast"], false);
+  const suites = jobs["browser-conversions"].strategy.matrix.suite;
+  assert.match(suites, /inputs.engine == 'browser-recovery' &&/);
+  assert.doesNotMatch(suites, /browser-matrix/, "Browser-only dispatch must use the full default suite list");
+  for (const name of ["verify", "browser-conversions", "engine-matrix"]) {
+    assert.match(jobs[name].if, /github.event_name != 'workflow_dispatch'/);
+  }
+});
+test("privacy-verify rebuilds and runs the complete privacy package gate without repeating portable units", async () => {
+  const workflow = await load(), jobs = workflow.jobs;
+  assert.ok(workflow.on.workflow_dispatch.inputs.engine.options.includes("privacy-verify"));
+  assert.match(jobs["engine-matrix"].if, /inputs.engine != 'privacy-verify'/);
+  assert.doesNotMatch(jobs["browser-conversions"].if, /privacy-verify/);
+  assert.match(jobs.verify.if, /inputs.engine == 'privacy-verify'/);
+  const step = run => jobs.verify.steps.find(row => row.run === run);
+  const isolated = step("npm run build");
+  assert.equal(isolated.if, "github.event_name == 'workflow_dispatch' && inputs.engine == 'privacy-verify'");
+  for (const command of ["npm run test:unit:inventory", "npm run lint", "npx tsc --noEmit --incremental false", "npm test"])
+    assert.equal(step(command).if, "github.event_name != 'workflow_dispatch' || inputs.engine != 'privacy-verify'");
+  for (const name of ["Audit public route evidence", "Audit the staged release WebAssembly memory declarations",
+    "Run network privacy and offline browser tests", "Verify the release omits localhost SVG qualification bytes"]) {
+    const row = jobs.verify.steps.find(item => item.name === name);
+    assert.ok(row && row.if === undefined, name);
+    assert.ok(jobs.verify.steps.indexOf(row) > jobs.verify.steps.indexOf(isolated) || name === "Audit public route evidence");
+  }
+});
 test("validator setup is finite/noninteractive and omits optional recommendations without removing tools, versions or tests", async () => {
   const workflow = await load(), job = workflow.jobs["browser-conversions"], step = job.steps.find(row => row.name === "Install independent native validators");
   assert.equal(job["timeout-minutes"], 45); assert.equal(step["timeout-minutes"], 12);

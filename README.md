@@ -2990,8 +2990,12 @@ or full-project acceptance. Those remain separately required where applicable.
 
 CI dispatch `portable-verify` runs npm-ci, the complete unit inventory, lint,
 TypeScript, production build/portable units and privacy/offline browser tests.
-It does not rerun the five unchanged conversion suites or rebuild engines.
-`verify-only` retains all six verification/browser jobs; `all`, pushes to main
+It does not rerun the five conversion suites or rebuild engines. A
+`privacy-verify` dispatch builds and runs the complete privacy/offline and
+release-package checks separately when the portable gate already passed. Use
+`browser-matrix` to run those five suites with independent validators without
+rerunning portable verification or engine reproduction. `verify-only` retains
+all six verification/browser jobs; `all`, pushes to main
 and pull requests retain the full configured gates. Use the focused dispatch
 only when matching retained browser/engine evidence is appropriate, and report
 its unselected jobs as unexecuted rather than passed.

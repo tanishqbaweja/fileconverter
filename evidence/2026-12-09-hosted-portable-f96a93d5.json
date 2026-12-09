@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "scope": "Partial hosted terminal plus independent source-inspection repair; no publication, scaling, or full matrix claim",
+  "runId": 48417393045,
+  "jobId": 148709146832,
+  "executedHead": "f96a93d50e3014deb03466df8e03c83c626c8106",
+  "finishedAt": "2026-12-09T22:15:56Z",
+  "status": "completed",
+  "conclusion": "failure",
+  "passed": [
+    "checkout and dependencies",
+    "registry and unit inventory",
+    "lint",
+    "TypeScript",
+    "production build",
+    "portable unit run",
+    "release Wasm declarations",
+    "hosted runtime cleanup"
+  ],
+  "units": {
+    "tests": 3107,
+    "passed": 3103,
+    "skipped": 4,
+    "failed": 0,
+    "qualificationFilesNotRun": 165
+  },
+  "browser": {
+    "passed": 20,
+    "failed": 1,
+    "failure": "source inspection displays genuine audio and multi-stream video families from bounded local reads",
+    "source": "tests/browser/privacy-offline.spec.ts:770",
+    "observedBytes": 1844,
+    "staleExpectedBytes": 1784,
+    "capBytes": 65536,
+    "packageOmissionCheck": "skipped-after-browser-test-failure"
+  },
+  "localRepair": {
+    "runtimeSourceChanged": false,
+    "publicProfilesChanged": false,
+    "capChanged": false,
+    "focusedWorkflowChecksPassed": 11,
+    "typeScriptPassed": true,
+    "scopedLintPassed": true,
+    "replay": {
+      "workerSha256": "d3331112193dc4e39d6533feff698e85c51f1277f6131a5455616250e0cb855e",
+      "observations": [
+        {
+          "format": "mov",
+          "relative": "fixtures/media/quicktime-source.mov",
+          "sourceBytes": 937253,
+          "inspectedBytes": 1844,
+          "capBytes": 65536,
+          "maximumSliceBytes": 756,
+          "sliceCount": 67
+        },
+        {
+          "format": "3gp",
+          "relative": "fixtures/media/mobile-video-source.3gp",
+          "sourceBytes": 937085,
+          "inspectedBytes": 1842,
+          "capBytes": 65536,
+          "maximumSliceBytes": 756,
+          "sliceCount": 63
+        },
+        {
+          "format": "webm",
+          "relative": "fixtures/media/webm-source.webm",
+          "sourceBytes": 95150,
+          "inspectedBytes": 4096,
+          "capBytes": 65536,
+          "maximumSliceBytes": 4096,
+          "sliceCount": 1
+        },
+        {
+          "format": "flv",
+          "relative": "fixtures/media/flash-video-source.flv",
+          "sourceBytes": 938798,
+          "inspectedBytes": 65536,
+          "capBytes": 65536,
+          "maximumSliceBytes": 65536,
+          "sliceCount": 1
+        },
+        {
+          "format": "mpeg-ts",
+          "relative": "fixtures/media/transport-source.mpegts",
+          "sourceBytes": 982864,
+          "inspectedBytes": 131072,
+          "capBytes": 131072,
+          "maximumSliceBytes": 65536,
+          "sliceCount": 2
+        },
+        {
+          "format": "avi",
+          "relative": "fixtures/media/legacy-video-source.avi",
+          "sourceBytes": 1306330,
+          "inspectedBytes": 394,
+          "capBytes": 262144,
+          "maximumSliceBytes": 56,
+          "sliceCount": 28
+        },
+        {
+          "format": "ogv",
+          "relative": "fixtures/media/theora-video-source.ogv",
+          "sourceBytes": 713872,
+          "inspectedBytes": 133120,
+          "capBytes": 133120,
+          "maximumSliceBytes": 67584,
+          "sliceCount": 2
+        }
+      ],
+      "browserHeadless": true,
+      "protectedOriginalSelected": false,
+      "conversions": 0,
+      "ownedScratchRemoved": true,
+      "scope": "focused-real-fixture-source-inspection-not-a-full-privacy-suite"
+    }
+  },
+  "nextCheck": "privacy-verify on the newly repaired commit: same three browser specs, fresh build, verified release engine tree and cleanup, no repeated unit run. Then browser-matrix for the distinct conversion/validator suites."
+}

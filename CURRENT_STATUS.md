@@ -1,8 +1,25 @@
 # Current project checkpoint
 
-Updated 2026-12-09 (local). Read this first after resuming; then follow the cited receipts.
+Updated 2026-12-10 (local). Read this first after resuming; then follow the cited receipts.
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
+
+## Hosted portable units passed; privacy check found a stale read-count assertion
+
+[Run `48417393045`](https://github.com/tanishqbaweja/fileconverter/actions/runs/48417393045)
+on `f96a93d5` passed 3,103 hosted portable tests with four skips and no failures;
+build and Wasm declaration checks passed. Browser result 20/21: the source
+panel now reads 1,844 B for MOV, while the old test required 1,784 B. Seven
+tracked fixtures independently reproduced the current read totals in production
+headless Chrome. The browser assertions now pin MOV/3GP/WebM to the observed
+counts with the same caps. The protected input retains a strict 64 KiB bound.
+No runtime change, no conversion or protected fixture use in this replay.
+The hosted release-omission step did not run; hosted cleanup did pass.
+
+`privacy-verify` reruns only the fresh package/privacy gate; `browser-matrix`
+selects all five conversion suites without repeating portable verification.
+Normal full CI unchanged. [Run receipt and repair](evidence/2026-12-09-hosted-portable-f96a93d5.json).
+Release remains HOLD: do not relabel a failed overall run as green.
 
 ## Release decision for `2b1fc01e`: HOLD
 
