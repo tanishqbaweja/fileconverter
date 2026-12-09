@@ -3,6 +3,7 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { build } from "esbuild";
 import { preDocxRunVertical } from "../scripts/lib/reviewed-docx-run-vertical.mjs";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 import { strToU8, zipSync } from "fflate";
 const WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const built = await build({ entryPoints: ["workers/docx-html-conversion.ts"], bundle: true, write: false, format: "esm", platform: "browser" });
@@ -126,10 +127,14 @@ test("active vertical properties require known values and reject duplicates at t
 
 test("historical DOCX proof maps only exact reviewed run-vertical changes", async () => {
   for (const file of ["workers/docx-html-conversion.ts", "workers/docx-outline.ts", "lib/capability-registry.ts"]) {
-    const current = await readFile(file), archived = preDocxRunVertical(file, current);
-    assert.notDeepEqual(current, archived);
+    const reviewed = readArchivedGitSource("20f1dc8e924c231019987aa2b5dbcab4417c7c99", file);
+    const archived = preDocxRunVertical(file, reviewed);
+    assert.notDeepEqual(reviewed, archived);
+    assert.deepEqual(archived, readArchivedGitSource("929e822bf33dafd3add4b273dbc9af987cd1499d", file));
     assert.equal(preDocxRunVertical(file, archived), archived);
-    const unknown = Buffer.concat([current, Buffer.from("\n// unknown change\n")]);
-    assert.equal(preDocxRunVertical(file, unknown), unknown);
+    for (const input of [reviewed, await readFile(file)]) {
+      const unknown = Buffer.concat([input, Buffer.from("\n// unknown change\n")]);
+      assert.equal(preDocxRunVertical(file, unknown), unknown);
+    }
   }
 });

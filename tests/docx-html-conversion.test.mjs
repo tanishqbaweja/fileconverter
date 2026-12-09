@@ -9,16 +9,20 @@ import { gunzipSync } from "node:zlib";
 import { reviewDocxHtmlIntegration } from "../scripts/lib/reviewed-docx-html-integration.mjs";
 import { preDocxHtmlEncoding } from "../scripts/lib/reviewed-docx-paragraph-alignment.mjs";
 import { reconcileChromiumBirths } from "../scripts/lib/reconcile-chromium-births.mjs";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 const bundled = await build({ entryPoints: ["workers/docx-html-conversion.ts"], bundle: true, format: "esm", write: false, platform: "browser" });
 const { runDocxToHtml } = await import("data:text/javascript;base64," + Buffer.from(bundled.outputFiles[0].contents).toString("base64"));
 const word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const xml = body => `<w:document xmlns:w="${word}"><w:body>${body}</w:body></w:document>`;
 test("historical comparisons reverse only the exact reviewed private integration and reject unrelated changes", async () => {
   for (const file of ["lib/capability-registry.ts", "workers/conversion.worker.ts"]) {
-    const bytes = await readFile(file), reviewed = reviewDocxHtmlIntegration(file, bytes);
+    const bytes = readArchivedGitSource("52c8fae6e4bfd9ba8028c7c36a4feff38a5558d6", file);
+    const reviewed = reviewDocxHtmlIntegration(file, bytes);
     assert.equal(reviewed.reviewedDocxHtmlChange, true);
+    assert.deepEqual(reviewed.historicalBytes, readArchivedGitSource("edd56842b13aef554bf3283c967c1cbef3871350", file));
     assert.equal(reviewDocxHtmlIntegration(file, reviewed.historicalBytes).reviewedDocxHtmlChange, false);
-    assert.throws(() => reviewDocxHtmlIntegration(file, Buffer.concat([bytes, Buffer.from("\n")])));
+    for (const input of [bytes, await readFile(file)])
+      assert.throws(() => reviewDocxHtmlIntegration(file, Buffer.concat([input, Buffer.from("\n")])));
   }
 });
 

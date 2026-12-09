@@ -8,6 +8,8 @@ import { readPreSvgPublicationRegistry } from "./helpers/pre-svg-publication-reg
 import { readPreCiRuntimeInput } from "./helpers/pre-ci-runtime-inputs.mjs";
 import { sha } from "../images/resvg-source/source-pins.mjs";
 import { reviewDocxHtmlIntegration } from "../scripts/lib/reviewed-docx-html-integration.mjs";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
+import { publicProfilesFor } from "../lib/capability-registry.ts";
 test("publication checks extend the immutable19-case owner reversibly with exactly2 headless UI gates", async () => {
   const bytes = await readFile("scripts/run-owned-privacy-offline.mjs"); assert.equal(sha(bytes), svgPublicationCheckBaseSha256);
   const recipe = makeSvgPublicationCheckDriver({ root: process.cwd(), sourceBytes: bytes });
@@ -25,12 +27,13 @@ test("publication checks extend the immutable19-case owner reversibly with exact
 test("historical registry stays exact after reversing only reviewed private DOCX integration; public policy still withholds unqualified SVG", async () => {
   const bytes = await readPreSvgPublicationRegistry(); assert.equal(sha(bytes), "d9f5ad4599db8b43a68acb311f16d652a9a74300c38a31f827c12590652e573b");
   assert.deepEqual(await readPreCiRuntimeInput("lib/capability-registry.ts"), bytes);
-  const live = await readFile("lib/capability-registry.ts");
-  const integration = reviewDocxHtmlIntegration("lib/capability-registry.ts", live);
+  const reviewed = readArchivedGitSource("52c8fae6e4bfd9ba8028c7c36a4feff38a5558d6", "lib/capability-registry.ts");
+  const integration = reviewDocxHtmlIntegration("lib/capability-registry.ts", reviewed);
   assert.equal(integration.reviewedDocxHtmlChange, true);
   const current = integration.historicalBytes.toString("utf8");
   const after = '      maxTestedBytes: 470_390,\n      // Historical functional reports remain retained, but source/fixed-cap,\n      // current-browser fidelity, memory and recovery qualification are open.\n      automatedTestStatus: "pending",\n      public: false,';
   const before = '      maxTestedBytes: 470_390,\n      automatedTestStatus: "passed",\n      public: true,';
   assert.equal(current.split(after).length, 2); assert.equal(current.replace(after, before), bytes.toString());
-  assert.notEqual(sha(Buffer.from(current)), sha(bytes), "Live policy must not silently resolve to the historical archive");
+  assert.notEqual(sha(await readFile("lib/capability-registry.ts")), sha(bytes), "Live policy must not silently resolve to the historical archive");
+  assert.equal(publicProfilesFor("svg").some(profile => profile.id === "svg-to-png"), false);
 });

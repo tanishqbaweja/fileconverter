@@ -5,6 +5,7 @@ import { zipSync, strToU8 } from "fflate";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { preDocxHyperlinks } from "../scripts/lib/reviewed-docx-hyperlinks.mjs";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 const compiled = await build({ entryPoints: ["workers/docx-html-conversion.ts", "workers/docx-hyperlinks.ts"], outdir: "unused", bundle: true, format: "esm", write: false, platform: "browser" });
 const load = name => import("data:text/javascript;base64," + Buffer.from(compiled.outputFiles.find(f => f.path.endsWith(name)).contents).toString("base64"));
 const { runDocxToHtml } = await load("docx-html-conversion.js"), { safeDocxHyperlinkTarget: safe, docxBookmarkId } = await load("docx-hyperlinks.js");
@@ -85,9 +86,13 @@ test("historical adapters bind exact full pre/post sources without certifying ch
   const sha = b => createHash("sha256").update(b).digest("hex");
   for (const [file, pin] of [["lib/capability-registry.ts","3be48c5f6b0fcbd49233d1b84eb9bceca38620468005f90e27cda963141b0340"],
     ["workers/docx-html-conversion.ts","1178dbe546b7ec55a099652c15f19269d7ab058a42eee5e8b8be6e57b1d50413"]]) {
-    const current = await readFile(file), before = preDocxHyperlinks(file,current);
-    assert.notDeepEqual(before,current); assert.equal(sha(before),pin); assert.equal(preDocxHyperlinks(file,before),before);
-    const unknown = Buffer.concat([current,Buffer.from("\n// unrelated\n")]); assert.equal(preDocxHyperlinks(file,unknown),unknown);
+    const reviewed = readArchivedGitSource("3056047a40b91838d8faca5c575d25a42a8e0968", file);
+    const before = preDocxHyperlinks(file, reviewed);
+    assert.notDeepEqual(before, reviewed); assert.equal(sha(before),pin); assert.equal(preDocxHyperlinks(file,before),before);
+    for (const input of [reviewed, await readFile(file)]) {
+      const unknown = Buffer.concat([input,Buffer.from("\n// unrelated\n")]);
+      assert.equal(preDocxHyperlinks(file,unknown),unknown);
+    }
   }
 });
 test("total relationship, distinct bookmark names and unresolved-reference counts have fixed caps independent of document length", async () => {

@@ -1,5 +1,20 @@
 # Tested conversion ledger
 
+2026-12-09 UTC **release audit / exact hosted check FAIL; corrected portable
+suite PASS locally**. Run `48260135242` on `2b1fc01e` passed manifest, lint,
+TypeScript and build; 11 archival assertions failed before runner shutdown.
+Hosted privacy, release artifact checks and the owned cleanup step were
+skipped. No full hosted test count or successful cleanup inferred. The first
+full local sweep then passed 3,097 of 3,107 tests, uncovering eight more
+archival comparisons and two worker lifecycle inventory checks. Retained
+receipts still bind to their original exact byte hashes; current behavior and
+unknown-edit guards are separate. Corrected local portable run: 3,107 passed,
+zero failed/skipped, 146.444 s, 820 files. The 165 self-hosted/qualification
+files were not run. Scoped lint and registry checks pass. No converter, Wasm,
+public route, threshold, or test acceptance policy changed. Next focused
+hosted run must use the repaired SHA. No unchanged large media replay.
+[Audit and observed failures](evidence/2026-12-09-release-audit-2b1fc01e.json).
+
 2026-12-08/09 UTC **physical MOV and 3GP timed text beyond 4 GiB PASS**.
 Two real native-mux fixtures: 4,570,039,154 B MOV / HEVC-AAC with 221,184
 video frames, and 4,684,843,683 B 3GP / AVC-AAC with 480,000 video frames.

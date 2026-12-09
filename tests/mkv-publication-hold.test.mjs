@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { conversionProfiles, publicProfilesFor, isPublishedProfile, temporarilyWithheldProfilesFor } from "../lib/capability-registry.ts";
 import { preMkvPublicationHoldRegistry } from "../scripts/lib/reviewed-mkv-publication-hold.mjs";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
 const profile = conversionProfiles.find(p => p.id === "mkv-to-mp4");
 const gate = JSON.parse(await readFile("evidence/2026-11-16-mkv-publication-hold.json"));
@@ -29,7 +29,7 @@ test("hold is supported by exact retained failure receipts and unchanged shippin
   for (const key of ["wholeGoalComplete", "publicEngineReplacement", "fidelityMemoryPrivacyOrCleanupThresholdsWeakened", "otherPublicProfilesOrNativeEnginesChanged"]) assert.equal(gate[key], false);
 });
 test("active evidence changes only by removing held route; full historical entry remains recoverable", async () => {
-  const beforeBytes = execFileSync("git", ["show", "149e6241be68dbd8dbfdff25627c14ebb99f302f:evidence/public-profile-evidence.json"], { windowsHide: true });
+  const beforeBytes = readArchivedGitSource("149e6241be68dbd8dbfdff25627c14ebb99f302f", "evidence/public-profile-evidence.json");
   assert.equal(sha(beforeBytes), gate.historicalPublicManifestSha256);
   const before = JSON.parse(beforeBytes), current = JSON.parse(await readFile("evidence/public-profile-evidence.json"));
   assert.deepEqual(gate.historicalPublicEvidence, before.profiles.find(p => p.profileId === profile.id));
@@ -39,11 +39,14 @@ test("active evidence changes only by removing held route; full historical entry
 });
 
 test("historical registry adapter reverses only exact reviewed hold; unrelated mutations remain rejected", async () => {
-  const current = await readFile("lib/capability-registry.ts");
-  const before = execFileSync("git", ["show", "149e6241:lib/capability-registry.ts"], { windowsHide: true });
-  assert.deepEqual(preMkvPublicationHoldRegistry(current), before);
-  const unrelated = Buffer.concat([current, Buffer.from("\n// unrelated edit\n")]);
-  assert.equal(preMkvPublicationHoldRegistry(unrelated), unrelated);
+  const file = "lib/capability-registry.ts";
+  const reviewed = readArchivedGitSource("437cda44fb692debbba1f484a137f0ae425e4afe", file);
+  const before = readArchivedGitSource("149e6241be68dbd8dbfdff25627c14ebb99f302f", file);
+  assert.deepEqual(preMkvPublicationHoldRegistry(reviewed), before);
+  for (const input of [reviewed, await readFile(file)]) {
+    const unrelated = Buffer.concat([input, Buffer.from("\n// unrelated edit\n")]);
+    assert.equal(preMkvPublicationHoldRegistry(unrelated), unrelated);
+  }
   const runner = await readFile("scripts/qualify-installed-compatibility.mjs", "utf8");
   assert.ok(runner.indexOf("Compatibility plan needs a newly validated public replacement") < runner.indexOf("const id = process.argv[2]"));
 });

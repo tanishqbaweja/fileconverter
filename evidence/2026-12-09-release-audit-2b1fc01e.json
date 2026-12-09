@@ -1,0 +1,520 @@
+{
+  "schemaVersion": 1,
+  "candidate": "2b1fc01e818e55cc91800e5cd0cf821e196752b4",
+  "branch": "media-options",
+  "remoteMain": "0904d93447d2163a8c8130de4b244f76ab9687e2",
+  "divergence": {
+    "mainOnly": 0,
+    "candidateOnly": 1187
+  },
+  "decision": "HOLD",
+  "fullGoalComplete": false,
+  "thresholdsChanged": false,
+  "publicSurface": {
+    "retainedEvidenceProfiles": 402,
+    "threeRunRecords": 402,
+    "publishedMaximumRecords": 402,
+    "bothRawReferencesAuthenticated": 387,
+    "compactFallbackProfiles": 15,
+    "referencedRawFiles": 407,
+    "existingRawFiles": 390,
+    "rawReferenceCheckScope": "this checkout only",
+    "publicNonPassingProfiles": 0,
+    "pdfFormats": 0,
+    "pdfProfiles": 0,
+    "unresolved": [
+      {
+        "profileId": "3gp-to-avi",
+        "needed": [
+          {
+            "scope": "repeat",
+            "report": "2026-09-23T09-45-40-460Z-3gp-to-avi-direct-handle-stress.json",
+            "expectedSha256": "382be73e46601f7ae272125376cccdf10cf635fb02a95cca936d72c70932aaae",
+            "reason": "raw-file-not-present"
+          },
+          {
+            "scope": "maximum",
+            "report": "2026-09-23T09-45-40-460Z-3gp-to-avi-direct-handle-stress.json",
+            "expectedSha256": "382be73e46601f7ae272125376cccdf10cf635fb02a95cca936d72c70932aaae",
+            "reason": "raw-file-not-present"
+          }
+        ]
+      },
+      {
+        "profileId": "avi-to-3gp",
+        "needed": [
+          {
+            "scope": "repeat",
+            "report": "2026-09-23T02-31-32-646Z-avi-to-3gp-direct-handle-stress.json",
+            "expectedSha256": "6990418b4dabc5d3de43f4c28915356163a0903e751858e73962826324f10353",
+            "reason": "raw-file-not-present"
+          },
+          {
+            "scope": "maximum",
+            "report": "2026-09-23T02-31-32-646Z-avi-to-3gp-direct-handle-stress.json",
+            "expectedSha256": "6990418b4dabc5d3de43f4c28915356163a0903e751858e73962826324f10353",
+            "reason": "raw-file-not-present"
+          }
+        ]
+      },
+      {
+        "profileId": "avi-to-flv",
+        "needed": [
+          {
+            "scope": "repeat",
+            "report": "2026-09-12T08-19-57-445Z-avi-to-flv-stress.json",
+            "expectedSha256": "4223d54293f6039793f42a7b75a31073933ed6a1e250539c271ae9c8741b44aa",
+            "reason": "raw-file-not-present"
+          },
+          {
+            "scope": "maximum",
+            "report": "2026-09-12T08-19-57-445Z-avi-to-flv-stress.json",
+            "expectedSha256": "4223d54293f6039793f42a7b75a31073933ed6a1e250539c271ae9c8741b44aa",
+            "reason": "raw-file-not-present"
+          }
+        ]
+      },
+      {
+        "profileId": "avi-to-mov",
+        "needed": [
+          {
+            "scope": "repeat",
+            "report": "2026-09-11T18-18-18-106Z-avi-to-mov-direct-handle-stress.json",
+            "expectedSha256": "b3165d41e2654b583f96edc1b432d6ee40895ca9fb3bf71a6476975f12a436bb",
+            "reason": "raw-file-not-present"
+          },
+          {
+            "scope": "maximum",
+            "report": "2026-09-11T18-18-18-106Z-avi-to-mov-direct-handle-stress.json",
+            "expectedSha256": "b3165d41e2654b583f96edc1b432d6ee40895ca9fb3bf71a6476975f12a436bb",
+            "reason": "raw-file-not-present"
+          }
+        ]
+      },
+      {
+        "profileId": "avi-to-mpeg-ts",
+        "needed": [
+          {
+            "scope": "repeat",
+            "report": "2026-09-23T03-00-50-166Z-avi-to-mpeg-ts-direct-handle-stress.json",
+            "expectedSha256": "5ba5a72289fec29a6c0290098a60c6add341f720bfc3ae3af2b4092b62e77525",
+            "reason": "raw-file-not-present"
+          },
+          {
+            "scope": "maximum",
+            "report": "2026-09-23T03-00-50-166Z-avi-to-mpeg-ts-direct-handle-stress.json",
+            "expectedSha256": "5ba5a72289fec29a6c0290098a60c6add341f720bfc3ae3af2b4092b62e77525",
+            "reason": "raw-file-not-present"
+          }
+        ]
+      },
+      {
+        "profileId": "avi-to-ogv",
+        "needed": [
+          {
+            "scope": "repeat",
+            "report": "2026-09-13T04-57-27-921Z-avi-to-ogv-direct-handle-stress.json",
+            "expectedSha256": "d30a78f79d9ed0eee2679281d9426f449274d8f8bd76c5907a76be7d7e69e74b",
+            "reason": "raw-file-not-present"
+          },
+          {
+            "scope": "maximum",
+            "report": "2026-09-13T04-57-27-921Z-avi-to-ogv-direct-handle-stress.json",
+            "expectedSha256": "d30a78f79d9ed0eee2679281d9426f449274d8f8bd76c5907a76be7d7e69e74b",
+            "reason": "raw-file-not-present"
+          }
+        ]
+      },
+      {
+        "profileId": "hevc-to-webm",
+        "needed": [
+          {
+            "scope": "repeat",
+            "report": "2026-09-09T18-07-02-520Z-hevc-to-webm-stress.json",
+            "expectedSha256": "31c94d9cfffd7498871eb91e91083c8f91abbf4bcf968780c45ee0c6b455fc63",
+            "reason": "raw-file-not-present"
+          },
+          {
+            "scope": "maximum",
+            "report": "2026-09-09T18-07-02-520Z-hevc-to-webm-stress.json",
+            "expectedSha256": "31c94d9cfffd7498871eb91e91083c8f91abbf4bcf968780c45ee0c6b455fc63",
+            "reason": "raw-file-not-present"
+          }
+        ]
+      },
+      {
+        "profileId": "m2v-to-ogv",
+        "needed": [
+          {
+            "scope": "repeat",
+            "report": "2026-09-25T08-24-18-566Z-m2v-to-ogv-stress.json",
+            "expectedSha256": "c0dbb2498c34c7b499f09c3721886e840e705bc38e9245691e8e4f9c2982b02c",
+            "reason": "raw-file-not-present"
+          },
+          {
+            "scope": "maximum",
+            "report": "2026-09-25T08-33-48-285Z-m2v-to-ogv-direct-handle-stress.json",
+            "expectedSha256": "a8b92c57a1b0799a35a765b3e987da8330d92bdd0fb9c7b0602c73783cdef9b4",
+            "reason": "raw-file-not-present"
+          }
+        ]
+      },
+      {
+        "profileId": "m4a-to-aiff",
+        "needed": [
+          {
+            "scope": "repeat",
+            "report": "2026-09-20T07-47-50-443Z-m4a-to-aiff-stress.json",
+            "expectedSha256": "5d2cc0200decbb982865d9957a08aa1af35190eefa34f21076069b8aff5516e6",
+            "reason": "raw-file-not-present"
+          },
+          {
+            "scope": "maximum",
+            "report": "2026-09-20T07-55-27-412Z-m4a-to-aiff-stress.json",
+            "expectedSha256": "0e6a25dcab0978157423debc87b1ca9498536d4e3fd601f8a1c8a83544834097",
+            "reason": "raw-file-not-present"
+          }
+        ]
+      },
+      {
+        "profileId": "mkv-to-ivf",
+        "needed": [
+          {
+            "scope": "repeat",
+            "report": "2026-09-08T21-41-54-318Z-mkv-to-ivf-stress.json",
+            "expectedSha256": "57134c4a0b25eb01f92d6b5ef76422db58176b4336bf0ab9a5cf1bcb5a21795f",
+            "reason": "raw-file-not-present"
+          },
+          {
+            "scope": "maximum",
+            "report": "2026-09-08T21-41-54-318Z-mkv-to-ivf-stress.json",
+            "expectedSha256": "57134c4a0b25eb01f92d6b5ef76422db58176b4336bf0ab9a5cf1bcb5a21795f",
+            "reason": "raw-file-not-present"
+          }
+        ]
+      },
+      {
+        "profileId": "mov-to-avi",
+        "needed": [
+          {
+            "scope": "repeat",
+            "report": "2026-09-23T09-24-32-161Z-mov-to-avi-direct-handle-stress.json",
+            "expectedSha256": "0136285873f40a446ba3d9849ff4c9628c8426ce1d3719965e75267b5530491e",
+            "reason": "raw-file-not-present"
+          },
+          {
+            "scope": "maximum",
+            "report": "2026-09-23T09-24-32-161Z-mov-to-avi-direct-handle-stress.json",
+            "expectedSha256": "0136285873f40a446ba3d9849ff4c9628c8426ce1d3719965e75267b5530491e",
+            "reason": "raw-file-not-present"
+          }
+        ]
+      },
+      {
+        "profileId": "mp4-to-avi",
+        "needed": [
+          {
+            "scope": "repeat",
+            "report": "2026-09-21T11-21-08-984Z-mp4-to-avi-direct-handle-stress.json",
+            "expectedSha256": "d70c4e91759f6fc77ae5e6dab262db5138a286e7546cd07ec8cea12cf36b2ce0",
+            "reason": "raw-file-not-present"
+          },
+          {
+            "scope": "maximum",
+            "report": "2026-09-21T11-21-08-984Z-mp4-to-avi-direct-handle-stress.json",
+            "expectedSha256": "d70c4e91759f6fc77ae5e6dab262db5138a286e7546cd07ec8cea12cf36b2ce0",
+            "reason": "raw-file-not-present"
+          }
+        ]
+      },
+      {
+        "profileId": "mp4-to-webm-av1",
+        "needed": [
+          {
+            "scope": "repeat",
+            "report": "2026-09-14T09-13-35-015Z-mp4-to-webm-av1-direct-handle-stress.json",
+            "expectedSha256": "ec86775e3ea7719b16dbd5a1db0ec168a06ccaeabfa274cd0e08dabde24634ee",
+            "reason": "raw-file-not-present"
+          },
+          {
+            "scope": "maximum",
+            "report": "2026-09-14T09-13-35-015Z-mp4-to-webm-av1-direct-handle-stress.json",
+            "expectedSha256": "ec86775e3ea7719b16dbd5a1db0ec168a06ccaeabfa274cd0e08dabde24634ee",
+            "reason": "raw-file-not-present"
+          }
+        ]
+      },
+      {
+        "profileId": "mpeg-ts-to-avi",
+        "needed": [
+          {
+            "scope": "repeat",
+            "report": "2026-09-23T08-56-59-050Z-mpeg-ts-to-avi-direct-handle-stress.json",
+            "expectedSha256": "512a7effa68e0a8e3e41e83a72a1f987809c4eef7ea2418b1e9c0a20136afe9a",
+            "reason": "raw-file-not-present"
+          },
+          {
+            "scope": "maximum",
+            "report": "2026-09-23T08-56-59-050Z-mpeg-ts-to-avi-direct-handle-stress.json",
+            "expectedSha256": "512a7effa68e0a8e3e41e83a72a1f987809c4eef7ea2418b1e9c0a20136afe9a",
+            "reason": "raw-file-not-present"
+          }
+        ]
+      },
+      {
+        "profileId": "webm-to-ivf",
+        "needed": [
+          {
+            "scope": "repeat",
+            "report": "2026-09-08T21-44-55-098Z-webm-to-ivf-stress.json",
+            "expectedSha256": "fb928a69a8e47d1a7779e848236c4f72bf4957b79fa943690718ec12554a719a",
+            "reason": "raw-file-not-present"
+          },
+          {
+            "scope": "maximum",
+            "report": "2026-09-08T21-44-55-098Z-webm-to-ivf-stress.json",
+            "expectedSha256": "fb928a69a8e47d1a7779e848236c4f72bf4957b79fa943690718ec12554a719a",
+            "reason": "raw-file-not-present"
+          }
+        ]
+      }
+    ],
+    "pendingRegistryProfiles": [
+      "svg-to-png",
+      "opus-to-ogg"
+    ],
+    "privateProfiles": [
+      "mkv-to-mp4-mpeg2",
+      "docx-to-html",
+      "mp4-to-vtt",
+      "mov-to-vtt",
+      "3gp-to-vtt"
+    ],
+    "publicationHolds": [
+      "mkv-to-mp4"
+    ]
+  },
+  "package": {
+    "releaseEngineDirectories": 11,
+    "nativeEngineFiles": 93,
+    "wasmModules": 19,
+    "wasmBytes": 86559950,
+    "localDeclarationAndAssetChecks": "pass",
+    "withheldSvgAssetInRelease": false,
+    "publishedEngineBlobsUnchangedSinceHosted": "38e8d1c46cc2480c37ee7822c4ee6f0e1cee08ab",
+    "exactCandidateRebuildMatrix": "not run",
+    "checkoutRecipeInventory": {
+      "nativeSourceRecipes": 11,
+      "localOnlyPinnedPackageCopies": [
+        "svg"
+      ]
+    }
+  },
+  "hosted": {
+    "checksBeforeDispatch": 0,
+    "runId": 48260135242,
+    "scope": "portable-verify",
+    "headSha": "2b1fc01e818e55cc91800e5cd0cf821e196752b4",
+    "status": "completed",
+    "doesNotSelect": [
+      "browser-conversions",
+      "reproduce-engines",
+      "private qualification suites",
+      "Windows full-tree stress or manual UI runs"
+    ],
+    "conclusion": "failure",
+    "jobId": 148151649651,
+    "completedAtUtc": "2026-12-09T08:25:06Z",
+    "verified": [
+      "npm ci and browser prerequisites",
+      "public manifest and suite inventory",
+      "lint",
+      "TypeScript",
+      "production build"
+    ],
+    "unitStep": {
+      "status": "cancelled-after-tests-logged-failures",
+      "observedFailureCount": 11,
+      "completeResultsAvailable": false,
+      "runnerMessage": "The runner has received a shutdown signal",
+      "failures": [
+        {
+          "file": "docx-direct-evidence.test.mjs",
+          "assertion": "candidate exceeds preregistered10percent criterion on byte-identical inputs/settings/outputs; only private DOCX backend selection changed",
+          "error": "Only the exact PPTX destination metrics edit can be reversed"
+        },
+        {
+          "file": "docx-html-conversion.test.mjs",
+          "assertion": "historical comparisons reverse only the exact reviewed private integration and reject unrelated changes",
+          "error": "Only the exact reviewed private DOCX HTML integration is accepted"
+        },
+        {
+          "file": "docx-hyperlink-scaling-evidence.test.mjs",
+          "assertion": "actual source-pinned current hyperlink scaling3x2 plus distinct clean largest1x independently reproduces every row and report",
+          "error": "workers/conversion.worker.ts"
+        },
+        {
+          "file": "docx-hyperlink-scaling-plan.test.mjs",
+          "assertion": "prior private qualification authenticates every historical production module, not later color changes",
+          "error": "workers/conversion.worker.ts"
+        },
+        {
+          "file": "docx-hyperlinks-browser-evidence.test.mjs",
+          "assertion": "genuine private production Word hyperlink fixture has three repeat outputs, real-payload cancellation, write failure and exact recovery",
+          "error": "workers/conversion.worker.ts"
+        },
+        {
+          "file": "docx-hyperlinks.test.mjs",
+          "assertion": "historical adapters bind exact full pre/post sources without certifying changed hyperlinks or accepting unknown edits",
+          "error": "Expected \"actual\" not to be strictly deep-equal to:"
+        },
+        {
+          "file": "docx-inherited-emphasis-evidence.test.mjs",
+          "assertion": "two fresh normal-service Chrome sessions validate supported inherited emphasis per segment and unchanged full scaling inputs",
+          "error": "Only the exact PPTX destination metrics edit can be reversed"
+        },
+        {
+          "file": "docx-native-heading-evidence.test.mjs",
+          "assertion": "historical native-generated heading fixture has three independently validated browser outputs, not current emphasis/full Word/scaling qualification",
+          "error": "Only the exact PPTX destination metrics edit can be reversed"
+        },
+        {
+          "file": "docx-style-emphasis.test.mjs",
+          "assertion": "historical DOCX proof maps only exact reviewed run-vertical changes",
+          "error": "Expected \"actual\" not to be strictly deep-equal to:"
+        },
+        {
+          "file": "mkv-corrected-direct-qualification.test.mjs",
+          "assertion": "archived overlay comparisons accept only exact, reviewed current-to-historical pairs",
+          "error": "Expected \"actual\" not to be strictly deep-equal to:"
+        },
+        {
+          "file": "mkv-direct-reuse.test.mjs",
+          "assertion": "the two private MKV arms share exact destination routing and native inputs and differ only in the async write allocation",
+          "error": "workers/conversion.worker.ts"
+        }
+      ]
+    },
+    "skippedAfterShutdown": [
+      "release Wasm audit",
+      "privacy/offline browser tests",
+      "release asset proof",
+      "artifact upload",
+      "owned cleanup step"
+    ],
+    "privateLargeMediaReplayed": false
+  },
+  "stopShip": [
+    {
+      "id": "exact-ci",
+      "scope": "candidate build",
+      "condition": "Exact candidate CI failed: 11 historic-source assertions rejected newer bytes; runner shutdown stopped the remaining unit tests and skipped privacy/package gates.",
+      "nextEvidence": "The corrected full local portable pass is now green. Run the focused hosted gate once on the repair commit; do not rerun the cancelled candidate unchanged. Then close the distinct functional, reproduction and Windows/manual gates."
+    },
+    {
+      "id": "full-tree-video",
+      "scope": "withheld corrected MKV-to-MP4 and private CPU VP9 fallback",
+      "condition": "343.395 MiB and 380.582 MiB observed, above 250 MiB.",
+      "nextEvidence": "Distinct compliant change, then true large direct-file same-session repeats plus a fresh-session run, same positive independent stream/timing and memory controls. Do not repeat an unchanged arm or exclude the on-device model service."
+    },
+    {
+      "id": "final-functional-and-reproduction-matrix",
+      "scope": "full release",
+      "condition": "Compiled artifact identity and an existing source recipe are not a current exact-SHA all-engine reproducibility result or all-browser functional validation.",
+      "nextEvidence": "Current candidate hosted conversion matrix with validators and non-Docker byte comparisons of shipped source engines. Reuse exact artifact proofs only where the pins establish equivalence."
+    },
+    {
+      "id": "manual-destination",
+      "scope": "new/current release or qualification claims",
+      "condition": "Historical representative headed checks exist. No current native OS picker/external destination sign-off for the new private routes; headless OPFS handles are not that evidence.",
+      "nextEvidence": "Real picker and approved second-location write, cancel, retry and existing-file preservation under a human-led manual pass. Keep agent-owned tests headless."
+    },
+    {
+      "id": "unfinished-original-scope",
+      "scope": "full original specification",
+      "condition": "Other private or partial capabilities and broader coverage remain in REMAINING_WORK.md.",
+      "nextEvidence": "Close each material open requirement or record a defensible narrowly measured unsupported profile; do not call the full goal complete for a smaller release."
+    }
+  ],
+  "historicalTestRepair": {
+    "changedProductionRuntime": false,
+    "changedPassCriteria": false,
+    "firstFocusedLocalResult": {
+      "passed": 105,
+      "failed": 0
+    },
+    "firstFullPortableLocal": {
+      "files": 820,
+      "tests": 3107,
+      "passed": 3097,
+      "failed": 10,
+      "timeMs": 133887.1684,
+      "qualificationNotRun": true,
+      "failures": [
+        {
+          "file": "mkv-publication-hold.test.mjs",
+          "assertion": "historical registry adapter reverses only exact reviewed hold; unrelated mutations remain rejected"
+        },
+        {
+          "file": "platform-vp9-allocation-evidence.test.mjs",
+          "assertion": "all three bounded traces round-trip, full raw allocator details remain byte-exact and source pins match"
+        },
+        {
+          "file": "pptx-renderer-attribution.test.mjs",
+          "assertion": "the exact reporting hunk can be reversed for historical receipts, but unrelated edits are rejected"
+        },
+        {
+          "file": "published-catalogue-integration.test.mjs",
+          "assertion": "current application mounts the bounded component with explicit lifecycle and localhost qualification integration"
+        },
+        {
+          "file": "published-catalogue-integration.test.mjs",
+          "assertion": "historical preimages keep their recorded hashes and cannot silently read current UI"
+        },
+        {
+          "file": "svg-publication-runner.test.mjs",
+          "assertion": "historical registry stays exact after reversing only reviewed private DOCX integration; public policy still withholds unqualified SVG"
+        },
+        {
+          "file": "svg-strip-pilot.test.mjs",
+          "assertion": "private worker overlay reverses to the entire pinned source and changes only SVG block plus writer URL resolution"
+        },
+        {
+          "file": "svg-strip-pilot.test.mjs",
+          "assertion": "80/128-row private workers change only the row constant in their archived helper and observe actual Wasm after every viewport"
+        },
+        {
+          "file": "worker-lifecycle.test.mjs",
+          "assertion": "every worker module has an explicit cross-job retained-state contract"
+        },
+        {
+          "file": "worker-lifecycle.test.mjs",
+          "assertion": "the only message-loop entrypoints have bounded responses and terminal cleanup"
+        }
+      ]
+    },
+    "secondFocusedLocalResult": {
+      "passed": 42,
+      "failed": 0
+    },
+    "correctedFullPortableLocal": {
+      "selectedFiles": 820,
+      "success": true,
+      "counts": {
+        "tests": 3107,
+        "failed": 0,
+        "passed": 3107,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "topLevel": 3107,
+        "suites": 0
+      },
+      "duration_ms": 146443.5375,
+      "qualificationFilesNotRun": 165
+    },
+    "addedLifecycleInventoryFiles": 6,
+    "productionSelectorOrLimitsChanged": false,
+    "intent": "Fetch exact retained Git snapshots and compare full bytes with immutable receipt hashes. Keep current behavior checks and unknown-edit rejections separate."
+  }
+}

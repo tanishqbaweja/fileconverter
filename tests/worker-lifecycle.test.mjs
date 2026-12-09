@@ -70,14 +70,15 @@ test("every worker module has an explicit cross-job retained-state contract", ()
   assert.deepEqual(workerFiles, [
     "apng-conversion.ts", "archive-conversion.ts", "archive-to-sevenzip-conversion.ts",
     "avif-conversion.ts", "avif-encoding.ts", "bmp-decoding.ts", "bzip2-compression.ts",
-    "compressed-tar-conversion.ts", "compressed-tar-transcode.ts", "conversion.worker.ts",
+    "compressed-tar-conversion.ts", "compressed-tar-transcode.ts", "conversion.worker.ts", "delimited-record-parser.ts",
     "direct-file-writer.worker.ts", "direct-writer-protocol.ts", "document-conversion.ts",
-    "docx-colors.ts", "docx-conversion.ts", "docx-html-conversion.ts", "docx-hyperlinks.ts", "docx-numbering.ts", "docx-outline.ts", "epub-conversion.ts", "gif-conversion.ts", "iso-timed-text-webvtt.ts", "jxl-conversion.ts",
-    "jxl-encoding.ts", "jxl-source-inspection-worker.ts", "media-remux.ts", "mkv-corrected-direct-output.ts", "mpeg2-core-loader.ts",
+    "docx-colors.ts", "docx-conversion.ts", "docx-html-conversion.ts", "docx-hyperlinks.ts", "docx-numbering.ts", "docx-outline.ts", "epub-conversion.ts", "gif-conversion.ts", "iso-timed-text-webvtt.ts",
+    "json-array-records.ts", "json-reframing.ts", "json-table-projection.ts", "jxl-conversion.ts",
+    "jxl-encoding.ts", "jxl-source-inspection-worker.ts", "media-remux.ts", "media-source-inspection.worker.ts", "mkv-corrected-direct-output.ts", "mpeg2-core-loader.ts",
     "mpeg2-split-runtime.ts", "odf-conversion.ts", "pptx-conversion.ts", "pptx-namespace-candidate.ts",
     "random-access-destination.ts",
     "rgba-png-stream.ts", "sevenzip-conversion.ts", "staged-save-runtime.ts", "staged-save.worker.ts",
-    "tar-stream-validator.ts", "tiff-conversion.ts", "vpx-core-loader.ts", "wasm-metrics.ts",
+    "tar-stream-validator.ts", "tiff-conversion.ts", "vpx-core-loader.ts", "wasm-metrics.ts", "wasm-stream-io.ts",
     "webcodecs-vp9-bridge.mjs", "webcodecs-vp9-core.ts", "webcodecs-vp9-isolated.ts",
     "webcodecs-vp9-isolated.worker.ts", "webcodecs-vp9-optional.ts", "webcodecs-vp9-qualification.worker.ts",
     "webcodecs-vp9-worker-protocol.ts", "webp-animation.ts", "xlsx-conversion.ts", "xml-conversion.ts",
@@ -180,6 +181,7 @@ test("the only message-loop entrypoints have bounded responses and terminal clea
     "conversion.worker.ts",
     "direct-file-writer.worker.ts",
     "jxl-source-inspection-worker.ts",
+    "media-source-inspection.worker.ts",
     "staged-save.worker.ts",
     "webcodecs-vp9-isolated.worker.ts",
     "webcodecs-vp9-qualification.worker.ts",
@@ -206,6 +208,15 @@ test("the only message-loop entrypoints have bounded responses and terminal clea
   assert.match(jxlInspectionWorker, /\.slice\(0, MAX_WORKER_RESPONSE_TEXT_CHARS\)/);
   assert.match(jxlInspectionWorker, /finally\s*{\s*workerScope\.close\(\)/s);
   assert.match(source("lib/jxl-source-inspection.ts"), /worker\.terminate\(\)/);
+
+  const mediaInspection = source("workers/media-source-inspection.worker.ts");
+  assert.match(mediaInspection, /self\.onmessage = async [^\n]+\n\s*self\.onmessage = null/);
+  assert.match(mediaInspection, /\.slice\(0, 512\)/);
+  assert.equal((mediaInspection.match(/self\.postMessage\(/g) ?? []).length, 1);
+  const inspectionClient = source("lib/media-source-inspection-client.ts");
+  assert.match(inspectionClient, /const timeoutMs = 30_000/);
+  assert.match(inspectionClient, /clearTimeout\(timer\);\s*signal\.removeEventListener\("abort", abort\);.*?worker\.terminate\(\)/s);
+  assert.match(inspectionClient, /worker\.onmessage = .*?if \(!finish\(\)\) return/s);
 
   const saveWorker = source("workers/staged-save.worker.ts");
   assert.match(saveWorker, /message\.jobId === active\) cancelled = true/);

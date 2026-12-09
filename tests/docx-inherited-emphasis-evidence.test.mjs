@@ -4,9 +4,7 @@ import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import { assertInstalledChromePinsEqual } from "../scripts/lib/installed-chrome-pin.mjs";
-import { prePptxMetricWorker } from "../scripts/lib/reviewed-pptx-destination-metrics.mjs";
-import { preDocxRowspanRegistry } from "../scripts/lib/reviewed-docx-html-integration.mjs";
-import { preDocxNumbering } from "../scripts/lib/reviewed-docx-numbering.mjs";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 const read = file => readFile(new URL("../" + file.replaceAll("\\", "/"), import.meta.url));
 const sha = value => createHash("sha256").update(value).digest("hex");
 const comparison = JSON.parse(await read("evidence/2026-11-07-docx-emphasis-repeatability.json"));
@@ -21,6 +19,7 @@ test("two fresh normal-service Chrome sessions validate supported inherited emph
   assert.notDeepEqual(records[0].browserLaunchIdentity, records[1].browserLaunchIdentity);
   assert.notEqual(records[0].launchArguments.find(a => a.startsWith("--user-data-dir=")), records[1].launchArguments.find(a => a.startsWith("--user-data-dir=")));
   assert.deepEqual(records[0].sourcePins, records[1].sourcePins);
+  assert.equal(records[0].executedHead, records[1].executedHead);
   for (const key of ["workers/docx-outline.ts", "workers/docx-html-conversion.ts", "workers/docx-conversion.ts", "workers/conversion.worker.ts", "lib/capability-registry.ts", "scripts/lib/docx-emphasis-fixtures.py"]) {
     if (key === "workers/docx-html-conversion.ts") {
       assert.equal(priorParser.path, key); assert.equal(priorParser.schemaVersion, 1);
@@ -31,10 +30,7 @@ test("two fresh normal-service Chrome sessions validate supported inherited emph
       assert.notEqual(sha(await read(key)), priorParser.sha256, "Historical parser is not the current table-capable parser");
       continue;
     }
-    const bytes = await read(key);
-    const source = key === "workers/conversion.worker.ts" ? prePptxMetricWorker(bytes)
-      : key === "lib/capability-registry.ts" ? preDocxRowspanRegistry(bytes) : key === "workers/docx-outline.ts" ? preDocxNumbering(key, bytes) : bytes;
-    assert.equal(sha(source), records[0].sourcePins[key]);
+    readArchivedGitSource(records[0].executedHead, key, records[0].sourcePins[key]);
   }
   for (const r of records) {
     assert.equal(r.inheritedEmphasisControlVerified, true); assert.equal(r.browserServicesDisabled, false); assert.equal(r.headed, false);

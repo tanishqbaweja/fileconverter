@@ -8,6 +8,7 @@ import { CORRECTED_DIRECT_MKV_CORE, CORRECTED_DIRECT_MKV_WRITE_BYTES, requireCor
 import { publicProfilesFor, temporarilyWithheldProfilesFor } from "../lib/capability-registry.ts";
 import { loadQualifiedHeaderDirectAssets } from "../scripts/lib/mkv-header-native-cache.mjs";
 import { preMkvCorrectedDirectIntegration } from "../scripts/lib/reviewed-mkv-corrected-direct.mjs";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const built = await build({ absWorkingDir: root, entryPoints: ["workers/mkv-corrected-direct-output.ts"], bundle: true,
@@ -106,12 +107,16 @@ test("the two dedicated localhost static URLs bind only the qualified core's exa
   assert.ok(!assets.has("/engines/remux/within-direct.wasm"));
 });
 
-test("archived overlay comparisons accept only exact, reviewed current-to-historical pairs", async () => {
+test("archived overlay comparisons accept only exact, reviewed historical pairs", async () => {
   for (const file of ["app/converter/ConverterApp.tsx", "workers/conversion.worker.ts", "workers/media-remux.ts", "lib/conversion-protocol.ts"]) {
-    const current = await read(file), historical = preMkvCorrectedDirectIntegration(file, current);
-    assert.notDeepEqual(current, historical);
-    const unknown = Buffer.concat([current, Buffer.from("\n// unknown modification\n")]);
-    assert.equal(preMkvCorrectedDirectIntegration(file, unknown), unknown);
+    const reviewed = readArchivedGitSource("2296d11f92687bbd9052ad95dcce348859f35d59", file);
+    const historical = preMkvCorrectedDirectIntegration(file, reviewed);
+    assert.notDeepEqual(reviewed, historical);
+    assert.deepEqual(historical, readArchivedGitSource("f3ecde6d234f407bbb55712110acefc2a0777d80", file));
+    for (const input of [reviewed, await read(file)]) {
+      const unknown = Buffer.concat([input, Buffer.from("\n// unknown modification\n")]);
+      assert.equal(preMkvCorrectedDirectIntegration(file, unknown), unknown);
+    }
     assert.equal(preMkvCorrectedDirectIntegration(file, historical), historical);
   }
 });

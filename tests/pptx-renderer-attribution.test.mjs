@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { gunzipSync } from "node:zlib";
 import { matchPageRenderer } from "../scripts/lib/pptx-renderer-attribution.mjs";
 import { prePptxMetricWorker } from "../scripts/lib/reviewed-pptx-destination-metrics.mjs";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 
 function fixture() {
   const mark = "within-pptx-renderer-active";
@@ -52,12 +53,13 @@ for (const [name, alter] of [
 
 test("the exact reporting hunk can be reversed for historical receipts, but unrelated edits are rejected", async () => {
   const live = await readFile("workers/conversion.worker.ts");
-  const prior = prePptxMetricWorker(live);
-  assert.notDeepEqual(live, prior);
+  const archived = readArchivedGitSource("4faf49c25fe46ed3b26db80ad4bbdc3d6177d1e6", "workers/conversion.worker.ts");
+  const prior = prePptxMetricWorker(archived);
+  assert.notDeepEqual(archived, prior);
   assert.match(live.toString(), /metrics\.activeWorkerCount = 1 \+ \(presentationDestination\.additionalWorkerCount \?\? 0\)/);
   assert.match(live.toString(), /\(presentationDestination\.sharedBufferBytes \?\? 0\)/);
   assert.deepEqual(prePptxMetricWorker(prior), prior);
-  assert.throws(() => prePptxMetricWorker(Buffer.concat([live, Buffer.from("\n")])));
+  for (const bytes of [archived, live]) assert.throws(() => prePptxMetricWorker(Buffer.concat([bytes, Buffer.from("\n")])));
 });
 
 const exactOutput = "2c32bb680e8ce5d7917ba180829a39b8b9431fc0b460ad5e62776db4bb51bff5";

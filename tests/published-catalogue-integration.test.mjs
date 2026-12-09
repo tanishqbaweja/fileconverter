@@ -10,10 +10,12 @@ import { build } from "esbuild";
 import { conversionProfiles, formatById } from "../lib/capability-registry.ts";
 import { readPreCatalogueUi } from "./helpers/historical-published-ui.mjs";
 import { preTimedTextIntegration } from "../scripts/lib/reviewed-timed-text-integration.mjs";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 
 const normalize = text => text.replaceAll("\r\n", "\n");
 const app = normalize(await readFile("app/converter/ConverterApp.tsx", "utf8"));
-const codeOwnerApp = normalize(preTimedTextIntegration("app/converter/ConverterApp.tsx", Buffer.from(app)).toString());
+const reviewedUi = "71011623a7eb4ba5e346dbfb13f7c895fc6d1624";
+const codeOwnerApp = normalize(preTimedTextIntegration("app/converter/ConverterApp.tsx", readArchivedGitSource(reviewedUi, "app/converter/ConverterApp.tsx")).toString());
 const oldApp = normalize(await readPreCatalogueUi("app/converter/ConverterApp.tsx"));
 const component = normalize(await readFile("app/converter/PublishedFormatsCatalogue.tsx", "utf8"));
 const oldComponent = normalize(await readPreCatalogueUi("app/converter/PublishedFormatsCatalogue.tsx"));
@@ -35,10 +37,9 @@ test("route memory label identifies recorded Chrome scope and never certifies th
   assert.ok(!app.includes("Correctness and complete-browser memory tested through"));
 });
 
-test("current application mounts the bounded component with explicit lifecycle and localhost qualification integration", () => {
-  // Account for ONLY reviewed lifecycle/private-option integration. Each hunk is
-  // unique and reversible; the complete historical UI comparison below remains
-  // mandatory and still catches every unrelated change.
+test("archived catalogue integration reverses exact hunks; current app still mounts the bounded component", () => {
+  // The historical comparison accepts only these old code-owner edits. Live
+  // mounting and memory disclosure are separate current-source checks.
   const codeOwnerEdits = [
     ['  publicProfilesFor,\n  temporarilyWithheldProfilesFor,\n', '  publicProfilesFor,\n'],
     ['  const temporarilyWithheldProfiles = useMemo(\n    () => temporarilyWithheldProfilesFor(inputFormat),\n    [inputFormat],\n  );\n  const audioEncodingOptionsEnabled', '  const audioEncodingOptionsEnabled'],
@@ -178,9 +179,10 @@ test("all402 current public registry cards retain old rendered content/order; un
 
 test("historical preimages keep their recorded hashes and cannot silently read current UI", async () => {
   assert.notEqual(app, oldApp); assert.notEqual(component, oldComponent);
-  const currentCss = normalize(await readFile("app/globals.css", "utf8")), oldCss = normalize(await readPreCatalogueUi("app/globals.css"));
   const isolatedProgress = "\n.progress-panel {\n  contain: layout paint;\n", historicalProgress = "\n.progress-panel {\n";
-  assert.equal(currentCss.split(isolatedProgress).length - 1, 1);
+  const liveCss = normalize(await readFile("app/globals.css", "utf8"));
+  assert.equal(liveCss.split(isolatedProgress).length - 1, 1);
+  const currentCss = normalize(readArchivedGitSource(reviewedUi, "app/globals.css").toString()), oldCss = normalize(await readPreCatalogueUi("app/globals.css"));
   const storageErrorStyles = '\n.conversion-error-summary {\n  margin: 0;\n}\n\n.conversion-error-details summary {\n  cursor: pointer;\n  font-weight: 600;\n}\n\n.conversion-error-details p {\n  margin: 0.5rem 0 0;\n  overflow-wrap: anywhere;\n  white-space: pre-wrap;\n}\n';
   const styleAnchor = '\n.progress-panel {', insertion = storageErrorStyles + styleAnchor;
   assert.equal(currentCss.split(insertion).length, 2, "Unique exact reviewed storage-error style insertion");

@@ -5,8 +5,7 @@ import { gunzipSync } from "node:zlib";
 import test from "node:test";
 import { deriveDocxHyperlinkScalingSeries,renderDocxHyperlinkScalingSeries } from "../scripts/lib/docx-hyperlink-scaling-series.mjs";
 import { reconcileChromiumBirths } from "../scripts/lib/reconcile-chromium-births.mjs";
-import { preDocxColors } from "../scripts/lib/reviewed-docx-colors.mjs";
-import { preDocxColorDriver } from "../scripts/lib/reviewed-docx-color-driver.mjs";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 const sha=b=>createHash("sha256").update(b).digest("hex");
 const seriesFile="evidence/2026-11-20T11-46-04-089Z-docx-hyperlink-scaling-series.json",raw=await readFile(seriesFile);
 assert.equal(sha(raw),"91558d4cf0367104185aed16e0cfd093b23bf18ee6ef87364cd55a8825018bae");
@@ -18,7 +17,7 @@ for(const [i,ref]of series.references.entries()){
   const journal=gunzipSync(packed,{maxOutputLength:16*1048576});assert.equal(sha(journal),r.nativeArchive.decodedSha256);
   reports.push(r);journals.push(JSON.parse(journal));
 }
-test("actual source-pinned current hyperlink scaling3x2 plus distinct clean largest1x independently reproduces every row and report",async()=>{
+test("actual source-pinned historical hyperlink scaling3x2 plus distinct clean largest1x independently reproduces every row and report",async()=>{
   const derived=deriveDocxHyperlinkScalingSeries(reports,journals);
   assert.deepEqual({...derived,references:series.references,generatedAt:series.generatedAt},series);
   assert.equal(derived.rows.length,7);assert.equal(derived.peakCompleteControlIncrementalPrivateMiB,187.2734375);
@@ -27,9 +26,12 @@ test("actual source-pinned current hyperlink scaling3x2 plus distinct clean larg
   assert.deepEqual(derived.rows.map(r=>r.outputBytes),[9295737,9295737,9295737,148682577,148682577,148682577,148682577]);
   const rendered=renderDocxHyperlinkScalingSeries(series);
   for(const [suffix,contents]of Object.entries(rendered))assert.equal(contents,(await readFile(seriesFile.replace(/\.json$/,"."+suffix))).toString());
-  for(const [file,pin]of Object.entries(reports[0].sourcePins)){
-    const bytes=await readFile(file);
-    assert.equal(sha(file==="scripts/qualify-docx-html.mjs"?preDocxColorDriver(bytes):preDocxColors(file,bytes)),pin,file);
+  // The browser ran with the reviewed scaling driver edits on the recorded
+  // parent. This subsequent commit preserves every exact byte from both runs.
+  for (const r of reports) {
+    assert.equal(r.executedHead, "3056047a40b91838d8faca5c575d25a42a8e0968");
+    for (const [file, pin] of Object.entries(r.sourcePins))
+      readArchivedGitSource("c25e4c78bfb13b55823a2c78af2b7161cffbea89", file, pin);
   }
 });
 test("all1768 native rows are retained; missing2 active samples remain unavailable and are not converted to zeros",()=>{

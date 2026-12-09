@@ -2,10 +2,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { inflateSync,gunzipSync } from "node:zlib";
-import { readFile } from "node:fs/promises";
 import { build } from "esbuild";
 import { makeSvgStripWorker,buildSvgStripWorker } from "../scripts/lib/svg-strip-worker-recipe.mjs";
 import { createOwnedRuntimeScratch } from "../scripts/lib/owned-runtime-scratch.mjs";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
+const archive = file => readArchivedGitSource("edd56842b13aef554bf3283c967c1cbef3871350", file);
 const bundle=await build({stdin:{contents:'export * from "./lib/private-svg-strip-pilot.ts";',loader:"ts",resolveDir:process.cwd()},bundle:true,platform:"node",format:"esm",write:false});
 const {runPrivateSvgStripPilot,svgStripPilotObservation,demultiplySvgRgba}=await import("data:text/javascript;base64,"+Buffer.from(bundle.outputFiles[0].contents).toString("base64"));
 function decodePng(parts,width,height){
@@ -73,8 +74,8 @@ test("native pixel failure survives both image and BBox cleanup errors",{timeout
   await assert.rejects(runPrivateSvgStripPilot({renderer,width:1,height:1,observation:svgStripPilotObservation(),assertActive(){},async write(){},onRows(){},onRasterized(){}}),error=>error===primary);
   assert.equal(imageReleased,1);assert.equal(boxReleased,1);
 });
-test("private worker overlay reverses to the entire pinned source and changes only SVG block plus writer URL resolution",async()=>{
-  const worker=await readFile("workers/conversion.worker.ts"),bridge=await readFile("workers/random-access-destination.ts");
+test("private worker overlay reverses to the entire pinned source and changes only SVG block plus writer URL resolution",()=>{
+  const worker=archive("workers/conversion.worker.ts"),bridge=archive("workers/random-access-destination.ts");
   const result=makeSvgStripWorker(worker,bridge,"/assets/direct-file-writer.worker-Cd6e6fgR.js");
   assert.equal(result.proof.workerWholeSourceReversed,true);assert.equal(result.proof.bridgeOnlyUrlResolutionChanged,true);
   assert.match(result.generated,/new RegExp\(`/);assert.match(result.generated,/runPrivateSvgStripPilot\(\{renderer/);
@@ -86,13 +87,13 @@ test("80/128-row private workers change only the row constant in their archived 
   for(const centralRows of [80,128]){
   const runtime=await createOwnedRuntimeScratch("svg-reproduced-qualification-");
   try{
-    const pin=await buildSvgStripWorker({root:process.cwd(),runtime,centralRows});
+    const pin=await buildSvgStripWorker({root:process.cwd(),runtime,centralRows,readArchivedSource:archive});
     const changed=gunzipSync(Buffer.from(pin.generatedSourceArchives.viewportHelper.gzipBase64,"base64")).toString();
-    const original=(await readFile("lib/private-svg-strip-pilot.ts")).toString();
+    const original=archive("lib/private-svg-strip-pilot.ts").toString();
     assert.equal(changed.replace(`export const SVG_PILOT_ROWS = ${centralRows};`,"export const SVG_PILOT_ROWS = 64;"),original);
     const worker=gunzipSync(Buffer.from(pin.generatedSourceArchives.worker.gzipBase64,"base64")).toString();
     assert.match(worker,/onViewport: \(\) => observeSvgMemory\(metrics, "rasterized", getInitializedResvgMemory\(\)\)/);
-    assert.equal(pin.centralRows,centralRows);assert.equal(pin.publicPromotion,false);
+    assert.equal(pin.centralRows,centralRows);assert.equal(pin.publicPromotion,false);assert.equal(pin.historicalSourceOnly,true);
     await assert.rejects(buildSvgStripWorker({root:process.cwd(),runtime,centralRows:129}));
   }finally{await runtime.close();}
   }

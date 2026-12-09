@@ -50,7 +50,7 @@ export function makeSvgStripWorker(worker, bridge, writerUrl) {
     reviewedPrivateDocxHtmlIntegration:reviewedWorker.reviewedDocxHtmlChange,
     pinnedHistoricalWorkerSha256:reviewedWorker.historicalSha256}};
 }
-export async function buildSvgStripWorker({root,runtime,centralRows=64}) {
+export async function buildSvgStripWorker({root,runtime,centralRows=64,readArchivedSource}) {
   assert.ok([64,80,128].includes(centralRows));
   assert.equal(path.dirname(runtime.directory),path.join(root,"work"));
   assert.match(path.basename(runtime.directory),/^svg-reproduced-qualification-[A-Za-z0-9]{6}$/);
@@ -58,14 +58,18 @@ export async function buildSvgStripWorker({root,runtime,centralRows=64}) {
   const assets=await readdir(path.join(root,"dist/client/assets")), writers=assets.filter(name=>/^direct-file-writer\.worker-[\w-]+\.js$/.test(name));
   assert.equal(writers.length,1); const writerUrl="/assets/"+writers[0], writer=await readFile(path.join(root,"dist/client",writerUrl));
   assert.equal(sha(writer),"b4feabf1df1d40cbf39236cbf5cb6b9b9d027d83b470323a2d42d3cb2618286c");
-  const entries=await Promise.all(Object.keys(stripWorkerPins).map(file=>readFile(path.join(root,file))));
+  // Tests can rebuild an archived diagnostic with a complete archived module
+  // closure. The default for any new qualification still reads live files and
+  // refuses unexpected bytes. A replay never claims current-build acceptance.
+  const sourceBytes = readArchivedSource ?? (file => readFile(path.join(root,file)));
+  const entries=await Promise.all(Object.keys(stripWorkerPins).map(sourceBytes));
   const recipe=makeSvgStripWorker(...entries,writerUrl), loads=[];
   const sources={};
   const result=await build({absWorkingDir:root,entryPoints:["workers/conversion.worker.ts"],bundle:true,platform:"browser",format:"esm",target:"es2022",
     minify:true,write:false,metafile:true,plugins:[{name:"private-svg-strip-source-overlay",setup(api){api.onLoad({filter:/\.(?:ts|mts|mjs|js)$/},async args=>{
       const relative=path.relative(root,args.path).replaceAll("\\","/");
       if(relative.startsWith("node_modules/")) return;
-      assert.ok(!relative.startsWith("../")); const bytes=await readFile(args.path); assert.ok(bytes.length<=1048576);
+      assert.ok(!relative.startsWith("../")); const bytes=await sourceBytes(relative); assert.ok(bytes.length<=1048576);
       sources[relative]={bytes:bytes.length,sha256:sha(bytes)};
       let contents;
       if(relative==="workers/conversion.worker.ts") contents=recipe.generated;
@@ -73,17 +77,18 @@ export async function buildSvgStripWorker({root,runtime,centralRows=64}) {
       if(relative==="lib/private-svg-strip-pilot.ts"&&centralRows!==64)
         contents=replace(bytes.toString(),"export const SVG_PILOT_ROWS = 64;",`export const SVG_PILOT_ROWS = ${centralRows};`);
       if(contents!==undefined){loads.push(relative);return {contents,loader:"ts",resolveDir:path.dirname(args.path)};}
+      if(readArchivedSource)return {contents:bytes,loader:/\.m?ts$/.test(relative)?"ts":"js",resolveDir:path.dirname(args.path)};
     });}}]});
   assert.deepEqual(loads.sort(),[...Object.keys(stripWorkerPins),...(centralRows===64?[]:["lib/private-svg-strip-pilot.ts"])].sort()); assert.equal(result.outputFiles.length,1);
   const bytes=result.outputFiles[0].contents; assert.ok(bytes.length<=1048576); assert.ok(Buffer.from(bytes).includes(Buffer.from("Rasterizing SVG strips")));
   const file=path.join(runtime.directory,"private-svg-strip-worker.mjs"); await writeFile(file,bytes,{flag:"wx"});
   const archives=Object.fromEntries([["worker",recipe.generated],["bridge",recipe.generatedBridge]].map(([key,text])=>[key,{bytes:Buffer.byteLength(text),sha256:sha(text),gzipBase64:gzipSync(text,{level:9}).toString("base64")}])) ;
   if(centralRows!==64){
-    const helper=replace((await readFile(path.join(root,"lib/private-svg-strip-pilot.ts"))).toString(),"export const SVG_PILOT_ROWS = 64;",`export const SVG_PILOT_ROWS = ${centralRows};`);
+    const helper=replace((await sourceBytes("lib/private-svg-strip-pilot.ts")).toString(),"export const SVG_PILOT_ROWS = 64;",`export const SVG_PILOT_ROWS = ${centralRows};`);
     archives.viewportHelper={bytes:Buffer.byteLength(helper),sha256:sha(helper),gzipBase64:gzipSync(helper,{level:9}).toString("base64")};
   }
-  for(const [relative,pin] of Object.entries(sources))assert.equal(sha(await readFile(path.join(root,relative))),pin.sha256,relative);
+  for(const [relative,pin] of Object.entries(sources))assert.equal(sha(await sourceBytes(relative)),pin.sha256,relative);
   return {file,bytes:bytes.length,sha256:sha(bytes),centralRows,esbuildVersion,sourceClosure:sources,generatedSourceArchives:archives,
     recipe:recipe.proof,writer:{url:writerUrl,bytes:writer.length,sha256:sha(writer)},publicPromotion:false,
-    privateCompilerDiffersFromVite:true,memoryAcceptance:false};
+    privateCompilerDiffersFromVite:true,memoryAcceptance:false,...(readArchivedSource?{historicalSourceOnly:true}:{})};
 }

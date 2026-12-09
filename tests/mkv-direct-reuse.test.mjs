@@ -5,20 +5,22 @@ import test from "node:test";
 import { gunzipSync } from "node:zlib";
 import { transform } from "esbuild";
 import { prepareMkvDirectReuseOverlay } from "../scripts/lib/mkv-direct-reuse-overlay.mjs";
-import { preTimedTextIntegration } from "../scripts/lib/reviewed-timed-text-integration.mjs";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 import { compareSmallMkvPacketClocks } from "../scripts/lib/mkv-direct-packet-clocks.mjs";
 import { inspectMkvMp4TimelineBoxes } from "../scripts/lib/mkv-mp4-timeline-boxes.mjs";
 import { directWrapperSha256, makeMkvEditListTimelineCandidate } from "../media/ffmpeg/mkv-edit-list-timeline-candidate.mjs";
 
 const read = file => readFile(new URL("../" + file, import.meta.url));
 const paths = ["workers/conversion.worker.ts", "workers/media-remux.ts", "workers/random-access-destination.ts"];
-const sources = Object.fromEntries(await Promise.all(paths.map(async file => [file, preTimedTextIntegration(file, await read(file))])));
 const raw = await read("scripts/lib/private-mkv-write-reuse.ts");
 const { code } = await transform(raw.toString(), { loader: "ts", format: "esm" });
 const { createMkvWriteReuse, MKV_REUSE_WRITE_BYTES } = await import("data:text/javascript;base64," + Buffer.from(code).toString("base64"));
 
 test("the two private MKV arms share exact destination routing and native inputs and differ only in the async write allocation", async () => {
   const asset = "/assets/direct-file-writer.worker-test.js";
+  const cycle = JSON.parse(await read("evidence/2026-11-08-mkv-direct-reuse-cycle.json"));
+  assert.equal(cycle.terminalControl.executedHead, "a039b6894799694faf9c6cc2569144f36cf1e1b3");
+  const sources = Object.fromEntries(paths.map(file => [file, readArchivedGitSource(cycle.terminalControl.executedHead, file)]));
   const fresh = prepareMkvDirectReuseOverlay(sources, "fresh", asset), reuse = prepareMkvDirectReuseOverlay(sources, "reuse", asset);
   for (const file of [paths[0], paths[2]]) assert.equal(fresh.files[file], reuse.files[file]);
   assert.equal(fresh.files[paths[1]], sources[paths[1]].toString());

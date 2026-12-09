@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { gunzipSync } from "node:zlib";
-import { preDocxColors } from "../scripts/lib/reviewed-docx-colors.mjs";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
 const raw = await readFile("evidence/2026-11-20T11-26-08-834Z-docx-html-qualification.json");
 assert.equal(sha(raw),"f2895157d1ef2259b812eaf7736a816942324df1e35e70c18b7e50944394bcfb");
@@ -11,12 +11,14 @@ const r = JSON.parse(raw), packed = await readFile(r.nativeArchive.file);
 assert.equal(sha(packed),r.nativeArchive.sha256); assert.equal(sha(packed),"61cced87542189f8d835040a8aee1e0cf1b7e7bbebe721ae2ea2f3d9f814d88b");
 const journal = gunzipSync(packed,{maxOutputLength:4194304}); assert.equal(sha(journal),r.nativeArchive.decodedSha256);
 const samples = JSON.parse(journal);
-test("genuine private production Word hyperlink fixture has three repeat outputs, real-payload cancellation, write failure and exact recovery",async()=>{
+test("genuine private production Word hyperlink fixture has three repeat outputs, real-payload cancellation, write failure and exact recovery",()=>{
   assert.equal(r.status,"passed-private-docx-hyperlinks-and-recovery-not-scaling-or-promotion");
   assert.deepEqual(r.cases.map(c=>c.kind),["complete","complete","complete","payload-cancel","write-error","complete"]);
-  for(const file of ["workers/docx-hyperlinks.ts","workers/docx-html-conversion.ts","workers/docx-outline.ts","workers/docx-numbering.ts",
-    "workers/conversion.worker.ts","lib/capability-registry.ts","scripts/lib/docx-hyperlink-fixtures.py"])
-    assert.equal(sha(preDocxColors(file, await readFile(file))),r.sourcePins[file],file);
+  assert.equal(r.executedHead, "6b8aefe3de0c6c76d4ea0d4e22a454d4140350c1");
+  // The executed edits were then committed exactly; the receipt's original
+  // full-byte digests, not the current worktree, authenticate this overlay.
+  for (const [file, pin] of Object.entries(r.sourcePins))
+    readArchivedGitSource("3056047a40b91838d8faca5c575d25a42a8e0968", file, pin);
   assert.equal(r.fixture.bytes,37974); assert.equal(r.tableFixture.generator,"python-docx"); assert.equal(r.tableFixture.version,"1.2.0");
   assert.equal(r.tableFixture.anchorContentBytes,210000); assert.equal(r.tableFixture.realHyperlinkRelationships,true);
   for(const c of r.cases.filter(c=>c.kind==="complete")){

@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import { summarizeDocxHtmlRunMemory } from "../scripts/lib/docx-html-scaling-control.mjs";
-import { prePptxMetricWorker } from "../scripts/lib/reviewed-pptx-destination-metrics.mjs";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 const read = file => readFile(new URL("../" + file, import.meta.url));
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
 const reports = [];
@@ -58,7 +58,7 @@ test("both finalized native journals reproduce exact full-tree peaks and every c
   assert.equal(reports[1].memory.incrementalPrivateMiB, 104.99609375); assert.equal(reports[1].memory.unavailableSamples, 1);
 });
 
-test("candidate exceeds preregistered10percent criterion on byte-identical inputs/settings/outputs; only private DOCX backend selection changed", async () => {
+test("candidate exceeds preregistered10percent criterion on byte-identical inputs/settings/outputs; only private DOCX backend selection changed", () => {
   const [a, b] = reports, p = b.performanceCandidate;
   assert.equal(p.accepted, true); assert.equal(p.minimumLargeMedianImprovement, .10);
   assert.equal(p.identicalInputSettingsAndOutputHashesVerified, true); assert.match(p.caveat, /not randomized/);
@@ -70,12 +70,13 @@ test("candidate exceeds preregistered10percent criterion on byte-identical input
   }
   assert.equal(median(a), p.baselineLargeMedianMs); assert.equal(median(b), p.candidateLargeMedianMs);
   assert.equal(1 - median(b) / median(a), p.observedMedianImprovement); assert.ok(p.observedMedianImprovement >= .10);
-  const source = prePptxMetricWorker(await read("workers/conversion.worker.ts"));
+  const worker = "workers/conversion.worker.ts";
+  const source = readArchivedGitSource(b.executedHead, worker, b.sourcePins[worker]);
   assert.equal(sha(source), "57b9f4b9edeb981d9d267e8e2892d89007c114fb999708aff2407311b0147ce9");
   const before = '        profileId === "avi-to-flv" || profileId === "mkv-to-mp4",';
   const after = '        profileId === "avi-to-flv" || profileId === "mkv-to-mp4" || profileId === "docx-to-html",';
   assert.equal(source.toString().split(after).length, 2);
-  assert.equal(sha(source.toString().replace(after, before)), a.sourcePins["workers/conversion.worker.ts"]);
+  assert.deepEqual(Buffer.from(source.toString().replace(after, before)), readArchivedGitSource(a.executedHead, worker, a.sourcePins[worker]));
 });
 
 test("direct cancellation/error/recovery, privacy and finally cleanup pass while native picker, complex fidelity and release stay unverified", () => {

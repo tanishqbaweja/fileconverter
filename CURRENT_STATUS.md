@@ -4,6 +4,33 @@ Updated 2026-12-09 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Release decision for `2b1fc01e`: HOLD
+
+The `media-options` candidate was 1,187 commits ahead of unchanged `main`,
+with no exact-commit hosted checks at audit start. Both retained evidence
+audits pass for 402 published profiles (387 exact raw-report pairs, 15 compact
+fallbacks). The local package has 93 matching engine files and 19 explicitly
+bounded Wasm modules. None of this certifies every profile on the current
+build; no deployment or route promotion was performed.
+
+- Exact candidate [portable verification](https://github.com/tanishqbaweja/fileconverter/actions/runs/48260135242)
+  failed: production build passed, portable tests emitted 11 archive-source
+  assertion failures before runner shutdown, and privacy/package tests were
+  skipped. Fixed provenance checks to authenticate exact historical revisions
+  and added the missing worker lifecycle contracts. The corrected local
+  portable suite passed all 3,107 tests (820 files); 165 private qualification
+  files were not run. Next: one hosted check on the repair commit, not a
+  replay of the failed SHA. No hosted pass on the repair is claimed yet.
+- Large video: keep corrected lossless MKV-to-MP4 and private CPU VP9 withheld.
+  The 343.395/380.582 MiB failures still exceed 250 MiB. Only a genuinely
+  distinct compliant change plus the original repeat/recovery gates can
+  reopen these decisions; do not replay the unchanged runs.
+- Final coverage: current full functional/reproduction results and new
+  native OS picker/external destination coverage remain open. Historical
+  headed samples and recent headless real handles are not interchangeable.
+
+[Exact audit, next evidence, and compact-only route list](evidence/2026-12-09-release-audit-2b1fc01e.json).
+
 ## Physical MOV and 3GP subtitle offsets beyond 4 GiB passed
 
 The same production worker extracted an explicitly selected `tx3g` track from
