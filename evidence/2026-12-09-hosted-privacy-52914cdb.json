@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "scope": "Hosted privacy-verify only; no full conversion, memory stress, or engine reproduction acceptance",
+  "runId": 48419115949,
+  "jobId": 148715226471,
+  "executedHead": "52914cdb8c314932eb2cd5ebf6a753d6d3520b32",
+  "parentWithPortableProof": "f96a93d50e3014deb03466df8e03c83c626c8106",
+  "parentPortableRun": 48417393045,
+  "startedAt": "2026-12-09T22:20:27Z",
+  "finishedAt": "2026-12-09T22:23:07Z",
+  "status": "completed",
+  "conclusion": "success",
+  "verification": {
+    "freshDefaultProductionBuild": true,
+    "manifestProfiles": 402,
+    "privacyOfflineAndStaticHosting": {
+      "passed": 21,
+      "failed": 0,
+      "seconds": 44.5
+    },
+    "releaseEngineFiles": 93,
+    "releaseWasmFiles": 19,
+    "releaseSvgPackageAbsent": true,
+    "releaseWasmDeclarationsAudited": true,
+    "compactResultRetained": true,
+    "ownedHostedRuntimeRemoved": true
+  },
+  "notRun": [
+    "portable unit tests (scope intentionally skipped)",
+    "five full conversion and independent-validator suites",
+    "engine source rebuilds",
+    "Windows whole-tree stress",
+    "native-picker and headed acceptance"
+  ],
+  "falseClaimsAvoided": {
+    "fullGoalComplete": false,
+    "releaseApproved": false,
+    "publicRoutesPromoted": false,
+    "localMediaReadOrUploaded": false
+  },
+  "nextEvidence": "Dispatch browser-matrix once on the branch with unchanged production code and record all five terminal job outcomes. Do not repeat portable or privacy checks merely to get that matrix."
+}

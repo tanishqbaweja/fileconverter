@@ -1,5 +1,12 @@
 # Remaining work audit
 
+2026-12-09 UTC T-10 **corrected hosted privacy/package gate PASS** on
+`52914cdb` (48419115949): 21/21, fresh release build and owned cleanup.
+Retain the prior failure and separate portable pass at their exact SHAs.
+Next five conversion/validator suites via `browser-matrix`, then the applicable
+engine reproductions; Windows stress, native picker and release remain open.
+[Hosted receipt](evidence/2026-12-09-hosted-privacy-52914cdb.json).
+
 2026-12-09 UTC T-10 **repaired hosted portable gate passed** (3,103/3,107,
 four skips), but the exact workflow is still failed: browser privacy/hosting
 20/21 on a stale inspection read assertion. Independent slice measurements

@@ -4,7 +4,14 @@ Updated 2026-12-10 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
-## Hosted portable units passed; privacy check found a stale read-count assertion
+## Hosted portable units and separate corrected privacy/package gate passed
+
+[Run `48419115949`](https://github.com/tanishqbaweja/fileconverter/actions/runs/48419115949)
+on `52914cdb` passed all 21 privacy/offline/static-hosting checks (44.5 s),
+the fresh production build, 93-file/19-Wasm release package, and owned cleanup.
+Portable units were not repeated. This separately resolves the stale read
+assertion below; full conversion matrix, engine reproduction, native picker,
+and unchanged large-memory holds remain. [Pass receipt](evidence/2026-12-09-hosted-privacy-52914cdb.json).
 
 [Run `48417393045`](https://github.com/tanishqbaweja/fileconverter/actions/runs/48417393045)
 on `f96a93d5` passed 3,103 hosted portable tests with four skips and no failures;
@@ -19,7 +26,8 @@ The hosted release-omission step did not run; hosted cleanup did pass.
 `privacy-verify` reruns only the fresh package/privacy gate; `browser-matrix`
 selects all five conversion suites without repeating portable verification.
 Normal full CI unchanged. [Run receipt and repair](evidence/2026-12-09-hosted-portable-f96a93d5.json).
-Release remains HOLD: do not relabel a failed overall run as green.
+Next distinct hosted gate: `browser-matrix`. Do not repeat the green portable
+or privacy checks to get it. Release remains HOLD.
 
 ## Release decision for `2b1fc01e`: HOLD
 

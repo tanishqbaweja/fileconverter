@@ -1,5 +1,13 @@
 # Tested conversion ledger
 
+2026-12-09 UTC **hosted privacy-verify PASS**. Exact-source run `48419115949`
+on `52914cdb` built the default release and passed all 21 privacy, offline,
+static-hosting and SVG publication controls in 44.5 s. Registry/Wasm audit,
+93 engine files/19 Wasm, no private SVG assets and owned hosted cleanup pass.
+Portable units, full conversion matrix and source-engine rebuilds not run in
+this dispatch. Unchanged production sources and limits. The earlier 20/21
+failure stays recorded below. [Receipt](evidence/2026-12-09-hosted-privacy-52914cdb.json).
+
 2026-12-09 UTC **repaired hosted portable PASS; browser 20/21**.
 Exact `f96a93d5` run `48417393045`: 3,103 portable passes, four skips,
 no failures, 165 qualification files unrun. Production build and release
