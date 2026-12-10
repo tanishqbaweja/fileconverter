@@ -4,6 +4,17 @@ Updated 2026-12-10 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Native Windows Save sign-off is ready for a human check
+
+The [README procedure](README.md#native-destination-sign-off) uses an exact
+CSV fixture, a disposable sentinel, two expected TSV saves, and a read-only
+verifier for before/after/cleanup. Its compact receipts omit folder paths;
+54 focused tests passed, including rejection of unrelated files, unexpected
+bytes, linked files, and an incorrectly labelled second location. The
+verifier cannot observe an OS dialog and does not claim one was exercised.
+No local browser was launched and no actual second location was accessed.
+[Verifier receipt](evidence/2026-12-10-native-destination-verifier.json).
+
 ## SVG: retained memory timeline and rounded-alpha model checked offline
 
 Three independent reference pages ran in the same measured Chrome

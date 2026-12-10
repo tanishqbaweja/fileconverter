@@ -1,5 +1,13 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **native Save verifier readiness, 54/54 focused**.
+Exact handwritten TSV expectation, stable tracked input and sentinel
+hash, wrong bytes and linked-file rejection, bounded directory
+inspection, same-folder proof and empty-folder cleanup. These were
+synthetic file checks in owned scratch, not a browser conversion,
+native Save dialog or external-drive test.
+[Scope and result](evidence/2026-12-10-native-destination-verifier.json).
+
 2026-12-10 UTC **SVG trace replay and analytic model falsification**.
 Local `node scripts/analyze-svg-reference-windows.mjs` reproduced
 all three archived reference/Wasm windows and the original 265.445 MiB

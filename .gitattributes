@@ -4,3 +4,5 @@ media/ffmpeg/patches/matroska-bounded-no-cues.patch -whitespace
 fixtures/qualification-tools/within-test-mkv-header-core.mjs -text
 fixtures/qualification-tools/within-test-mkv-header-core.wasm -text
 fixtures/qualification-tools/LICENSE.ffmpeg-lgpl3 -text
+fixtures/data/sample.csv text eol=lf
+fixtures/data/native-picker-sentinel.tsv text eol=lf

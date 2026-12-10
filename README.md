@@ -343,30 +343,50 @@ This is small-case UI/recovery evidence, not large-file qualification.
 
 Headless tests exercise real browser file handles through an injected picker.
 They do not operate the OS Save dialog. For a human-led check, use the regular
-local production page without `?test=1`, an unchanged Chromium profile, and
-the tracked `fixtures/data/sample.csv` input. Use a new disposable
-subdirectory in this repository's `work` folder for the first pass. Only use
-a second drive or location if the human tester explicitly approves it and
-selects a new disposable folder there. Do not use `test.mkv` or a personal file.
+local production page without `?test=1`, an unchanged Chromium profile,
+and the tracked `fixtures/data/sample.csv` input. Record the browser
+edition/version and the Git commit of the production build you actually
+opened. Do not use `test.mkv` or a personal file.
 
-1. Select CSV → TSV, open **Choose destination file**, and cancel the dialog.
-   On a fresh selection, no destination should appear and conversion must stay
-   disabled. Reopen the dialog, choose `sample.tsv` in the test folder, and
-   confirm that the app shows that destination before starting.
-2. Convert and verify that the file is in exactly the selected folder.
-   Independently parse the CSV and TSV with delimiter-aware readers and
-   compare the records, including the quoted fields and Unicode. Verify that
-   the input hash is unchanged. Record the browser version and commit.
-3. Start from a fresh selection with an existing **disposable** TSV in that
-   folder, record its hash, then cancel or decline the picker overwrite
-   prompt. Confirm its hash is unchanged. Choose a different target and retry
-   successfully. This tests picker cancellation, not cancellation during
-   writes; record those as separate cases.
-4. Remove only the disposable files you created. Retain a compact receipt
-   with the observed outcomes and any missing confirmation, not screenshots
-   of personal directories or copies of converted data.
+Use a new disposable folder inside this repository's `work` folder.
+Create it yourself and copy the tracked
+`fixtures/data/native-picker-sentinel.tsv` into it as `keep-existing.tsv`.
+There should be no other files there. In the repository terminal,
+set `$nativeSaveFolder` to the absolute folder path and run:
 
-Repeat on an explicitly selected second location to claim that coverage.
+```powershell
+node scripts/verify-native-destination.mjs before project "$nativeSaveFolder"
+```
+
+1. Select CSV → TSV, open **Choose destination file**, and cancel. Confirm
+   there is no selected destination and conversion stays disabled. Reopen
+   the dialog, choose `sample.tsv` in the test folder, check the name shown
+   by the app, and convert.
+2. Start again from a fresh file selection. In the real Save dialog, select
+   the disposable `keep-existing.tsv`, then cancel the dialog or decline the
+   overwrite prompt if one appears. Record which action you observed. Reopen
+   the picker, choose `retry.tsv` in the same folder, and convert.
+3. Run the `after` check below. It independently compares both outputs to
+   the hand-authored tab-separated bytes (including quoted newline, quotes,
+   Unicode and line endings), plus the unchanged CSV and marker. Keep the
+   terminal receipt, not copies of the media or screenshots of directories.
+4. Remove only those three disposable files that you created. Run the
+   `empty` check while the same folder still exists, then remove the empty
+   folder. Record actual UI behavior beside the `before`, `after`, and
+   `empty` receipts; the matching folder IDs help link all three. The
+   verifier is read-only and cannot observe or certify dialog actions.
+
+```powershell
+node scripts/verify-native-destination.mjs after project "$nativeSaveFolder"
+# After removing only the three proof files:
+node scripts/verify-native-destination.mjs empty project "$nativeSaveFolder"
+```
+
+Repeat only if you explicitly choose a new disposable local folder
+outside the repository, such as on an external SSD. Use `second`
+instead of `project` for all three verifier commands. A different
+path root is noted separately; the verifier does not infer a different
+physical drive from the label. Don't use a network-mounted location.
 The public CSV check does not qualify withheld routes, job cancellation,
 mid-write permission loss, or full-process-tree memory.
 

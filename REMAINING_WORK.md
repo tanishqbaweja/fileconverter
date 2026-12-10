@@ -1,5 +1,14 @@
 # Remaining work audit
 
+2026-12-10 UTC A-03 / T-06 **native destination proof prepared; manual
+action remains**. A known sentinel and a read-only verifier now check
+the same disposable folder before, after both exact outputs, and
+after cleanup, keeping personal paths out of the receipt. 54 focused
+tests passed with synthetic owned files only. Native dialog choices,
+real second location and permission behavior have not been observed.
+Use the [README protocol](README.md#native-destination-sign-off) for the
+actual human-led check. [Verifier receipt](evidence/2026-12-10-native-destination-verifier.json).
+
 2026-12-10 UTC N-05 / T-07 / T-09 **SVG offline replay rejects the simple
 analytic-coverage fix and preserves the complete-tree failure**. Base
 geometry, original receipt and trace ZIP are hash-bound. After all

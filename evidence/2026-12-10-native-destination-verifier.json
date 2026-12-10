@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "scope": "Read-only file evidence for the manual native Windows Save dialog protocol",
+  "status": "verifier-ready-native-save-unverified",
+  "verifier": "scripts/verify-native-destination.mjs",
+  "source": {
+    "path": "fixtures/data/sample.csv",
+    "bytes": 87,
+    "sha256": "6a30e8f50200e6b591a94141cf4755799e7d9eef4ada016d9727286c560d4f13"
+  },
+  "sentinel": {
+    "path": "fixtures/data/native-picker-sentinel.tsv",
+    "sha256": "4ab73f39365ac09e8616b9f332caa0d49e71e87fe97f0ce225d379f5ba08abdc"
+  },
+  "phases": ["before", "after", "empty"],
+  "focusedTests": {"passed": 54, "failed": 0, "nativeVerifierCases": 3},
+  "lintPassed": true,
+  "syntheticTestWritesLimitedToDisposableOwnedWork": true,
+  "humanRealDialogObserved": false,
+  "actualSecondLocationTested": false,
+  "browserStarted": false,
+  "conversionRun": false,
+  "next": "Human follows README native destination sign-off using the normal production page. Match the three folder IDs and fixture hashes, give browser version and build commit, and record observed cancel, save, sentinel cancellation and retry. Repeat only at an explicitly chosen second local location. Keep this evidence distinct from headless injected picker, mid-write permission, and large-route gates."
+}
