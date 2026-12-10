@@ -1,0 +1,33 @@
+{
+  "scope": "Shared direct destination worker startup transaction cleanup, with a headless normal-page success regression",
+  "parentCommit": "2c10a2ac93ec90e38cc7a75fad06d6ebbaf70ed3",
+  "workerGitBlob": "d4d5668d24bb55083f71b7c86ab6192c62a0e80f",
+  "regressionTestGitBlob": "00ed6b8c3f6b7fa46404b64fff9691d93c0551dd",
+  "browserWorkerAsset": "direct-file-writer.worker-BwPn9gHW.js",
+  "problem": "If creation succeeded and the initial truncate or getWriter threw, the child posted init-error before explicitly aborting the opened transaction. The parent terminates on init-error.",
+  "change": "Keep the opened stream local until the writer is acquired. On initialization failure attempt to abort the unlocked stream and wait for that promise to settle before replying. Never close/commit it in this path. Preserve the original error even when abort itself rejects.",
+  "checks": {
+    "focusedNodeTestsPassed": 11,
+    "startupRegressionsPassed": 2,
+    "eslint": "passed",
+    "typescript": "passed",
+    "browserProductionBuild": "passed",
+    "browser": "headless installed Chrome 158.0.8127.108",
+    "playwrightCase": "cached direct destination writer converts while offline",
+    "playwrightPassed": 1,
+    "browserCaseSeconds": 4.2,
+    "coverage": "Public normal page, injected picker returning a native OPFS handle; actual shared direct writer bundle was cached, converted the tracked CSV to TSV online and offline, and both outputs contained the expected tab-delimited header. Exceptional startup sequence was tested against the actual bundled worker using an injected stream, not forced on disk in Chrome."
+  },
+  "setupAttemptsBeforeBrowserRan": [
+    "Local launch wrapper import error; no runtime created.",
+    "Build produced the candidate; Wrangler was not on the runner shell PATH, so no browser was launched and owned scratch was removed.",
+    "Birth-owned production server started; fully anchored Playwright grep matched no test. Server and scratch were removed. Verified discovery and reused the built candidate for the single actual browser run."
+  ],
+  "ownedProductionServerClosed": true,
+  "ownedRuntimeRemoved": true,
+  "protectedOriginalTouched": false,
+  "dockerUsed": false,
+  "nativeOsPickerVerified": false,
+  "wholeTreeMemoryAcceptance": false,
+  "publicScopeExpanded": false
+}

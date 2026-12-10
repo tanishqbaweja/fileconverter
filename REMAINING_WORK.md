@@ -1,5 +1,14 @@
 # Remaining work audit
 
+2026-12-10 UTC A-03 / T-05 **shared direct writer setup-error cleanup**.
+If initial truncate or writer acquisition rejects, the uncommitted stream is
+aborted before the parent receives the error and terminates the worker.
+The original error survives an abort failure. Eleven focused unit checks and
+the built normal-page headless online/offline CSV→TSV direct writer test
+passed. Native picker/external destination sign-off remains open; the README
+now documents a human-led public-route control. No stress or route promotion.
+[Receipt](evidence/2026-12-10-direct-writer-startup-abort.json).
+
 2026-12-09 UTC T-10 **the hosted browser matrix is terminal**. Exact
 `3715caf6` run `48419973562`: four suites green (809 cases); image only failed
 (84 pass / 69 fail: 68 premature success-state checks, one short APNG

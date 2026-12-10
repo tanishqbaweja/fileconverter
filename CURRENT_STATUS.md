@@ -4,6 +4,16 @@ Updated 2026-12-10 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Shared direct writer startup cleanup passed focused checks
+
+Abort the not-yet-committed destination stream before reporting initial
+truncate/writer-acquisition errors to the parent process. Eleven focused unit
+checks and the built production CSV→TSV direct path passed, with the latter
+running online and offline in installed headless Chrome. The test picker
+returned a real OPFS handle; it was not the OS dialog. The README has a
+human-led native picker protocol. No large or headed run started.
+[Receipt](evidence/2026-12-10-direct-writer-startup-abort.json).
+
 ## Latest browser matrix and release engine evidence
 
 [Run 48419973562](https://github.com/tanishqbaweja/fileconverter/actions/runs/48419973562)

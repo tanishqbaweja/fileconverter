@@ -1,5 +1,14 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **direct writer initialization abort**. Eleven focused unit
+checks, TypeScript, and affected-file lint passed. A new production build
+passed a focused public CSV→TSV direct-writer check in headless installed
+Chrome, online and offline, with the test picker returning a real browser
+handle. The two new fault tests prove abort ordering and original-error
+retention. Owned server, scratch and outputs were cleaned. No native OS
+picker, stress, or alternate browser claim.
+[Receipt](evidence/2026-12-10-direct-writer-startup-abort.json).
+
 2026-12-09 UTC **four conversion suites pass; image gate fails**. Exact run
 `48419973562` on `3715caf6`: media-remux 554, streaming 238, audio metadata
 9, audio destination scopes 8. Image 84 pass / 69 fail (68 idle/running

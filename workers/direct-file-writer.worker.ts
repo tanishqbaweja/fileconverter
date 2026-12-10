@@ -132,19 +132,28 @@ writerScope.onmessage = (event: MessageEvent<DirectWriterRequest>) => {
     return;
   }
   void (async () => {
+    let openingStream: FileSystemWritableFileStream | null = null;
     try {
       control = new Int32Array(message.controlBuffer);
       payload = new Uint8Array(message.payloadBuffer);
       errorBytes = new Uint8Array(message.errorBuffer);
       ownedPayload = new Uint8Array(payload.byteLength);
       testFault = message.testFault;
-      const writable = await message.handle.createWritable({
+      openingStream = await message.handle.createWritable({
         keepExistingData: false,
       });
-      await writable.truncate(0);
-      streamWriter = writable.getWriter();
+      await openingStream.truncate(0);
+      streamWriter = openingStream.getWriter();
+      openingStream = null;
       post({ type: "ready" });
     } catch (error) {
+      // The parent terminates this worker when it receives init-error.
+      // Release the uncommitted transaction before sending that response.
+      try {
+        await openingStream?.abort(error);
+      } catch {
+        // An already errored/closed stream can reject abort; preserve the cause.
+      }
       post({ type: "init-error", message: errorText(error) });
     }
   })();
