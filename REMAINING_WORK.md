@@ -1,5 +1,14 @@
 # Remaining work audit
 
+2026-12-10 UTC M-03 / T-07 **first wired Edge scale attempt ended before
+conversion**. One Windows launcher-version command failed; the original
+feature pin was observed on direct read-only recheck. No scratch was
+allocated, no browser arm ran, and the untouched `test.mkv` hash
+matched. Retain the failed receipt; retry only through the now-bounded
+15-second Edge scale version lookup, with unchanged exact binary,
+code and content checks. 30 focused tests and the live extended lookup
+passed. [Failed preparation](evidence/2026-12-10T06-19-30-135Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json).
+
 2026-12-10 UTC M-03 / T-07 **Edge large-run prerequisite wired and
 verified without conversion**. Refuses the failed old Edge receipt,
 changed browser, app, worker, inspector or native build before

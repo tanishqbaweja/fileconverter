@@ -19,17 +19,18 @@ export function timedTextAlternativeBrowserPaths(id, version) {
   return installedCompatibilityPaths(id, version);
 }
 
-export async function inspectTimedTextBrowserPin(id) {
+export async function inspectTimedTextBrowserPin(id, versionTimeoutMs = 5000) {
+  assert.ok(id === "edge" || versionTimeoutMs === 5000);
   if (id === "chrome") return inspectInstalledChromePin();
   assert.ok(TIMED_TEXT_BROWSERS.includes(id));
   const launcher = id === "edge" ? EDGE : INSTALLED_COMPATIBILITY_TARGETS[id].launcher;
-  const version = await inspectWindowsLauncherVersion(launcher), binaries = new Map();
+  const version = await inspectWindowsLauncherVersion(launcher, versionTimeoutMs), binaries = new Map();
   const pin = { version };
   for (const [role, file] of Object.entries(timedTextAlternativeBrowserPaths(id, version))) {
     if (!binaries.has(file)) binaries.set(file, await inspectWindowsBrowserBinary(file));
     pin[role] = binaries.get(file);
   }
-  assert.equal(await inspectWindowsLauncherVersion(launcher), version, "Installed version changed while pinning browser");
+  assert.equal(await inspectWindowsLauncherVersion(launcher, versionTimeoutMs), version, "Installed version changed while pinning browser");
   return pin;
 }
 

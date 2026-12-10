@@ -16,6 +16,14 @@ and 96 MiB cleanup. Preflight generated nothing and does not count as
 browser or large-file acceptance.
 [Exact preflight](evidence/2026-12-10-edge-5gb-repeat-preflight.json).
 
+The [first scale attempt](evidence/2026-12-10T06-19-30-135Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json)
+stopped on an unavailable Windows launcher-version query with zero
+browser arms and no generated fixture. Protected size and hash match.
+An independent recheck found the original installed pin, so the next
+attempt uses a 15-second deadline only for that read-only Edge scale
+lookup and retains structured process errors. No version/identity
+comparisons or conversion limits changed.
+
 ## New installed-Edge small MKV prerequisite passed
 
 Exact `a950144a`, normal-service headless Edge 158.0.4370.61, real

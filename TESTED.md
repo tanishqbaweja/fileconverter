@@ -1,5 +1,13 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **first Edge scale attempt failed before launch**.
+The Windows launcher-version lookup was unavailable, leaving zero
+browser arms and no generated fixture. Direct check still returns the
+same pinned Edge binaries. The bounded lookup deadline is now 15 s
+for this specific scale mode, with retained error code and signal.
+No conversion duration or memory result from the failed preparation.
+[Receipt](evidence/2026-12-10T06-19-30-135Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json).
+
 2026-12-10 UTC **normal Edge 5.35 GB repeat preflight PASS**. The exact
 clean small receipt, installed browser, bundled page/worker/inspector
 and cached native core matched. Disk and memory guardrails passed;

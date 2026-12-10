@@ -9,10 +9,11 @@ import { promisify } from "node:util";
 // The serialized identity is explicitly a Windows Chrome pin, even when an
 // archived receipt is inspected on Linux. Actual inspection remains Windows-only.
 const exec=promisify(execFile),launcher=path.win32.resolve("C:/Program Files/Google/Chrome/Application/chrome.exe");
-export async function inspectWindowsLauncherVersion(file) {
+export async function inspectWindowsLauncherVersion(file, timeoutMs = 5000) {
   assert.equal(process.platform,"win32");assert.equal(path.win32.resolve(file),file);
+  assert.ok([5000, 15000].includes(timeoutMs), "Unsupported bounded version lookup timeout");
   const {stdout}=await exec("powershell.exe",["-NoProfile","-NonInteractive","-Command",`$ErrorActionPreference='Stop'; (Get-Item -LiteralPath '${file.replaceAll("'", "''")}').VersionInfo.ProductVersion`],
-    {windowsHide:true,timeout:5000,maxBuffer:16384});
+    {windowsHide:true,timeout:timeoutMs,maxBuffer:16384});
   const version=stdout.trim();assert.match(version,/^\d+\.\d+\.\d+\.\d+$/);return version;
 }
 export async function inspectWindowsBrowserBinary(file) {

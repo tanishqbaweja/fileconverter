@@ -90,7 +90,18 @@ const headerProductionStaticSmall = process.argv[2] === "--hevc-header-parser-pr
 const headerProductionStaticRepeats = process.argv[2] === "--hevc-header-parser-production-static-scale-5gb-repeats-cache";
 if (edgeQualification) assert.ok(headerProductionStaticSmall || headerProductionStaticRepeats, "Only small and exact 5.35 GB served-static repeat modes are supported in Edge");
 const boundSmallRecovery = edgeQualification ? currentEdgeMkvProductionRecovery : currentMkvProductionRecovery;
-const inspectQualificationBrowser = edgeQualification ? () => inspectTimedTextBrowserPin("edge") : inspectInstalledChromePin;
+const inspectQualificationBrowser = edgeQualification ? async () => {
+  const timeoutMs = headerProductionStaticRepeats ? 15000 : 5000, start = Date.now();
+  try { return await inspectTimedTextBrowserPin("edge", timeoutMs); }
+  catch (error) {
+    (report.edgeBrowserIdentityLookupFailures ??= []).push({
+      timeoutMs, elapsedMs: Date.now() - start, killed: error?.killed === true,
+      code: typeof error?.code === "number" || typeof error?.code === "string" ? error.code : null,
+      signal: typeof error?.signal === "string" ? error.signal : null,
+    });
+    throw error;
+  }
+} : inspectInstalledChromePin;
 const assertQualificationBrowserPinsEqual = edgeQualification
   ? (before, after) => assertTimedTextBrowserPinsEqual("edge", before, after) : assertInstalledChromePinsEqual;
 const headerProductionStaticListenerCensus = process.argv[2] === "--hevc-header-parser-production-static-scale-5gb-listener-census-cache";
