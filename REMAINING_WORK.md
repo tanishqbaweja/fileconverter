@@ -1,5 +1,15 @@
 # Remaining work audit
 
+2026-12-10 UTC M-03 / T-07 **new normal-service installed Edge control**.
+The small corrected direct-save conversion, recovery, content and unchanged
+memory limits passed; the receipt remains failed at automatic cleanup.
+Later process absence was proven, and disposable media removed. One owned
+runtime remains because recursive removal was blocked. Update teardown via
+graceful birth-checked Edge shutdown and a longer bounded census, then prove
+full cleanup before attempting a 5.35 GB Edge repeat. Not a resolution of
+the existing default-Chrome 343.395/380.582 MiB failures.
+[Receipt and cleanup disposition](evidence/2026-12-10-mkv-edge-small-cleanup-follow-up.json).
+
 2026-12-10 UTC A-03 / A-05 / T-05 **expanded destination startup cleanup**.
 Direct asynchronous streams are aborted and synchronous OPFS access
 handles released on initial truncate failure before reporting the error.

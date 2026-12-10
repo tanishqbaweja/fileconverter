@@ -1226,7 +1226,26 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       await finishOwnedCleanup([async () => {
         if (!identity) { assert.ok(!chrome || chrome.exitCode !== null, "Browser birth identity was unavailable"); return; }
         result.browserCleanup = await cleanupOwnedChromium({ identity, observedPids: [...new Set(scalingView ? scalingView.births().map(p => p.pid) : samples.flatMap(s => (s.processes ?? []).map(p => p.pid)))],
-          disconnect: async () => { await browser?.close(); } });
+          ...(edgeQualification ? { pause: () => pause(2000) } : {}),
+          disconnect: async () => {
+            try {
+              if (edgeQualification && browser?.isConnected()) {
+                const current = await queryReliableProcessIdentity(identity.pid);
+                if (current) {
+                  assert.deepEqual(current, identity, "Never request close on a changed browser root");
+                  const session = await browser.newBrowserCDPSession();
+                  result.gracefulEdgeCloseRequested = true;
+                  try {
+                    await Promise.race([session.send("Browser.close"), pause(2500, undefined, { ref: false })]);
+                  } finally {
+                    // Acknowledgement may race a successful disconnect.
+                    // In either case, give the owned profile time to close.
+                    await pause(2000);
+                  }
+                }
+              }
+            } finally { await browser?.close(); }
+          } });
         if (result.browserCleanup.status !== "owned-observed-pids-absent") {
           const observedPids = result.browserCleanup.observedPids;
           result.birthCleanup = reconcileChromiumBirths({ identity, observedPids, samples: scalingView ? [...samples, { processes: scalingView.births() }] : samples, current: await queryObservedPidCensus(observedPids) });

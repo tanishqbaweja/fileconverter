@@ -4,6 +4,20 @@ Updated 2026-12-10 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Edge small MKV control passed content/memory but not automatic cleanup
+
+Normal-service installed headless Edge 158.0.4370.61 ran five small tests:
+three exact MP4 outputs, cancellation after 5.95 MB and injected final-write
+rejection, each followed by recovery. Complete-tree increment 75.039 MiB
+and cleanup over idle 41.781 MiB; stable limits unchanged. The run's original
+status remains failed because the browser exit outlasted the automatic
+census. The later check found zero owned processes, and the two generated
+media files were removed. Only `work/mkv-static-delivery-8DbTWF` remains
+(about 178 MiB, shell-policy removal refusal). Graceful Edge shutdown
+change not yet browser-tested. Do not run the large Edge repeats until the
+small current recovery is fully clean.
+[Follow-up receipt](evidence/2026-12-10-mkv-edge-small-cleanup-follow-up.json).
+
 ## Direct and staged destination startup cleanup
 
 Initialization errors now abort an uncommitted asynchronous stream or

@@ -1,5 +1,16 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **small Edge MKV direct recovery: conversion checks pass,
+automatic cleanup fails**. Three independently exact MP4 outputs,
+cancellation after 5,947,362 B, injected write rejection and both recoveries.
+75.039 MiB whole-tree increment, 41.781 MiB cleanup above idle; no app
+network violation. Follow-up census found no remaining owned process;
+154,502,965 B of generated media removed. The 186,478,838 B browser
+profile/runtime directory remains because recursive deletion was blocked.
+No overnight/large qualification or change to the Chrome failures.
+[Original](evidence/2026-12-10T00-38-01-069Z-mkv-hevc-header-core-production-static-small.json)
+· [Follow-up](evidence/2026-12-10-mkv-edge-small-cleanup-follow-up.json).
+
 2026-12-10 UTC **asynchronous and staged destination initialization
 cleanup**. The failure paths release opened resources without committing
 output or masking the initial error. 31 focused checks plus 37 direct

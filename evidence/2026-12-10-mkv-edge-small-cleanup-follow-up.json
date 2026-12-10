@@ -1,0 +1,29 @@
+{
+  "scope": "Current corrected MKV direct save, installed headless Edge, small-source recovery; not the 5.35 GB repeat",
+  "report": "evidence/2026-12-10T00-38-01-069Z-mkv-hevc-header-core-production-static-small.json",
+  "reportSha256": "f4ca893ee0ceda5bf0d45f985618f5fec505d8ffe1d4441ade3af878fe1f4ea0",
+  "executedCommit": "5e46e085f7accebcf897f5d183660125a761ac45",
+  "originalRunStatus": "failed-not-acceptance",
+  "browser": {"id":"edge","version":"158.0.4370.61","headless":true,"servicesDisabled":false},
+  "cases": ["complete","cancelled","complete","error","complete"],
+  "completedIndependentChecksPassed": 3,
+  "exactOutputSha256": "19adadcc74ba2a2acde01de262303ba2dcc43035de371999160c115eb7d750e9",
+  "cancellationAcknowledgedOutputBytes": 5947362,
+  "memory": {"peakCompleteTreeIncrementMiB":75.0390625,"cleanupAboveLoadedIdleMiB":41.78125,"validConversionSamples":332,"unavailableConversionSamples":0},
+  "forbiddenRequestsObserved": 0,
+  "automaticCleanupFailed": "The owned root and children were still disappearing at the end of the bounded cleanup census. The fixture directory was deliberately left until process absence could be checked.",
+  "laterCleanup": {
+    "recordedBrowserAndServerPids":43,
+    "remainingObservedPids":0,
+    "launchAndBirthRecordsMatched":true,
+    "noAdditionalProcessKills":true,
+    "generatedMediaBytesRemoved":154502965,
+    "fixtureDirectoryRemoved":true,
+    "browserRuntimeRemoved":false,
+    "retainedRuntime":"work/mkv-static-delivery-8DbTWF",
+    "retainedRuntimeBytesAtScan":186478838,
+    "reason":"Recursive removal was refused by shell policy. The canonical owned directory has no live recorded PIDs and no reparse points in its observed contents."
+  },
+  "protectedOriginalSizeAndShaUnchanged":true,
+  "next": "Graceful identity-checked Edge shutdown and a longer independent census interval are wired but not browser-verified. Resolve residual scratch and verify the revised small recovery before a large Edge gate. Do not replay an unchanged Chrome failure or relabel this report as passing."
+}
