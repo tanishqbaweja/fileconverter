@@ -1,5 +1,18 @@
 # Tested conversion ledger
 
+2026-12-09 UTC **four conversion suites pass; image gate fails**. Exact run
+`48419973562` on `3715caf6`: media-remux 554, streaming 238, audio metadata
+9, audio destination scopes 8. Image 84 pass / 69 fail (68 idle/running
+early reads, one completed before the cancellation assertion). Every owned
+runtime was removed. No final image-package result. Repair the test timing
+and rerun only images. [Receipt](evidence/2026-12-09-browser-matrix-3715caf6.json).
+
+2026-12-09 UTC **all default-release Wasm files match prior source builds**.
+The checkout comparator and exact historical commit/tree comparison cover
+11 native trees, 93 files, 19 Wasm binaries. No fresh source recompilation;
+private SVG package-copy bytes are separate and absent from the default
+release. [Proof by engine](evidence/2026-12-09-release-engine-proof-reuse.json).
+
 2026-12-09 UTC **hosted privacy-verify PASS**. Exact-source run `48419115949`
 on `52914cdb` built the default release and passed all 21 privacy, offline,
 static-hosting and SVG publication controls in 44.5 s. Registry/Wasm audit,

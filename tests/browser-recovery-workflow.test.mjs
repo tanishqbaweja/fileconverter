@@ -24,9 +24,25 @@ test("new recovery selector runs only two incomplete suites while normal selecti
   assert.match(jobs["engine-matrix"].if, /inputs.engine != 'browser-recovery'/);
   assert.doesNotMatch(jobs.verify.if, /browser-recovery/);
   assert.match(jobs["browser-conversions"].if, /inputs.engine == 'browser-recovery'/);
-  const matches = jobs["browser-conversions"].strategy.matrix.suite.match(/&& '([^']+)' \|\| '([^']+)'/); assert.ok(matches);
-  assert.deepEqual(JSON.parse(matches[1]), ["media-remux", "streaming-conversions"]);
-  assert.deepEqual(JSON.parse(matches[2]), ["image-conversions", "media-remux", "audio-source-metadata", "audio-destination-scopes", "streaming-conversions"]);
+  const suites = jobs["browser-conversions"].strategy.matrix.suite;
+  const recovery = suites.match(/inputs.engine == 'browser-recovery' && '([^']+)'/);
+  const fallback = suites.match(/\|\| '([^']+)'\) \}\}$/);
+  assert.ok(recovery && fallback);
+  assert.deepEqual(JSON.parse(recovery[1]), ["media-remux", "streaming-conversions"]);
+  assert.deepEqual(JSON.parse(fallback[1]), ["image-conversions", "media-remux", "audio-source-metadata", "audio-destination-scopes", "streaming-conversions"]);
+});
+test("image-verify reruns only the image suite with independent validators and qualification package check", async () => {
+  const workflow = await load(), jobs = workflow.jobs;
+  assert.ok(workflow.on.workflow_dispatch.inputs.engine.options.includes("image-verify"));
+  assert.match(jobs["engine-matrix"].if, /inputs.engine != 'image-verify'/);
+  assert.doesNotMatch(jobs.verify.if, /image-verify/);
+  const image = jobs["browser-conversions"];
+  assert.match(image.if, /inputs.engine == 'image-verify'/);
+  const selector = image.strategy.matrix.suite.match(/inputs.engine == 'image-verify' && '([^']+)'/);
+  assert.ok(selector);
+  assert.deepEqual(JSON.parse(selector[1]), ["image-conversions"]);
+  const packageStep = image.steps.find(step => step.run === "node scripts/verify-svg-package-mode.mjs qualification");
+  assert.equal(packageStep.if, "matrix.suite == 'image-conversions'");
 });
 test("browser-matrix runs all five conversion suites without repeating portable or engine verification", async () => {
   const workflow = await load(), jobs = workflow.jobs;

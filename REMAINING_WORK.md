@@ -1,5 +1,21 @@
 # Remaining work audit
 
+2026-12-09 UTC T-10 **the hosted browser matrix is terminal**. Exact
+`3715caf6` run `48419973562`: four suites green (809 cases); image only failed
+(84 pass / 69 fail: 68 premature success-state checks, one short APNG
+cancellation race). Owned cleanup passed in all five. Corrected the harness
+and added the image-only repeat without relaxing the validators. Do not
+repeat the four green suites for this test-only change.
+[Exact run receipt](evidence/2026-12-09-browser-matrix-3715caf6.json).
+
+2026-12-09 UTC T-09 / T-10 **historical native rebuild proofs reused**.
+The 11 default-release engine trees are identical to successfully compiled
+and independently compared historical outputs; 93 files / 19 Wasm on
+`3715caf6`. No fresh exact-head aggregate claim and no private SVG source
+claim. Repeat an engine only for a changed release input or a distinct final
+gate that needs fresh evidence.
+[Exact artifact and job pins](evidence/2026-12-09-release-engine-proof-reuse.json).
+
 2026-12-09 UTC T-10 **corrected hosted privacy/package gate PASS** on
 `52914cdb` (48419115949): 21/21, fresh release build and owned cleanup.
 Retain the prior failure and separate portable pass at their exact SHAs.

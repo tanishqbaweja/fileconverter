@@ -116,6 +116,19 @@ function assertProjectLocal(target: string): void {
   }
 }
 
+async function waitForCompletedImage(timeout: number) {
+  await expect
+    .poll(
+      () => page.evaluate(() => window.__WITHIN_TEST__?.getState().jobState ?? "uninitialized"),
+      { timeout },
+    )
+    // Idle may precede running while the app acquires its destination lock.
+    .toMatch(/^(complete|cancelled|error)$/);
+  const state = await page.evaluate(() => window.__WITHIN_TEST__?.getState());
+  expect(state?.jobState, state?.error ?? state?.phase).toBe("complete");
+  return state;
+}
+
 test.beforeAll(async () => {
   if (svgDescriptorPath) {
     const descriptorFile = path.resolve(svgDescriptorPath);
@@ -265,19 +278,7 @@ for (const [
         .locator('[data-testid="format-select"]')
         .selectOption(profileId);
       await page.locator('[data-testid="convert-button"]').click();
-      await expect
-        .poll(
-          async () =>
-            page.evaluate(
-              () => window.__WITHIN_TEST__?.getState().jobState,
-            ),
-          { timeout: 45_000 },
-        )
-        .not.toBe("running");
-      const state = await page.evaluate(() =>
-        window.__WITHIN_TEST__?.getState(),
-      );
-      expect(state?.jobState, state?.error ?? state?.phase).toBe("complete");
+      const state = await waitForCompletedImage(45_000);
       expect(state?.opfsName).toBeTruthy();
       expect(state?.metrics?.maxWriteChunkBytes).toBeLessThanOrEqual(
         256 * 1024,
@@ -744,19 +745,7 @@ for (const route of [
         .locator('[data-testid="format-select"]')
         .selectOption(route.profileId);
       await page.locator('[data-testid="convert-button"]').click();
-      await expect
-        .poll(
-          async () =>
-            page.evaluate(
-              () => window.__WITHIN_TEST__?.getState().jobState,
-            ),
-          { timeout: 60_000 },
-        )
-        .not.toBe("running");
-      const state = await page.evaluate(() =>
-        window.__WITHIN_TEST__?.getState(),
-      );
-      expect(state?.jobState, state?.error ?? state?.phase).toBe("complete");
+      const state = await waitForCompletedImage(60_000);
       expect(state?.warnings).toEqual([]);
       expect(state?.metrics?.maxReadChunkBytes).toBeLessThanOrEqual(256 * 1024);
       expect(state?.metrics?.maxWriteChunkBytes).toBeLessThanOrEqual(256 * 1024);
@@ -1106,14 +1095,7 @@ for (const route of [
       await page.locator('[data-testid="file-input"]').setInputFiles(sourcePath);
       await page.locator('[data-testid="format-select"]').selectOption(profileId);
       await page.locator('[data-testid="convert-button"]').click();
-      await expect
-        .poll(
-          async () => page.evaluate(() => window.__WITHIN_TEST__?.getState().jobState),
-          { timeout: 60_000 },
-        )
-        .not.toBe("running");
-      const state = await page.evaluate(() => window.__WITHIN_TEST__?.getState());
-      expect(state?.jobState, state?.error ?? state?.phase).toBe("complete");
+      const state = await waitForCompletedImage(60_000);
       expect(state?.warnings).toEqual([]);
       expect(state?.metrics?.maxReadChunkBytes).toBeLessThanOrEqual(256 * 1024);
       expect(state?.metrics?.maxWriteChunkBytes).toBeLessThanOrEqual(256 * 1024);
@@ -1360,14 +1342,7 @@ for (const route of [
       await page.locator('[data-testid="file-input"]').setInputFiles(sourcePath);
       await page.locator('[data-testid="format-select"]').selectOption(profileId);
       await page.locator('[data-testid="convert-button"]').click();
-      await expect
-        .poll(
-          async () => page.evaluate(() => window.__WITHIN_TEST__?.getState().jobState),
-          { timeout: 60_000 },
-        )
-        .not.toBe("running");
-      const state = await page.evaluate(() => window.__WITHIN_TEST__?.getState());
-      expect(state?.jobState, state?.error ?? state?.phase).toBe("complete");
+      const state = await waitForCompletedImage(60_000);
       expect(state?.warnings).toEqual([]);
       expect(state?.metrics?.maxReadChunkBytes).toBeLessThanOrEqual(256 * 1024);
       expect(state?.metrics?.maxWriteChunkBytes).toBeLessThanOrEqual(64 * 1024);
@@ -1609,14 +1584,7 @@ for (const route of [
       await page.locator('[data-testid="file-input"]').setInputFiles(sourcePath);
       await page.locator('[data-testid="format-select"]').selectOption(profileId);
       await page.locator('[data-testid="convert-button"]').click();
-      await expect
-        .poll(
-          async () => page.evaluate(() => window.__WITHIN_TEST__?.getState().jobState),
-          { timeout: 60_000 },
-        )
-        .not.toBe("running");
-      const state = await page.evaluate(() => window.__WITHIN_TEST__?.getState());
-      expect(state?.jobState, state?.error ?? state?.phase).toBe("complete");
+      const state = await waitForCompletedImage(60_000);
       expect(state?.warnings).toEqual([]);
       expect(state?.metrics?.maxReadChunkBytes).toBeLessThanOrEqual(256 * 1024);
       expect(state?.metrics?.maxWriteChunkBytes).toBeLessThanOrEqual(64 * 1024);
@@ -1770,15 +1738,7 @@ test("tiff-to-zip archives every page with exact decoded pixels", async () => {
     await page.locator('[data-testid="file-input"]').setInputFiles(sourcePath);
     await page.locator('[data-testid="format-select"]').selectOption("tiff-to-zip");
     await page.locator('[data-testid="convert-button"]').click();
-    await expect
-      .poll(
-        async () =>
-          page.evaluate(() => window.__WITHIN_TEST__?.getState().jobState),
-        { timeout: 30_000 },
-      )
-      .not.toBe("running");
-    const state = await page.evaluate(() => window.__WITHIN_TEST__?.getState());
-    expect(state?.jobState, state?.error ?? state?.phase).toBe("complete");
+    const state = await waitForCompletedImage(30_000);
     expect(state?.warnings).toEqual([]);
     expect(state?.metrics?.maxReadChunkBytes).toBeLessThanOrEqual(256 * 1024);
     expect(state?.metrics?.maxWriteChunkBytes).toBeLessThanOrEqual(64 * 1024);
@@ -1956,41 +1916,54 @@ for (const [profileId, sourceName] of [
 }
 
 test("APNG frame extraction cancellation removes the partial browser-owned ZIP", async () => {
-  await page.goto("/?test=1");
-  await page.waitForFunction(
-    () => window.__WITHIN_TEST__?.getState().workerStatus === "ready",
-  );
-  await page.locator('[data-testid="file-input"]').setInputFiles(
-    path.join(projectRoot, "fixtures", "images", "animated-pattern.apng"),
-  );
-  await page.locator('[data-testid="format-select"]').selectOption("png-to-zip");
-  await page.locator('[data-testid="convert-button"]').click();
-  await expect
-    .poll(
-      async () => page.evaluate(() => window.__WITHIN_TEST__?.getState().jobState),
-      { timeout: 10_000 },
-    )
-    .toBe("running");
-  await page.getByRole("button", { name: "Cancel safely" }).click();
-  await expect
-    .poll(
-      async () => page.evaluate(() => window.__WITHIN_TEST__?.getState().jobState),
-      { timeout: 30_000 },
-    )
-    .toBe("cancelled");
-  const state = await page.evaluate(() => window.__WITHIN_TEST__?.getState());
-  expect(state?.opfsName).toBeNull();
-  expect(state?.metrics?.pendingOperations).toBe(0);
-  expect(state?.metrics?.queuedBytes).toBe(0);
-  const leftovers = await page.evaluate(async () => {
-    const root = await navigator.storage.getDirectory();
-    const names: string[] = [];
-    for await (const [name] of root.entries()) {
-      if (name.startsWith("within-test-png-to-zip")) names.push(name);
-    }
-    return names;
-  });
-  expect(leftovers).toEqual([]);
+  // Generate only the source with native tooling. The eight-frame fidelity
+  // fixture can finish before Playwright can click Cancel on a fast runner.
+  const sourcePath = path.join(outputRoot, "apng-cancel-source.apng");
+  assertProjectLocal(sourcePath);
+  try {
+    await execFileAsync("ffmpeg", [
+      "-hide_banner", "-loglevel", "error", "-n",
+      "-f", "lavfi", "-i", "testsrc2=size=640x480:rate=24",
+      "-frames:v", "128", "-threads", "1", "-pix_fmt", "rgb24",
+      "-c:v", "apng", "-plays", "1", "-f", "apng", sourcePath,
+    ], { cwd: projectRoot, windowsHide: true, timeout: 20_000 });
+    const sourceBytes = (await stat(sourcePath)).size;
+    expect(sourceBytes).toBeGreaterThan(0);
+    expect(sourceBytes).toBeLessThanOrEqual(16 * 1024 * 1024);
+    await page.goto("/?test=1");
+    await page.waitForFunction(
+      () => window.__WITHIN_TEST__?.getState().workerStatus === "ready",
+    );
+    await page.locator('[data-testid="file-input"]').setInputFiles(sourcePath);
+    await page.locator('[data-testid="format-select"]').selectOption("png-to-zip");
+    await page.locator('[data-testid="convert-button"]').click();
+    await page.waitForFunction(() => {
+      const state = window.__WITHIN_TEST__?.getState();
+      return state?.jobState === "running" && (state.metrics?.outputBytes ?? 0) > 0;
+    }, undefined, { timeout: 10_000 });
+    await page.getByRole("button", { name: "Cancel safely" }).click();
+    await expect
+      .poll(
+        () => page.evaluate(() => window.__WITHIN_TEST__?.getState().jobState),
+        { timeout: 30_000 },
+      )
+      .toBe("cancelled");
+    const state = await page.evaluate(() => window.__WITHIN_TEST__?.getState());
+    expect(state?.opfsName).toBeNull();
+    expect(state?.metrics?.pendingOperations).toBe(0);
+    expect(state?.metrics?.queuedBytes).toBe(0);
+    const leftovers = await page.evaluate(async () => {
+      const root = await navigator.storage.getDirectory();
+      const names: string[] = [];
+      for await (const [name] of root.entries()) {
+        if (name.startsWith("within-test-png-to-zip")) names.push(name);
+      }
+      return names;
+    });
+    expect(leftovers).toEqual([]);
+  } finally {
+    await rm(sourcePath, { force: true });
+  }
 });
 
 test("APNG encoding cancellation removes the partial browser-owned file", async () => {

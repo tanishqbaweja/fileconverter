@@ -1,0 +1,24 @@
+{
+  "scope": "Exact hosted five-suite browser conversion and independent-validator matrix",
+  "candidateCommit": "3715caf675fdfab0d951ec48c4885bdb0c1c6074",
+  "dispatch": "browser-matrix",
+  "runId": 48419973562,
+  "startedUtc": "2026-12-09T22:25:02Z",
+  "completedUtc": "2026-12-09T22:36:11Z",
+  "conclusion": "failure",
+  "suites": [
+    {"name":"audio-source-metadata","jobId":148718265011,"passed":9,"failed":0,"ownedRuntimeRemoved":true},
+    {"name":"audio-destination-scopes","jobId":148718265422,"passed":8,"failed":0,"ownedRuntimeRemoved":true},
+    {"name":"streaming-conversions","jobId":148718264532,"passed":238,"failed":0,"ownedRuntimeRemoved":true},
+    {"name":"media-remux","jobId":148718264877,"passed":554,"failed":0,"ownedRuntimeRemoved":true},
+    {"name":"image-conversions","jobId":148718265188,"passed":84,"failed":69,"ownedRuntimeRemoved":true}
+  ],
+  "imageFailureGroups": {
+    "expectedCompleteButObservedIdle": 9,
+    "expectedCompleteButObservedRunning": 59,
+    "expectedCancelledButObservedComplete": 1,
+    "explanation": "Six image success blocks accepted any state other than running, including idle during destination-lock acquisition. A subsequent read could still be idle or have advanced to running. The remaining failed test was APNG-to-ZIP cancellation on the eight-frame fixture. It observed completion before it could cancel. The private localhost SVG qualification package check was skipped after the suite failed."
+  },
+  "repairScope": "Wait for a terminal job state before asserting success and validating outputs. Give actual APNG cancellation a larger bounded deterministic source and require positive written bytes before clicking Cancel. Retry only the independently failed image suite.",
+  "notCovered": ["Portable and privacy gates or engine rebuilds", "Current native destination picker sign-off", "Local protected-file stress and Windows full-process-tree acceptance"]
+}

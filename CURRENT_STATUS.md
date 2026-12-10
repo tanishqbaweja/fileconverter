@@ -4,14 +4,34 @@ Updated 2026-12-10 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Latest browser matrix and release engine evidence
+
+[Run 48419973562](https://github.com/tanishqbaweja/fileconverter/actions/runs/48419973562)
+on `3715caf6` passed media-remux (554), streaming (238), audio metadata
+(9), and audio destinations (8). Image was 84 passed / 69 failed. Of the
+69 failures, 68 came from a wait that permitted idle before conversion
+started, and one APNG cancellation lost a race against completion. All five
+jobs removed their owned runtimes. The image package check after the failed
+suite was skipped. The test repair waits for a terminal state and cancels
+after real ZIP writes on a larger bounded APNG source. Only `image-verify`
+should be repeated; the production runtime and limits are unchanged.
+[Exact receipt](evidence/2026-12-09-browser-matrix-3715caf6.json).
+
+All 11 default-release native Wasm engine trees (93 files / 19 Wasm) match
+successful historical non-Docker source rebuilds byte for byte. The
+[provenance receipt](evidence/2026-12-09-release-engine-proof-reuse.json)
+pins the exact output trees and historical jobs so unchanged builds need not
+be replayed. This was not a fresh aggregate exact-head rebuild. Private SVG
+is excluded from the default package; its pinned package copy is not a source
+build. Large-video and native picker holds still apply.
+
 ## Hosted portable units and separate corrected privacy/package gate passed
 
 [Run `48419115949`](https://github.com/tanishqbaweja/fileconverter/actions/runs/48419115949)
 on `52914cdb` passed all 21 privacy/offline/static-hosting checks (44.5 s),
 the fresh production build, 93-file/19-Wasm release package, and owned cleanup.
 Portable units were not repeated. This separately resolves the stale read
-assertion below; full conversion matrix, engine reproduction, native picker,
-and unchanged large-memory holds remain. [Pass receipt](evidence/2026-12-09-hosted-privacy-52914cdb.json).
+assertion below. [Pass receipt](evidence/2026-12-09-hosted-privacy-52914cdb.json).
 
 [Run `48417393045`](https://github.com/tanishqbaweja/fileconverter/actions/runs/48417393045)
 on `f96a93d5` passed 3,103 hosted portable tests with four skips and no failures;
@@ -26,8 +46,7 @@ The hosted release-omission step did not run; hosted cleanup did pass.
 `privacy-verify` reruns only the fresh package/privacy gate; `browser-matrix`
 selects all five conversion suites without repeating portable verification.
 Normal full CI unchanged. [Run receipt and repair](evidence/2026-12-09-hosted-portable-f96a93d5.json).
-Next distinct hosted gate: `browser-matrix`. Do not repeat the green portable
-or privacy checks to get it. Release remains HOLD.
+See the newer browser matrix checkpoint above. Release remains HOLD.
 
 ## Release decision for `2b1fc01e`: HOLD
 

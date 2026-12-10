@@ -1,0 +1,168 @@
+{
+  "schema": 1,
+  "verifiedAtUtcDate": "2026-12-09",
+  "candidateCommit": "3715caf675fdfab0d951ec48c4885bdb0c1c6074",
+  "scope": "Reuse previous successful non-Docker source rebuilds for byte-identical default-release engine assets; no source rebuild run on the candidate in this check.",
+  "result": "11 native engine trees / 93 files / 19 Wasm files matched proven release bytes",
+  "method": [
+    "Ran node scripts/verify-engine-artifacts.mjs <candidate> all published to compare working copy contents against committed blobs.",
+    "For each native engine compared both commits' full output Git tree IDs with git rev-parse and confirmed historical hosted rebuild, exact artifact comparison and cleanup in the successful job.",
+    "Compared reproducer entry-point blobs and Emscripten 6.0.4 / emsdk 224ec5f9f2f72f09f9ce0e26d66bae7dbd8b692f pins. Recipe directories were unchanged for ten engines; separately compared external JXL and AVIF encoder directories and the inspector's shared library CMake definition.",
+    "For FFmpeg reviewed the changed recipe directory and checked explicit released wrapper, nine invoked build scripts, pkg-config helper and patch directory. The directory also contains changed private experimental inputs, including build-webcodecs-vp9.sh which is copied by the glob but not invoked by the release recipe. The finding is release artifact provenance, not equivalence of every experimental source."
+  ],
+  "separatelyExcluded": {
+    "engine": "svg",
+    "checkoutFiles": 2,
+    "checkoutWasmFiles": 1,
+    "reason": "Pinned package copy only; source rebuild not proven. Excluded from default release by hosted privacy/package run 48419115949 on 52914cdb; no runtime files changed between that commit and candidate."
+  },
+  "engineProofs": [
+    {
+      "engine": "ffmpeg-remux",
+      "output": "public/engines/remux",
+      "files": 24,
+      "wasm": 8,
+      "artifactSha256": "a1e5e590fce5bf7fdf33c471dfa24ebac3b35bdafe05ac4cbcaf06b2bbd69214",
+      "gitTree": "2f4b3e49589957a5442b64303fef49bea1c5415b",
+      "recipe": "media/ffmpeg/reproduce-nondocker.sh",
+      "recipeBlob": "f4fc930387b87530a41c304a69a5f4fcd45f005f",
+      "buildCommit": "9fe173217191e2c9c42c016fc411fc6c27c76dee",
+      "runId": 40502517454,
+      "jobId": 122183595288
+    },
+    {
+      "engine": "bzip2",
+      "output": "public/engines/bzip2",
+      "files": 4,
+      "wasm": 1,
+      "artifactSha256": "f11ee32e655845eb3bc04f7c740c4f15865693963c9bcc51c350f27ba00d36f3",
+      "gitTree": "f009b3b21c2efe472d55d1bfca03928c44d856d1",
+      "recipe": "compression/bzip2/reproduce-nondocker.sh",
+      "recipeBlob": "4aecb0574e26d22f4254c91604989a0864755f64",
+      "buildCommit": "5e46a6611865cc0c20400e34899c6c1da7861954",
+      "runId": 33312105530,
+      "jobId": 99258941820
+    },
+    {
+      "engine": "xz",
+      "output": "public/engines/xz",
+      "files": 4,
+      "wasm": 1,
+      "artifactSha256": "d27ba3c6e58be388366987a57ecd3899faac3369b0075ab8b28c51022ee18a5a",
+      "gitTree": "32a547f027748969f326747858511ffbf8449165",
+      "recipe": "compression/xz/reproduce-nondocker.sh",
+      "recipeBlob": "8f75020bc83e8117da0f24221fd22da69e924727",
+      "buildCommit": "5e46a6611865cc0c20400e34899c6c1da7861954",
+      "runId": 33312105530,
+      "jobId": 99258941924
+    },
+    {
+      "engine": "xz-decoder",
+      "output": "public/engines/xz-decoder",
+      "files": 4,
+      "wasm": 1,
+      "artifactSha256": "12361d02bc82d38bdf1608e77ee0a83b1ea0b82c1f6bbc54c0308c9634ab4687",
+      "gitTree": "4cc2191f6cb6c02cbd5ccfd211bd053d63a9f2c6",
+      "recipe": "compression/xz/reproduce-nondocker.sh",
+      "recipeBlob": "8f75020bc83e8117da0f24221fd22da69e924727",
+      "buildCommit": "5e46a6611865cc0c20400e34899c6c1da7861954",
+      "runId": 33312105530,
+      "jobId": 99258941849
+    },
+    {
+      "engine": "archive7z",
+      "output": "public/engines/archive7z",
+      "files": 5,
+      "wasm": 1,
+      "artifactSha256": "271bfc58f9d01ddc2c0eab3ef5c169b123c922c8a1fef76caa39bd7cff351b31",
+      "gitTree": "bd15413b679f30bedff37865e220bf42fe2bf7ff",
+      "recipe": "compression/libarchive7z/reproduce-nondocker.sh",
+      "recipeBlob": "da9c825a9bfdf876e4b48422e1f5bf0dda8c2bbd",
+      "buildCommit": "5e46a6611865cc0c20400e34899c6c1da7861954",
+      "runId": 33312105530,
+      "jobId": 99258941832
+    },
+    {
+      "engine": "tiff",
+      "output": "public/engines/tiff",
+      "files": 7,
+      "wasm": 1,
+      "artifactSha256": "9774cfe0a1b8bc7ffa47dcd5b9b7943053b0be8140cd355cde9f39b5658e41a4",
+      "gitTree": "03ad227509e6595cdf6a755325d6c39bad28521b",
+      "recipe": "images/libtiff/reproduce-nondocker.sh",
+      "recipeBlob": "177a45ce31a13d58c6728d928fcd3876c49f69af",
+      "buildCommit": "5e46a6611865cc0c20400e34899c6c1da7861954",
+      "runId": 33312105530,
+      "jobId": 99258941847
+    },
+    {
+      "engine": "jxl",
+      "output": "public/engines/jxl",
+      "files": 10,
+      "wasm": 1,
+      "artifactSha256": "9a3720a048cda6617b4e62fba38d3ce21a704b099f550baa36165ab670659d30",
+      "gitTree": "ec47787803597be4edc408488a0f36f11772dba9",
+      "recipe": "images/libjxl/reproduce-nondocker.sh",
+      "recipeBlob": "6b6551661644d36c946eed41edfd333175d5ecd9",
+      "buildCommit": "5e46a6611865cc0c20400e34899c6c1da7861954",
+      "runId": 33312105530,
+      "jobId": 99258941850
+    },
+    {
+      "engine": "jxl-inspector",
+      "output": "public/engines/jxl-inspector",
+      "files": 9,
+      "wasm": 1,
+      "artifactSha256": "b54d9b6c2691ef41dd0e10c3edd7b09c40f4ea65480565624da0f94c59bbe84d",
+      "gitTree": "9cd1c2d185e8fdb054fca8a2349dacc78f76db09",
+      "recipe": "images/libjxl-inspector/reproduce-nondocker.sh",
+      "recipeBlob": "d4343e5a85939c7904b1064e75782a82b6c5ad86",
+      "buildCommit": "c0c09a17813fd79fa1ffee21bb71f2ecc6beaab5",
+      "runId": 36348285061,
+      "jobId": 108701855205
+    },
+    {
+      "engine": "jxl-encoder",
+      "output": "public/engines/jxl-encoder",
+      "files": 9,
+      "wasm": 1,
+      "artifactSha256": "304cfc35b2d478c93e76c4d89628001f26d9a93ba5c81e44c67af0473bca2c34",
+      "gitTree": "3686857bf4d5512c1d98d81accec7f2f66196e3b",
+      "recipe": "images/libjxl/reproduce-nondocker.sh",
+      "recipeBlob": "6b6551661644d36c946eed41edfd333175d5ecd9",
+      "buildCommit": "5e46a6611865cc0c20400e34899c6c1da7861954",
+      "runId": 33312105530,
+      "jobId": 99258941841
+    },
+    {
+      "engine": "avif",
+      "output": "public/engines/avif",
+      "files": 9,
+      "wasm": 1,
+      "artifactSha256": "39d0d11bd88a41e94aea279fc1df999bfd1beb0ccaf510d66fa6a093ceda4da9",
+      "gitTree": "4e0a07be2948e96a97abdc32ca843a4bb4e7f999",
+      "recipe": "images/libavif/reproduce-nondocker.sh",
+      "recipeBlob": "d3b122e6e94f154a37f5e6cd49b4b72475572b98",
+      "buildCommit": "5e46a6611865cc0c20400e34899c6c1da7861954",
+      "runId": 33312105530,
+      "jobId": 99258941872
+    },
+    {
+      "engine": "avif-encoder",
+      "output": "public/engines/avif-encoder",
+      "files": 8,
+      "wasm": 2,
+      "artifactSha256": "b2a24634fef5137c3f5ca65902843a31b23da3384e81b9271ae8566e8c49eddb",
+      "gitTree": "4b316bd416bd2f7a08f09ff0cb7f83ca205482a0",
+      "recipe": "images/libavif/reproduce-nondocker.sh",
+      "recipeBlob": "d3b122e6e94f154a37f5e6cd49b4b72475572b98",
+      "buildCommit": "5e46a6611865cc0c20400e34899c6c1da7861954",
+      "runId": 33312105530,
+      "jobId": 99258941848
+    }
+  ],
+  "nonClaims": [
+    "No fresh aggregate exact-candidate source compilation.",
+    "No qualification, promotion or deployment; tests and full-machine memory evidence remain separate."
+  ]
+}
