@@ -10,6 +10,12 @@ destination selected with the File System Access API. The hosting service
 delivers only application code, static assets, and WebAssembly; it has no upload
 or conversion endpoint.
 
+For FFmpeg conversions, Read and Throughput use bytes actually returned
+by the local input bridge, including rereads after a seek. Media progress
+uses the engine's observed timeline separately. If that clock cannot give a
+meaningful estimate, the UI leaves the ETA unavailable. It shows 100% only
+after the output has been saved.
+
 PDF input, PDF output, and PDF tooling are intentionally out of scope.
 
 DOCX-to-HTML is a private localhost qualification candidate, not a published

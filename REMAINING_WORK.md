@@ -1,5 +1,14 @@
 # Remaining work audit
 
+2026-12-10 UTC U-01 / A-09 **fixed FFmpeg read/ETA conflation**. The
+production native callback no longer turns timeline completion into apparent
+input bytes. AVIO read totals include rereads; timestamps provide separate
+progress/ETA only when usable, with 100% reserved for committed output.
+66 focused checks, build/lint/TypeScript and one targeted headless VP9 test
+with real online/offline output passed. No byte-copy or resource-cap change;
+no new large-file/complete-tree memory, native picker or throughput result.
+[Evidence](evidence/2026-12-10-media-progress-regression.json).
+
 2026-12-10 UTC N-08 **private Word run highlighting implemented and
 small production recovery verified**. Fixed palette across defaults,
 paragraph/character chains and direct overrides; explicit `none` clears

@@ -4,6 +4,21 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Media progress now separates actual reads from playback time
+
+The FFmpeg bridge used to translate a packet timestamp into invented input
+bytes, so the Read counter could jump and then fall back when real reads
+resumed. On `5115fa8c`, Read and Throughput use measured bridge bytes (including
+rereads); percentages and estimated remaining time use the observed timeline.
+Missing/inconsistent clocks leave the ETA unavailable, and only a completed save
+gets 100%. No native codec, I/O buffering or memory cap changed.
+
+66 focused Node checks, lint, TypeScript and production build passed. The
+targeted headless VP9 production test converted online and offline, checked
+WebM headers, measured reads and 100% after save. Owned runtime/server removed;
+protected `test.mkv` unchanged. No large stress, speedup or broad browser claim.
+[Receipt](evidence/2026-12-10-media-progress-regression.json).
+
 ## Private DOCX-to-HTML preserves Word run highlighting
 
 Document defaults, paragraph and character style inheritance, and direct

@@ -1,5 +1,15 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **media progress regression PASS** on `5115fa8c`.
+66 focused checks include nonzero start and reordered/missing/conflicting
+timestamps, observed reads, and committed-only 100%. Build, TypeScript,
+affected lint and targeted headless Chrome VP9 online/offline passed (one
+case, 7.8 s), using a tracked 1,098,114 B MPEG-2 fixture. First anchored
+selector found zero tests; a read-only listing confirmed exactly one case
+before the corrected launch. Owned browser context/server/runtime cleaned;
+original SHA and size unchanged. No full decode, large stress or speed claim.
+[Evidence](evidence/2026-12-10-media-progress-regression.json).
+
 2026-12-10 UTC **private DOCX run highlighting PASS (small, headless)**.
 Word defaults/both style chains/direct palette and two explicit clears;
 four identical 295,642 B HTML files independently checked on all 14

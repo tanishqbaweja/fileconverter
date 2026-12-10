@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "recordedUtc": "2026-12-10T19:45:06Z",
+  "status": "passed-focused-media-progress-regression",
+  "testedHead": "5115fa8c3b0501306e9b7723473a7e058cc89ffc",
+  "sourcePins": {
+    "app/converter/ConverterApp.tsx": "ed3f6dd9643b51dd742241ccbab0afd45292a728d9f795d58c76c5b09ebf7d78",
+    "lib/conversion-protocol.ts": "e6619cbef6937530a9952503ad9114b42c820d74344f61686afa0e3e4f7c6f7f",
+    "lib/media-progress.ts": "a5d57772783b181731213734f7b61e9a0b0977beb639e382d3d31154a30be8d7",
+    "workers/media-remux.ts": "ae973eeec31943b6b9a4acbb480ac7ae1c041907a21a6608446a23108518a079",
+    "tests/media-progress.test.mjs": "53a68eed6c90ed08881423a02e4462bad7601117f75d9c34ca4fea1c93e8eeeb",
+    "tests/browser/privacy-offline.spec.ts": "cc2dc0163131dc1417f6c2dd8ebb7505a9735c5cb5bd086b7bdf129a64f0d222"
+  },
+  "focusedNodeChecks": { "passed": 66, "failed": 0, "skipped": 0 },
+  "build": "passed",
+  "typeScript": "passed",
+  "affectedLint": "passed",
+  "browser": {
+    "installedVersion": "158.0.8127.108",
+    "headed": false,
+    "test": "tests/browser/privacy-offline.spec.ts › cached VP9 media core performs a real conversion offline",
+    "casesPassed": 1,
+    "suiteSeconds": 7.8,
+    "onlineConversion": true,
+    "offlineConversion": true,
+    "webmHeaderVerified": true,
+    "readMetricAndSavedCompletionLabelVerified": true,
+    "firstAttempt": "anchored grep selected zero tests; no browser conversion ran; corrected selector confirmed with --list"
+  },
+  "fixture": {
+    "file": "fixtures/media/mpeg2-video-source.m2v",
+    "bytes": 1098114,
+    "sha256": "fca56e50db00647ec61fefb5ba270c1322c201eaea5711b6226d8178a32dfd96"
+  },
+  "protectedOriginalUnchanged": {
+    "bytes": 2958573265,
+    "sha256": "31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34"
+  },
+  "ownedBrowserContextClosed": true,
+  "ownedServerRootAbsent": true,
+  "ownedRuntimeRemoved": true,
+  "conversionMemoryAcceptance": false,
+  "independentFullDecodePerformed": false,
+  "largeStressRunPerformed": false,
+  "nativePickerVerified": false,
+  "speedGainProven": false
+}
