@@ -1,5 +1,22 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **Brave read/write/copy controls isolate browser file I/O**.
+Exact `fd0d8ae9`, separate fresh headless normal-service roots, real 256 MiB
+non-media input paced at 4 MiB/125 ms; 256 KiB maximum BYOB request and
+unchanged real corrected writer (1 MiB, awaited). Both committed outputs
+independently SHA-identical to source; removed. Whole-tree peak above blank
+92.922/35.102/58.809 MiB; above loaded idle 66.512/8.145/37.266 MiB.
+Read-only root growth 59.176 MiB at its peak; maximum classified renderer
+33.645 MiB across all arms. No effects added or removed from whole-tree
+totals; 73 valid active samples per mode, no unavailable. Cleanup drift
+44.988/3.871/47.750 MiB; all 21/26/21 observed PIDs and scratch gone,
+no forced stop or forbidden page requests. No media or actual conversion,
+causal improvement, matched throughput or near-10 GB acceptance.
+First attempt rejected the client file-size limit before I/O, and was
+replaced only after native path-only selection was wired.
+[Controls](evidence/2026-12-10T21-48-34-810Z-mkv-io-allocation-controls.json)
+· [Initial guard failure](evidence/2026-12-10T21-46-55-719Z-mkv-io-allocation-controls.json).
+
 2026-12-10 UTC **isolating progress did not qualify the Brave remux**.
 On authenticated production builds in Chrome, 32 identical synthetic
 progress messages (no worker start) caused 32 vs. zero full-converter

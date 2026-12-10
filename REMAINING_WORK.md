@@ -1,5 +1,19 @@
 # Remaining work audit
 
+2026-12-10 UTC M-03 / P-06 / P-08 **isolated browser file-I/O controls did
+not reproduce the real renderer spike**. Three fresh Brave sessions with
+identical 256 MiB paced non-media input; exact production output writer in
+both writing arms, byte-exact independent full hashes. Whole tree above
+loaded idle 66.512/8.145/37.266 MiB read/write/copy. Read-only browser root
+grew 59.176 MiB at its peak; no classified renderer in any active window
+reached 34 MiB. Active samples 73 each, none unavailable. Do not sum these
+components, compare these fresh sessions as a paired speed or memory
+improvement, or use a control in place of the real conversion cap. Narrow
+the next production diagnostic to native/worker allocation by phase;
+do not enlarge the write buffer or rerun the unchanged full job. All new
+owned data/profile removed; no media or `test.mkv` access.
+[Receipt](evidence/2026-12-10T21-48-34-810Z-mkv-io-allocation-controls.json).
+
 2026-12-10 UTC U-01 / P-06 / P-08 / T-07 **progress rendering isolation
 worked as designed; candidate withheld**. Matched Chrome production UI
 diagnostic showed identical progress/bytes with 32→0 converter renders,

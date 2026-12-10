@@ -4,6 +4,33 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Bounded file I/O alone did not reproduce the MKV renderer spike
+
+Three fresh normal-service headless Brave sessions used the same 256 MiB
+synthetic source/cadence with read-only, write-only and byte-copy controls.
+Reads used a persistent 256 KiB BYOB request; writes used the unchanged
+production direct writer and one awaited 1 MiB write. No converter UI,
+FFmpeg or Wasm. Both write arms matched every output byte by independent
+SHA-256; disposable files and profiles were removed.
+
+Whole-tree peaks above blank: **92.922 / 35.102 / 58.809 MiB**. Above
+loaded idle: **66.512 / 8.145 / 37.266 MiB**. The same browser root grew
+59.176 / 1.906 / 28.961 MiB from the last loaded-idle sample to each tree
+peak. Largest classified renderer anywhere in the active windows stayed
+below 34 MiB, versus 162.328 MiB at the real large Brave failure peak.
+The old write-only suspicion is not supported in this bounded control.
+One fresh session per arm and differing baselines do not establish causal
+savings or exclude sustained I/O effects in the full converter. Keep the
+gate unchanged and focus next on the production worker/native path's
+renderer allocation rather than changing the writer on this evidence.
+
+219 valid active samples, no missing; no blocked page requests or forced
+stops. No conversion, `test.mkv` access, public claim, or speed benchmark.
+The first attempt stopped before I/O at the client file-transfer size guard;
+native local-path selection fixed it without a data transfer.
+[Controls](evidence/2026-12-10T21-48-34-810Z-mkv-io-allocation-controls.json)
+· [First attempt](evidence/2026-12-10T21-46-55-719Z-mkv-io-allocation-controls.json).
+
 ## Progress render isolation verified, withheld after Brave memory failure
 
 Matched production Chrome diagnostic: the same 32 synthetic progress
