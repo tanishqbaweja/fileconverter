@@ -4,15 +4,35 @@ Updated 2026-12-10 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## New installed-Edge small MKV prerequisite passed
+
+Exact `a950144a`, normal-service headless Edge 158.0.4370.61, real
+11,887,449 B source. Three independently validated, byte-identical MP4
+packet-copy outputs; one positive-payload cancellation and one injected
+write error, both followed by recovery. **113.914 MiB** above original
+settled blank, **−18.102 MiB** cleanup versus loaded idle; all 267
+active samples independently replayed with full-tree sums. No forbidden
+requests; `test.mkv` size and SHA-256 unchanged.
+
+After graceful close, none of the 34 observed browser PIDs remained;
+no forced termination. Post-disconnect census empty, server absent, and the new
+profile, fixtures and outputs removed. The older failed Edge run and
+its separately retained folder are unchanged. A correctly bound 5.35 GB
+normal-Edge repeat still needs wiring and an actual test. No scale,
+speed, OS Save dialog or public acceptance.
+[Exact Edge and hosted Save-guard receipt](evidence/2026-12-10-edge-small-and-save-guard.json).
+
 ## Stale Save results no longer follow a changed selection
 
 Destination selections and conversion starts now verify that the same
 input, format and picker attempt are still current after asynchronous
 browser checks. A late picker response cannot attach to a new selection,
 and a completed earlier preflight cannot start writing after the user has
-changed it. 60 focused tests, TypeScript and affected lint passed. Three
-production headless cases delay the picker or read explicitly and check
-safe retry; hosted results are pending. This does not test the OS dialog.
+changed it. 60 focused tests, TypeScript and affected lint passed.
+[Hosted run 48484966325](https://github.com/tanishqbaweja/fileconverter/actions/runs/48484966325)
+passed 25/25 including all three delayed-result cases, a fresh build,
+default package and owned cleanup. No new full functional matrix or
+native dialog coverage on this commit.
 
 ## Exact automated regression passed; release remains HOLD
 
@@ -128,7 +148,7 @@ private full-original VP9 specialist and SVG remain withheld. Do not
 rerun their unchanged failed experiments or treat withholding as full
 goal completion. No release or merge to `main` has been made.
 
-## Edge small MKV control passed content/memory but not automatic cleanup
+## Earlier Edge small MKV control failed automatic cleanup
 
 Normal-service installed headless Edge 158.0.4370.61 ran five small tests:
 three exact MP4 outputs, cancellation after 5.95 MB and injected final-write
@@ -141,9 +161,9 @@ media files were removed. Only `work/mkv-static-delivery-8DbTWF` remains
 gives the observed tree a bounded grace period before a fresh root-birth
 check for the forced fallback; a separate post-disconnect census is
 still required. 37 focused checks passed, including the unchanged DOCX
-evidence pins and corrected Edge selector assertion. The change has not
-been exercised in Edge yet. Do not run the large Edge repeats until the
-small current recovery is fully clean.
+evidence pins and corrected Edge selector assertion. The separately
+passed new small run above does not change this original failed verdict
+or delete its older retained profile.
 [Follow-up receipt](evidence/2026-12-10-mkv-edge-small-cleanup-follow-up.json).
 
 ## Direct and staged destination startup cleanup

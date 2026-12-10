@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "executedCommit": "a950144a1630e6db9a6b63e0b6fcbbd63c7ef214",
+  "status": "new-Edge-small-control-passed-no-scale-or-promotion",
+  "previousFailedEdgeRun": "evidence/2026-12-10-mkv-edge-small-cleanup-follow-up.json",
+  "edge": {
+    "report": {
+      "path": "evidence/2026-12-10T06-11-01-454Z-mkv-hevc-header-core-production-static-small.json",
+      "bytes": 97316,
+      "sha256": "26ebc694e8e6af4f104fb2bdf9904beb0914466207902bc1f46c96185e7677e5"
+    },
+    "browser": {
+      "id": "edge",
+      "version": "158.0.4370.61",
+      "headless": true,
+      "servicesDisabled": false
+    },
+    "fixture": {
+      "bytes": 11887449,
+      "sha256": "fe5f8d41d50faf86054455b7a97d47b754aaf39fbe6883f4c0496767224a2629"
+    },
+    "completeOutputSha256": "19adadcc74ba2a2acde01de262303ba2dcc43035de371999160c115eb7d750e9",
+    "caseStates": [
+      "complete",
+      "cancelled",
+      "complete",
+      "error",
+      "complete"
+    ],
+    "completedExactOutputs": 3,
+    "browserReportedCancelledBytes": 5947362,
+    "independentlyValidatedPacketCopy": true,
+    "notATranscode": true,
+    "memory": {
+      "peakCompleteTreeMiB": 113.9140625,
+      "cleanupAboveLoadedIdleMiB": -18.1015625,
+      "peakLimitMiB": 250,
+      "cleanupLimitMiB": 96,
+      "completeTreeSamplesReplayed": 267,
+      "allArchivedSamples": 441,
+      "unavailableActiveSamples": 0
+    },
+    "nativeArchive": {
+      "file": "evidence/2026-12-10T06-11-01-454Z-mkv-hevc-header-core-production-static-small-production-direct-native.json.gz",
+      "bytes": 33007,
+      "sha256": "3b01425051efb16cf8a88ee321c05fd921673d4023f6a503e979ecd08149130e",
+      "decodedSha256": "37ebf7ccfb89fdb9f25a84faa94b9787e7b11340b0753b77c922fbb3d6ad9c2b"
+    },
+    "allSamplesReplayExact": true,
+    "oldOwnedProfileTouched": false,
+    "olderRetainedRuntime": "work/mkv-static-delivery-8DbTWF",
+    "newOwnedCleanup": {
+      "observedBrowserPids": 34,
+      "gracefulCensusRemainingCounts": [
+        5,
+        0
+      ],
+      "postDisconnectCensusEmpty": true,
+      "forcedRootStop": false,
+      "profileRemoved": true,
+      "serverAbsent": true,
+      "fixtureRemoved": true,
+      "allOutputsRemoved": true
+    },
+    "forbiddenRequests": 0,
+    "protectedFixture": {
+      "bytes": 2958573265,
+      "sha256": "31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34"
+    },
+    "protectedFixtureUnchanged": true,
+    "appSha256": "405a58c1a3e9285d8719a57830c9becffc853b31b6949b94b2d66986e55fe178",
+    "workerSha256": "ea9e310ef1921dea86d852c1652a1216ff92f9294fbde831471a0e3fee999333",
+    "next": "Keep this exact passing report as the installed Edge small prerequisite. Do not reuse the failed old Edge report or the old Chrome small run as an Edge pass. 5.35 GB Edge still requires a correctly bound repeat mode and an actual qualification run; the Chrome memory failure remains."
+  },
+  "hostedSaveGuard": {
+    "runId": 48484966325,
+    "jobId": 148941473552,
+    "status": "success",
+    "scope": "privacy-verify: default build, privacy/offline/hosting and withheld package checks",
+    "artifactId": 16371784512,
+    "artifactSha256": "c926287f4711cf1129d6e3df64ef214350aa56a18a0339fd8eaf0e69ca3e75ce",
+    "reportSha256": "1a04dfee67fede19425f7d0d3ef02f529e8e7da6b44232e2a6321675f7caccea",
+    "passed": 25,
+    "noUnexpectedSkippedOrFlaky": true,
+    "threeNewStaleSaveCases": [
+      "a stale picker return cannot attach or write an obsolete destination",
+      "a stale destination validation cannot attach or write an obsolete destination",
+      "a stale start preflight cannot attach or write an obsolete destination"
+    ],
+    "ownedCleanupPassed": true,
+    "defaultEngineFiles": 93,
+    "defaultWasmFiles": 19,
+    "privateSvgOmitted": true,
+    "privateOsDialogVerified": false,
+    "fullConversionMatrixNotSelected": true
+  },
+  "scaleOrSpeedAcceptance": false,
+  "releaseDecision": "HOLD",
+  "fullGoalComplete": false
+}

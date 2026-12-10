@@ -1,5 +1,20 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **new installed Edge small MKV recovery and cleanup PASS**.
+Three exact 11,894,121 B MP4 packet-copy outputs on the corrected private
+production path. Positive cancellation and injected write failure with
+reuse; no forbidden requests. 113.914 MiB above blank, −18.102 MiB
+cleanup over loaded idle; 267 active and 441 total archived samples.
+Separate empty post-disconnect census, no force, all new owned files
+removed, protected input unchanged. Same browser version as the earlier
+failed Edge run, not a matched speed claim. No large Edge test or change
+to the Chrome failures.
+
+2026-12-10 UTC **stale Save guard hosted PASS** on `a950144a`: 25/25
+privacy/hosting cases (49.8 s), including three delayed destinations and
+safe genuine CSV→TSV retry. Default package and owned cleanup pass.
+No native OS dialog. [Both exact receipts](evidence/2026-12-10-edge-small-and-save-guard.json).
+
 2026-12-10 UTC **stale destination guard local verification**. TypeScript,
 affected lint and 60 focused tests passed. Added three production headless
 scenarios for a delayed Save response, destination identity check and

@@ -1,5 +1,21 @@
 # Remaining work audit
 
+2026-12-10 UTC M-03 / T-07 **installed Edge small cleanup prerequisite
+now passes**, distinct from the original failed teardown. Three exact
+MP4 packet-copy saves, cancellation and write failure/recovery pass on
+the current production build, 113.914 MiB/−18.102 MiB; no forced stop.
+All new scratch is removed and the older retained profile is untouched.
+The original Chrome large memory failures remain. Do not relabel this
+small acceptance as an Edge scaling, speed or native OS-picker pass.
+Next: bind the 5.35 GB Edge repeat mode to this exact recovery, app,
+native core and browser before attempting it.
+[Receipt](evidence/2026-12-10-edge-small-and-save-guard.json).
+
+2026-12-10 UTC A-03 / T-05 **stale Save guard hosted PASS**. All three
+new delayed-result cases and all existing selected privacy suites
+passed on `a950144a` (25/25), default package verified and cleanup
+pass. No OS Save dialog or full new conversion matrix.
+
 2026-12-10 UTC A-03 / T-05 **invalidate stale Save and start preflight
 results**. A changed source or destination profile invalidates an
 outstanding picker response or permission/source-identity read. Keep
