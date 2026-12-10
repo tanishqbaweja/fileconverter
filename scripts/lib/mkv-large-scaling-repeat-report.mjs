@@ -16,8 +16,8 @@ export function deriveScalingRepeatWindow(samples, window, blank) {
     incrementalPrivateMiB: (peak.privateBytes - blank) / 1048576 };
 }
 
-/** Edge post-cancellation census is attribution, never a replacement memory sample. */
-export function summarizeEdgeStaticBudgetFailure(arm, rows) {
+/** Post-cancellation census is attribution, never a replacement memory sample. */
+export function summarizeStaticBudgetFailure(arm, rows) {
   const diagnostic = arm.budgetFailureRoleDiagnostic;
   if (!diagnostic) return null;
   assert.equal(arm.status, "failed-not-acceptance");

@@ -9,7 +9,7 @@ import { largeScalingReference, readLargeScalingReference } from "./lib/mkv-larg
 import { mkvStaticSmallReference, readMkvStaticSmallReference } from "./lib/mkv-static-small-reference.mjs";
 import { burstRoleLimits } from "./lib/chromium-burst-role-witness.mjs";
 import { replayChromiumBurstRoles, sameChromiumBirth } from "./lib/replay-chromium-burst-role.mjs";
-import { summarizeEdgeStaticBudgetFailure } from "./lib/mkv-large-scaling-repeat-report.mjs";
+import { summarizeStaticBudgetFailure } from "./lib/mkv-large-scaling-repeat-report.mjs";
 
 const root = path.resolve(import.meta.dirname, ".."), mib = 1048576, file = process.argv[2];
 assert.equal(process.argv.length, 3);
@@ -60,7 +60,7 @@ for (const [i, a] of report.arms.entries()) {
   assert.equal(sha(raw), a.archive.decodedSha256);
   const rows = JSON.parse(raw);
   if (browserLabel === "Edge") {
-    const failure = summarizeEdgeStaticBudgetFailure(a, rows);
+    const failure = summarizeStaticBudgetFailure(a, rows);
     if (failure) edgeFailures.push({ session: i + 1, ...failure });
   }
   if (a.burstRoleWitness) {

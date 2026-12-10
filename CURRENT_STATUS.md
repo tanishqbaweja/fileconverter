@@ -4,6 +4,32 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Brave 5.35 GB repeat gate failed on job 1
+
+Exact `dbd28fd9`, normal-service headless installed Brave, authentic served
+worker/core and unchanged **250 MiB** full-tree limit. First over-limit
+sample at 94.575 s; peak **307.496 MiB** at 94.904 s. The real packet-copy
+job cancelled after 3,590,741,961 B of partial output; zero completed outputs,
+no 3+1 acceptance, and no completed-job cleanup measurement. Independent
+replay: 1,098 native rows, 889 valid active and zero unavailable.
+
+A birth-matched renderer was 16.926 MiB at last blank, 47.887 MiB at last
+loaded-idle, and 162.328 MiB at the whole-tree peak. A different child
+first appeared at 94.467 s and contributed 73.555 MiB at peak; it did not
+match the later census and its role is unknown. Before the new birth, the
+whole tree had already reached 249.746 MiB. These are diagnostics; no bytes
+are excluded. A same-load candidate needs at least 57.496 MiB less at the
+peak, more than the observed 24 MiB Wasm allocation. Do not replay this
+topology unchanged, assume the unknown child is the same service as Edge's,
+or adopt a larger buffer. A distinct renderer-memory recovery is still needed.
+
+All newly owned media/profile/server removed, all 33 observed PIDs exited
+without forced termination, no forbidden app traffic, protected input
+unchanged. The small Brave success below remains valid at its own size.
+[Receipt](evidence/2026-12-10T21-22-11-971Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json)
+· [HTML](evidence/2026-12-10T21-22-11-971Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html)
+· [CSV](evidence/2026-12-10T21-22-11-971Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.csv).
+
 ## Corrected MKV direct recovery passes in installed Brave
 
 Exact `4ba3c5b2`, normal-service headless Brave pin `159.1.101.63`.
@@ -17,7 +43,7 @@ generated media/profile/server removed, protected original unchanged.
 
 The 5.35 GB 3+1 Brave mode requires this exact small receipt, installed
 binary and build/native/worker/inspector bindings before generating the
-large fixture. It is not a scale result and does not supersede the Chrome
+large fixture. This small result does not supersede the Chrome
 or Edge failures, certify the native picker, or reopen the public route.
 31 targeted offline checks passed, including raw memory replay and stale
 receipt rejection. [Receipt](evidence/2026-12-10T21-17-05-337Z-mkv-hevc-header-core-production-static-small.json).

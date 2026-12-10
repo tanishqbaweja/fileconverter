@@ -9,7 +9,7 @@ import { summarizeProtectedWindow } from "../scripts/lib/mkv-protected-repeat-co
 import { reconcileNativeBirthRole } from "../scripts/lib/native-birth-role.mjs";
 import { summarizeLifecycleTrace } from "../scripts/lib/lifecycle-allocation-attribution.mjs";
 import { replayChromiumBurstRoles, sameChromiumBirth } from "../scripts/lib/replay-chromium-burst-role.mjs";
-import { summarizeEdgeStaticBudgetFailure } from "../scripts/lib/mkv-large-scaling-repeat-report.mjs";
+import { summarizeStaticBudgetFailure } from "../scripts/lib/mkv-large-scaling-repeat-report.mjs";
 
 const read = file => readFile(new URL(`../${file}`, import.meta.url));
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
@@ -27,16 +27,16 @@ test("normal-service Edge 5.35 GB failed on the first job; archive replays the w
   const packed = await read(a.archive.file);
   assert.equal(sha(packed), a.archive.sha256);
   const raw = gunzipSync(packed, { maxOutputLength: 32 * 1048576 }); assert.equal(sha(raw), a.archive.decodedSha256);
-  const rows = JSON.parse(raw), summary = summarizeEdgeStaticBudgetFailure(a, rows);
+  const rows = JSON.parse(raw), summary = summarizeStaticBudgetFailure(a, rows);
   assert.deepEqual({ ...summary, roles: summary.roles.length }, { nativeRows: 1501, validActive: 1337, unavailableActive: 3,
     wholeTreePeakMiB: 303.0390625, firstOverLimitSeconds: 158.743, wholeTreePeakSeconds: 159.616, roles: 2 });
   assert.deepEqual(summary.roles[0], { role: "utility", utilitySubtype: "on_device_model.mojom.OnDeviceModelService",
     privateMiBAtOverallPeak: 199.14453125, firstActiveObservationSeconds: 155.662, preObservationWholeTreePeakMiB: 184.8203125 });
   assert.equal(summary.roles[1].role, "renderer"); assert.equal(summary.roles[1].privateMiBAtOverallPeak, 164.87890625);
-  assert.throws(() => summarizeEdgeStaticBudgetFailure({ ...a, memory: { ...a.memory, incrementalPrivateMiB: 104 } }, rows));
+  assert.throws(() => summarizeStaticBudgetFailure({ ...a, memory: { ...a.memory, incrementalPrivateMiB: 104 } }, rows));
   const pidOnly = structuredClone(a);
   pidOnly.budgetFailureRoleDiagnostic.roles[0].nativeBirth.creationFileTime = "134413576917615117";
-  assert.throws(() => summarizeEdgeStaticBudgetFailure(pidOnly, rows));
+  assert.throws(() => summarizeStaticBudgetFailure(pidOnly, rows));
   assert.ok(r.fixtureRuntimeRemoved && a.ownedRuntimeRemoved && a.serverCleanup.ownedRootAbsent);
   assert.equal(a.browserCleanup.observedPids.length, 40); assert.equal(a.browserCleanup.rootKillAttempted, false);
   assert.deepEqual(a.browserCleanup.observations.at(-1).current, []);
@@ -45,6 +45,42 @@ test("normal-service Edge 5.35 GB failed on the first job; archive replays the w
   assert.match(html, /Peak complete Edge private memory/);
   assert.match(html, /OnDeviceModelService \(199\.145 MiB\).*All processes still count/);
   assert.match((await read(file.replace(/\.json$/, ".csv"))).toString(), /cancelled,303\.039,1337,3,unavailable,unavailable,false/);
+});
+
+test("Brave scale failure preserves the renderer witness, unknown transient and unadjusted complete-tree result", async () => {
+  const file = "evidence/2026-12-10T21-22-11-971Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json";
+  const bytes = await read(file), r = JSON.parse(bytes), [a] = r.arms;
+  assert.equal(sha(bytes), "d823a256abc0ac3142a76d00b2cdcf642b7b0ce1ebc01add5dc81b57f214c001");
+  assert.equal(r.browserId, "brave"); assert.equal(r.browserServicesDisabled, false);
+  assert.equal(r.status, "failed-not-acceptance"); assert.equal(r.publicAcceptance, false);
+  assert.equal(r.arms.length, 1); assert.equal(a.plannedProtectedJobs, 3); assert.equal(a.cases.length, 1);
+  assert.equal(r.fixture.bytes, 5347972392); assert.equal(a.cases[0].validation, undefined);
+  assert.equal(a.preCleanupJob.state, "cancelled"); assert.equal(a.preCleanupJob.metrics.outputBytes, 3590741961);
+  assert.equal(a.memory.cleanupAboveIdleMiB, null);
+  const packed = await read(a.archive.file);
+  assert.equal(packed.length, a.archive.bytes); assert.equal(sha(packed), a.archive.sha256);
+  const raw = gunzipSync(packed, { maxOutputLength: 32 * 1048576 }); assert.equal(sha(raw), a.archive.decodedSha256);
+  const rows = JSON.parse(raw), summary = summarizeStaticBudgetFailure(a, rows);
+  assert.deepEqual(summary, { nativeRows: 1098, validActive: 889, unavailableActive: 0, firstOverLimitSeconds: 94.575,
+    wholeTreePeakMiB: 307.49609375, wholeTreePeakSeconds: 94.904, roles: [{ role: "renderer", utilitySubtype: null,
+      privateMiBAtOverallPeak: 162.328125, firstActiveObservationSeconds: 0.084, preObservationWholeTreePeakMiB: null }] });
+  const [renderer, unknown] = a.budgetFailureRoleDiagnostic.roles;
+  const find = (row, target) => row.processes?.find(p => sameChromiumBirth(p, target.nativeBirth));
+  assert.equal(renderer.blankBirthBytes / 1048576, 16.92578125);
+  assert.equal(find(rows.find(row => row.timestamp === a.loaded.lastTimestamp), renderer).privateBytes / 1048576, 47.88671875);
+  assert.deepEqual(unknown.result, { status: "observed-birth-not-in-matching-census", type: null, utilitySubtype: null, sandboxType: null });
+  const active = rows.filter(row => row.privateBytes !== null && Date.parse(row.timestamp) >= a.memory.start && Date.parse(row.timestamp) <= a.memory.end);
+  const first = active.findIndex(row => find(row, unknown));
+  assert.ok(first > 0);
+  assert.equal((Date.parse(active[first].timestamp) - a.memory.start) / 1000, 94.467);
+  assert.equal(find(a.memory.peak, unknown).privateBytes / 1048576, 73.5546875);
+  assert.equal((Math.max(...active.slice(0, first).map(row => row.privateBytes)) - a.blank.privateBytes) / 1048576, 249.74609375);
+  assert.ok(r.fixtureRuntimeRemoved && a.ownedRuntimeRemoved && a.serverCleanup.ownedRootAbsent);
+  assert.equal(a.browserCleanup.observedPids.length, 33); assert.equal(a.browserCleanup.rootKillAttempted, false);
+  assert.deepEqual(a.browserCleanup.observations.at(-1).current, []);
+  assert.deepEqual(a.forbiddenRequests, []); assert.deepEqual(r.originalAfter, r.originalBefore);
+  assert.match((await read(file.replace(/\.json$/, ".html"))).toString(), /Peak complete Brave private memory/);
+  assert.match((await read(file.replace(/\.json$/, ".csv"))).toString(), /cancelled,307\.496,889,0,unavailable,unavailable,false/);
 });
 
 test("no-body-substitution static browser path authenticates the exact production worker and recovery", async () => {

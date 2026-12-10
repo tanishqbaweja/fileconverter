@@ -1,5 +1,20 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **installed Brave 5.35 GB repeat gate failed on job 1**.
+Exact `dbd28fd9`, headless normal services, genuine served production remux
+of the exact 5,347,972,392 B source. First cap breach 94.575 s; peak
+307.496 MiB at 94.904 s. Cancelled from real payload with 3,590,741,961 B
+partial; zero validated complete jobs, no cold run. Replay of 1,098 native
+rows agrees: 889 valid active, zero unavailable. The birth-matched renderer
+had 162.328 MiB at peak; newly observed 73.555 MiB child was absent from the
+later census, not assigned a role. Pre-birth whole-tree peak 249.746 MiB;
+no cap/formula/process changes. Owned inputs, output and profile removed;
+33 observed PIDs and server gone, no forced stop or forbidden app traffic;
+protected size/SHA unchanged. No speed or new acceptance claim.
+[Raw](evidence/2026-12-10T21-22-11-971Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json)
+· [HTML](evidence/2026-12-10T21-22-11-971Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html)
+· [CSV](evidence/2026-12-10T21-22-11-971Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.csv).
+
 2026-12-10 UTC **corrected MKV direct small gate passed in installed Brave**.
 Exact `4ba3c5b2`, `159.1.101.63`, normal services, real headless production
 page/worker/core and selected OPFS-backed file handles. Three independently

@@ -1,5 +1,18 @@
 # Remaining work audit
 
+2026-12-10 UTC U-05 / M-03 / T-07 **Brave 5.35 GB repeat fails on the first
+job**. Normal services, real authored 5.35 GB input, exact `dbd28fd9` served
+unchanged candidate. The distinct installed-browser test—not a fresh trial
+of the failed Chrome or Edge configuration—peaked at 307.496 MiB; 889 valid
+active samples, zero unavailable. Cancelled at 3,590,741,961 B of partial
+output; zero verified complete jobs. The known renderer reached 162.328 MiB
+at the full-tree peak; a new 73.555 MiB child lacks a matched role. Keep all
+bytes included and no inference of a shared Chrome/Edge service cause.
+All generated data and 33 observed processes removed, no forced stop or
+forbidden app traffic, unchanged protected original. Keep the route withheld;
+next same-load candidate needs measurable renderer headroom and no unchanged
+retries. [Raw receipt](evidence/2026-12-10T21-22-11-971Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json).
+
 2026-12-10 UTC U-05 / M-03 / T-07 **first exact Brave small production MKV
 recovery passed**. Normal headless Brave pin `159.1.101.63`: three fully
 validated identical MP4s, positive-payload cancellation, write rejection
