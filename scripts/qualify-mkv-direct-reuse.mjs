@@ -78,14 +78,14 @@ const terminalDiagnostic = process.argv[2] === "--h264-vfr-error-diagnostic";
 const fixedHevcBaseline = process.argv[2] === "--exact-aac-fixed-hevc-baseline";
 const startupHevcControl = process.argv[2] === "--h264-startup-hevc-control";
 const startupSimpleControl = process.argv[2] === "--h264-startup-no-b-control";
-const headerH264Regression = headerParserH264Regression(process.argv.slice(2));
+const edgeQualification = process.argv[5] === "--browser=edge";
+const headerH264Regression = headerParserH264Regression(process.argv.slice(2, edgeQualification ? 5 : undefined));
 const headerStagedOriginalRepeats = process.argv[2] === "--hevc-header-parser-production-staged-original-repeats-cache";
 const headerProductionDirectOriginal = process.argv[2] === "--hevc-header-parser-production-direct-original-repeats-cache";
 const headerProtectedRetention = process.argv[2] === "--hevc-header-parser-protected-retention";
 const headerProtectedRepeats = headerProtectedRetention || headerStagedOriginalRepeats || headerProductionDirectOriginal || process.argv[2] === "--hevc-header-parser-protected-repeats";
 const headerProtected = headerProtectedRepeats || process.argv[2] === "--hevc-header-parser-protected";
 const headerProductionStaticSmall = process.argv[2] === "--hevc-header-parser-production-static-small-cache";
-const edgeQualification = process.argv[5] === "--browser=edge";
 if (edgeQualification) assert.ok(headerProductionStaticSmall, "Edge needs its own exact small recovery before a scaling run");
 const inspectQualificationBrowser = edgeQualification ? () => inspectTimedTextBrowserPin("edge") : inspectInstalledChromePin;
 const assertQualificationBrowserPinsEqual = edgeQualification
