@@ -1,5 +1,16 @@
 # Remaining work audit
 
+2026-12-10 UTC M-08 / A-08 **AIFF/AIFC source declaration disclosure
+verified; output preservation unchanged**. Real v2.3/v2.4 files each have
+independently confirmed PCM, Unicode text and a PNG attachment. On
+`5b1bd6ad`, source worker and actual headless production UI agree: 122/134 B
+total, each read ≤22 B, no audio or ID3 frame payload reads. Inspect only
+the first plain tag, at most 650 B of its headers; structured warnings
+cover limits, malformed headers and uninspected duplicates. No new writer,
+conversion, or whole-tree qualification; the 260.723 MiB direct writer
+failure still stands. Owned disposable inputs/profile removed.
+[Receipt](evidence/2026-12-10T21-13-28-619Z-aiff-id3-declarations.json).
+
 2026-12-10 UTC N-05 **isolated blur test rejects both symmetric models as
 exact references**. Actual sigma-6 SourceAlpha run in Chrome 158 ignores
 the shadow offset/flood/merge/mask by construction. At 960×540, best

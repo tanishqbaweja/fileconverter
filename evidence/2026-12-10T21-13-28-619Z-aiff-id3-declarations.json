@@ -1,0 +1,308 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-10T21:13:28.619Z",
+  "status": "passed-aiff-id3-declarations-in-production-source-inspector",
+  "cases": [
+    {
+      "extension": "aiff",
+      "codec": "pcm_s16be",
+      "version": 3,
+      "sha256": "0f8207cd4db6b4427cf1d09db746f61039931550f18d3d5f38f75b8bfb75bbd6",
+      "independentlyVerifiedTextAndPngAttachment": true,
+      "size": 468282,
+      "id3": {
+        "id": "ID3 ",
+        "start": 384094,
+        "length": 84188
+      },
+      "audio": {
+        "id": "SSND",
+        "start": 78,
+        "length": 384008
+      },
+      "frames": [
+        {
+          "id": "TIT2",
+          "start": 384114,
+          "length": 49
+        },
+        {
+          "id": "TPE1",
+          "start": 384173,
+          "length": 18
+        },
+        {
+          "id": "TSSE",
+          "start": 384201,
+          "length": 14
+        },
+        {
+          "id": "APIC",
+          "start": 384225,
+          "length": 84047
+        }
+      ],
+      "inspected": {
+        "mediaType": "audio",
+        "container": "AIFF",
+        "codec": "PCM (big-endian)",
+        "durationSeconds": 4,
+        "bitrateBps": 768000,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "channelLayout": "Mono",
+        "bitsPerSample": 16,
+        "metadataSignals": [
+          "Name",
+          "ID3 tag",
+          "ID3 text frames (values not read)",
+          "ID3 artwork frame (not decoded)"
+        ],
+        "notes": [],
+        "inspectedBytes": 122,
+        "maximumInspectionBytes": 262144
+      },
+      "reads": [
+        [
+          0,
+          12
+        ],
+        [
+          12,
+          20
+        ],
+        [
+          44,
+          52
+        ],
+        [
+          52,
+          70
+        ],
+        [
+          70,
+          78
+        ],
+        [
+          384086,
+          384094
+        ],
+        [
+          384094,
+          384104
+        ],
+        [
+          384104,
+          384114
+        ],
+        [
+          384163,
+          384173
+        ],
+        [
+          384191,
+          384201
+        ],
+        [
+          384215,
+          384225
+        ],
+        [
+          468272,
+          468282
+        ]
+      ],
+      "uiExactWorkerSignalsAndReadCount": true
+    },
+    {
+      "extension": "aifc",
+      "codec": "pcm_s16le",
+      "version": 4,
+      "sha256": "81dbc9f3f4484b5c1562b79f86245d2e2911dda6a5f315d5c67b8432c046c6a2",
+      "independentlyVerifiedTextAndPngAttachment": true,
+      "size": 468276,
+      "id3": {
+        "id": "ID3 ",
+        "start": 384112,
+        "length": 84164
+      },
+      "audio": {
+        "id": "SSND",
+        "start": 96,
+        "length": 384008
+      },
+      "frames": [
+        {
+          "id": "TIT2",
+          "start": 384132,
+          "length": 25
+        },
+        {
+          "id": "TPE1",
+          "start": 384167,
+          "length": 18
+        },
+        {
+          "id": "TSSE",
+          "start": 384195,
+          "length": 14
+        },
+        {
+          "id": "APIC",
+          "start": 384219,
+          "length": 84047
+        }
+      ],
+      "inspected": {
+        "mediaType": "audio",
+        "container": "AIFC",
+        "codec": "PCM (little-endian)",
+        "durationSeconds": 4,
+        "bitrateBps": 768000,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "channelLayout": "Mono",
+        "bitsPerSample": 16,
+        "metadataSignals": [
+          "Name",
+          "ID3 tag",
+          "ID3 text frames (values not read)",
+          "ID3 artwork frame (not decoded)"
+        ],
+        "notes": [],
+        "inspectedBytes": 134,
+        "maximumInspectionBytes": 262144
+      },
+      "reads": [
+        [
+          0,
+          12
+        ],
+        [
+          12,
+          20
+        ],
+        [
+          24,
+          32
+        ],
+        [
+          56,
+          64
+        ],
+        [
+          64,
+          86
+        ],
+        [
+          88,
+          96
+        ],
+        [
+          384104,
+          384112
+        ],
+        [
+          384112,
+          384122
+        ],
+        [
+          384122,
+          384132
+        ],
+        [
+          384157,
+          384167
+        ],
+        [
+          384185,
+          384195
+        ],
+        [
+          384209,
+          384219
+        ],
+        [
+          468266,
+          468276
+        ]
+      ],
+      "uiExactWorkerSignalsAndReadCount": true
+    }
+  ],
+  "failures": [],
+  "scope": "Two real authored AIFF/AIFC sources and the production inspection worker/UI; not a conversion or output-preservation test",
+  "headed": false,
+  "conversionExecuted": false,
+  "publicProfilePromoted": false,
+  "productionMemoryAcceptance": false,
+  "sourcePins": {
+    "scripts/check-aiff-id3-disclosure.mjs": "8658abcfae33ed42e8c619c170b7e8a7868a32c6daf0accbf8641f51434b3968",
+    "lib/media-source-inspection.ts": "062b20ff97a262415c6b6b06ce068188fbf3f7bd82158603669f97b7b85f7ac4",
+    "workers/media-source-inspection.worker.ts": "477aafee661562950ff192e526a37dbbaedf5cc22daff775acc01ce5b14077fa",
+    "app/converter/ConverterApp.tsx": "ed3f6dd9643b51dd742241ccbab0afd45292a728d9f795d58c76c5b09ebf7d78",
+    "fixtures/images/test-pattern.png": "3857160be56ad974f617fb395c0e6e677fa50655190d285fd92e277bda106267"
+  },
+  "network": {
+    "requests": 13,
+    "forbidden": []
+  },
+  "browser": {
+    "version": "158.0.8127.108",
+    "launcher": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "bytes": 4264600,
+      "sha256": "b0e30c8a3b531dee8f5688da8dac56c8d3beef311d45ad4f304830f47dfc6ce7",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "10696049116493972",
+        "birthtimeNs": "1796357250832059900",
+        "mtimeNs": "1796097416505225000"
+      }
+    },
+    "library": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\158.0.8127.108\\chrome.dll",
+      "bytes": 315749528,
+      "sha256": "b28afe12b30bc13f4b19ec63d37b3110e764221a7a231d0bee7c2f741b8c5e18",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "26177172835194658",
+        "birthtimeNs": "1796357250842818700",
+        "mtimeNs": "1796097425678550000"
+      }
+    }
+  },
+  "executedHead": "5b1bd6ad5df537c37fb9fa5704ab9ed847438d46",
+  "browserCleanup": {
+    "status": "owned-identity-absent",
+    "identity": {
+      "pid": 9352,
+      "parentPid": 12548,
+      "createdAt": "2026-12-10T21:13:36.9764040Z"
+    },
+    "observations": [
+      {
+        "acquiredAt": "2026-12-10T21:13:44.280Z",
+        "current": null,
+        "unavailable": null,
+        "ownedIdentityPresent": false,
+        "sameParent": null
+      }
+    ],
+    "pidReused": false,
+    "elapsedMs": 1157,
+    "noProcessesKilled": true,
+    "unavailableIsNotZero": true
+  },
+  "serverCleanup": {
+    "identity": {
+      "pid": 25736,
+      "parentPid": 12548,
+      "createdAt": "2026-12-10T21:13:32.2324480Z"
+    },
+    "ownedRootAbsent": true,
+    "pidReused": false
+  },
+  "ownedRuntimeRemoved": true,
+  "finishedAt": "2026-12-10T21:13:45.206Z"
+}

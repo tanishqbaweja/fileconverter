@@ -4,6 +4,23 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## AIFF source inspection identifies declared ID3 text and artwork
+
+Fresh production build `5b1bd6ad`, normal headless Chrome, real AIFF/ID3v2.3
+and AIFC/ID3v2.4 inputs. Independent probing confirmed PCM, a Unicode title
+and the attached PNG. The source worker/UI reported the declaration types
+without reading the values or decoding the artwork: 122/134 bytes total
+respectively, no read over 22 bytes, and no audio or frame payload reads.
+Both inputs were unchanged and the generated inputs, browser runtime and
+server were removed; 13 app requests, none forbidden. Build, TypeScript,
+affected lint and 40 focused tests passed.
+
+Only the first plain ID3v2.3/v2.4 tag and its first 64 frame headers are
+inspected. This is source disclosure only. No conversion, writer behavior,
+public profile, or production memory limit was requalified; the broader
+AIFF writer's 260.723 MiB direct result remains a hold.
+[Receipt](evidence/2026-12-10T21-13-28-619Z-aiff-id3-declarations.json).
+
 ## Isolated SVG blur still differs from symmetric numeric models
 
 Three new reference-only controls isolate horizontal, vertical and two-axis

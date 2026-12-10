@@ -1,5 +1,17 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **AIFF ID3 declaration inspection passed in production**.
+On `5b1bd6ad`, 468,282 B AIFF/ID3v2.3 and 468,276 B AIFC/ID3v2.4 fixtures
+showed exact text/artwork declarations in the actual headless UI. FFprobe
+confirmed PCM codec, exact synthetic Unicode title and attached PNG.
+Physical slice audit: 122/134 B total, ≤22 B per slice, no frame or audio
+payload read; UI did not disclose the raw title. Input hashes unchanged;
+13 app requests, none forbidden; generated files/profile removed and
+owned browser and server roots absent. 40 focused tests passed plus
+production build, affected lint and TypeScript. No conversion, throughput,
+whole-tree memory, or output preservation acceptance.
+[Receipt](evidence/2026-12-10T21-13-28-619Z-aiff-id3-declarations.json).
+
 2026-12-10 UTC **reference-only SVG blur model comparison complete**.
 Three deterministic SourceAlpha controls, one fresh headless Chrome 158
 root, 518,400 decoded alpha values per input. Centered three-box and
