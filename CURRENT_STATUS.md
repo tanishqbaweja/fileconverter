@@ -4,6 +4,21 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Private SVG blur candidate uses less workspace on the compiled host gate
+
+Preserved vertical/horizontal kernels and full zero halo use one padded
+raster plus bounded stripe/row scratch, with the old guarded fallback for
+non-winning shapes. Actual compiled comparisons matched all RGBA bytes
+across 4,032 configurations. The 3000×224 synthetic control uses **3.30 MB
+vs. 6.47 MB** of explicit temporary payload. Six matched timings per arm
+gave **33.727 vs. 48.606 ms** median on the host kernel, not in Chrome.
+
+No candidate Wasm built or browser started. The unchanged kernel math
+does not resolve the original exact-alpha mismatch; no memory-budget or
+speed promotion. Use the isolated reference only with a distinct renderer
+fidelity change; do not replay the old candidate unchanged.
+[Receipt](evidence/2026-12-10T20-56-45-447Z-svg-blur-stripe-kernel.json).
+
 ## SVG reference workload can now exit before converter measurement
 
 Two fresh headless Chrome 158.0.8127.108 roots generated each of the

@@ -1,5 +1,15 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **private SVG stripe blur, compiled numeric comparison PASS**.
+Host Rust 1.75 with `-O`, exact prior source/rounding. Five compiled tests
+include 4,032 byte-identical RGBA configurations, halo impulses, narrow
+fallback and unchanged pre-allocation rejection. Explicit workspace
+6,473,376→3,304,784 B at 3000×224; six timed runs/arm, host median
+48.606→33.727 ms. All owned command identities and scratch cleared. No
+Wasm, browser speed, complete-tree memory, or alpha-acceptance claim.
+16 focused Node checks and affected lint also passed.
+[Receipt](evidence/2026-12-10T20-56-45-447Z-svg-blur-stripe-kernel.json).
+
 2026-12-10 UTC **SVG reference-only isolation PASS**. Two fresh installed
 headless Chrome 158 sessions, 3 pinned Canvas2D fixtures each; independent
 RGBA decode hashes and PNG hashes match across sessions. All three PNGs

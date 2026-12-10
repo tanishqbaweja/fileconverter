@@ -1,5 +1,15 @@
 # Remaining work audit
 
+2026-12-10 UTC N-05 / A-08 / P-08 **private lower-workspace SVG blur
+candidate passed compiled host comparison**. Exact prior kernels/halo and
+96 MiB guard unchanged; 4,032 synthetic configurations identical by RGBA
+byte, edge impulses and narrow fallback checked. At 3000×224, explicit
+temporary payload 6,473,376→3,304,784 B and matched host median 48.606→33.727
+ms (six interleaved observations per arm). Owned compiler scratch removed.
+No browser/Wasm build; unchanged alpha results cannot promote the candidate.
+A distinct fidelity fix and unchanged browser memory/quality/recovery gates
+remain open. [Receipt](evidence/2026-12-10T20-56-45-447Z-svg-blur-stripe-kernel.json).
+
 2026-12-10 UTC N-05 / T-07 **isolated SVG reference repeatability
 verified**. Same three exact input variants and Canvas2D path; two disjoint
 normal-service headless Chrome 158 roots, identical PNG/RGBA hashes and

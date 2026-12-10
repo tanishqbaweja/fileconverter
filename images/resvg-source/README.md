@@ -1,5 +1,27 @@
 # Private SVG source reconstruction
 
+## Lower-workspace blur candidate (host-only, 2026-12-10 UTC)
+
+The stripe source patch keeps the complete zero halo and the upstream
+vertical-then-horizontal kernels, but replaces the second full temporary
+raster with bounded stripe/row scratch when that saves memory. Narrow
+non-winning shapes use the same guarded baseline. This patch reverses
+to the exact previously tested blur-boundary source, preserves the MPL
+header and keeps the existing 96 MiB two-raster preflight ceiling.
+
+Installed host Rust 1.75 compiled both kernels with the same `-O` settings.
+All 4,032 configurations matched every RGBA byte; edge-impulse and cap
+checks passed. A 3000×224 sigma-6 synthetic case requests 3,304,784 B
+instead of 6,473,376 B explicit temporary payload (48.95% less). Six
+interleaved timings per arm gave median 33.727 ms vs. 48.606 ms. Neither
+theoretical workspace nor host time proves actual browser memory/speed.
+[Exact receipt](../../evidence/2026-12-10T20-56-45-447Z-svg-blur-stripe-kernel.json).
+
+No candidate Wasm was built or loaded. The stripe change does not alter
+alpha arithmetic, so it cannot by itself clear the recorded alpha failure.
+Keep it as a separate private candidate pending a distinct fidelity change
+and identical-settings browser validation; do not replay the old failure.
+
 2026-11-07 diagnostic follow-up found and fixed a shared CDP sampler race: a
 late attachment could escape retirement, and repeated timeout observations could
 accumulate Promise listeners. The archived-control/repaired normal-service Chrome
