@@ -1,5 +1,19 @@
 # Remaining work audit
 
+2026-12-10 UTC P-05 / P-06 / T-06 / T-07 / T-09 / T-10 **exact release
+candidate checkpoint: HOLD**. Both current 402-profile registry/evidence
+audits passed. The exact checkout was compared against its committed
+engine bytes and the 11 default-release native trees matched previous
+non-Docker source rebuilds; unchanged delivered engine provenance no
+longer needs another exploratory rebuild. The private SVG package was
+not source-qualified by this check. Hosted `verify-only` run
+`48443210403` is pinned to `5ec2900f` following the shared destination
+worker change. Exact portable/browser results, current native dialog,
+compatible-browser repetitions where required, and large route recovery
+remain separate gates. No original requirement is reclassified just
+because a failing candidate is withheld.
+[Gate receipt](evidence/2026-12-10-release-candidate-gates-5ec2900f.json).
+
 2026-12-10 UTC M-03 / T-07 **new normal-service installed Edge control**.
 The small corrected direct-save conversion, recovery, content and unchanged
 memory limits passed; the receipt remains failed at automatic cleanup.

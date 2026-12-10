@@ -4,6 +4,32 @@ Updated 2026-12-10 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Release candidate `5ec2900f`: HOLD
+
+The exact pushed candidate passes both public-evidence audits: all 402
+public profiles have retained three-run and published-maximum records, with
+no public non-passing profile or PDF entry. The 11 default-release native
+engine trees (93 files / 19 Wasm) match the previous non-Docker source
+rebuild proofs byte for byte. This does not requalify Windows stress or
+turn the local-only SVG package copy into a source-reproducible release engine.
+
+[Exact-candidate hosted run 48443210403](https://github.com/tanishqbaweja/fileconverter/actions/runs/48443210403)
+selects lint, TypeScript, build, portable units, privacy/offline, all five
+independent conversion suites, package audits and owned cleanup. The
+workers changed after the earlier paired tests, so those historical tests
+are not the candidate's results. No fresh engine rebuilds were selected.
+See the [candidate receipt](evidence/2026-12-10-release-candidate-gates-5ec2900f.json)
+for the recorded run state and scope.
+
+Decision order: (1) collect exact CI outcomes and repair only failed gates;
+(2) complete the [human-led native Save and second-location check](README.md#native-destination-sign-off);
+(3) resolve the owned Edge scratch and establish clean small recovery
+before another Edge scale test; (4) reconcile every still-partial
+requirement against actual evidence. The corrected lossless MKV route,
+private full-original VP9 specialist and SVG remain withheld. Do not
+rerun their unchanged failed experiments or treat withholding as full
+goal completion. No release or merge to `main` has been made.
+
 ## Edge small MKV control passed content/memory but not automatic cleanup
 
 Normal-service installed headless Edge 158.0.4370.61 ran five small tests:

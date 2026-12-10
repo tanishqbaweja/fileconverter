@@ -1,5 +1,15 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **exact-candidate evidence and engine byte audits pass**.
+On `5ec2900f`, both 402-profile public evidence checks passed; none of
+the non-passing profiles or PDF entries were public. All 12 checkout
+engine directories matched committed bytes; the 11 native default-release
+engines matched the previous non-Docker rebuild proofs (93 files /
+19 Wasm). The 12th directory is the private SVG package copy, not a
+source rebuild. No local conversion or new stress run; the hosted
+portable and five-suite browser run is recorded at its exact tested SHA.
+[Candidate receipt](evidence/2026-12-10-release-candidate-gates-5ec2900f.json).
+
 2026-12-10 UTC **small Edge MKV direct recovery: conversion checks pass,
 automatic cleanup fails**. Three independently exact MP4 outputs,
 cancellation after 5,947,362 B, injected write rejection and both recoveries.

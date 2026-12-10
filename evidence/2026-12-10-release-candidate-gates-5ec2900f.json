@@ -1,0 +1,191 @@
+{
+  "schemaVersion": 1,
+  "dateUtc": "2026-12-10",
+  "candidate": "5ec2900fb4a28d5e494d16d6c26a2174beeacbf6",
+  "branch": "media-options",
+  "releaseDecision": "HOLD",
+  "fullGoalComplete": false,
+  "auditScope": "Exact candidate registry and checked-out engine bytes; final hosted portable/production and independent browser verification dispatched separately at the same commit.",
+  "publicEvidence": {
+    "commands": [
+      "node scripts/audit-public-evidence.mjs --manifest-only",
+      "node scripts/audit-public-evidence.mjs"
+    ],
+    "passed": 402,
+    "compactEvidenceMatched": 402,
+    "threeRun": 402,
+    "publishedMaximum": 402,
+    "pending": 2,
+    "hiddenPending": 2,
+    "publicNonPassing": 0,
+    "pdfFormats": 0,
+    "pdfProfiles": 0,
+    "scope": "Retained report/manifest consistency; not a new stress rerun or all-raw-proof claim. Private qualification registry is outside the public/pending totals."
+  },
+  "engineEvidence": {
+    "command": "node scripts/verify-engine-artifacts.mjs 5ec2900fb4a28d5e494d16d6c26a2174beeacbf6 all published",
+    "engineReproducibilityManifestCheckPassed": true,
+    "gitTree": "38b80445de6558877ddfe4b595c6ec4f7b3c3195",
+    "checkout": {
+      "engines": 12
+    },
+    "native": {
+      "engines": 11,
+      "files": 93,
+      "wasm": 19,
+      "bytes": 87335312
+    },
+    "historicalRebuildProof": "evidence/2026-12-09-release-engine-proof-reuse.json",
+    "historicalRebuildProofSha256": "76c5a82e24cc206ef1855b070c42de53d87eaabf8c0c93b6d7860326c425f27d",
+    "priorCandidate": "3715caf675fdfab0d951ec48c4885bdb0c1c6074",
+    "allNativePathsCountsAndDigestsMatchProof": true,
+    "firstPartyEngineInputsCompared": [
+      "public/engines",
+      "media",
+      "compression",
+      "images",
+      "package.json",
+      "package-lock.json",
+      "scripts/engine-reproducibility-manifest.mjs",
+      "scripts/verify-engine-artifacts.mjs"
+    ],
+    "freshSourceRebuildExecuted": false,
+    "dockerUsed": false,
+    "nonSourceCheckoutOnlyEngine": "svg",
+    "perEngine": [
+      {
+        "engine": "ffmpeg-remux",
+        "reproductionKind": "native-source",
+        "files": 24,
+        "wasmFiles": 8,
+        "treeSha256": "a1e5e590fce5bf7fdf33c471dfa24ebac3b35bdafe05ac4cbcaf06b2bbd69214"
+      },
+      {
+        "engine": "bzip2",
+        "reproductionKind": "native-source",
+        "files": 4,
+        "wasmFiles": 1,
+        "treeSha256": "f11ee32e655845eb3bc04f7c740c4f15865693963c9bcc51c350f27ba00d36f3"
+      },
+      {
+        "engine": "xz",
+        "reproductionKind": "native-source",
+        "files": 4,
+        "wasmFiles": 1,
+        "treeSha256": "d27ba3c6e58be388366987a57ecd3899faac3369b0075ab8b28c51022ee18a5a"
+      },
+      {
+        "engine": "xz-decoder",
+        "reproductionKind": "native-source",
+        "files": 4,
+        "wasmFiles": 1,
+        "treeSha256": "12361d02bc82d38bdf1608e77ee0a83b1ea0b82c1f6bbc54c0308c9634ab4687"
+      },
+      {
+        "engine": "archive7z",
+        "reproductionKind": "native-source",
+        "files": 5,
+        "wasmFiles": 1,
+        "treeSha256": "271bfc58f9d01ddc2c0eab3ef5c169b123c922c8a1fef76caa39bd7cff351b31"
+      },
+      {
+        "engine": "tiff",
+        "reproductionKind": "native-source",
+        "files": 7,
+        "wasmFiles": 1,
+        "treeSha256": "9774cfe0a1b8bc7ffa47dcd5b9b7943053b0be8140cd355cde9f39b5658e41a4"
+      },
+      {
+        "engine": "jxl",
+        "reproductionKind": "native-source",
+        "files": 10,
+        "wasmFiles": 1,
+        "treeSha256": "9a3720a048cda6617b4e62fba38d3ce21a704b099f550baa36165ab670659d30"
+      },
+      {
+        "engine": "jxl-inspector",
+        "reproductionKind": "native-source",
+        "files": 9,
+        "wasmFiles": 1,
+        "treeSha256": "b54d9b6c2691ef41dd0e10c3edd7b09c40f4ea65480565624da0f94c59bbe84d"
+      },
+      {
+        "engine": "jxl-encoder",
+        "reproductionKind": "native-source",
+        "files": 9,
+        "wasmFiles": 1,
+        "treeSha256": "304cfc35b2d478c93e76c4d89628001f26d9a93ba5c81e44c67af0473bca2c34"
+      },
+      {
+        "engine": "avif",
+        "reproductionKind": "native-source",
+        "files": 9,
+        "wasmFiles": 1,
+        "treeSha256": "39d0d11bd88a41e94aea279fc1df999bfd1beb0ccaf510d66fa6a093ceda4da9"
+      },
+      {
+        "engine": "avif-encoder",
+        "reproductionKind": "native-source",
+        "files": 8,
+        "wasmFiles": 2,
+        "treeSha256": "b2a24634fef5137c3f5ca65902843a31b23da3384e81b9271ae8566e8c49eddb"
+      },
+      {
+        "engine": "svg",
+        "reproductionKind": "pinned-package-copy",
+        "files": 2,
+        "wasmFiles": 1,
+        "treeSha256": "20c54a695326e20128eb2794b238e69141a871dff64aecb5bb8599998581e5a6"
+      }
+    ]
+  },
+  "hostedVerification": {
+    "id": 48443210403,
+    "engine": "verify-only",
+    "statusAtCapture": "in_progress",
+    "url": "https://github.com/tanishqbaweja/fileconverter/actions/runs/48443210403",
+    "freshEngineReproductionsSelected": false
+  },
+  "unresolved": [
+    {
+      "scope": "Whole-tree memory and cleanup in current Windows profiles",
+      "state": "OPEN",
+      "unchangedLimitsMiB": {
+        "wholeTreeAboveCleanBlank": 250,
+        "cleanupAboveLoadedIdle": 96
+      },
+      "correctedLosslessMkvToMp4": {
+        "state": "HELD",
+        "latestChromePeakMiB": 343.395,
+        "report": "evidence/2026-12-08T00-21-23-811Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json",
+        "next": "Require a different evidence-backed compliant Chrome candidate; no unchanged stress. For Edge, remove the prior owned scratch and establish clean revised small recovery before the scale gate."
+      },
+      "privateFullOriginalCpuVp9": {
+        "state": "HELD",
+        "peakMiB": 380.582,
+        "report": "evidence/2026-11-20-vp9-cpu-specialist-original-startup-44735542199-analysis.json",
+        "note": "Separate from the bounded public 640-wide route; no certification transferred between them."
+      }
+    },
+    {
+      "scope": "SVG-to-PNG",
+      "state": "HELD",
+      "peakMiB": 265.445,
+      "alphaFidelity": "FAILED",
+      "report": "evidence/2026-10-29-svg-blur-boundary-browser-terminal.json",
+      "note": "Leave the existing private qualification path and SVG omission intact. Missing qualified SVG is still a full-goal gap; no unchanged repeat."
+    },
+    {
+      "scope": "Native Save dialog and user-selected second destination",
+      "state": "MANUAL_UNVERIFIED_ON_CANDIDATE",
+      "protocol": "README.md#native-destination-sign-off",
+      "note": "Manual with explicit destination approval only. No headless or injected picker checks count as native."
+    },
+    {
+      "scope": "Compatibility and full specification review",
+      "state": "OPEN",
+      "audit": "REMAINING_WORK.md",
+      "note": "Record exact browsers and exercised profiles; Opera GX does not count as standard Opera. Keep partial original-spec items open until verified or explicitly scoped as intentionally unsupported with evidence."
+    }
+  ]
+}
