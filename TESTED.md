@@ -1,5 +1,20 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **asynchronous and staged destination initialization
+cleanup**. The failure paths release opened resources without committing
+output or masking the initial error. 31 focused checks plus 37 direct
+reuse/staged coordinator checks, lint and TypeScript passed. Production
+Chrome headless 2/2 (28.4 s): exact timed-text direct save and a staged
+Theora final-write rejection with no destination/stage left. No native
+dialog, speed, or memory acceptance.
+[Receipt](evidence/2026-12-10-destination-startup-cleanup.json).
+
+2026-12-10 UTC **hosted focused SVG recovery PASS**. Run `48440180046`
+on `8073316a` passed both SVG publication cases, release asset omission
+and owned cleanup. Paired with unchanged-runtime run `48439186128`,
+all 22 cases are now accounted for. Private SVG remains unavailable
+publicly. [Receipt](evidence/2026-12-10-hosted-svg-recovery-8073316a.json).
+
 2026-12-10 UTC **hosted privacy rerun 21/22**. Run `48439186128` on
 `d567e089` passed the new subtitle picker case. Trace and empty final UI
 showed no accepted source in the failed public SVG check. The corrected

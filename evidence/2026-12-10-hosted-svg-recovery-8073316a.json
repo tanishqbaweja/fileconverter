@@ -1,0 +1,19 @@
+{
+  "scope": "Hosted SVG-only recovery after the one privacy browser failure",
+  "commit": "8073316a02d2d1626086363b3b1fbc1891734556",
+  "runId": 48440180046,
+  "jobId": 148789492635,
+  "dispatch": {"engine":"privacy-verify","svg_gate_only":true},
+  "conclusion": "success",
+  "svgBrowserCases": {"passed":2,"failed":0,"reportedRuntimeSeconds":12.2},
+  "releasePackage": {"engineFiles":93,"wasmFiles":19,"nativeEngineFilesMatched":93,"privateSvgPackaged":false},
+  "ownedCiRuntimeRemoved": true,
+  "previousPrivacyRun": {
+    "runId":48439186128,
+    "commit":"d567e0891513cea08297459983a4b431b15929c3",
+    "otherBrowserCasesPassed":20,
+    "productionCodeChangedBetweenRuns":false,
+    "otherCasesReplayed":false
+  },
+  "limitations": "Paired runs cover all 22 cases on an unchanged runtime at those exact revisions. No private SVG rasterization promotion, native OS dialog exercise, or qualification of later conversion-worker changes."
+}

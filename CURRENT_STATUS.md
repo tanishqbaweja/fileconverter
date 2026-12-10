@@ -4,16 +4,32 @@ Updated 2026-12-10 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
-## Hosted picker privacy passed; isolated SVG recheck needed
+## Direct and staged destination startup cleanup
 
-Exact [privacy run 48439186128](https://github.com/tanishqbaweja/fileconverter/actions/runs/48439186128)
+Initialization errors now abort an uncommitted asynchronous stream or
+release an opened synchronous private-storage handle before the job
+returns the original error and removes owned scratch. The production build,
+68 focused tests across two groups, and two headless checks passed: a
+staged MPEG-2→OGV final-write failure and a private timed-text direct save.
+No new large execution, buffer change or speed claim.
+[Receipt](evidence/2026-12-10-destination-startup-cleanup.json).
+
+## Hosted picker privacy and isolated SVG recovery passed
+
+The [focused SVG run 48440180046](https://github.com/tanishqbaweja/fileconverter/actions/runs/48440180046)
+passed both cases (12.2 s) on `8073316a`; the release omission check
+matched 93 engine files / 19 Wasm and found no private SVG bytes. Owned
+cleanup passed. Paired with the unchanged-runtime checks below, all 22
+privacy/package browser cases were verified across both runs.
+[Recovery receipt](evidence/2026-12-10-hosted-svg-recovery-8073316a.json).
+
+Earlier [privacy run 48439186128](https://github.com/tanishqbaweja/fileconverter/actions/runs/48439186128)
 on `d567e089`: 21/22 pass, including private picker cancellation/retry.
 The first SVG test timed out after the page never accepted its input; the
 trace shows the selection action and the final empty UI. Both SVG tests
 passed headlessly after waiting for client readiness and confirming the
-selection. Build, Wasm and hosted cleanup passed; the final hosted package
-omission step was skipped. Only the repaired SVG partition and package audit
-need a new hosted run for these unchanged runtime bytes.
+selection. Build, Wasm and hosted cleanup passed; that run skipped the
+final hosted package omission step, resolved in the newer run above.
 [Failure and recovery receipt](evidence/2026-12-10-hosted-privacy-d567e089.json).
 
 ## Cached subtitle row optimization rejected

@@ -1,0 +1,29 @@
+{
+  "scope": "Asynchronous direct save and browser-private staging destination initialization",
+  "parentCommit": "8073316a02d2d1626086363b3b1fbc1891734556",
+  "implementation": {
+    "direct": "If the writable stream was opened and initial truncate rejects, await an abort attempt before returning the original error. Never close/commit the failed transaction.",
+    "synchronousStaging": "If initial truncate rejects, release the exclusive browser-private file handle before the staging owner attempts to remove its validated job entry. Do not change copy/write scheduling.",
+    "opfsTestOutput": "If opening a disposable test entry fails after creation, attempt removal only within the app's test-output namespace. No explicit destination is removed by this startup cleanup."
+  },
+  "verification": {
+    "firstFocusedUnitGroupPassed": 31,
+    "additionalDirectReuseStagedSaveAndCoordinatorTestsPassed": 37,
+    "eslint": "passed",
+    "typescript": "passed",
+    "defaultProductionBuild": "passed",
+    "headlessInstalledChrome": "158.0.8127.108",
+    "browserCasesPassed": 2,
+    "browserCasesSeconds": 28.4,
+    "browserCases": [
+      "A genuine MPEG-2 to OGV staged path propagated an injected final-write error and left neither the staged scratch entry nor the failed destination.",
+      "Private timed-text MP4 direct picker wiring preserved the previous file on injected picker cancellation and saved the exact selected VTT on retry."
+    ]
+  },
+  "ownedServerAndTestScratchRemoved": true,
+  "protectedSourceRead": false,
+  "nativePickerTested": false,
+  "stressOrPerformanceAcceptance": false,
+  "memoryLimitsOrBuffersChanged": false,
+  "engineArtifactBytesChanged": false
+}

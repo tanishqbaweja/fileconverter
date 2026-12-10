@@ -85,6 +85,8 @@ import {
 } from "./tar-stream-validator";
 import {
   asynchronousFileStreamDestination,
+  openEmptyFileStream,
+  openEmptyOpfsAccess,
   sharedDirectFileDestination,
   syncOpfsDestination,
   type RandomAccessDestination,
@@ -466,10 +468,7 @@ async function openDestination(
         handlesTestFault: testFault !== undefined && testFault !== "worker-crash",
       };
     }
-    const writable = await destination.handle.createWritable({
-      keepExistingData: false,
-    });
-    await writable.truncate(0);
+    const writable = await openEmptyFileStream(destination.handle);
     return {
       writable: asynchronousFileStreamDestination(
         writable,
@@ -485,27 +484,27 @@ async function openDestination(
     "Private browser storage did not open within 10 seconds.",
   );
   const handle = await root.getFileHandle(destination.name, { create: true });
-  if (preferSynchronousOpfs && handle.createSyncAccessHandle) {
-    const access = await handle.createSyncAccessHandle();
-    access.truncate(0);
+  try {
+    if (preferSynchronousOpfs && handle.createSyncAccessHandle) {
+      const access = await openEmptyOpfsAccess(handle);
+      return {
+        writable: syncOpfsDestination(access, handle, root, destination.name),
+        opfsName: destination.name,
+      };
+    }
+    const writable = await openEmptyFileStream(handle);
     return {
-      writable: syncOpfsDestination(
-        access,
-        handle,
-        root,
-        destination.name,
-      ),
+      writable: asynchronousFileStreamDestination(writable, async () => {
+        await root.removeEntry(destination.name).catch(() => {});
+      }),
       opfsName: destination.name,
     };
-  }
-  const writable = await handle.createWritable({ keepExistingData: false });
-  await writable.truncate(0);
-  return {
-    writable: asynchronousFileStreamDestination(writable, async () => {
+  } catch (error) {
+    if (destination.name.startsWith("within-test-")) {
       await root.removeEntry(destination.name).catch(() => {});
-    }),
-    opfsName: destination.name,
-  };
+    }
+    throw error;
+  }
 }
 
 async function openStagedDirectDestination(
@@ -567,14 +566,16 @@ async function openStagedDirectDestination(
   const root = await navigator.storage.getDirectory();
   await root.removeEntry(stagingName).catch(() => {});
   const stagingHandle = await root.getFileHandle(stagingName, { create: true });
-  if (!stagingHandle.createSyncAccessHandle) {
-    await root.removeEntry(stagingName).catch(() => {});
-    throw new Error(
+  let access: FileSystemSyncAccessHandle;
+  try {
+    if (!stagingHandle.createSyncAccessHandle) throw new Error(
       "This media route requires a synchronous private-storage handle for bounded random-access muxing.",
     );
+    access = await openEmptyOpfsAccess(stagingHandle);
+  } catch (error) {
+    await root.removeEntry(stagingName).catch(() => {});
+    throw error;
   }
-  const access = await stagingHandle.createSyncAccessHandle();
-  access.truncate(0);
   const staged = syncOpfsDestination(
     access,
     stagingHandle,

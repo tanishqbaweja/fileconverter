@@ -50,6 +50,30 @@ import {
 
 const DIRECT_COMMAND_TIMEOUT_MS = 120_000;
 
+export async function openEmptyFileStream(handle: FileSystemFileHandle): Promise<FileSystemWritableFileStream> {
+  const writable = await handle.createWritable({ keepExistingData: false });
+  try {
+    await writable.truncate(0);
+    return writable;
+  } catch (error) {
+    // Nothing owns the opened transaction yet. Do not commit it on failure.
+    try { await writable.abort(error); } catch { /* preserve the setup error */ }
+    throw error;
+  }
+}
+
+export async function openEmptyOpfsAccess(handle: FileSystemFileHandle): Promise<FileSystemSyncAccessHandle> {
+  const access = await handle.createSyncAccessHandle!();
+  try {
+    access.truncate(0);
+    return access;
+  } catch (error) {
+    // Release the exclusive access lock before the owner removes the stage.
+    try { access.close(); } catch { /* preserve the setup error */ }
+    throw error;
+  }
+}
+
 export async function sharedDirectFileDestination(
   handle: FileSystemFileHandle,
   testFault?: Exclude<TestFault, "worker-crash">,

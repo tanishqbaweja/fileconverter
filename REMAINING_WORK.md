@@ -1,5 +1,21 @@
 # Remaining work audit
 
+2026-12-10 UTC A-03 / A-05 / T-05 **expanded destination startup cleanup**.
+Direct asynchronous streams are aborted and synchronous OPFS access
+handles released on initial truncate failure before reporting the error.
+Owned staged/test entries have startup cleanup. Build, lint, TypeScript,
+68 focused tests, and two headless direct/staged browser cases passed.
+Native dialog, permission loss during an actual OS operation, and large
+memory/repeat gates remain separate.
+[Receipt](evidence/2026-12-10-destination-startup-cleanup.json).
+
+2026-12-10 UTC T-10 **hosted SVG partition and release omission recovered**.
+`48440180046` on `8073316a` passed 2/2, asset audit (93 files / 19 Wasm,
+private SVG absent) and owned cleanup. Paired with the 20 other green cases
+on `d567e089` before the test-only repair. No fresh aggregate run, private
+SVG promotion or later worker qualification.
+[Receipt](evidence/2026-12-10-hosted-svg-recovery-8073316a.json).
+
 2026-12-10 UTC T-10 **hosted private-picker privacy 21/22**. Exact run
 `48439186128` passed the new timed-text case, public evidence, build, Wasm
 and owned cleanup. The first SVG test had no registered file selection; it
