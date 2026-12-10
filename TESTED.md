@@ -1,5 +1,14 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **hosted portable and privacy recovery PASS** on
+`1c950602` / run `48480990900`: 3,117 units passed / 4 skips, 22
+privacy/offline/hosting browser passes, build/lint/TypeScript, default
+93-file / 19-Wasm engine package and owned cleanup. No conversion
+matrix, native engine rebuild, or Windows stress selected. The later
+planner change passes 98 focused tests; separate held-inspection
+browser checks remain in progress.
+[Receipt](evidence/2026-12-10-historical-portable-recovery.json).
+
 2026-12-10 UTC **portable evidence recovery, 143/143 focused and
 3,121/3,121 portable**. All
 37 files with failures in hosted run `48443210403` plus the browser

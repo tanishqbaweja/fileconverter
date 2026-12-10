@@ -30,6 +30,23 @@
     "durationMs": 150799.4165
   },
   "affectedFileLintPassed": true,
+  "hosted": {
+    "run": 48480990900,
+    "job": 148928268029,
+    "commit": "1c950602e0469d922620cc82871d374b436ed7e1",
+    "selection": "portable-verify",
+    "status": "success",
+    "unitPassed": 3117,
+    "unitSkipped": 4,
+    "unitFailed": 0,
+    "privacyOfflineAndHostingPassed": 22,
+    "lintTypeScriptBuildPassed": true,
+    "releaseEngineFiles": 93,
+    "releaseWasmFiles": 19,
+    "privateSvgOmitted": true,
+    "ownedCleanupPassed": true,
+    "conversionMatrixAndNativeRebuildsNotSelected": true
+  },
   "noLocalBrowserOrConversionRun": true,
   "noRuntimeOrReleaseThresholdChange": true,
   "mediaPlannerFailureResolved": false

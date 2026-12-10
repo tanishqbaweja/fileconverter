@@ -411,15 +411,16 @@ export function ConverterApp() {
   const [file, setFile] = useState<File | null>(null);
   const [batchFiles, setBatchFiles] = useState<File[]>([]);
   const [inputFormat, setInputFormat] = useState("binary");
-  const [profileId, setProfileId] = useState<string | null>(null);
+  const [requestedRoute, setRequestedRoute] = useState<{ id: string | null; automatic: boolean }>({ id: null, automatic: true });
   const [audioOptions, setAudioOptions] = useState<AudioConversionOptions>({
     ...DEFAULT_AUDIO_CONVERSION_OPTIONS,
   });
   const [videoOptions, setVideoOptions] = useState<VideoConversionOptions>({
     ...DEFAULT_VIDEO_CONVERSION_OPTIONS,
   });
-  const [sourceMediaInspection, setSourceMediaInspection] =
-    useState<MediaSourceInspection | null>(null);
+  const [mediaInspection, setMediaInspection] =
+    useState<{ file: File; result: MediaSourceInspection } | null>(null);
+  const sourceMediaInspection = mediaInspection?.file === file ? mediaInspection.result : null;
   const [timedTextSource, setTimedTextSource] = useState<{ file: File; choices: ReturnType<typeof timedTextTrackChoices> } | null>(null);
   const [timedTextSelection, setTimedTextSelection] = useState<{ file: File; id: number } | null>(null);
   const [sourceStructuredInspection, setSourceStructuredInspection] =
@@ -442,9 +443,6 @@ export function ConverterApp() {
   const [phase, setPhase] = useState("Ready");
   const [metrics, setMetrics] = useState<ConversionMetrics | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
-  const [automaticRouteNotice, setAutomaticRouteNotice] = useState<string | null>(
-    null,
-  );
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [capabilities, setCapabilities] =
@@ -475,7 +473,6 @@ export function ConverterApp() {
     ((worker: Worker, batch: ActiveBatch, index: number) => Promise<void>) | null
   >(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const userSelectedDestinationRef = useRef(false);
   const testBridgeStateRef = useRef<TestBridgeState | null>(null);
   const testMode =
     typeof window !== "undefined" &&
@@ -512,10 +509,22 @@ export function ConverterApp() {
     () => availableProfiles(inputFormat),
     [availableProfiles, inputFormat],
   );
-  const selectedProfile = useMemo(
-    () => profiles.find((profile) => profile.id === profileId) ?? null,
-    [profileId, profiles],
+  const requestedProfile = useMemo(
+    () => profiles.find((profile) => profile.id === requestedRoute.id) ?? null,
+    [requestedRoute.id, profiles],
   );
+  // A format choice and its bounded inspection can arrive in either order.
+  // Derive the effective route from both, so an older/default choice never
+  // replaces the latest selection when the worker eventually replies.
+  const automaticRoute = useMemo(
+    () => requestedRoute.automatic && requestedProfile && sourceMediaInspection && batchFiles.length === 1
+      ? selectAutomaticMediaProfile(requestedProfile, profiles, sourceMediaInspection)
+      : null,
+    [batchFiles.length, profiles, requestedProfile, requestedRoute.automatic, sourceMediaInspection],
+  );
+  const selectedProfile = automaticRoute?.profile ?? requestedProfile;
+  const profileId = selectedProfile?.id ?? requestedRoute.id;
+  const automaticRouteNotice = automaticRoute?.reason ?? null;
   const isTimedTextJob = timedTextQualification && isTimedTextQualification(selectedProfile?.id);
   const timedTextChoices = timedTextSource && timedTextSource.file === file ? timedTextSource.choices : [];
   const selectedTimedTextTrackId = isTimedTextJob && timedTextSelection && timedTextSelection.file === file &&
@@ -562,7 +571,7 @@ export function ConverterApp() {
     void (async () => {
       await Promise.resolve();
       if (cancelled) return;
-      setSourceMediaInspection(null);
+      setMediaInspection(null);
       setTimedTextSource(null);
       setTimedTextSelection(null);
       setSourceStructuredInspection(null);
@@ -583,7 +592,7 @@ export function ConverterApp() {
           inspectPackageSource(file, inputFormat),
         ]);
         if (cancelled) return;
-        setSourceMediaInspection(inspection);
+        setMediaInspection(inspection ? { file, result: inspection } : null);
         if (timedTextQualification && inspection?.streams && TIMED_TEXT_QUALIFICATION_INPUTS.some(format => format === inputFormat))
           setTimedTextSource({ file, choices: timedTextTrackChoices(inspection.streams) });
         setSourceStructuredInspection(structuredInspection);
@@ -594,23 +603,6 @@ export function ConverterApp() {
             ? "complete"
             : "unsupported",
         );
-        // Inspection can finish after the user chooses a different output.
-        // Only refine the untouched default; the explicit choice has its own plan.
-        if (inspection && batchFiles.length === 1 && !userSelectedDestinationRef.current) {
-          const candidates = profiles;
-          const initialProfile = preferredProfileFor(inputFormat, candidates);
-          if (initialProfile) {
-            const automatic = selectAutomaticMediaProfile(
-              initialProfile,
-              candidates,
-              inspection,
-            );
-            if (automatic.changed) {
-              setProfileId(automatic.profile.id);
-              setAutomaticRouteNotice(automatic.reason);
-            }
-          }
-        }
       } catch (inspectionError: unknown) {
         if (cancelled) return;
         setSourceInspectionStatus("error");
@@ -625,7 +617,7 @@ export function ConverterApp() {
       cancelled = true;
       inspectionAbortController.abort();
     };
-  }, [batchFiles.length, file, inputFormat, profiles, timedTextQualification]);
+  }, [file, inputFormat, timedTextQualification]);
 
   useEffect(() => {
     let disposed = false;
@@ -1088,16 +1080,14 @@ export function ConverterApp() {
   const acceptFiles = useCallback(
     (nextFiles: File[]) => {
       if (jobState === "running") return;
-      userSelectedDestinationRef.current = false;
-      setAutomaticRouteNotice(null);
       if (nextFiles.length > MAX_BATCH_FILES) {
         setFile(null);
         setBatchFiles([]);
         setInputFormat("binary");
-        setProfileId(null);
+        setRequestedRoute({ id: null, automatic: true });
         setAudioOptions({ ...DEFAULT_AUDIO_CONVERSION_OPTIONS });
         setVideoOptions({ ...DEFAULT_VIDEO_CONVERSION_OPTIONS });
-        setSourceMediaInspection(null);
+        setMediaInspection(null);
         setSourceStructuredInspection(null);
         setSourceImageInspection(null);
         setSourcePackageInspection(null);
@@ -1131,10 +1121,10 @@ export function ConverterApp() {
         setFile(null);
         setBatchFiles([]);
         setInputFormat("binary");
-        setProfileId(null);
+        setRequestedRoute({ id: null, automatic: true });
         setAudioOptions({ ...DEFAULT_AUDIO_CONVERSION_OPTIONS });
         setVideoOptions({ ...DEFAULT_VIDEO_CONVERSION_OPTIONS });
-        setSourceMediaInspection(null);
+        setMediaInspection(null);
         setSourceStructuredInspection(null);
         setSourceImageInspection(null);
         setSourcePackageInspection(null);
@@ -1162,10 +1152,10 @@ export function ConverterApp() {
       setFile(nextFile);
       setBatchFiles(nextFiles);
       setInputFormat(detected);
-      setProfileId(preferredProfileFor(detected, nextProfiles)?.id ?? null);
+      setRequestedRoute({ id: preferredProfileFor(detected, nextProfiles)?.id ?? null, automatic: true });
       setAudioOptions({ ...DEFAULT_AUDIO_CONVERSION_OPTIONS });
       setVideoOptions({ ...DEFAULT_VIDEO_CONVERSION_OPTIONS });
-      setSourceMediaInspection(null);
+      setMediaInspection(null);
       setSourceStructuredInspection(null);
       setSourceImageInspection(null);
       setSourcePackageInspection(null);
@@ -1359,10 +1349,10 @@ export function ConverterApp() {
     setFile(null);
     setBatchFiles([]);
     setInputFormat("binary");
-    setProfileId(null);
+    setRequestedRoute({ id: null, automatic: true });
     setAudioOptions({ ...DEFAULT_AUDIO_CONVERSION_OPTIONS });
     setVideoOptions({ ...DEFAULT_VIDEO_CONVERSION_OPTIONS });
-    setSourceMediaInspection(null);
+    setMediaInspection(null);
     setSourceStructuredInspection(null);
     setSourceImageInspection(null);
     setSourcePackageInspection(null);
@@ -1963,32 +1953,7 @@ export function ConverterApp() {
                     data-testid="format-select"
                     value={profileId ?? ""}
                     onChange={(event) => {
-                      userSelectedDestinationRef.current = true;
-                      const nextProfileId = event.target.value;
-                      const nextProfile = profiles.find(
-                        (profile) => profile.id === nextProfileId,
-                      );
-                      const automatic =
-                        nextProfile && sourceMediaInspection && batchFiles.length === 1
-                          ? selectAutomaticMediaProfile(
-                              nextProfile,
-                              profiles,
-                              sourceMediaInspection,
-                            )
-                          : null;
-                      const effectiveProfile = automatic?.profile ?? nextProfile;
-                      const nextAudioCodec = audioCodecForProfile(
-                        effectiveProfile ?? null,
-                      );
-                      if (nextAudioCodec) {
-                        setAudioOptions((current) =>
-                          normalizeAudioConversionOptionsForCodec(
-                            current,
-                            nextAudioCodec,
-                          ),
-                        );
-                      }
-                      setProfileId(effectiveProfile?.id ?? nextProfileId);
+                      setRequestedRoute({ id: event.target.value, automatic: true });
                       setAudioOptions({ ...DEFAULT_AUDIO_CONVERSION_OPTIONS });
                       setVideoOptions({ ...DEFAULT_VIDEO_CONVERSION_OPTIONS });
                       setDestinationHandle(null);
@@ -2002,7 +1967,6 @@ export function ConverterApp() {
                       setOpfsNames([]);
                       setCompletedBatchOutputNames([]);
                       setBatchCompleted(0);
-                      setAutomaticRouteNotice(automatic?.reason ?? null);
                     }}
                     disabled={jobState === "running"}
                   >
@@ -2054,7 +2018,7 @@ export function ConverterApp() {
                           const replacement = selectableAudioProfiles.find(
                             (profile) => audioCodecForProfile(profile) === codec,
                           );
-                          if (replacement) setProfileId(replacement.id);
+                          if (replacement) setRequestedRoute({ id: replacement.id, automatic: false });
                         }}
                       >
                         <option value="automatic">
@@ -2098,7 +2062,7 @@ export function ConverterApp() {
                               replacementCodec ?? selectedAudioCodec,
                             ),
                           );
-                          if (replacement) setProfileId(replacement.id);
+                          if (replacement) setRequestedRoute({ id: replacement.id, automatic: false });
                         }}
                       >
                         <option value="automatic">
@@ -2262,14 +2226,14 @@ export function ConverterApp() {
                                 (profile) => profile.id === vp9Id,
                               )
                             ) {
-                              setProfileId(vp9Id);
+                              setRequestedRoute({ id: vp9Id, automatic: false });
                             }
                           } else if (
                             selectedProfile &&
                             codec === "vp8" &&
                             selectedProfile.id.endsWith("-vp9")
                           ) {
-                            setProfileId(selectedProfile.id.slice(0, -4));
+                            setRequestedRoute({ id: selectedProfile.id.slice(0, -4), automatic: false });
                           }
                         }}
                       >

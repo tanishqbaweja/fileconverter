@@ -16,6 +16,24 @@ ran for this repair, and the already-failed hosted run remains failed.
 The media fallback selection and fresh hosted privacy/package checks
 are separate. [Local receipt](evidence/2026-12-10-historical-portable-recovery.json).
 
+[Hosted recovery 48480990900](https://github.com/tanishqbaweja/fileconverter/actions/runs/48480990900)
+on `1c950602` passed 3,117 portable cases (4 skips), all 22
+privacy/offline/hosting cases, build/lint/TypeScript, 93-file / 19-Wasm
+default package validation and owned cleanup. It did not select the
+conversion matrix or rebuild engines and predates the planner change.
+
+## Planner route timing: focused browser comparison in progress
+
+The UI derives the compatible route from the latest requested format
+and the bounded inspection for the same file. Finishing inspection
+after a selection no longer skips compatibility routing; explicit
+codec routes and the separate batch behavior remain intact. Registry,
+accepted limits, browser I/O, and encoders are unchanged. TypeScript,
+lint, and 98 focused tests passed locally. The unchanged-converter
+[baseline](https://github.com/tanishqbaweja/fileconverter/actions/runs/48481505834)
+and repaired build use the same four tracked-fixture browser cases,
+without writing conversion output. No live fix claimed yet.
+
 ## Release candidate `5ec2900f`: HOLD
 
 The exact pushed candidate passes both public-evidence audits: all 402

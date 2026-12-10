@@ -1,5 +1,16 @@
 # Remaining work audit
 
+2026-12-10 UTC M-02 / T-10 **planner order fix prepared; earlier
+hosted portable/privacy recovery passed**. `1c950602` run `48480990900`
+passed all selected verify gates (3,117 portable / 4 skips; 22 browser;
+fresh default package and owned cleanup). This does not certify the
+later planner edit. The app now resolves the requested route from the
+matching file's inspection regardless of event order; the unchanged
+planner policies still choose only certified alternatives. 98 local
+focused checks passed. Baseline `48481505834` holds the real inspector
+via test-only timing control. Collect the unchanged and repaired
+browser outcomes before marking the media fallback gate passed.
+
 2026-12-10 UTC T-10 **portable evidence regressions pass locally**.
 143 focused tests cover all 37 files with failures in the hosted run
 and the independent workflow contract. The broader portable suite
