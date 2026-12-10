@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "scope": "Headless UI source-inspection/format-choice order. Real local production inspector, tracked sub-1 MiB MKV fixtures, no conversions.",
+  "originalFailureRun": 48443210403,
+  "browserSpec": "tests/browser/media-planner-ordering.spec.ts",
+  "plannerPolicyRegistryAndEnginesUnchanged": true,
+  "baseline": {
+    "commit": "97687e83e65d757d76bf7af4d9b0ff748b188536",
+    "runId": 48481505834,
+    "jobId": 148929978721,
+    "status": "failure",
+    "durationSeconds": 42.4,
+    "ownedCleanupPassed": true,
+    "cases": [
+      {"scope": "Loopback MP4 choice before inspection", "result": "failed", "expected": "mkv-to-mp4-mpeg4", "actual": "mkv-to-mp4"},
+      {"scope": "Loopback MP4 choice after inspection", "result": "passed"},
+      {"scope": "Normal-page WebM choice before inspection", "result": "failed", "expected": "mkv-to-webm", "actual": "mkv-to-webm-av1"},
+      {"scope": "Normal-page latest explicit VP9 choice", "result": "passed"}
+    ]
+  },
+  "candidate": {
+    "commit": "675750daf7420d378de679bdad839376da4fae79",
+    "runId": 48481814683,
+    "jobId": 148931003912,
+    "status": "success",
+    "browserPassed": 4,
+    "browserFailed": 0,
+    "browserSeconds": 11.7,
+    "allBaselineCasesUnchanged": true,
+    "ownedCleanupPassed": true,
+    "focusedNodeTestsPassed": 98,
+    "portableNodeTestsPassed": 3122,
+    "portableUnitFiles": 822,
+    "privateQualificationFilesNotRun": 165,
+    "portableUnitDurationMs": 152769.0503,
+    "lintAndTypeScriptPassed": true
+  },
+  "limitations": "No encoder performance, full media matrix, Windows memory, renewed published-route qualification, or native dialog acceptance. The private MKV copy route remains withheld."
+}

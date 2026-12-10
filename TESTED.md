@@ -1,5 +1,13 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **held-inspector production browser comparison**. Before
+the fix, 2/4 passed; both choices made before inspection stayed on
+incompatible copy (MP4 and WebM). After the fix, the same headless
+cases passed 4/4 on `675750da`; the later explicit VP9 choice and
+normal withheld-profile boundary pass. Owned cleanup and all 3,122
+local portable tests passed. No media output was written.
+[Comparison receipt](evidence/2026-12-10-media-planner-ordering.json).
+
 2026-12-10 UTC **hosted portable and privacy recovery PASS** on
 `1c950602` / run `48480990900`: 3,117 units passed / 4 skips, 22
 privacy/offline/hosting browser passes, build/lint/TypeScript, default

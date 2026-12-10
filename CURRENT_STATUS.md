@@ -22,17 +22,21 @@ privacy/offline/hosting cases, build/lint/TypeScript, 93-file / 19-Wasm
 default package validation and owned cleanup. It did not select the
 conversion matrix or rebuild engines and predates the planner change.
 
-## Planner route timing: focused browser comparison in progress
+## Media planner timing regression reproduced and fixed
 
 The UI derives the compatible route from the latest requested format
 and the bounded inspection for the same file. Finishing inspection
 after a selection no longer skips compatibility routing; explicit
 codec routes and the separate batch behavior remain intact. Registry,
 accepted limits, browser I/O, and encoders are unchanged. TypeScript,
-lint, and 98 focused tests passed locally. The unchanged-converter
+lint, 98 focused tests and all 3,122 portable tests passed locally.
+The unchanged-converter
 [baseline](https://github.com/tanishqbaweja/fileconverter/actions/runs/48481505834)
-and repaired build use the same four tracked-fixture browser cases,
-without writing conversion output. No live fix claimed yet.
+reproduced both early-choice failures while both controls passed.
+The [repaired build check](https://github.com/tanishqbaweja/fileconverter/actions/runs/48481814683)
+passed all four unchanged cases (11.7 s) with owned cleanup. This
+verifies planning, not a new conversion or the final whole matrix.
+[Comparison receipt](evidence/2026-12-10-media-planner-ordering.json).
 
 ## Release candidate `5ec2900f`: HOLD
 

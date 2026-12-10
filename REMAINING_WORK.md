@@ -1,5 +1,15 @@
 # Remaining work audit
 
+2026-12-10 UTC M-02 / T-10 **media planner ordering regression verified
+fixed**. The production baseline `97687e83` failed both early-choice
+cases; both controls passed. The exact same four cases pass on
+`675750da` in 11.7 s with owned cleanup. The latest explicit VP9
+choice stays selected; the normal public page still withholds the
+uncertified MP4 copy route. Local 3,122 portable tests pass. No new
+conversion, performance or Windows memory acceptance. Validate the
+changed runtime at the normal release gate before accepting the full
+matrix. [Matched comparison](evidence/2026-12-10-media-planner-ordering.json).
+
 2026-12-10 UTC M-02 / T-10 **planner order fix prepared; earlier
 hosted portable/privacy recovery passed**. `1c950602` run `48480990900`
 passed all selected verify gates (3,117 portable / 4 skips; 22 browser;
