@@ -50,7 +50,7 @@ test("Edge scale runner checks the receipt and built assets before generating th
   const make = owner.indexOf("createLargeMkvScalingSource(fixtureRuntime)");
   assert.ok(guard > 0 && guard < bundle && bundle < scratch && scratch < make);
   assert.match(owner, /assert\.ok\(headerProductionStaticSmall \|\| headerProductionStaticRepeats,/);
-  assert.match(owner, /browser: boundEdgeBrowser \?\? await inspectQualificationBrowser\(\)/);
+  assert.match(owner, /browser: boundEdgeBrowser \?\? boundBraveBrowser \?\? await inspectQualificationBrowser\(\)/);
   assert.match(owner, /const timeoutMs = headerProductionStaticRepeats \? 15000 : 5000/);
   assert.match(owner, /edgeBrowserIdentityLookupFailures/);
   assert.match(owner, /for \(const count of largeScalingRepeats \? \[3, 1\] : \[1\]\)/);

@@ -1,4 +1,4 @@
-// Read-only replay of compact Chrome samples; never opens media.
+// Offline replay of compact Chromium samples; never opens media.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
@@ -39,7 +39,8 @@ if (passed) {
   assert.deepEqual(report.failures, []);
 }
 const data = [], peakRoles = [], edgeFailures = [];
-const browserLabel = report.browserId === "edge" ? "Edge" : "Chrome";
+assert.ok([undefined, "chrome", "edge", "brave"].includes(report.browserId));
+const browserLabel = report.browserId === "edge" ? "Edge" : report.browserId === "brave" ? "Brave" : "Chrome";
 for (const [i, a] of report.arms.entries()) {
   assert.equal(a.staticPackage.browserResponseBodiesOverridden, 0);
   assert.equal(a.releaseWorker.sha256, recovery.workerSha256);
@@ -53,7 +54,7 @@ for (const [i, a] of report.arms.entries()) {
   }
   assert.equal(a.archive.file, file.replace(/\.json$/, `-production-direct-session${i + 1}-native.json.gz`));
   const packed = await readFile(path.join(root, a.archive.file));
-  if (browserLabel === "Edge") assert.equal(packed.length, a.archive.bytes);
+  if (browserLabel !== "Chrome") assert.equal(packed.length, a.archive.bytes);
   assert.equal(sha(packed), a.archive.sha256);
   const raw = gunzipSync(packed, { maxOutputLength: 32 * mib });
   assert.equal(sha(raw), a.archive.decodedSha256);

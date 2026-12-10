@@ -4,6 +4,24 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Corrected MKV direct recovery passes in installed Brave
+
+Exact `4ba3c5b2`, normal-service headless Brave pin `159.1.101.63`.
+Actual served production worker/core returned three byte-identical
+11,894,121 B MP4s with independent content validation, survived cancellation
+after 14,930,949 B and a rejected first write, and completed both recovery
+jobs. Whole-tree peak **215.824 MiB** above settled blank, cleanup
+**74.766 MiB** above loaded idle; 235 valid active samples and one
+unavailable. All 20 observed PIDs exited without forced termination;
+generated media/profile/server removed, protected original unchanged.
+
+The 5.35 GB 3+1 Brave mode requires this exact small receipt, installed
+binary and build/native/worker/inspector bindings before generating the
+large fixture. It is not a scale result and does not supersede the Chrome
+or Edge failures, certify the native picker, or reopen the public route.
+31 targeted offline checks passed, including raw memory replay and stale
+receipt rejection. [Receipt](evidence/2026-12-10T21-17-05-337Z-mkv-hevc-header-core-production-static-small.json).
+
 ## AIFF source inspection identifies declared ID3 text and artwork
 
 Fresh production build `5b1bd6ad`, normal headless Chrome, real AIFF/ID3v2.3

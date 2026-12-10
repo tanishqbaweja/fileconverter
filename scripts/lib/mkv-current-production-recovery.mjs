@@ -16,6 +16,10 @@ export const currentEdgeMkvProductionRecovery = Object.freeze({
   file: "evidence/2026-12-10T06-11-01-454Z-mkv-hevc-header-core-production-static-small.json",
   sha256: "26ebc694e8e6af4f104fb2bdf9904beb0914466207902bc1f46c96185e7677e5",
 });
+export const currentBraveMkvProductionRecovery = Object.freeze({
+  file: "evidence/2026-12-10T21-17-05-337Z-mkv-hevc-header-core-production-static-small.json",
+  sha256: "f60bc776876ab98825a1f6da114b07d37357cb7e1aa4d51a94fc1d38128be5f0",
+});
 
 const hashPattern = /^[a-f0-9]{64}$/;
 function readServedMkvProductionRecovery(bytes, currentTools, currentSourcePins, reference) {
@@ -29,7 +33,7 @@ function readServedMkvProductionRecovery(bytes, currentTools, currentSourcePins,
   assertSameMkvNativeBuild(r.candidateBuild, currentTools);
   const files = ["app/converter/ConverterApp.tsx", "lib/opfs-activity.ts", "lib/mkv-corrected-direct-qualification.ts",
     "workers/conversion.worker.ts", "workers/media-remux.ts", "workers/mkv-corrected-direct-output.ts", "workers/random-access-destination.ts"];
-  const needsInspector = reference === currentMkvProductionRecovery || reference === currentEdgeMkvProductionRecovery;
+  const needsInspector = reference !== preWorkerMkvProductionRecovery;
   if (needsInspector) files.push("lib/media-source-inspection.ts", "lib/media-source-inspection-client.ts", "workers/media-source-inspection.worker.ts");
   for (const file of files) {
     assert.match(currentSourcePins[file] ?? "", hashPattern);
@@ -78,11 +82,11 @@ export function readCurrentMkvProductionRecovery(bytes, currentTools, currentSou
   return readServedMkvProductionRecovery(bytes, currentTools, currentSourcePins, currentMkvProductionRecovery);
 }
 
-export function readCurrentEdgeMkvProductionRecovery(bytes, currentTools, currentSourcePins, installedEdge) {
-  const proof = readServedMkvProductionRecovery(bytes, currentTools, currentSourcePins, currentEdgeMkvProductionRecovery);
+function readAlternativeMkvRecovery(bytes, currentTools, currentSourcePins, installed, browserId, reference) {
+  const proof = readServedMkvProductionRecovery(bytes, currentTools, currentSourcePins, reference);
   const report = JSON.parse(bytes), [arm] = report.arms;
-  assert.equal(report.browserId, "edge");
-  assertTimedTextBrowserPinsEqual("edge", installedEdge, arm.browser);
+  assert.equal(report.browserId, browserId);
+  assertTimedTextBrowserPinsEqual(browserId, installed, arm.browser);
   const cleanup = arm.browserCleanup;
   assert.equal(cleanup.status, "owned-observed-pids-absent");
   assert.equal(cleanup.rootKillAttempted, false);
@@ -90,7 +94,15 @@ export function readCurrentEdgeMkvProductionRecovery(bytes, currentTools, curren
   assert.equal(cleanup.gracefulClose.requestAttempted, true);
   assert.equal(cleanup.gracefulClose.allObservedPidsAbsent, true);
   assert.deepEqual(cleanup.observations.at(-1).current, []);
-  return { ...proof, browserId: "edge", browserPin: arm.browser, cleanSmallEdgeRecoveryVerified: true };
+  return { ...proof, browserId, browserPin: arm.browser };
+}
+
+export function readCurrentEdgeMkvProductionRecovery(bytes, currentTools, currentSourcePins, installedEdge) {
+  return { ...readAlternativeMkvRecovery(bytes, currentTools, currentSourcePins, installedEdge, "edge", currentEdgeMkvProductionRecovery), cleanSmallEdgeRecoveryVerified: true };
+}
+
+export function readCurrentBraveMkvProductionRecovery(bytes, currentTools, currentSourcePins, installedBrave) {
+  return { ...readAlternativeMkvRecovery(bytes, currentTools, currentSourcePins, installedBrave, "brave", currentBraveMkvProductionRecovery), cleanSmallBraveRecoveryVerified: true };
 }
 
 /** Both early build-file binding and the live HTTP binding use this identity. */
@@ -108,6 +120,12 @@ export async function replayMkvProductionRecovery(report, read) {
     const priorPin = report.productionDirectRecoveryReference.browserPin;
     for (const arm of report.arms) if (arm.browser) assertTimedTextBrowserPinsEqual("edge", priorPin, arm.browser);
     return readCurrentEdgeMkvProductionRecovery(await read(file), report.candidateBuild, report.sourcePins, priorPin);
+  }
+  if (file === currentBraveMkvProductionRecovery.file) {
+    assert.equal(report.browserId, "brave", "A Brave recovery cannot certify a different Chromium distribution");
+    const priorPin = report.productionDirectRecoveryReference.browserPin;
+    for (const arm of report.arms) if (arm.browser) assertTimedTextBrowserPinsEqual("brave", priorPin, arm.browser);
+    return readCurrentBraveMkvProductionRecovery(await read(file), report.candidateBuild, report.sourcePins, priorPin);
   }
   if (file === currentMkvProductionRecovery.file) {
     return readCurrentMkvProductionRecovery(await read(file), report.candidateBuild, report.sourcePins);

@@ -36,7 +36,7 @@ test("production qualification preserves old core guards and unchanged H264 vali
   assert.match(source, /const braveQualification = process\.argv\[5\] === "--browser=brave"/);
   assert.match(source, /headerParserH264Regression\(process\.argv\.slice\(2, alternativeBrowser \? 5 : undefined\)\)/);
   assert.match(source, /if \(edgeQualification\) assert\.ok\(headerProductionStaticSmall \|\| headerProductionStaticRepeats,/);
-  assert.match(source, /if \(braveQualification\) assert\.ok\(headerProductionStaticSmall,/);
+  assert.match(source, /if \(braveQualification\) assert\.ok\(headerProductionStaticSmall \|\| headerProductionStaticRepeats,/);
   assert.match(source, /braveQualification \? \(\) => inspectTimedTextBrowserPin\("brave"\) : inspectInstalledChromePin/);
   assert.match(source, /assertTimedTextBrowserPinsEqual\(alternativeBrowser, before, after\)/);
   assert.match(source, /startupCore && !hevcKnownDts\) assertMkvStartupCore/);

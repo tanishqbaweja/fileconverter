@@ -65,7 +65,7 @@ import { MKV_SCALE_NEAR10GB, createNear10GbScalingSource, assertNear10GbExtent, 
 import { verifyProductionWorkerBinding } from "./lib/production-worker-binding.mjs";
 import { loadQualifiedHeaderDirectAssets, loadQualifiedHeaderNativeCache, headerNativeCodeCache } from "./lib/mkv-header-native-cache.mjs";
 import { headerStagedReference, readHeaderStagedReference } from "./lib/mkv-header-staged-reference.mjs";
-import { assertMkvRecoveryPage, currentEdgeMkvProductionRecovery, currentMkvProductionRecovery, readCurrentEdgeMkvProductionRecovery, readCurrentMkvProductionRecovery } from "./lib/mkv-current-production-recovery.mjs";
+import { assertMkvRecoveryPage, currentBraveMkvProductionRecovery, currentEdgeMkvProductionRecovery, currentMkvProductionRecovery, readCurrentBraveMkvProductionRecovery, readCurrentEdgeMkvProductionRecovery, readCurrentMkvProductionRecovery } from "./lib/mkv-current-production-recovery.mjs";
 import { near10GbContentReference, readNear10GbContentReference } from "./lib/mkv-near10gb-content-reference.mjs";
 import { buildMkvIoProfileModule, extractMkvIoProfile, readMkvIoProfile } from "./lib/mkv-direct-io-profile.mjs";
 import { mkvReadAbOrder, summarizeMkvReadAb } from "./lib/mkv-byob-read-fill.mjs";
@@ -92,8 +92,8 @@ const headerProtected = headerProtectedRepeats || process.argv[2] === "--hevc-he
 const headerProductionStaticSmall = process.argv[2] === "--hevc-header-parser-production-static-small-cache";
 const headerProductionStaticRepeats = process.argv[2] === "--hevc-header-parser-production-static-scale-5gb-repeats-cache";
 if (edgeQualification) assert.ok(headerProductionStaticSmall || headerProductionStaticRepeats, "Only small and exact 5.35 GB served-static repeat modes are supported in Edge");
-if (braveQualification) assert.ok(headerProductionStaticSmall, "Brave requires its own small served-static recovery before a scale mode can be enabled");
-const boundSmallRecovery = edgeQualification ? currentEdgeMkvProductionRecovery : currentMkvProductionRecovery;
+if (braveQualification) assert.ok(headerProductionStaticSmall || headerProductionStaticRepeats, "Only small and exact 5.35 GB served-static repeat modes are supported in Brave");
+const boundSmallRecovery = edgeQualification ? currentEdgeMkvProductionRecovery : braveQualification ? currentBraveMkvProductionRecovery : currentMkvProductionRecovery;
 const inspectQualificationBrowser = edgeQualification ? async () => {
   const timeoutMs = headerProductionStaticRepeats ? 15000 : 5000, start = Date.now();
   try { return await inspectTimedTextBrowserPin("edge", timeoutMs); }
@@ -1290,7 +1290,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
   }
 }
 
-let fixtureRuntime, toolRuntime, boundEdgeBrowser;
+let fixtureRuntime, toolRuntime, boundEdgeBrowser, boundBraveBrowser;
 try {
   if (headerProductionDirect) {
     report.hostPreflight = await inspectStressHostMemory();
@@ -1392,6 +1392,9 @@ try {
     if (edgeQualification) {
       boundEdgeBrowser = await inspectQualificationBrowser();
       report.productionDirectRecoveryReference = readCurrentEdgeMkvProductionRecovery(recoveryBytes, candidate.proof, report.sourcePins, boundEdgeBrowser);
+    } else if (braveQualification) {
+      boundBraveBrowser = await inspectQualificationBrowser();
+      report.productionDirectRecoveryReference = readCurrentBraveMkvProductionRecovery(recoveryBytes, candidate.proof, report.sourcePins, boundBraveBrowser);
     } else {
       report.productionDirectRecoveryReference = readCurrentMkvProductionRecovery(recoveryBytes, candidate.proof, report.sourcePins);
     }
@@ -1505,7 +1508,7 @@ try {
       }
       console.log(JSON.stringify({ status: "production-direct-scale-source-hash-verified", bytes: created.bytes, expectedOutputBytes: directContent.outputBytes }));
     }
-    const baseline = { browser: boundEdgeBrowser ?? await inspectQualificationBrowser(), probe: await probe(created.file, fixtureRuntime.env),
+    const baseline = { browser: boundEdgeBrowser ?? boundBraveBrowser ?? await inspectQualificationBrowser(), probe: await probe(created.file, fixtureRuntime.env),
       packetHashes: largeScalingRepeats || headerProductionDirectScaling ? null : await packets(created.file, fixtureRuntime.env), sourceBytes: created.bytes,
       candidate, largeReference: directContent ?? reference, productionDirectRecoveryReference: directRecovery, ioProfileModule };
     assert.equal(Number(baseline.probe.streams[0].nb_read_packets), scalingCase.expectedVideoPackets);

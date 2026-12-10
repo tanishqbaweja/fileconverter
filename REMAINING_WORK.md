@@ -1,5 +1,17 @@
 # Remaining work audit
 
+2026-12-10 UTC U-05 / M-03 / T-07 **first exact Brave small production MKV
+recovery passed**. Normal headless Brave pin `159.1.101.63`: three fully
+validated identical MP4s, positive-payload cancellation, write rejection
+and both recoveries. 215.824 MiB above blank, 74.766 MiB above loaded idle;
+235 valid active samples, one unavailable. All 20 observed PIDs absent
+without forced termination, all new temporary inputs/outputs/profile
+removed, no forbidden traffic, protected original unchanged. 31 focused
+checks include replay of the exact receipt and a fail-closed distinct
+Brave 5.35 GB 3+1 preparation path. No Brave large acceptance, no native
+picker, and no change to the Chrome/Edge failures or route publication.
+[Receipt](evidence/2026-12-10T21-17-05-337Z-mkv-hevc-header-core-production-static-small.json).
+
 2026-12-10 UTC M-08 / A-08 **AIFF/AIFC source declaration disclosure
 verified; output preservation unchanged**. Real v2.3/v2.4 files each have
 independently confirmed PCM, Unicode text and a PNG attachment. On

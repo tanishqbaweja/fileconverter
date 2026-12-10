@@ -1,5 +1,18 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **corrected MKV direct small gate passed in installed Brave**.
+Exact `4ba3c5b2`, `159.1.101.63`, normal services, real headless production
+page/worker/core and selected OPFS-backed file handles. Three independently
+validated 11,894,121 B MP4s identical by SHA-256; cancel after 14,930,949 B,
+injected first-write rejection and both successful recoveries. Raw native
+replay: 235 valid/one unavailable, 215.824 MiB above blank, 74.766 MiB
+cleanup above loaded idle. Five inspection workers created and closed, no
+substituted responses or forbidden requests, all 20 observed PIDs absent
+without forced termination. Owned conversions/fixture/runtime removed;
+`test.mkv` size/SHA unchanged. Scope stops at this small recovered route;
+Brave 3+1 prerequisite now exact-pinned and tested, not run at scale here.
+[Receipt](evidence/2026-12-10T21-17-05-337Z-mkv-hevc-header-core-production-static-small.json).
+
 2026-12-10 UTC **AIFF ID3 declaration inspection passed in production**.
 On `5b1bd6ad`, 468,282 B AIFF/ID3v2.3 and 468,276 B AIFC/ID3v2.4 fixtures
 showed exact text/artwork declarations in the actual headless UI. FFprobe
