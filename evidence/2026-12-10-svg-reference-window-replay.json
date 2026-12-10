@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 1,
+  "scope": "Offline clock alignment and analytic rounded-alpha falsification on one retained failing browser run",
+  "inputs": {
+    "terminal": {
+      "path": "evidence/2026-10-29-svg-blur-boundary-browser-terminal.json",
+      "sha256": "b66e7f73e9510fc707d5230750a2f007439067f6040e0152618dcd7973bcc3ef"
+    },
+    "browser": {
+      "path": "evidence/2026-10-29T21-07-53-775Z-source-svg-browser.json",
+      "bytes": 527775,
+      "sha256": "921b5bc12b6f39524990bd82a0ade1fbfa9fdd1505282f517470a27614762301"
+    },
+    "components": {
+      "path": "evidence/2026-10-29T21-07-53-279Z-svg-blur-boundary-alpha-components-control.json",
+      "sha256": "8b9ff3fbd3e3cfdf728e153bb80f4df5707bf19d6f53bbc6816a74c7383c62c9"
+    },
+    "trace": {
+      "path": "output/playwright/2026-10-29T21-07-53-775Z-source-svg-failure.zip",
+      "bytes": 1844826,
+      "sha256": "4b588bedf216a12ef0a26fcc25462c30495f52aae75bcee821c40150a47a572f",
+      "purpose": "Failure diagnosis; not a converted output"
+    },
+    "fixture": {
+      "path": "fixtures/images/svg-strip-filtered-alpha.svg",
+      "sha256": "564e74d9e4abc8cc9f59b93d5db38f7d2e8a9fdcaf233c97bbf3f9dffe74290a"
+    }
+  },
+  "browser": "156.0.8078.49",
+  "timing": {
+    "windows": [
+      {
+        "referenceOpenedAt": "2026-10-29T21:08:40.042Z",
+        "referenceClosedAt": "2026-10-29T21:08:40.090Z",
+        "wasmRequestAt": "2026-10-29T21:08:40.571Z",
+        "beforeReference": {
+          "sequence": 263,
+          "at": "2026-10-29T21:08:39.9114259Z",
+          "privateBytes": 375771136,
+          "incrementalPrivateMiB": 36.09375
+        },
+        "whileReferenceOpen": null,
+        "afterReferenceBeforeWasm": null
+      },
+      {
+        "referenceOpenedAt": "2026-10-29T21:08:42.018Z",
+        "referenceClosedAt": "2026-10-29T21:08:42.076Z",
+        "wasmRequestAt": "2026-10-29T21:08:42.526Z",
+        "beforeReference": {
+          "sequence": 282,
+          "at": "2026-10-29T21:08:41.9843059Z",
+          "privateBytes": 527085568,
+          "incrementalPrivateMiB": 180.3984375
+        },
+        "whileReferenceOpen": null,
+        "afterReferenceBeforeWasm": null
+      },
+      {
+        "referenceOpenedAt": "2026-10-29T21:08:44.097Z",
+        "referenceClosedAt": "2026-10-29T21:08:44.254Z",
+        "wasmRequestAt": "2026-10-29T21:08:44.697Z",
+        "beforeReference": {
+          "sequence": 300,
+          "at": "2026-10-29T21:08:43.9519541Z",
+          "privateBytes": 527413248,
+          "incrementalPrivateMiB": 180.7109375
+        },
+        "whileReferenceOpen": {
+          "sequence": 302,
+          "at": "2026-10-29T21:08:44.1683608Z",
+          "privateBytes": 574930944,
+          "incrementalPrivateMiB": 226.02734375
+        },
+        "afterReferenceBeforeWasm": null
+      }
+    ],
+    "wholeTree": {
+      "blankPrivateBytes": 337924096,
+      "peakTimestamp": "2026-10-29T21:08:45.1464518Z",
+      "peakPrivateBytes": 616263680,
+      "incrementalPrivateMiB": 265.4453125,
+      "limitMiB": 250,
+      "passed": false,
+      "referenceOpenAtPeak": false,
+      "millisecondsAfterLastReferenceClosed": 891,
+      "millisecondsAfterLastWasmRequest": 449
+    },
+    "sparseGraphObservationsOnly": true,
+    "causalAttributionProven": false,
+    "anyProcessOrAllocationExcludedFromPrimary": false
+  },
+  "geometry": {
+    "rectangleCount": 144,
+    "width": 960,
+    "height": 540,
+    "radius": 10,
+    "cornerSample": {
+      "localX": 8,
+      "localY": 0,
+      "analyticAlpha": 225,
+      "referenceAlpha": 225,
+      "wasmAlpha": 207
+    },
+    "bins": [
+      { "alpha": 3, "analytic": 576, "reference": 0, "wasm": 0 },
+      { "alpha": 8, "analytic": 1152, "reference": 0, "wasm": 0 },
+      { "alpha": 79, "analytic": 0, "reference": 0, "wasm": 144 },
+      { "alpha": 80, "analytic": 0, "reference": 0, "wasm": 1728 },
+      { "alpha": 88, "analytic": 1152, "reference": 0, "wasm": 0 },
+      { "alpha": 92, "analytic": 1152, "reference": 0, "wasm": 0 },
+      { "alpha": 95, "analytic": 0, "reference": 0, "wasm": 144 },
+      { "alpha": 96, "analytic": 0, "reference": 2304, "wasm": 288 },
+      { "alpha": 143, "analytic": 0, "reference": 0, "wasm": 288 },
+      { "alpha": 144, "analytic": 0, "reference": 0, "wasm": 864 },
+      { "alpha": 147, "analytic": 0, "reference": 1152, "wasm": 0 },
+      { "alpha": 150, "analytic": 1152, "reference": 0, "wasm": 0 },
+      { "alpha": 159, "analytic": 0, "reference": 0, "wasm": 288 },
+      { "alpha": 160, "analytic": 0, "reference": 0, "wasm": 864 },
+      { "alpha": 173, "analytic": 1152, "reference": 1152, "wasm": 0 },
+      { "alpha": 207, "analytic": 0, "reference": 0, "wasm": 576 },
+      { "alpha": 208, "analytic": 0, "reference": 0, "wasm": 576 },
+      { "alpha": 223, "analytic": 0, "reference": 0, "wasm": 576 },
+      { "alpha": 224, "analytic": 0, "reference": 0, "wasm": 576 },
+      { "alpha": 225, "analytic": 1152, "reference": 2304, "wasm": 0 },
+      { "alpha": 228, "analytic": 1152, "reference": 0, "wasm": 0 },
+      { "alpha": 251, "analytic": 1152, "reference": 0, "wasm": 0 },
+      { "alpha": 252, "analytic": 0, "reference": 1152, "wasm": 0 }
+    ],
+    "analyticPartialPixels": 9792,
+    "referencePartialPixels": 8064,
+    "analyticMatchesReferencePartialHistogram": false,
+    "isExactReferenceReplacement": false
+  },
+  "componentVerdicts": [
+    {
+      "name": "rounded-no-filter",
+      "alphaMismatches": 7776,
+      "maximumAlphaError": 18
+    },
+    {
+      "name": "square-no-filter",
+      "alphaMismatches": 0,
+      "maximumAlphaError": 0
+    },
+    {
+      "name": "square-filtered",
+      "alphaMismatches": 37784,
+      "maximumAlphaError": 4
+    }
+  ],
+  "unchangedFullTreeAndAlphaFailure": true,
+  "browserStarted": false,
+  "next": "On a genuinely distinct next candidate, render the same hash-bound Canvas2D references in a separately owned same-Chromium process before measuring a fresh converter browser. Require that process to exit and clean its scratch, preserve the exact stable-blank and complete measured tree, and keep every fidelity assertion. Neither the timing nor the analytic corner model clears either gate."
+}

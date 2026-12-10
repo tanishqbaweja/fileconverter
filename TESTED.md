@@ -1,5 +1,14 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **SVG trace replay and analytic model falsification**.
+Local `node scripts/analyze-svg-reference-windows.mjs` reproduced
+all three archived reference/Wasm windows and the original 265.445 MiB
+failure. No reference page was open at the peak; the 891 ms gap is not
+causal attribution. Exact rounded-corner area does not match the
+independently measured coverage distribution. 13 focused tests and
+affected lint passed; no browser launched, cleanup threshold changed,
+or media generated. [Compact replay](evidence/2026-12-10-svg-reference-window-replay.json).
+
 2026-12-10 UTC **held-inspector production browser comparison**. Before
 the fix, 2/4 passed; both choices made before inspection stayed on
 incompatible copy (MP4 and WebM). After the fix, the same headless

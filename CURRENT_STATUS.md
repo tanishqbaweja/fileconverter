@@ -4,6 +4,24 @@ Updated 2026-12-10 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## SVG: retained memory timeline and rounded-alpha model checked offline
+
+Three independent reference pages ran in the same measured Chrome
+tree. The original **265.445 MiB** peak came **891 ms after the last
+reference closed** and 449 ms after the last Wasm request. The trace
+does not prove a cause; no processes or bytes were subtracted. The
+original 250 MiB limit and failure stand.
+
+Exact circle-area coverage gives the expected alpha 225 at one corner
+(Wasm 207), but predicts 9,792 partial-alpha pixels versus 8,064 in the
+browser reference. It is not an exact replacement. The no-filter
+rounded and square-filtered fidelity failures remain separate.
+13 focused checks passed; no new browser or converted file. For a
+distinct next candidate, prepare the exact Canvas2D references in
+a separate owned same-Chromium process, then verify its cleanup
+before measuring the fresh converter tree.
+[Offline replay](evidence/2026-12-10-svg-reference-window-replay.json).
+
 ## Local portable gate is green
 
 All 143 focused tests and all 3,121 portable tests passed (822 files;

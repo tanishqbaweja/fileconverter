@@ -1,5 +1,18 @@
 # Remaining work audit
 
+2026-12-10 UTC N-05 / T-07 / T-09 **SVG offline replay rejects the simple
+analytic-coverage fix and preserves the complete-tree failure**. Base
+geometry, original receipt and trace ZIP are hash-bound. After all
+three reference pages close, the last measured tree peaks at 265.445
+MiB above the unchanged settled blank, 891 ms after the last page
+closure; retained samples do not prove a cause or justify deducting
+any bytes. The bounded mathematical corner model matches a single
+sample and fails the partial-alpha histogram (9,792 vs 8,064).
+Do not rerun the same candidate or adopt analytic coverage as a
+reference replacement. A distinct candidate still needs an isolated
+same-browser oracle and unchanged strict fidelity and full-tree proof.
+[Receipt](evidence/2026-12-10-svg-reference-window-replay.json).
+
 2026-12-10 UTC M-02 / T-10 **media planner ordering regression verified
 fixed**. The production baseline `97687e83` failed both early-choice
 cases; both controls passed. The exact same four cases pass on
