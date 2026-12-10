@@ -920,6 +920,17 @@ test("cached VP9 media core performs a real conversion offline", async () => {
         { timeout: 60_000 },
       )
       .toBe("complete");
+    const metrics = await page.evaluate(() => {
+      const state = window.__WITHIN_TEST__!.getState();
+      const selected = document.querySelector<HTMLInputElement>('[data-testid="file-input"]')?.files?.[0];
+      return { ...state.metrics!, selectedBytes: selected?.size ?? 0 };
+    });
+    expect(metrics.selectedBytes).toBeGreaterThan(0);
+    expect(metrics.mediaReadBytes).toBeGreaterThan(0);
+    expect(metrics.inputBytes).toBe(Math.min(metrics.selectedBytes, metrics.mediaReadBytes!));
+    const panel = page.locator(".progress-panel");
+    await expect(panel.getByText("Read (includes rereads)", { exact: true })).toBeVisible();
+    await expect(panel.getByText("100%", { exact: true })).toBeVisible();
     return page.evaluate(async () => {
       const state = window.__WITHIN_TEST__!.getState();
       const root = await navigator.storage.getDirectory();

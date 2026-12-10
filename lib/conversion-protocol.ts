@@ -15,6 +15,11 @@ export interface ConversionMetrics {
   maxReadChunkBytes: number;
   maxWriteChunkBytes: number;
   elapsedMs: number;
+  /** Bytes returned by the native input bridge, including seek rereads. */
+  mediaReadBytes?: number;
+  /** Native timeline high-water mark relative to the first usable timestamp. */
+  mediaProcessedUs?: number;
+  mediaDurationUs?: number;
   /** Actual ccall quality argument, not a native AVCodecContext measurement. */
   audioQualityArgument?: { requested: AudioConversionOptions["quality"]; nativeCode: number; automaticPolicy: "opus-to-vorbis-q7" | null };
   /** Explicit JS input-buffer bookkeeping only, never a substitute for process memory. */

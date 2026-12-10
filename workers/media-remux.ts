@@ -16,6 +16,7 @@ import { mediaNativeArguments } from "../lib/media-native-arguments";
 import { observeNativeInputMemory } from "../lib/native-input-memory-observation";
 import { explainAudioMetadataBudgetError } from "../lib/audio-metadata-budget-error";
 import { requiresPersistentVorbisInput } from "../lib/audio-input-policy";
+import { createMediaTimelineObserver } from "../lib/media-progress";
 import { CORRECTED_DIRECT_MKV_CORE, CORRECTED_DIRECT_MKV_PROFILE, CORRECTED_DIRECT_MKV_WRITE_BYTES } from "../lib/mkv-corrected-direct-qualification";
 import type { WebCodecsVp9Core } from "./webcodecs-vp9-core";
 
@@ -288,6 +289,8 @@ export async function runMediaRemux({
     engineErrors.push(bounded);
   };
   let totalReadBytes = 0;
+  metrics.mediaReadBytes = 0;
+  const observeTimeline = createMediaTimelineObserver(metrics);
   let lastDirectCancellationYieldBytes = 0;
   let inputReader: ReadableStreamBYOBReader | null = null;
   const closeMpeg2InputReader = async (): Promise<void> => {
@@ -382,6 +385,7 @@ export async function runMediaRemux({
 
   const recordRead = (bytes: number): void => {
     totalReadBytes += bytes;
+    metrics.mediaReadBytes = totalReadBytes;
     metrics.inputBytes = Math.min(file.size, totalReadBytes);
     metrics.maxReadChunkBytes = Math.max(metrics.maxReadChunkBytes, bytes);
     emitProgress(jobId, phase, metrics, startedAt);
@@ -665,14 +669,7 @@ export async function runMediaRemux({
       }
     },
     progress(progress) {
-      const timelineRatio =
-        progress.durationUs > 0
-          ? Math.min(1, Math.max(0, progress.mediaTimeUs / progress.durationUs))
-          : 0;
-      metrics.inputBytes = Math.max(
-        metrics.inputBytes,
-        Math.round(file.size * timelineRatio),
-      );
+      observeTimeline(progress.mediaTimeUs, progress.durationUs);
       metrics.outputBytes = Math.max(metrics.outputBytes, progress.outputSize);
       metrics.wasmMemoryBytes = progress.wasmMemoryBytes;
       if (progress.mpeg2EncoderSettings) metrics.mpeg2EncoderSettings = { ...progress.mpeg2EncoderSettings };
