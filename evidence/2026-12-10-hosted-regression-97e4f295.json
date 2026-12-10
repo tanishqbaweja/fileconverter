@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "run": 48482276595,
+  "scope": "verify-only: production, lint/Typescript, portable units, full normal functional browser matrix, privacy/offline/hosting, artifact integrity and owned cleanup; no new engine rebuild or stress",
+  "testedCommit": "97e4f2953cec316dbe08abdb3203b9f1302e135d",
+  "branch": "media-options",
+  "status": "success",
+  "completedAt": "2026-12-10T06:01:10Z",
+  "releaseDecision": "HOLD",
+  "fullGoalComplete": false,
+  "publicRegistryAudit": {
+    "matched": 402,
+    "publicNonPassing": 0,
+    "pdfProfiles": 0
+  },
+  "portable": {
+    "selected": 3122,
+    "passed": 3118,
+    "skipped": 4,
+    "failed": 0,
+    "privateQualificationFilesNotRun": 165
+  },
+  "browserConversionsPassed": 966,
+  "additionalPrivacyOfflineHostingPassed": 22,
+  "browserUnexpectedOrFlakyOrSkipped": 0,
+  "jobs": [
+    {
+      "job": 148932539005,
+      "suite": "browser-results-streaming-conversions",
+      "passed": 238,
+      "durationMs": 120759.04699999999,
+      "artifactId": 16371665665,
+      "archiveSha256": "a987b272c438d5da045438359c7994bd5cb698637e0a16cff3744e652c96e4e2",
+      "reportSha256": "e8737a45eacd1c0157fbeb02dbdfb9a83b1a704ee7e9f01c75cc2c39fae4f402",
+      "ownedCleanup": "success"
+    },
+    {
+      "job": 148932538576,
+      "suite": "verification-results",
+      "passed": 22,
+      "durationMs": 39703.665,
+      "artifactId": 16371466604,
+      "archiveSha256": "06e2d5490b04b6b91a1c2f957d9f8ea57ca40b1bb54edbe1dac6eb613dfc29de",
+      "reportSha256": "d276314777b80a6fcb59e60e6574a6cef6b4e9038a451f91c77d09a761f0da6d",
+      "ownedCleanup": "success"
+    },
+    {
+      "job": 148932539034,
+      "suite": "browser-results-audio-source-metadata",
+      "passed": 9,
+      "durationMs": 24196.502,
+      "artifactId": 16370188049,
+      "archiveSha256": "9e83818f21565da7b3a3bd565e0605ce03193a3f90e1e36a297e6faf3fb616a2",
+      "reportSha256": "23b6702232218edb5a79a7712ff78387a2c87b21ee29f356ccd84e865158b498",
+      "ownedCleanup": "success"
+    },
+    {
+      "job": 148932539101,
+      "suite": "browser-results-audio-destination-scopes",
+      "passed": 8,
+      "durationMs": 17348.527,
+      "artifactId": 16369939139,
+      "archiveSha256": "aa0a2bd5368d85ed2536632ef052c457aebddb8daabbd50b6f6ef03b1c656d44",
+      "reportSha256": "853cdc08164d4ad425c11b47f97c62011d5cad3528f3ce43923541307018f1ee",
+      "ownedCleanup": "success"
+    },
+    {
+      "job": 148932539025,
+      "suite": "browser-results-image-conversions",
+      "passed": 153,
+      "durationMs": 229709.413,
+      "artifactId": 16369579721,
+      "archiveSha256": "df905dd95f3d43e4a126096afa5bedb1d04605f7a1dd5c0fe30a177068c8d369",
+      "reportSha256": "d78fb968a7b12c8c86b4b6d61ace581b2f8061a31ff9660e830f67e7ee80b89a",
+      "ownedCleanup": "success"
+    },
+    {
+      "job": 148932538936,
+      "suite": "browser-results-media-remux",
+      "passed": 558,
+      "durationMs": 657929.798,
+      "artifactId": 16370608685,
+      "archiveSha256": "1e63176fe86b52b83f694085fe8dbc8a5fdc93e2746ec64e225b5a6aa0acc9aa",
+      "reportSha256": "0cc536939e1d93e58692f33932d1cc30efd48ad43973af91a62c6ea241d2f373",
+      "ownedCleanup": "success"
+    }
+  ],
+  "plannerCases": [
+    "incompatible MP4 copy switches to the certified encoder after a pending choice",
+    "incompatible MP4 copy switches to the certified encoder when inspection finished first",
+    "a pending public WebM copy choice resolves without enabling a withheld MP4 profile",
+    "a later explicit VP9 choice is not overwritten by the previous WebM copy choice",
+    "browser planner automatically replaces incompatible MP4 copy with its certified encode fallback"
+  ],
+  "releaseEngines": {
+    "nativeTrees": 11,
+    "files": 93,
+    "wasm": 19,
+    "svgOmitted": true,
+    "assetGitTree": "38b80445de6558877ddfe4b595c6ec4f7b3c3195",
+    "unchangedTreeHistoricalRebuildProof": "evidence/2026-12-09-release-engine-proof-reuse.json",
+    "freshRebuildsSelected": false
+  },
+  "imageQualificationPackagePassed": true,
+  "unchangedRuntimeSinceTestedCommitAt": "aabd3ef6",
+  "openGates": [
+    "Native Windows Save dialog and explicitly chosen second location: no headless substitution.",
+    "Current installed Windows memory and complete cleanup repeats for withheld large profiles, plus outstanding compatibility/fidelity requirements.",
+    "Full original-spec audit and completion, not implied by this automated gate."
+  ]
+}

@@ -1,5 +1,13 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **exact candidate automated regression PASS**.
+`48482276595` on `97e4f295`: 558 media (including the fallback and
+four new order tests), 238 streaming, 153 image, 9 audio metadata, 8
+audio destinations, 22 privacy/hosting, and 3,118 portable tests with
+four skips. Production build, lint, TypeScript, package audits and
+all owned CI cleanups passed. No fresh engine rebuild, Windows stress,
+native picker or release approval. [Authenticated receipt](evidence/2026-12-10-hosted-regression-97e4f295.json).
+
 2026-12-10 UTC **native Save verifier readiness, 54/54 focused**.
 Exact handwritten TSV expectation, stable tracked input and sentinel
 hash, wrong bytes and linked-file rejection, bounded directory

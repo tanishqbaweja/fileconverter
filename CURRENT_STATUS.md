@@ -4,6 +4,26 @@ Updated 2026-12-10 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Exact automated regression passed; release remains HOLD
+
+[Hosted run 48482276595](https://github.com/tanishqbaweja/fileconverter/actions/runs/48482276595)
+on `97e4f295` passed all six selected jobs: **966 conversion/validator
+cases**, **22 privacy/offline/hosting cases**, 3,118 portable unit passes
+with four skips, lint, TypeScript, build, both package audits and owned
+cleanup. The original media fallback failure and all four deterministic
+ordering controls passed in the same full media suite. All six compact
+browser result artifacts were authenticated. The default 93-file /
+19-Wasm package omits private SVG; the 11 native engine trees retain
+their unchanged source rebuild proofs. No fresh rebuild or full Windows
+stress was selected.
+
+The subsequent SVG audit and native Save verifier are offline tools,
+tests and records, not converter changes. Do not rerun the passing
+runtime checks unless a relevant input changes. The native Save
+dialog and selected second location, current Windows whole-tree stress
+and cleanup, and remaining compatibility/fidelity requirements are
+not cleared by this CI. [Exact receipt](evidence/2026-12-10-hosted-regression-97e4f295.json).
+
 ## Native Windows Save sign-off is ready for a human check
 
 The [README procedure](README.md#native-destination-sign-off) uses an exact
