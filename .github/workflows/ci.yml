@@ -16,6 +16,7 @@ on:
           - browser-matrix
           - browser-recovery
           - image-verify
+          - media-planner-verify
           - svg-source-lock
           - svg-source-compile
           - svg-source-compile-pathfinder
@@ -48,7 +49,7 @@ permissions:
 
 jobs:
   engine-matrix:
-    if: github.event_name != 'workflow_dispatch' || (inputs.engine != 'verify-only' && inputs.engine != 'audio-destination-scopes' && inputs.engine != 'portable-verify' && inputs.engine != 'privacy-verify' && inputs.engine != 'browser-matrix' && inputs.engine != 'browser-recovery' && inputs.engine != 'image-verify' && inputs.engine != 'svg-source-lock' && inputs.engine != 'svg-source-compile' && inputs.engine != 'svg-source-compile-pathfinder' && inputs.engine != 'svg-source-compile-bytes' && inputs.engine != 'svg-source-postprocess')
+    if: github.event_name != 'workflow_dispatch' || (inputs.engine != 'verify-only' && inputs.engine != 'audio-destination-scopes' && inputs.engine != 'portable-verify' && inputs.engine != 'privacy-verify' && inputs.engine != 'browser-matrix' && inputs.engine != 'browser-recovery' && inputs.engine != 'image-verify' && inputs.engine != 'media-planner-verify' && inputs.engine != 'svg-source-lock' && inputs.engine != 'svg-source-compile' && inputs.engine != 'svg-source-compile-pathfinder' && inputs.engine != 'svg-source-compile-bytes' && inputs.engine != 'svg-source-postprocess')
     runs-on: ubuntu-latest
     outputs:
       engines: ${{ steps.manifest.outputs.engines }}
@@ -395,7 +396,7 @@ jobs:
         run: node scripts/ci-owned-runtime.mjs cleanup
 
   browser-conversions:
-    if: github.event_name != 'workflow_dispatch' || inputs.engine == 'all' || inputs.engine == 'verify-only' || inputs.engine == 'browser-matrix' || inputs.engine == 'browser-recovery' || inputs.engine == 'image-verify'
+    if: github.event_name != 'workflow_dispatch' || inputs.engine == 'all' || inputs.engine == 'verify-only' || inputs.engine == 'browser-matrix' || inputs.engine == 'browser-recovery' || inputs.engine == 'image-verify' || inputs.engine == 'media-planner-verify'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -406,7 +407,7 @@ jobs:
       matrix:
         # Recovery follows a terminal incomplete run, without replaying its
         # successful suites. all/verify-only/browser-matrix select all five.
-        suite: ${{ fromJSON(inputs.engine == 'browser-recovery' && '["media-remux","streaming-conversions"]' || inputs.engine == 'image-verify' && '["image-conversions"]' || '["image-conversions","media-remux","audio-source-metadata","audio-destination-scopes","streaming-conversions"]') }}
+        suite: ${{ fromJSON(inputs.engine == 'browser-recovery' && '["media-remux","streaming-conversions"]' || inputs.engine == 'image-verify' && '["image-conversions"]' || inputs.engine == 'media-planner-verify' && '["media-planner-ordering"]' || '["image-conversions","media-remux","audio-source-metadata","audio-destination-scopes","streaming-conversions"]') }}
     name: Browser conversions (${{ matrix.suite }})
     steps:
       - uses: actions/checkout@v4
@@ -421,7 +422,9 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: sudo apt-get update
+        if: matrix.suite != 'media-planner-ordering'
       - name: Install independent native validators
+        if: matrix.suite != 'media-planner-ordering'
         timeout-minutes: 12
         env:
           DEBIAN_FRONTEND: noninteractive
@@ -437,7 +440,7 @@ jobs:
           # The image suite explicitly qualifies SVG on localhost; general
           # verification above always exercises the default release package.
           WITHIN_LOCAL_SVG_QUALIFICATION: ${{ matrix.suite == 'image-conversions' && '1' || '0' }}
-        run: npx playwright test tests/browser/${{ matrix.suite }}.spec.ts --reporter=line,json,html
+        run: npx playwright test tests/browser/${{ matrix.suite }}.spec.ts ${{ matrix.suite == 'media-remux' && 'tests/browser/media-planner-ordering.spec.ts' || '' }} --reporter=line,json,html
 
       - name: Verify the localhost-only image qualification package
         if: matrix.suite == 'image-conversions'

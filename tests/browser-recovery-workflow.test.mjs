@@ -58,6 +58,19 @@ test("browser-matrix runs all five conversion suites without repeating portable 
     assert.match(jobs[name].if, /github.event_name != 'workflow_dispatch'/);
   }
 });
+test("media planner recovery runs only the tracked-fixture ordering proof", async () => {
+  const workflow = await load(), jobs = workflow.jobs, job = jobs["browser-conversions"];
+  assert.ok(workflow.on.workflow_dispatch.inputs.engine.options.includes("media-planner-verify"));
+  assert.match(jobs["engine-matrix"].if, /inputs.engine != 'media-planner-verify'/);
+  assert.doesNotMatch(jobs.verify.if, /media-planner-verify/);
+  assert.match(job.if, /inputs.engine == 'media-planner-verify'/);
+  const selected = job.strategy.matrix.suite.match(/inputs.engine == 'media-planner-verify' && '([^']+)'/);
+  assert.ok(selected);
+  assert.deepEqual(JSON.parse(selected[1]), ["media-planner-ordering"]);
+  assert.equal(job.steps.find(step => step.name === "Install independent native validators").if, "matrix.suite != 'media-planner-ordering'");
+  const run = job.steps.find(step => step.name === "Run browser conversions and independent validators");
+  assert.ok(run.run.includes("matrix.suite == 'media-remux' && 'tests/browser/media-planner-ordering.spec.ts'"));
+});
 test("privacy-verify rebuilds and runs the complete privacy package gate without repeating portable units", async () => {
   const workflow = await load(), jobs = workflow.jobs;
   assert.ok(workflow.on.workflow_dispatch.inputs.engine.options.includes("privacy-verify"));
@@ -128,7 +141,7 @@ test("verification retains all unchanged browser cases and adds machine-readable
   const privacy = jobs.verify.steps.find(step => step.name === "Run network privacy and offline browser tests");
   assert.equal(privacy.run, "npx playwright test tests/browser/privacy-offline.spec.ts tests/browser/static-host-policy.spec.ts tests/browser/svg-publication-gate.spec.ts --reporter=line,json,html");
   const conversion = jobs["browser-conversions"].steps.find(step => step.name === "Run browser conversions and independent validators");
-  assert.equal(conversion.run, "npx playwright test tests/browser/${{ matrix.suite }}.spec.ts --reporter=line,json,html");
+  assert.equal(conversion.run, "npx playwright test tests/browser/${{ matrix.suite }}.spec.ts ${{ matrix.suite == 'media-remux' && 'tests/browser/media-planner-ordering.spec.ts' || '' }} --reporter=line,json,html");
   for (const step of [privacy, conversion]) {
     assert.match(step.env.PLAYWRIGHT_JSON_OUTPUT_NAME, /^output\/playwright\/.*results\.json$/);
     assert.doesNotMatch(step.run, /--headed|--retries|--grep|--last-failed|--max-failures/);
