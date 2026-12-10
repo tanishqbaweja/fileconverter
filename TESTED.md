@@ -1,5 +1,12 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **normal Edge 5.35 GB repeat preflight PASS**. The exact
+clean small receipt, installed browser, bundled page/worker/inspector
+and cached native core matched. Disk and memory guardrails passed;
+31 focused checks include refusal of stale or failed prerequisites.
+The read-only preflight created no fixture and launched no browser.
+[Receipt](evidence/2026-12-10-edge-5gb-repeat-preflight.json).
+
 2026-12-10 UTC **new installed Edge small MKV recovery and cleanup PASS**.
 Three exact 11,894,121 B MP4 packet-copy outputs on the corrected private
 production path. Positive cancellation and injected write failure with

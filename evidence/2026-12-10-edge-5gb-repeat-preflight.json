@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "scope": "Normal-service Edge 5.35 GB repeat preflight, not a scaling result",
+  "status": "preflight-passed-not-a-conversion",
+  "smallRecovery": "evidence/2026-12-10-edge-small-and-save-guard.json",
+  "verified": {
+    "pass": true,
+    "browser": "158.0.4370.61",
+    "engineRun": "43691831594",
+    "nativeHead": "0e2f2caa924413a1edc81c23c49c027dd952fec8",
+    "applicationSha": "405a58c1a3e9285d8719a57830c9becffc853b31b6949b94b2d66986e55fe178",
+    "availableMemory": {
+      "physical": 6928158720,
+      "virtual": 12332822528
+    },
+    "disk": {
+      "available": 312842055680,
+      "required": 19327352832,
+      "systemFree": 3565424640
+    },
+    "generatedBytes": 0,
+    "browserStarted": false
+  },
+  "focusedNodeTests": {
+    "passed": 31,
+    "failed": 0
+  },
+  "lintAndSyntaxPassed": true,
+  "requiredRuns": {
+    "sameSession": 3,
+    "freshSession": 1
+  },
+  "wholeTreeLimitMiB": 250,
+  "cleanupOverLoadedIdleLimitMiB": 96,
+  "chromeFailureReclassified": false,
+  "olderOwnedProfileTouched": false,
+  "browserStarted": false,
+  "fullGoalComplete": false
+}

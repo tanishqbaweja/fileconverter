@@ -4,6 +4,18 @@ Updated 2026-12-10 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Normal Edge 5.35 GB repeat preflight passed
+
+The Edge repeat mode now requires its own clean small receipt and the
+same installed browser binaries, built app, conversion worker, media
+inspector and authenticated native core before allocating large scratch.
+31 focused tests and a read-only live preflight passed; 18 GiB of
+workspace headroom was required and verified. The test stays at three
+same-session jobs plus one fresh session, 250 MiB above unchanged blank
+and 96 MiB cleanup. Preflight generated nothing and does not count as
+browser or large-file acceptance.
+[Exact preflight](evidence/2026-12-10-edge-5gb-repeat-preflight.json).
+
 ## New installed-Edge small MKV prerequisite passed
 
 Exact `a950144a`, normal-service headless Edge 158.0.4370.61, real
@@ -17,8 +29,8 @@ requests; `test.mkv` size and SHA-256 unchanged.
 After graceful close, none of the 34 observed browser PIDs remained;
 no forced termination. Post-disconnect census empty, server absent, and the new
 profile, fixtures and outputs removed. The older failed Edge run and
-its separately retained folder are unchanged. A correctly bound 5.35 GB
-normal-Edge repeat still needs wiring and an actual test. No scale,
+its separately retained folder are unchanged. The separately bound 5.35 GB
+normal-Edge repeat requires an actual test. No small-run scale,
 speed, OS Save dialog or public acceptance.
 [Exact Edge and hosted Save-guard receipt](evidence/2026-12-10-edge-small-and-save-guard.json).
 

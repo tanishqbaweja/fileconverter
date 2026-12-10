@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { assertSameMkvNativeBuild } from "./mkv-protected-repeat-contract.mjs";
 import { productionDirectSmallReference, readProductionDirectSmallReference } from "./mkv-production-direct-small-reference.mjs";
+import { assertTimedTextBrowserPinsEqual } from "./timed-text-browser-pins.mjs";
 
 export const preWorkerMkvProductionRecovery = Object.freeze({
   file: "evidence/2026-11-22T08-27-44-808Z-mkv-hevc-header-core-production-static-small.json",
@@ -10,6 +11,10 @@ export const preWorkerMkvProductionRecovery = Object.freeze({
 export const currentMkvProductionRecovery = Object.freeze({
   file: "evidence/2026-12-08T00-03-25-859Z-mkv-hevc-header-core-production-static-small.json",
   sha256: "458dc7ccda23fb05bcec6f5387f6f21cfd2bcedf7c4f9664cfe331acec083e20",
+});
+export const currentEdgeMkvProductionRecovery = Object.freeze({
+  file: "evidence/2026-12-10T06-11-01-454Z-mkv-hevc-header-core-production-static-small.json",
+  sha256: "26ebc694e8e6af4f104fb2bdf9904beb0914466207902bc1f46c96185e7677e5",
 });
 
 const hashPattern = /^[a-f0-9]{64}$/;
@@ -24,7 +29,8 @@ function readServedMkvProductionRecovery(bytes, currentTools, currentSourcePins,
   assertSameMkvNativeBuild(r.candidateBuild, currentTools);
   const files = ["app/converter/ConverterApp.tsx", "lib/opfs-activity.ts", "lib/mkv-corrected-direct-qualification.ts",
     "workers/conversion.worker.ts", "workers/media-remux.ts", "workers/mkv-corrected-direct-output.ts", "workers/random-access-destination.ts"];
-  if (reference === currentMkvProductionRecovery) files.push("lib/media-source-inspection.ts", "lib/media-source-inspection-client.ts", "workers/media-source-inspection.worker.ts");
+  const needsInspector = reference === currentMkvProductionRecovery || reference === currentEdgeMkvProductionRecovery;
+  if (needsInspector) files.push("lib/media-source-inspection.ts", "lib/media-source-inspection-client.ts", "workers/media-source-inspection.worker.ts");
   for (const file of files) {
     assert.match(currentSourcePins[file] ?? "", hashPattern);
     assert.equal(currentSourcePins[file], r.sourcePins[file], `Small browser evidence does not cover changed production source: ${file}`);
@@ -35,6 +41,7 @@ function readServedMkvProductionRecovery(bytes, currentTools, currentSourcePins,
   assert.match(page.sha256, hashPattern);
   assert.ok(Number.isSafeInteger(page.bytes) && page.bytes > 0 && page.bytes <= 1048576);
   assert.equal(a.workerResponses, 0); assert.equal(a.releaseWorker.overrides, false);
+  assert.equal(a.productionWorkerBinding.browserWorkerResponseOverridden, false);
   assert.match(a.releaseWorker.sha256, hashPattern);
   assert.equal(a.productionWorkerBinding.sha256, a.releaseWorker.sha256);
   assert.equal(a.productionWorkerBinding.applicationSourcesPatched, false);
@@ -52,7 +59,7 @@ function readServedMkvProductionRecovery(bytes, currentTools, currentSourcePins,
   assert.deepEqual(r.originalAfter, r.originalBefore);
   assert.ok(a.ownedRuntimeRemoved && a.serverCleanup.ownedRootAbsent && r.fixtureRuntimeRemoved && a.cases.every(c => c.outputRemoved));
   let inspector;
-  if (reference === currentMkvProductionRecovery) {
+  if (needsInspector) {
     const { asset, sha256, created, closed } = a.mediaInspection;
     assert.match(asset, /^\/assets\/media-source-inspection\.worker-[\w-]+\.js$/);
     assert.match(sha256, hashPattern);
@@ -71,6 +78,21 @@ export function readCurrentMkvProductionRecovery(bytes, currentTools, currentSou
   return readServedMkvProductionRecovery(bytes, currentTools, currentSourcePins, currentMkvProductionRecovery);
 }
 
+export function readCurrentEdgeMkvProductionRecovery(bytes, currentTools, currentSourcePins, installedEdge) {
+  const proof = readServedMkvProductionRecovery(bytes, currentTools, currentSourcePins, currentEdgeMkvProductionRecovery);
+  const report = JSON.parse(bytes), [arm] = report.arms;
+  assert.equal(report.browserId, "edge");
+  assertTimedTextBrowserPinsEqual("edge", installedEdge, arm.browser);
+  const cleanup = arm.browserCleanup;
+  assert.equal(cleanup.status, "owned-observed-pids-absent");
+  assert.equal(cleanup.rootKillAttempted, false);
+  assert.equal(cleanup.gracefulClose.rootIdentityMatched, true);
+  assert.equal(cleanup.gracefulClose.requestAttempted, true);
+  assert.equal(cleanup.gracefulClose.allObservedPidsAbsent, true);
+  assert.deepEqual(cleanup.observations.at(-1).current, []);
+  return { ...proof, browserId: "edge", browserPin: arm.browser, cleanSmallEdgeRecoveryVerified: true };
+}
+
 /** Both early build-file binding and the live HTTP binding use this identity. */
 export function assertMkvRecoveryPage(binding, recovery) {
   for (const key of ["relative", "bytes", "sha256"]) {
@@ -81,6 +103,12 @@ export function assertMkvRecoveryPage(binding, recovery) {
 /** Historical reports may resolve only explicitly named, hash-pinned receipts. */
 export async function replayMkvProductionRecovery(report, read) {
   const { file } = report.productionDirectRecoveryReference;
+  if (file === currentEdgeMkvProductionRecovery.file) {
+    assert.equal(report.browserId, "edge", "An Edge recovery cannot certify a different Chromium distribution");
+    const priorPin = report.productionDirectRecoveryReference.browserPin;
+    for (const arm of report.arms) if (arm.browser) assertTimedTextBrowserPinsEqual("edge", priorPin, arm.browser);
+    return readCurrentEdgeMkvProductionRecovery(await read(file), report.candidateBuild, report.sourcePins, priorPin);
+  }
   if (file === currentMkvProductionRecovery.file) {
     return readCurrentMkvProductionRecovery(await read(file), report.candidateBuild, report.sourcePins);
   }

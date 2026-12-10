@@ -65,7 +65,7 @@ import { MKV_SCALE_NEAR10GB, createNear10GbScalingSource, assertNear10GbExtent, 
 import { verifyProductionWorkerBinding } from "./lib/production-worker-binding.mjs";
 import { loadQualifiedHeaderDirectAssets, loadQualifiedHeaderNativeCache, headerNativeCodeCache } from "./lib/mkv-header-native-cache.mjs";
 import { headerStagedReference, readHeaderStagedReference } from "./lib/mkv-header-staged-reference.mjs";
-import { assertMkvRecoveryPage, currentMkvProductionRecovery, readCurrentMkvProductionRecovery } from "./lib/mkv-current-production-recovery.mjs";
+import { assertMkvRecoveryPage, currentEdgeMkvProductionRecovery, currentMkvProductionRecovery, readCurrentEdgeMkvProductionRecovery, readCurrentMkvProductionRecovery } from "./lib/mkv-current-production-recovery.mjs";
 import { near10GbContentReference, readNear10GbContentReference } from "./lib/mkv-near10gb-content-reference.mjs";
 import { buildMkvIoProfileModule, extractMkvIoProfile, readMkvIoProfile } from "./lib/mkv-direct-io-profile.mjs";
 import { mkvReadAbOrder, summarizeMkvReadAb } from "./lib/mkv-byob-read-fill.mjs";
@@ -87,11 +87,12 @@ const headerProtectedRetention = process.argv[2] === "--hevc-header-parser-prote
 const headerProtectedRepeats = headerProtectedRetention || headerStagedOriginalRepeats || headerProductionDirectOriginal || process.argv[2] === "--hevc-header-parser-protected-repeats";
 const headerProtected = headerProtectedRepeats || process.argv[2] === "--hevc-header-parser-protected";
 const headerProductionStaticSmall = process.argv[2] === "--hevc-header-parser-production-static-small-cache";
-if (edgeQualification) assert.ok(headerProductionStaticSmall, "Edge needs its own exact small recovery before a scaling run");
+const headerProductionStaticRepeats = process.argv[2] === "--hevc-header-parser-production-static-scale-5gb-repeats-cache";
+if (edgeQualification) assert.ok(headerProductionStaticSmall || headerProductionStaticRepeats, "Only small and exact 5.35 GB served-static repeat modes are supported in Edge");
+const boundSmallRecovery = edgeQualification ? currentEdgeMkvProductionRecovery : currentMkvProductionRecovery;
 const inspectQualificationBrowser = edgeQualification ? () => inspectTimedTextBrowserPin("edge") : inspectInstalledChromePin;
 const assertQualificationBrowserPinsEqual = edgeQualification
   ? (before, after) => assertTimedTextBrowserPinsEqual("edge", before, after) : assertInstalledChromePinsEqual;
-const headerProductionStaticRepeats = process.argv[2] === "--hevc-header-parser-production-static-scale-5gb-repeats-cache";
 const headerProductionStaticListenerCensus = process.argv[2] === "--hevc-header-parser-production-static-scale-5gb-listener-census-cache";
 const headerProductionStaticRetention = headerProductionStaticListenerCensus || process.argv[2] === "--hevc-header-parser-production-static-scale-5gb-renderer-diagnostic-cache";
 const headerProductionStatic = headerProductionStaticSmall || headerProductionStaticRepeats || headerProductionStaticRetention;
@@ -244,7 +245,7 @@ if (headerProductionDirectReadAb) report.scope = "Instrumented 5.35 GB control/f
 if (headerProductionStatic) {
   report.staticDelivery = { responseBodiesOverridden: false, release: false, scope: "real qualified static assets in owned loopback copy only" };
   report.scope = headerProductionStaticSmall ? `Small ${edgeQualification ? "Edge" : "Chrome"} content and recovery gate against genuinely served private static assets. No fulfilled/modified browser responses. Not large-repeat, manual-picker or public acceptance.`
-    : "Three same-page and one clean-session 5.35 GB direct remuxes on static private package assets from the real loopback server. Every output independently SHA/structure checked against full native content proof. No overridden responses or public, native-picker, near-10 GB or matched-speed claim.";
+    : `Three same-page and one clean-session 5.35 GB direct remuxes in normal-service headless ${edgeQualification ? "Edge" : "Chrome"} on static private package assets from the real loopback server. Every output independently SHA/structure checked against full native content proof. No overridden responses or public, native-picker, near-10 GB or matched-speed claim.`;
 }
 if (headerProductionStaticRetention) report.scope = "One real 5.35 GB served-static browser conversion for renderer attribution; three bounded light allocator checkpoints: pre-input, active after 1 GiB output, stable cleanup. Identical content and full-tree cap with no GC or service change. Sampling perturbs the browser; not the failed repeat replay, steady-state allocator causation, or acceptance.";
 if (headerProductionStaticListenerCensus) report.scope += " Also counts explicit main-world listener method calls by target family; does not observe isolated worlds, native registrations or on* properties, or equate calls to live listeners.";
@@ -1273,11 +1274,11 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
   }
 }
 
-let fixtureRuntime, toolRuntime;
+let fixtureRuntime, toolRuntime, boundEdgeBrowser;
 try {
   if (headerProductionDirect) {
     report.hostPreflight = await inspectStressHostMemory();
-    assert.equal(report.hostPreflight.safeToStart, true, "Unsafe host memory for headless Chrome test");
+    assert.equal(report.hostPreflight.safeToStart, true, "Unsafe host memory for headless browser test");
     report.diskPreflight = { availableBytes: disk.bavail * disk.bsize, requiredBytes: diskRequired };
   }
   report.originalBefore = await original(); assert.deepEqual(report.originalBefore, { bytes: 2958573265, sha256: "31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34" });
@@ -1317,7 +1318,7 @@ try {
     "scripts/lib/installed-chrome-pin.mjs", "scripts/lib/installed-compatibility-plan.mjs",
     "scripts/lib/graceful-owned-chromium-cleanup.mjs", "scripts/lib/owned-chromium-cleanup.mjs",
     "scripts/lib/reliable-owned-identity.mjs");
-  if (headerProductionDirectOriginal || headerProductionDirectScaling) sourceFiles.push("scripts/lib/mkv-current-production-recovery.mjs", currentMkvProductionRecovery.file);
+  if (headerProductionDirectOriginal || headerProductionDirectScaling) sourceFiles.push("scripts/lib/mkv-current-production-recovery.mjs", boundSmallRecovery.file);
   if (headerProductionDirectScaling && near10GbScaling) sourceFiles.push("scripts/lib/mkv-near10gb-content-reference.mjs", near10GbContentReference.file);
   if (headerProductionDirectIoProfile) sourceFiles.push("scripts/lib/mkv-direct-io-profile.mjs");
   if (headerProductionDirectIoProfile) sourceFiles.push("scripts/lib/mkv-byob-read-fill.mjs");
@@ -1347,7 +1348,6 @@ try {
   if (probeHevcControl) sourceFiles.push(mkvFixedHevcReference.file);
   report.sourcePins = Object.fromEntries(await Promise.all(sourceFiles.map(async file => [file, await hashFile(path.join(root, file))])));
   report.executedHead = (await execute(process.env.WITHIN_GIT_EXECUTABLE ?? "git", ["rev-parse", "HEAD"], { cwd: root, windowsHide: true })).stdout.trim();
-  if (!protectedMode) fixtureRuntime = await createOwnedRuntimeScratch("mkv-direct-reuse-fixture-");
   let candidate;
   if (editListCandidate) {
     if (!headerProductionDirect) toolRuntime = await createOwnedRuntimeScratch("mkv-edit-list-tool-download-");
@@ -1372,8 +1372,13 @@ try {
     }
   }
   if (headerProductionDirectOriginal || headerProductionDirectScaling) {
-    report.productionDirectRecoveryReference = readCurrentMkvProductionRecovery(
-      await readFile(path.join(root, currentMkvProductionRecovery.file)), candidate.proof, report.sourcePins);
+    const recoveryBytes = await readFile(path.join(root, boundSmallRecovery.file));
+    if (edgeQualification) {
+      boundEdgeBrowser = await inspectQualificationBrowser();
+      report.productionDirectRecoveryReference = readCurrentEdgeMkvProductionRecovery(recoveryBytes, candidate.proof, report.sourcePins, boundEdgeBrowser);
+    } else {
+      report.productionDirectRecoveryReference = readCurrentMkvProductionRecovery(recoveryBytes, candidate.proof, report.sourcePins);
+    }
     assertMkvRecoveryPage(await readBuiltMkvConverterPage(root), report.productionDirectRecoveryReference);
     const workers = [...assets].filter(name => /^\/assets\/conversion\.worker-[\w-]+\.js$/.test(name));
     assert.equal(workers.length, 1);
@@ -1385,6 +1390,9 @@ try {
       inspector.sha256, "Media inspection worker bundle does not match small recovery");
     if (headerProductionStaticRepeats) report.servedSmallRecoveryReference = report.productionDirectRecoveryReference;
   }
+  // Do not allocate the fixture runtime (or generate 5.35 GB) until the
+  // small recovery, browser identity and exact built sources all agree.
+  if (!protectedMode) fixtureRuntime = await createOwnedRuntimeScratch("mkv-direct-reuse-fixture-");
   if (protectedMode) {
     if (headerProtected) {
       assertHevcHeaderParserCore(candidate.proof);
@@ -1481,7 +1489,7 @@ try {
       }
       console.log(JSON.stringify({ status: "production-direct-scale-source-hash-verified", bytes: created.bytes, expectedOutputBytes: directContent.outputBytes }));
     }
-    const baseline = { browser: await inspectInstalledChromePin(), probe: await probe(created.file, fixtureRuntime.env),
+    const baseline = { browser: boundEdgeBrowser ?? await inspectQualificationBrowser(), probe: await probe(created.file, fixtureRuntime.env),
       packetHashes: largeScalingRepeats || headerProductionDirectScaling ? null : await packets(created.file, fixtureRuntime.env), sourceBytes: created.bytes,
       candidate, largeReference: directContent ?? reference, productionDirectRecoveryReference: directRecovery, ioProfileModule };
     assert.equal(Number(baseline.probe.streams[0].nb_read_packets), scalingCase.expectedVideoPackets);
@@ -1508,7 +1516,7 @@ try {
       assert.equal(report.arms.at(-1).status, "passed-loop-source-fidelity-control");
     }
     assert.equal(await hashFile(created.file), report.fixture.sha256);
-    assertInstalledChromePinsEqual(await inspectInstalledChromePin(), baseline.browser);
+    assertQualificationBrowserPinsEqual(await inspectQualificationBrowser(), baseline.browser);
     if (largeScalingRepeats) assert.deepEqual(report.arms.map(a => a.cases.length), [3, 1]);
     if (headerProductionDirectReadAb) {
       assert.equal(report.readAb.result.comparable, true, "A/B incomplete; not optimization evidence");

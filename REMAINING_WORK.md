@@ -1,5 +1,13 @@
 # Remaining work audit
 
+2026-12-10 UTC M-03 / T-07 **Edge large-run prerequisite wired and
+verified without conversion**. Refuses the failed old Edge receipt,
+changed browser, app, worker, inspector or native build before
+allocating the large fixture directory. 31 focused tests and live
+read-only asset/host preflight passed. The unchanged 3+1 large test
+remains outstanding in this receipt; no public acceptance.
+[Exact preflight](evidence/2026-12-10-edge-5gb-repeat-preflight.json).
+
 2026-12-10 UTC M-03 / T-07 **installed Edge small cleanup prerequisite
 now passes**, distinct from the original failed teardown. Three exact
 MP4 packet-copy saves, cancellation and write failure/recovery pass on
