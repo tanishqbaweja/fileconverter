@@ -1,5 +1,14 @@
 # Remaining work audit
 
+2026-12-10 UTC A-03 / T-05 **invalidate stale Save and start preflight
+results**. A changed source or destination profile invalidates an
+outstanding picker response or permission/source-identity read. Keep
+the existing proof before any new job is allowed to write. Local
+TypeScript, lint and 60 focused tests pass. New production headless
+tests hold a real OPFS handle reply or metadata read and exercise a
+retry, not a real OS dialog or external file. Hosted verification
+pending; no qualification limit or route publicity changed.
+
 2026-12-10 UTC T-09 / T-10 **complete automated release scope verified**.
 Run `48482276595` on exact `97e4f295` passed production/lint/TypeScript,
 3,118 portable cases plus four skips, 966 independent conversion

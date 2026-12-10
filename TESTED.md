@@ -1,5 +1,11 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **stale destination guard local verification**. TypeScript,
+affected lint and 60 focused tests passed. Added three production headless
+scenarios for a delayed Save response, destination identity check and
+start preflight; the hosted cases are separate from the local unit result
+and from manual native Save coverage.
+
 2026-12-10 UTC **exact candidate automated regression PASS**.
 `48482276595` on `97e4f295`: 558 media (including the fallback and
 four new order tests), 238 streaming, 153 image, 9 audio metadata, 8

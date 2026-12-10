@@ -11,6 +11,11 @@ const testPort = process.env.WITHIN_TEST_PORT ?? "3000";
 const baseURL =
   process.env.WITHIN_TEST_BASE_URL ?? `http://127.0.0.1:${testPort}`;
 const expectedOrigin = new URL(baseURL).origin;
+declare global {
+  interface Window {
+    __withinDelayedDestination?: { pending: boolean; release(): void; readCount(): number };
+  }
+}
 let runtime: Awaited<ReturnType<typeof createOwnedRuntimeScratch>> | undefined;
 const installedChromePath =
   "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
@@ -1114,6 +1119,106 @@ test("local timed-text picker retries cancelled selection and writes the exact s
     }
   }
 });
+
+for (const delayedAt of ["picker return", "destination validation", "start preflight"] as const) {
+  test(`a stale ${delayedAt} cannot attach or write an obsolete destination`, async () => {
+    const view = await context.newPage();
+    const directoryName = `within-destination-race-${randomUUID()}`;
+    const oldName = "obsolete.tsv", newName = "selected.tsv", original = "disposable marker";
+    const fileInput = view.getByTestId("file-input"), format = view.getByTestId("format-select");
+    const choose = view.getByRole("button", { name: /Choose destination file/ });
+    const convert = view.getByTestId("convert-button");
+    try {
+      await view.goto("/");
+      await expect(view.getByText("Conversion worker running", { exact: true })).toHaveClass("yes");
+      await fileInput.setInputFiles(fixturePath);
+      await format.selectOption("csv-to-tsv");
+      await view.evaluate(async ({ directoryName, oldName, newName, original, delayedAt }) => {
+        const root = await navigator.storage.getDirectory();
+        const directory = await root.getDirectoryHandle(directoryName, { create: true });
+        const obsolete = await directory.getFileHandle(oldName, { create: true });
+        const replacement = await directory.getFileHandle(newName, { create: true });
+        const writer = await obsolete.createWritable();
+        await writer.write(original);
+        await writer.close();
+        const file = await obsolete.getFile();
+        let reads = 0, attempts = 0;
+        const hold = <T>(value: T) => new Promise<T>(resolve => {
+          window.__withinDelayedDestination = {
+            pending: true,
+            release() { this.pending = false; resolve(value); },
+            readCount: () => reads,
+          };
+        });
+        Object.defineProperty(obsolete, "getFile", { value: () => {
+          reads++;
+          if (delayedAt === "destination validation" || (delayedAt === "start preflight" && reads === 2)) return hold(file);
+          return Promise.resolve(file);
+        } });
+        Object.defineProperty(window, "showSaveFilePicker", {
+          configurable: true,
+          value: () => {
+            if (++attempts !== 1) return Promise.resolve(replacement);
+            return delayedAt === "picker return" ? hold(obsolete) : Promise.resolve(obsolete);
+          },
+        });
+      }, { directoryName, oldName, newName, original, delayedAt });
+      await choose.click();
+      if (delayedAt === "start preflight") {
+        await expect(view.getByRole("button", { name: new RegExp(oldName) })).toBeVisible();
+        await convert.click();
+      }
+      await view.waitForFunction(() => window.__withinDelayedDestination?.pending === true);
+      if (delayedAt === "destination validation") {
+        await format.selectOption("csv-to-json");
+      } else {
+        await fileInput.setInputFiles({
+          name: "different-source.csv", mimeType: "text/csv", buffer: Buffer.from("name,count\nnew,7\n"),
+        });
+        await expect(view.getByText("different-source.csv", { exact: true })).toBeVisible();
+      }
+      const reads = await view.evaluate(async () => {
+        const held = window.__withinDelayedDestination;
+        if (!held?.pending) throw new Error("The test never held a picker or preflight reply");
+        held.release();
+        // Flush the resolved promise and React's commit without assuming a
+        // fixed browser or storage speed.
+        await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        return held.readCount();
+      });
+      expect(reads).toBe(delayedAt === "picker return" ? 0 : delayedAt === "destination validation" ? 1 : 2);
+      await expect(choose).toBeVisible();
+      await expect(convert).toBeDisabled();
+      await format.selectOption("csv-to-tsv");
+      await choose.click();
+      await expect(view.getByRole("button", { name: new RegExp(newName) })).toBeVisible();
+      await convert.click();
+      await expect(convert).toHaveText(/Convert again/);
+      const results = await view.evaluate(async ({ directoryName, oldName, newName }) => {
+        const directory = await (await navigator.storage.getDirectory()).getDirectoryHandle(directoryName);
+        const texts = [];
+        for (const name of [oldName, newName]) {
+          const item = await (await directory.getFileHandle(name)).getFile();
+          if (item.size > 512) throw new Error("Unexpected test output size");
+          texts.push(await item.text());
+        }
+        return texts;
+      }, { directoryName, oldName, newName });
+      expect(results[0]).toBe(original);
+      expect(results[1]).toBe(delayedAt === "destination validation"
+        ? "name\tnote\tcount\r\nalpha\t\"comma, quote \"\"and\"\" newline\ninside\"\t2\r\nβeta\tUnicode survives\t3\r\n"
+        : "name\tcount\r\nnew\t7\r\n");
+    } finally {
+      try {
+        await view.evaluate(async name => {
+          await (await navigator.storage.getDirectory()).removeEntry(name, { recursive: true }).catch(error => {
+            if (!(error instanceof DOMException) || error.name !== "NotFoundError") throw error;
+          });
+        }, directoryName);
+      } finally { await view.close(); }
+    }
+  });
+}
 
 test("cached TAR-to-7Z engine converts offline and removes scratch", async () => {
   const outputName = "sample.7z";

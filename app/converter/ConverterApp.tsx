@@ -469,6 +469,12 @@ export function ConverterApp() {
   const activeOpfsNameRef = useRef<string | null>(null);
   const releaseOpfsActivityRef = useRef<(() => void) | null>(null);
   const activeBatchRef = useRef<ActiveBatch | null>(null);
+  const destinationRevision = useRef(0);
+  const resetSelectedDestination = useCallback(() => {
+    destinationRevision.current++;
+    setDestinationHandle(null);
+    setDestinationDirectoryHandle(null);
+  }, []);
   const beginBatchItemRef = useRef<
     ((worker: Worker, batch: ActiveBatch, index: number) => Promise<void>) | null
   >(null);
@@ -1079,7 +1085,8 @@ export function ConverterApp() {
 
   const acceptFiles = useCallback(
     (nextFiles: File[]) => {
-      if (jobState === "running") return;
+      if (jobState === "running" || nextFiles.length === 0) return;
+      resetSelectedDestination();
       if (nextFiles.length > MAX_BATCH_FILES) {
         setFile(null);
         setBatchFiles([]);
@@ -1093,8 +1100,6 @@ export function ConverterApp() {
         setSourcePackageInspection(null);
         setSourceInspectionStatus("idle");
         setSourceInspectionError(null);
-        setDestinationHandle(null);
-        setDestinationDirectoryHandle(null);
         setJobState("idle");
         setPhase("Ready");
         setMetrics(null);
@@ -1130,8 +1135,6 @@ export function ConverterApp() {
         setSourcePackageInspection(null);
         setSourceInspectionStatus("idle");
         setSourceInspectionError(null);
-        setDestinationHandle(null);
-        setDestinationDirectoryHandle(null);
         setJobState("idle");
         setPhase("Ready");
         setMetrics(null);
@@ -1161,8 +1164,6 @@ export function ConverterApp() {
       setSourcePackageInspection(null);
       setSourceInspectionStatus("inspecting");
       setSourceInspectionError(null);
-      setDestinationHandle(null);
-      setDestinationDirectoryHandle(null);
       setJobState("idle");
       setPhase("Ready");
       setMetrics(null);
@@ -1175,7 +1176,7 @@ export function ConverterApp() {
       setCompletedBatchOutputNames([]);
       setBatchCompleted(0);
     },
-    [availableProfiles, jobState],
+    [availableProfiles, jobState, resetSelectedDestination],
   );
 
   const onFileInput = (event: ChangeEvent<HTMLInputElement>) => {
@@ -1192,6 +1193,11 @@ export function ConverterApp() {
 
   const chooseDestination = async () => {
     if (!file || !selectedProfile) return;
+    const revision = ++destinationRevision.current;
+    // Keep the authority of an async picker response tied to the selection
+    // and to this picker attempt, not to whichever file is currently shown.
+    const stillCurrent = () =>
+      destinationRevision.current === revision && !jobIdRef.current && !activeBatchRef.current;
     try {
       if (batchFiles.length > 1) {
         if (!window.showDirectoryPicker) return;
@@ -1199,6 +1205,8 @@ export function ConverterApp() {
           id: "within-batch-output",
           mode: "readwrite",
         });
+        if (!stillCurrent()) return;
+        destinationRevision.current++;
         setDestinationDirectoryHandle(directory);
         setDestinationHandle(null);
         setError(null);
@@ -1210,21 +1218,23 @@ export function ConverterApp() {
         types: outputPickerTypes(selectedProfile),
         excludeAcceptAllOption: false,
       });
-      if (await destinationMatchesSource(handle, file)) {
-        setDestinationHandle(null);
+      if (!stillCurrent()) return;
+      const sameAsSource = await destinationMatchesSource(handle, file);
+      if (!stillCurrent()) return;
+      if (sameAsSource) {
+        resetSelectedDestination();
         setError(
           "Choose a different destination name or folder. The source file cannot also be the output.",
         );
         return;
       }
+      destinationRevision.current++;
       setDestinationHandle(handle);
       setDestinationDirectoryHandle(null);
       setError(null);
     } catch (pickerError) {
-      if (
-        !(pickerError instanceof DOMException) ||
-        pickerError.name !== "AbortError"
-      ) {
+      if (!stillCurrent()) return;
+      if (!(pickerError instanceof DOMException) || pickerError.name !== "AbortError") {
         setError(
           pickerError instanceof Error
             ? pickerError.message
@@ -1238,6 +1248,9 @@ export function ConverterApp() {
     if (jobIdRef.current || activeBatchRef.current) return;
     const worker = workerRef.current;
     if (!file || !selectedProfile || !worker || !beginBatchItemRef.current) return;
+    const revision = destinationRevision.current;
+    const stillCurrent = () => destinationRevision.current === revision &&
+      !jobIdRef.current && !activeBatchRef.current && workerRef.current === worker;
     const files = batchFiles.length ? batchFiles : [file];
     if (isTimedTextJob && (files.length !== 1 || selectedTimedTextTrackId === undefined)) {
       setError("Choose one MPEG-4 Timed Text track from one source file.");
@@ -1255,14 +1268,17 @@ export function ConverterApp() {
       }
       if (files.length === 1 && destinationHandle) {
         try {
-          if (await destinationMatchesSource(destinationHandle, file)) {
-            setDestinationHandle(null);
+          const sameAsSource = await destinationMatchesSource(destinationHandle, file);
+          if (!stillCurrent()) return;
+          if (sameAsSource) {
+            resetSelectedDestination();
             setError(
               "The destination now matches the source file. Choose a different destination before converting.",
             );
             return;
           }
         } catch (destinationError) {
+          if (!stillCurrent()) return;
           setError(
             destinationError instanceof Error
               ? `The destination is no longer accessible: ${destinationError.message}`
@@ -1296,20 +1312,21 @@ export function ConverterApp() {
       index: 0,
       opfsNames: [],
     };
+    if (!stillCurrent()) return;
     let releaseOpfs: (() => void) | null = null;
     try {
       if (batchUsesOpfs(batch.profile.id, batch.testMode, batch.correctedDirectMkv)) {
         releaseOpfs = await acquireOpfsActivity(navigator.locks);
       }
     } catch (error) {
-      if (!jobIdRef.current && !activeBatchRef.current && workerRef.current === worker) {
+      if (stillCurrent()) {
         setError(error instanceof Error ? error.message : String(error));
       }
       return;
     }
     // Destination/lock preflight awaited browser APIs. Another start may have
     // acquired this lifecycle while those checks were pending.
-    if (jobIdRef.current || activeBatchRef.current || workerRef.current !== worker) {
+    if (!stillCurrent()) {
       releaseOpfs?.();
       return;
     }
@@ -1346,6 +1363,7 @@ export function ConverterApp() {
 
   const clearFile = () => {
     if (jobState === "running") return;
+    resetSelectedDestination();
     setFile(null);
     setBatchFiles([]);
     setInputFormat("binary");
@@ -1358,8 +1376,6 @@ export function ConverterApp() {
     setSourcePackageInspection(null);
     setSourceInspectionStatus("idle");
     setSourceInspectionError(null);
-    setDestinationHandle(null);
-    setDestinationDirectoryHandle(null);
     setMetrics(null);
     setWarnings([]);
     setError(null);
@@ -1953,11 +1969,10 @@ export function ConverterApp() {
                     data-testid="format-select"
                     value={profileId ?? ""}
                     onChange={(event) => {
+                      resetSelectedDestination();
                       setRequestedRoute({ id: event.target.value, automatic: true });
                       setAudioOptions({ ...DEFAULT_AUDIO_CONVERSION_OPTIONS });
                       setVideoOptions({ ...DEFAULT_VIDEO_CONVERSION_OPTIONS });
-                      setDestinationHandle(null);
-                      setDestinationDirectoryHandle(null);
                       setJobState("idle");
                       setPhase("Ready");
                       setMetrics(null);
@@ -2018,7 +2033,10 @@ export function ConverterApp() {
                           const replacement = selectableAudioProfiles.find(
                             (profile) => audioCodecForProfile(profile) === codec,
                           );
-                          if (replacement) setRequestedRoute({ id: replacement.id, automatic: false });
+                          if (replacement) {
+                            if (replacement.id !== profileId) resetSelectedDestination();
+                            setRequestedRoute({ id: replacement.id, automatic: false });
+                          }
                         }}
                       >
                         <option value="automatic">
@@ -2062,7 +2080,10 @@ export function ConverterApp() {
                               replacementCodec ?? selectedAudioCodec,
                             ),
                           );
-                          if (replacement) setRequestedRoute({ id: replacement.id, automatic: false });
+                          if (replacement) {
+                            if (replacement.id !== profileId) resetSelectedDestination();
+                            setRequestedRoute({ id: replacement.id, automatic: false });
+                          }
                         }}
                       >
                         <option value="automatic">
@@ -2226,6 +2247,7 @@ export function ConverterApp() {
                                 (profile) => profile.id === vp9Id,
                               )
                             ) {
+                              if (vp9Id !== profileId) resetSelectedDestination();
                               setRequestedRoute({ id: vp9Id, automatic: false });
                             }
                           } else if (
@@ -2233,6 +2255,7 @@ export function ConverterApp() {
                             codec === "vp8" &&
                             selectedProfile.id.endsWith("-vp9")
                           ) {
+                            resetSelectedDestination();
                             setRequestedRoute({ id: selectedProfile.id.slice(0, -4), automatic: false });
                           }
                         }}

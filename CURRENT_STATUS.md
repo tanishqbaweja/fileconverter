@@ -4,6 +4,16 @@ Updated 2026-12-10 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Stale Save results no longer follow a changed selection
+
+Destination selections and conversion starts now verify that the same
+input, format and picker attempt are still current after asynchronous
+browser checks. A late picker response cannot attach to a new selection,
+and a completed earlier preflight cannot start writing after the user has
+changed it. 60 focused tests, TypeScript and affected lint passed. Three
+production headless cases delay the picker or read explicitly and check
+safe retry; hosted results are pending. This does not test the OS dialog.
+
 ## Exact automated regression passed; release remains HOLD
 
 [Hosted run 48482276595](https://github.com/tanishqbaweja/fileconverter/actions/runs/48482276595)
@@ -17,9 +27,9 @@ browser result artifacts were authenticated. The default 93-file /
 their unchanged source rebuild proofs. No fresh rebuild or full Windows
 stress was selected.
 
-The subsequent SVG audit and native Save verifier are offline tools,
-tests and records, not converter changes. Do not rerun the passing
-runtime checks unless a relevant input changes. The native Save
+The subsequent SVG audit and native Save verifier did not change this
+runtime; the later stale-Save guard does and has focused verification.
+Do not rerun unchanged scopes unnecessarily. The native Save
 dialog and selected second location, current Windows whole-tree stress
 and cleanup, and remaining compatibility/fidelity requirements are
 not cleared by this CI. [Exact receipt](evidence/2026-12-10-hosted-regression-97e4f295.json).
