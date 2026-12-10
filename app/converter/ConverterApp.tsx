@@ -2,8 +2,6 @@
 
 import { PublishedFormatsCatalogue } from "./PublishedFormatsCatalogue";
 import { ConversionError } from "./ConversionError";
-import { LiveConversionProgress, PageHeapReading } from "./LiveConversionProgress";
-import { formatBytes } from "./conversion-display";
 import { createStagedWorkerCoordinator } from "../../lib/staged-worker-coordinator";
 import { createVpxCompiledCoreSlot } from "../../lib/vpx-compiled-core";
 import { createMpeg2CompiledCoreSlot } from "../../lib/mpeg2-compiled-core";
@@ -34,7 +32,7 @@ import type {
   SourceStreamInspection,
 } from "../../lib/media-source-inspection";
 import { inspectMediaSourceInWorker } from "../../lib/media-source-inspection-client";
-import { createConverterTelemetry } from "../../lib/converter-telemetry";
+import { describeMediaProgress } from "../../lib/media-progress";
 import {
   inspectStructuredSource,
   type StructuredSourceInspection,
@@ -125,7 +123,7 @@ interface TestBridge {
   };
 }
 
-type TestBridgeState = Omit<ReturnType<TestBridge["getState"]>, "phase" | "metrics">;
+type TestBridgeState = ReturnType<TestBridge["getState"]>;
 
 interface ActiveBatch {
   files: File[];
@@ -213,6 +211,25 @@ async function removeIncompleteDirectoryOutput(
       MAX_WORKER_RESPONSE_TEXT_CHARS,
     );
   }
+}
+
+function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes)) return "Unavailable";
+  const units = ["B", "KiB", "MiB", "GiB", "TiB"];
+  let value = Math.max(0, bytes);
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return `${value >= 10 || unit === 0 ? value.toFixed(0) : value.toFixed(1)} ${units[unit]}`;
+}
+
+function formatDuration(milliseconds: number): string {
+  const seconds = Math.max(0, Math.round(milliseconds / 1000));
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes}m ${seconds % 60}s`;
 }
 
 function formatMediaDuration(seconds: number): string {
@@ -424,14 +441,15 @@ export function ConverterApp() {
   const [destinationDirectoryHandle, setDestinationDirectoryHandle] =
     useState<FileSystemDirectoryHandle | null>(null);
   const [jobState, setJobState] = useState<JobState>("idle");
-  // This parent owns the job lifecycle but does not subscribe to live ticks.
-  const [telemetry] = useState(createConverterTelemetry);
-  const { setPhase, setMetrics, setProgress, sampleHeap, clearHeap, resetHeapPeak } = telemetry;
+  const [phase, setPhase] = useState("Ready");
+  const [metrics, setMetrics] = useState<ConversionMetrics | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [capabilities, setCapabilities] =
     useState<BrowserCapabilities | null>(null);
+  const [jsHeap, setJsHeap] = useState<number | null>(null);
+  const [peakJsHeap, setPeakJsHeap] = useState<number | null>(null);
   const [opfsName, setOpfsName] = useState<string | null>(null);
   const [opfsNames, setOpfsNames] = useState<string[]>([]);
   const [completedBatchOutputNames, setCompletedBatchOutputNames] = useState<
@@ -644,7 +662,7 @@ export function ConverterApp() {
       );
       setMetrics({ ...EMPTY_METRICS });
       setError(null);
-      resetHeapPeak();
+      setPeakJsHeap(null);
       setOpfsName(null);
 
       const jobId = crypto.randomUUID();
@@ -768,7 +786,8 @@ export function ConverterApp() {
         }
         if (message.jobId !== jobIdRef.current) return;
         if (message.type === "progress") {
-          setProgress(message.phase, message.metrics);
+          setPhase(message.phase);
+          setMetrics(message.metrics);
         } else if (message.type === "warning") {
           const batch = activeBatchRef.current;
           const warning =
@@ -927,7 +946,7 @@ export function ConverterApp() {
       workerRef.current = null;
       cancellationSignalRef.current = null;
     };
-  }, [resetHeapPeak, setMetrics, setPhase, setProgress]);
+  }, []);
 
   const refreshStorageEstimate = useCallback(async () => {
     const estimate = await navigator.storage?.estimate?.();
@@ -968,16 +987,21 @@ export function ConverterApp() {
     const sample = () => {
       const memory = (performance as PerformanceWithMemory).memory;
       if (!memory) return;
-      sampleHeap(memory.usedJSHeapSize);
+      setJsHeap(memory.usedJSHeapSize);
+      setPeakJsHeap((current) =>
+        Math.max(current ?? 0, memory.usedJSHeapSize),
+      );
     };
     sample();
     const timer = window.setInterval(sample, 500);
     return () => window.clearInterval(timer);
-  }, [jobState, sampleHeap]);
+  }, [jobState]);
 
   useEffect(() => {
     testBridgeStateRef.current = {
       jobState,
+      phase,
+      metrics,
       error,
       warnings,
       automaticRouteNotice,
@@ -996,9 +1020,11 @@ export function ConverterApp() {
   }, [
     error,
     jobState,
+    metrics,
     opfsName,
     opfsNames,
     completedBatchOutputNames,
+    phase,
     profileId,
     audioOptions,
     videoOptions,
@@ -1049,14 +1075,14 @@ export function ConverterApp() {
       getState: () => {
         const state = testBridgeStateRef.current;
         if (!state) throw new Error("Test bridge state is unavailable.");
-        return { ...state, ...telemetry.job.getSnapshot() };
+        return state;
       },
     };
     return () => {
       lifetime.abort(new DOMException("Qualification view closed", "AbortError"));
       delete window.__WITHIN_TEST__;
     };
-  }, [setMetrics, setPhase, telemetry, testMode]);
+  }, [testMode]);
 
   const acceptFiles = useCallback(
     (nextFiles: File[]) => {
@@ -1079,7 +1105,8 @@ export function ConverterApp() {
         setPhase("Ready");
         setMetrics(null);
         setWarnings([]);
-        clearHeap();
+        setJsHeap(null);
+        setPeakJsHeap(null);
         setOpfsName(null);
         setOpfsNames([]);
         setCompletedBatchOutputNames([]);
@@ -1113,7 +1140,8 @@ export function ConverterApp() {
         setPhase("Ready");
         setMetrics(null);
         setWarnings([]);
-        clearHeap();
+        setJsHeap(null);
+        setPeakJsHeap(null);
         setOpfsName(null);
         setOpfsNames([]);
         setCompletedBatchOutputNames([]);
@@ -1142,13 +1170,14 @@ export function ConverterApp() {
       setMetrics(null);
       setWarnings([]);
       setError(null);
-      clearHeap();
+      setJsHeap(null);
+      setPeakJsHeap(null);
       setOpfsName(null);
       setOpfsNames([]);
       setCompletedBatchOutputNames([]);
       setBatchCompleted(0);
     },
-    [availableProfiles, clearHeap, jobState, resetSelectedDestination, setMetrics, setPhase],
+    [availableProfiles, jobState, resetSelectedDestination],
   );
 
   const onFileInput = (event: ChangeEvent<HTMLInputElement>) => {
@@ -1364,10 +1393,39 @@ export function ConverterApp() {
     selectedProfile?.engine === "ffmpeg-remux" ||
     selectedProfile?.engine === "ffmpeg-audio" ||
     selectedProfile?.engine === "ffmpeg-video";
+  const mediaProgress = mediaProfile ? describeMediaProgress(metrics, jobState === "complete") : null;
+  const currentFileProgress = mediaProgress ? mediaProgress.percent ?? 0 : isTimedTextJob
+    ? jobState === "complete" ? 100 : 0
+    : file
+    ? Math.min(100, ((metrics?.inputBytes ?? 0) / Math.max(1, file.size)) * 100)
+    : 0;
+  const progress =
+    batchFiles.length > 1
+      ? Math.min(
+          100,
+          ((batchCompleted + currentFileProgress / 100) / batchFiles.length) *
+            100,
+        )
+      : currentFileProgress;
   const totalInputBytes = batchFiles.reduce(
     (total, candidate) => total + candidate.size,
     0,
   );
+  const readBytes = mediaProfile ? metrics?.mediaReadBytes ?? 0 : metrics?.inputBytes ?? 0;
+  const throughput =
+    metrics && metrics.elapsedMs > 0
+      ? readBytes / (metrics.elapsedMs / 1000)
+      : 0;
+  const estimatedRemainingMs =
+    mediaProgress ? mediaProgress.estimatedRemainingMs : !isTimedTextJob &&
+    file &&
+    metrics &&
+    throughput > 0 &&
+    metrics.inputBytes < file.size
+      ? ((file.size - metrics.inputBytes) / throughput) * 1000
+      : jobState === "complete"
+        ? 0
+        : null;
   const inputMimeType = formatById(inputFormat)?.mimeTypes[0];
   const missingCapabilities: string[] = [];
   if (capabilities) {
@@ -2461,9 +2519,86 @@ export function ConverterApp() {
                 </details>
               ) : null}
 
-              <LiveConversionProgress telemetry={telemetry} jobState={jobState} inputBytes={file?.size ?? null}
-                batchCount={batchFiles.length} batchCompleted={batchCompleted} mediaProfile={mediaProfile}
-                isTimedTextJob={isTimedTextJob} engine={selectedProfile?.engine} />
+              {metrics ? (
+                <div className="progress-panel" aria-live="polite">
+                  <div className="progress-topline">
+                    <strong>{phase}</strong>
+                    <span>{mediaProgress?.percent === null && batchCompleted === 0
+                      ? jobState === "running" ? "In progress" : "Unavailable"
+                      : `${progress.toFixed(progress < 10 ? 1 : 0)}%`}</span>
+                  </div>
+                  <div className="progress-track" aria-hidden="true">
+                    <span style={{ width: `${progress}%` }} />
+                  </div>
+                  <dl className="live-metrics">
+                    <div>
+                      <dt>{mediaProfile ? "Read (includes rereads)" : "Read"}</dt>
+                      <dd>{formatBytes(readBytes)}</dd>
+                    </div>
+                    {mediaProfile && metrics.mediaProcessedUs !== undefined && metrics.mediaDurationUs !== undefined ? (
+                      <div>
+                        <dt>Media time</dt>
+                        <dd>{formatDuration(metrics.mediaProcessedUs / 1000)} / {formatDuration(metrics.mediaDurationUs / 1000)}</dd>
+                      </div>
+                    ) : null}
+                    <div>
+                      <dt>Written</dt>
+                      <dd>{formatBytes(metrics.outputBytes)}</dd>
+                    </div>
+                    <div>
+                      <dt>Throughput</dt>
+                      <dd>{formatBytes(throughput)}/s</dd>
+                    </div>
+                    <div>
+                      <dt>Elapsed</dt>
+                      <dd>{formatDuration(metrics.elapsedMs)}</dd>
+                    </div>
+                    <div>
+                      <dt>Estimated remaining</dt>
+                      <dd>
+                        {jobState === "error" || jobState === "cancelled"
+                          ? "Not applicable"
+                          : estimatedRemainingMs == null
+                          ? mediaProfile ? "Unavailable" : "Calculating"
+                          : formatDuration(estimatedRemainingMs)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Active engine</dt>
+                      <dd>{selectedProfile?.engine ?? "Unavailable"}</dd>
+                    </div>
+                    <div>
+                      <dt>Queued</dt>
+                      <dd>{formatBytes(metrics.queuedBytes)}</dd>
+                    </div>
+                    <div>
+                      <dt>Peak Wasm</dt>
+                      <dd>
+                        {metrics.svgMemoryObservation
+                          ? metrics.svgMemoryObservation.peakBytes === null
+                            ? "Unavailable"
+                            : formatBytes(metrics.svgMemoryObservation.peakBytes)
+                          : metrics.peakWasmMemoryBytes
+                          ? formatBytes(metrics.peakWasmMemoryBytes)
+                          : "Not used"}
+                        {Boolean(metrics.svgMemoryObservation?.unavailableObservations) && " (incomplete)"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Conversion workers</dt>
+                      <dd>{metrics.activeWorkerCount ?? "Unavailable"}</dd>
+                    </div>
+                    <div>
+                      <dt>Peak JS heap</dt>
+                      <dd>{peakJsHeap == null ? "Unavailable" : formatBytes(peakJsHeap)}</dd>
+                    </div>
+                    <div>
+                      <dt>Incremental private</dt>
+                      <dd>Profiler only</dd>
+                    </div>
+                  </dl>
+                </div>
+              ) : null}
 
               {warnings.map((warning) => (
                 <p className="warning" key={warning}>
@@ -2606,7 +2741,9 @@ export function ConverterApp() {
           No accounts. No analytics. No file or filename telemetry. No PDFs.{" "}
           <a href="/THIRD_PARTY_NOTICES.txt">Codec notices</a>.
         </p>
-        <PageHeapReading telemetry={telemetry} />
+        <span className="footer-memory">
+          Current page JS heap: {jsHeap == null ? "unavailable" : formatBytes(jsHeap)}
+        </span>
       </footer>
     </main>
   );
