@@ -16,6 +16,16 @@ test.beforeAll(async () => {
   page = await context.newPage();
 });
 test.afterAll(async () => { try { await context?.close(); } finally { await runtime?.close(); } });
+
+async function selectSvgAfterClientStartup(url: string) {
+  await page.goto(url);
+  // The prerendered input exists before React installs its change handler.
+  // Wait for a client-published worker-ready indicator, not just the input.
+  await expect(page.getByText("Conversion worker running", { exact: true })).toHaveClass("yes");
+  await page.getByTestId("file-input").setInputFiles(path.join(root, "fixtures/images/test-pattern.svg"));
+  await expect(page.getByText("test-pattern.svg", { exact: true })).toBeVisible();
+}
+
 test("public SVG input discloses pending rasterization without exposing it or fetching its engine", async () => {
   const engineRequests: string[] = [], nonReadRequests: string[] = [];
   const requestListener = (request: import("@playwright/test").Request) => {
@@ -24,8 +34,7 @@ test("public SVG input discloses pending rasterization without exposing it or fe
   };
   page.on("request", requestListener);
   try {
-    await page.goto("/");
-    await page.getByTestId("file-input").setInputFiles(path.join(root, "fixtures/images/test-pattern.svg"));
+    await selectSvgAfterClientStartup("/");
     const notice = page.getByTestId("svg-qualification-notice"); await expect(notice).toBeVisible();
     await expect(notice).toContainText("SVG-to-PNG is temporarily unavailable");
     await expect(notice).toContainText("does not rasterize");
@@ -56,8 +65,7 @@ test("public SVG input discloses pending rasterization without exposing it or fe
   expect(cachedProbe).toEqual({ wasCached: true, status: 404, body: "" });
 });
 test("explicit localhost qualification still exposes SVG without claiming public support or converting", async () => {
-  await page.goto("/?test=1");
-  await page.getByTestId("file-input").setInputFiles(path.join(root, "fixtures/images/test-pattern.svg"));
+  await selectSvgAfterClientStartup("/?test=1");
   await expect(page.locator('[data-testid="format-select"] option[value="svg-to-png"]')).toHaveCount(1);
   await expect(page.getByTestId("svg-qualification-notice")).toHaveCount(0);
   await page.getByLabel("Search supported formats").fill("svg-to-png");

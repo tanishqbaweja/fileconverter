@@ -1,0 +1,23 @@
+{
+  "scope": "Hosted privacy and release-package verification after adding the private timed-text picker",
+  "commit": "d567e0891513cea08297459983a4b431b15929c3",
+  "runId": 48439186128,
+  "jobId": 148785994709,
+  "conclusion": "failure",
+  "browserTests": {"passed":21,"failed":1,"skipped":0,"newTimedTextPickerCase":"passed"},
+  "release": {"publicEvidenceAudit":"passed","defaultProductionBuild":"passed","wasmMemoryDeclarations":"passed","svgOmissionCheck":"skipped after browser failure"},
+  "ownedCiRuntimeRemoved": true,
+  "failedCase": "public SVG input discloses pending rasterization without exposing it or fetching its engine",
+  "failureEvidence": {"artifactId":16351052115,"action":"setInputFiles ran without a browser error; final accessibility snapshot remained in the empty drop state, and the SVG notice never appeared.","interpretation":"Consistent with a file-input event sent before client startup. The trace does not show an accepted file or prove a regression in the SVG behavior."},
+  "repair": "Wait for the client-rendered worker-ready indication, confirm the real SVG input selection, then run the same withholding, catalog, asset and service-worker assertions.",
+  "localRecovery": {
+    "headlessInstalledChrome": "158.0.8127.108",
+    "svgBrowserCasesPassed": 2,
+    "testSeconds": 4.3,
+    "svgFocusedUnitCasesPassed": 5,
+    "workflowContractCasesPassed": 9,
+    "ownedServerAndScratchRemoved": true,
+    "productionCodeChanged": false
+  },
+  "next": "Run privacy-verify with svg_gate_only=true to close the failed SVG partition and the skipped release omission step without replaying the other green suites. Default verification remains complete."
+}

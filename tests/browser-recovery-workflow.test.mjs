@@ -70,11 +70,26 @@ test("privacy-verify rebuilds and runs the complete privacy package gate without
   for (const command of ["npm run test:unit:inventory", "npm run lint", "npx tsc --noEmit --incremental false", "npm test"])
     assert.equal(step(command).if, "github.event_name != 'workflow_dispatch' || inputs.engine != 'privacy-verify'");
   for (const name of ["Audit public route evidence", "Audit the staged release WebAssembly memory declarations",
-    "Run network privacy and offline browser tests", "Verify the release omits localhost SVG qualification bytes"]) {
+    "Verify the release omits localhost SVG qualification bytes"]) {
     const row = jobs.verify.steps.find(item => item.name === name);
     assert.ok(row && row.if === undefined, name);
     assert.ok(jobs.verify.steps.indexOf(row) > jobs.verify.steps.indexOf(isolated) || name === "Audit public route evidence");
   }
+});
+test("optional SVG recovery narrows only manual privacy verification and retains the release package audit", async () => {
+  const workflow = await load(), steps = workflow.jobs.verify.steps;
+  const input = workflow.on.workflow_dispatch.inputs.svg_gate_only;
+  assert.equal(input.type, "boolean");
+  assert.equal(input.default, false);
+  const full = steps.find(step => step.name === "Run network privacy and offline browser tests");
+  const focused = steps.find(step => step.name === "Run focused SVG publication browser tests");
+  assert.equal(full.if, "github.event_name != 'workflow_dispatch' || inputs.engine != 'privacy-verify' || !inputs.svg_gate_only");
+  assert.equal(focused.if, "github.event_name == 'workflow_dispatch' && inputs.engine == 'privacy-verify' && inputs.svg_gate_only");
+  assert.equal(focused.run, "npx playwright test tests/browser/svg-publication-gate.spec.ts --reporter=line,json,html");
+  assert.deepEqual(focused.env, full.env);
+  const omission = steps.find(step => step.name === "Verify the release omits localhost SVG qualification bytes");
+  assert.ok(steps.indexOf(focused) < steps.indexOf(omission));
+  assert.equal(omission.if, undefined);
 });
 test("validator setup is finite/noninteractive and omits optional recommendations without removing tools, versions or tests", async () => {
   const workflow = await load(), job = workflow.jobs["browser-conversions"], step = job.steps.find(row => row.name === "Install independent native validators");

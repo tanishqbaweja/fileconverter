@@ -4,6 +4,25 @@ Updated 2026-12-10 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Hosted picker privacy passed; isolated SVG recheck needed
+
+Exact [privacy run 48439186128](https://github.com/tanishqbaweja/fileconverter/actions/runs/48439186128)
+on `d567e089`: 21/22 pass, including private picker cancellation/retry.
+The first SVG test timed out after the page never accepted its input; the
+trace shows the selection action and the final empty UI. Both SVG tests
+passed headlessly after waiting for client readiness and confirming the
+selection. Build, Wasm and hosted cleanup passed; the final hosted package
+omission step was skipped. Only the repaired SVG partition and package audit
+need a new hosted run for these unchanged runtime bytes.
+[Failure and recovery receipt](evidence/2026-12-10-hosted-privacy-d567e089.json).
+
+## Cached subtitle row optimization rejected
+
+An exact before/after benchmark kept output, reads, writes, and cancellation
+unchanged but showed only a small and noisy long-track timing gain plus a
+slower short-track median. The production parser was left unchanged; no
+browser run or speedup claim. [Receipt](evidence/2026-12-10-timed-text-cached-row-benchmark.json).
+
 ## Private timed-text routes can now reach the real picker on loopback
 
 `/?timed-text-picker=1` adds only the matching private MP4/MOV/3GP WebVTT

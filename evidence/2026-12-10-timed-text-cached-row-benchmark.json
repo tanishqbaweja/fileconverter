@@ -1,0 +1,178 @@
+{
+  "scope": "Matched offline diagnostic of synchronous cached subtitle sample-size/timing metadata rows; current production parser retained",
+  "baselineCommit": "d567e0891513cea08297459983a4b431b15929c3",
+  "baselineSha256": "ccae00848da9f6f93af9c4e8b770136b9870d7ea6b7d291cf4cacdfc5bc726ec",
+  "rejectedCandidateSha256": "a757458513616ef376e1e8ffbdc5331efc29ae556187155f6538e84c733f5bed",
+  "hypothesis": "Avoid allocating and awaiting promises for cached sample-size/timing table rows. Actual cache misses still await the same reads; writer and payload handling are unchanged.",
+  "fixture": {
+    "inputBytes": 2848588,
+    "container": "mp4",
+    "majorBrand": "isom",
+    "trackIds": [
+      3,
+      4
+    ],
+    "selectedTrackId": 4,
+    "expected": {
+      "cues": 6144,
+      "bytes": 2155445,
+      "sha256": "1eff4945944e8d3f88e8210567dedcb1f42c38afef48f36f947aacdc13620f12"
+    },
+    "decoyOracle": {
+      "cues": 1,
+      "bytes": 79,
+      "sha256": "84d2abcae152abdb9839d69be48b7099352b0ca2210b3df1bc44ef38d52a051a"
+    },
+    "selectedPacketCount": 12289,
+    "nativeTool": "ffprobe version N-122712-g7e3781e3ca-20260211 Copyright (c) 2007-2026 the FFmpeg developers"
+  },
+  "quieterRun": [
+    {
+      "track": 3,
+      "cues": 1,
+      "outputBytes": 79,
+      "outputSha256": "84d2abcae152abdb9839d69be48b7099352b0ca2210b3df1bc44ef38d52a051a",
+      "readCount": 94,
+      "readBytes": 925,
+      "maxReadBytes": 41,
+      "peakPendingWrites": 1,
+      "baselineMs": [
+        14.237,
+        12.8,
+        11.513,
+        11.604,
+        13.304,
+        12.143,
+        11.72,
+        11.91
+      ],
+      "candidateMs": [
+        13.371,
+        13.673,
+        10.452,
+        12.562,
+        12.289,
+        11.553,
+        14.061,
+        12.163
+      ],
+      "baselineMedianMs": 12.027,
+      "candidateMedianMs": 12.425
+    },
+    {
+      "track": 4,
+      "cues": 6144,
+      "outputBytes": 2155445,
+      "outputSha256": "1eff4945944e8d3f88e8210567dedcb1f42c38afef48f36f947aacdc13620f12",
+      "readCount": 332,
+      "readBytes": 1910727,
+      "maxReadBytes": 16384,
+      "peakPendingWrites": 1,
+      "baselineMs": [
+        142.607,
+        132.52,
+        284.939,
+        179.211,
+        174.221,
+        377.602,
+        206.992,
+        217.551
+      ],
+      "candidateMs": [
+        125.774,
+        119.7,
+        205.037,
+        191.649,
+        172.887,
+        203.7,
+        186.321,
+        194.276
+      ],
+      "baselineMedianMs": 193.101,
+      "candidateMedianMs": 188.985
+    }
+  ],
+  "exploratoryRun": {
+    "concurrentChecks": true,
+    "reasonNotUsedForDecision": "Wall-clock samples are highly dispersed while other local checks were running.",
+    "timings": [
+      {
+        "track": 3,
+        "cues": 1,
+        "outputBytes": 79,
+        "outputSha256": "84d2abcae152abdb9839d69be48b7099352b0ca2210b3df1bc44ef38d52a051a",
+        "readCount": 94,
+        "readBytes": 925,
+        "maxReadBytes": 41,
+        "peakPendingWrites": 1,
+        "baselineMs": [
+          14.501,
+          13.963,
+          11.194,
+          12.044,
+          13.505,
+          9.619,
+          11.132,
+          8.281
+        ],
+        "candidateMs": [
+          12.408,
+          11.259,
+          10.35,
+          13.487,
+          13.194,
+          10.777,
+          12.23,
+          11.044
+        ],
+        "baselineMedianMs": 11.619,
+        "candidateMedianMs": 11.745
+      },
+      {
+        "track": 4,
+        "cues": 6144,
+        "outputBytes": 2155445,
+        "outputSha256": "1eff4945944e8d3f88e8210567dedcb1f42c38afef48f36f947aacdc13620f12",
+        "readCount": 332,
+        "readBytes": 1910727,
+        "maxReadBytes": 16384,
+        "peakPendingWrites": 1,
+        "baselineMs": [
+          129.065,
+          115.881,
+          196.025,
+          227.475,
+          454.445,
+          182.465,
+          287.483,
+          885.809
+        ],
+        "candidateMs": [
+          112.573,
+          106.65,
+          100.704,
+          200.852,
+          296.281,
+          182.531,
+          166.211,
+          364.007
+        ],
+        "baselineMedianMs": 211.75,
+        "candidateMedianMs": 174.371
+      }
+    ]
+  },
+  "cancellation": {
+    "outputBytes": 131071,
+    "outputSha256": "c91555d43d98e562eb091472f82ba96c8d9820256a794f71e8a0b4a3d9229e52",
+    "readCount": 142,
+    "readBytes": 145522,
+    "identicalPrefixAndReadCounts": true,
+    "identicalWriteSizes": true
+  },
+  "decision": "Reject for now. The quieter 6,144-cue median improved only 2.13%, the one-cue median was 3.31% slower, and individual timings overlap substantially. No credible browser speedup or whole-tree memory result. Both implementation and comparison driver changes were reverted.",
+  "ownedScratchRemoved": true,
+  "protectedOriginalRead": false,
+  "browserLaunched": false,
+  "repeatInstruction": "Do not repeat this unchanged arms comparison; improve a different measured bottleneck or use an independently justified browser hypothesis."
+}

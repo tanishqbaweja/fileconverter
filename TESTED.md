@@ -1,5 +1,21 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **hosted privacy rerun 21/22**. Run `48439186128` on
+`d567e089` passed the new subtitle picker case. Trace and empty final UI
+showed no accepted source in the failed public SVG check. The corrected
+readiness/selection checks passed both SVG cases locally (4.3 s); five
+focused unit cases and nine workflow contract cases passed. No runtime
+change. Hosted build, Wasm and cleanup passed; hosted package omission
+pending focused recovery.
+[Receipt](evidence/2026-12-10-hosted-privacy-d567e089.json).
+
+2026-12-10 UTC **rejected cached timed-text row optimization**. Same native
+MP4, output oracle, read counts/bytes, write boundaries, and cancellation
+prefix. Quieter eight-pair test: 6,144-cue median 193.101→188.985 ms; one-cue
+12.027→12.425 ms. Timing spread was larger than the gain. Production
+parser and benchmark driver were restored unchanged, with no browser speed
+or memory claim. [Receipt](evidence/2026-12-10-timed-text-cached-row-benchmark.json).
+
 2026-12-10 UTC **private timed-text picker entry**. Eighteen focused unit
 checks, lint, TypeScript, production packaging and two headless Chrome
 end-to-end checks passed. The private MP4 choice is hidden in normal use;

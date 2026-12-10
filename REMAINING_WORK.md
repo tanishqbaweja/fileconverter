@@ -1,5 +1,21 @@
 # Remaining work audit
 
+2026-12-10 UTC T-10 **hosted private-picker privacy 21/22**. Exact run
+`48439186128` passed the new timed-text case, public evidence, build, Wasm
+and owned cleanup. The first SVG test had no registered file selection; it
+timed out and the release omission audit was skipped. Wait for client
+readiness and prove source selection before unchanged SVG assertions; 2/2
+locally. Recheck only the SVG suite via `privacy-verify` with
+`svg_gate_only=true`, plus package omission. No converter change.
+[Receipt](evidence/2026-12-10-hosted-privacy-d567e089.json).
+
+2026-12-10 UTC P-08 / N-07 **cached subtitle metadata row fast path
+rejected**. Exact I/O and cancellation were preserved, but no convincing
+speedup: 2.13% quieter long-track median improvement, 3.31% short-track
+regression, and substantial overlap. Runtime unchanged. Do not repeat the
+same arms without a new performance hypothesis.
+[Receipt](evidence/2026-12-10-timed-text-cached-row-benchmark.json).
+
 2026-12-10 UTC A-03 / M-03 / T-06 **private subtitle picker wiring verified
 headlessly**. The loopback-only opt-in exposes only the private MP4/MOV/3GP
 WebVTT choice and uses the normal destination UI. A production MP4 test

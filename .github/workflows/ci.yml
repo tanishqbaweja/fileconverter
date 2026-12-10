@@ -35,6 +35,10 @@ on:
           - avif
           - avif-encoder
           - svg
+      svg_gate_only:
+        description: Run only the SVG publication suite within privacy-verify
+        type: boolean
+        default: false
   push:
     branches: ["main"]
   pull_request:
@@ -350,9 +354,16 @@ jobs:
         run: node scripts/audit-release-wasm-memory.mjs
 
       - name: Run network privacy and offline browser tests
+        if: github.event_name != 'workflow_dispatch' || inputs.engine != 'privacy-verify' || !inputs.svg_gate_only
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: output/playwright/verify-results.json
         run: npx playwright test tests/browser/privacy-offline.spec.ts tests/browser/static-host-policy.spec.ts tests/browser/svg-publication-gate.spec.ts --reporter=line,json,html
+
+      - name: Run focused SVG publication browser tests
+        if: github.event_name == 'workflow_dispatch' && inputs.engine == 'privacy-verify' && inputs.svg_gate_only
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: output/playwright/verify-results.json
+        run: npx playwright test tests/browser/svg-publication-gate.spec.ts --reporter=line,json,html
 
       - name: Verify the release omits localhost SVG qualification bytes
         run: node scripts/verify-svg-package-mode.mjs release
