@@ -1,5 +1,15 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **SVG reference-only isolation PASS**. Two fresh installed
+headless Chrome 158 sessions, 3 pinned Canvas2D fixtures each; independent
+RGBA decode hashes and PNG hashes match across sessions. All three PNGs
+also match the October reference pins byte-for-byte. Each browser tree
+exited gracefully (18/17 observed PIDs gone); no page network requests,
+six disposable PNGs and both profiles removed. No user input or converter
+run, no subtraction/rebase, no new memory, speed, or alpha acceptance.
+18 focused checks and affected lint passed.
+[Receipt](evidence/2026-12-10T20-49-57-487Z-svg-isolated-references.json).
+
 2026-12-10 UTC **media progress regression PASS** on `5115fa8c`.
 66 focused checks include nonzero start and reordered/missing/conflicting
 timestamps, observed reads, and committed-only 100%. Build, TypeScript,

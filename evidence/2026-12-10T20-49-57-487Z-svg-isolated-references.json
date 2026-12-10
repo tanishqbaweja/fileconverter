@@ -1,0 +1,256 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-10T20:49:57.487Z",
+  "status": "passed-isolated-svg-oracle-repeatability-not-conversion-acceptance",
+  "scope": "Repeatability of the isolated Canvas2D fixture oracle, not a production conversion or memory measurement",
+  "headed": false,
+  "launchedConverterBrowser": false,
+  "productionConversionTested": false,
+  "publicPromotion": false,
+  "previousFailuresChanged": false,
+  "referenceRendererMemoryDeducted": false,
+  "sourcePins": {
+    "fixtures/images/svg-strip-filtered-alpha.svg": "564e74d9e4abc8cc9f59b93d5db38f7d2e8a9fdcaf233c97bbf3f9dffe74290a",
+    "evidence/2026-10-29T21-07-53-279Z-svg-blur-boundary-alpha-components-control.json": "8b9ff3fbd3e3cfdf728e153bb80f4df5707bf19d6f53bbc6816a74c7383c62c9",
+    "scripts/lib/svg-alpha-component-variants.mjs": "97524e19a810fb6bd045e73b9df229d7c049418ec88ec7891018886876c4cdd7",
+    "scripts/lib/svg-isolated-component-reference.mjs": "fc35d9bcde5cacd1df840634268ff7975a926a8ab08e08a0e2829009371d7752",
+    "scripts/lib/svg-small-fidelity-test.txt": "db90de0eacf70cb92ba3261f4df1d0875f6b3ca2b71e35de597d0ae05fcabf12",
+    "scripts/check-svg-isolated-references.mjs": "e218a19a3fb90de1524b9f0faf799d22d5ad18139d9fc7a44a56b2733f721f75"
+  },
+  "runs": [
+    {
+      "startedAt": "2026-12-10T20:50:00.675Z",
+      "teardownCompletedAt": "2026-12-10T20:50:10.484Z",
+      "blockedRequests": 0,
+      "profileRemovedBeforeConsumer": true,
+      "observedBrowserTreeAbsentBeforeConsumer": true,
+      "cleanup": {
+        "status": "owned-observed-pids-absent",
+        "identity": {
+          "pid": 14744,
+          "parentPid": 19740,
+          "createdAt": "2026-12-10T20:50:00.6775400Z"
+        },
+        "observedPids": [
+          14744,
+          23464,
+          3108,
+          3392,
+          3528,
+          3804,
+          15584,
+          19156,
+          28800,
+          19028,
+          14136,
+          27296,
+          26172,
+          17620,
+          29008,
+          24740,
+          24736,
+          26956
+        ],
+        "observations": [
+          {
+            "acquiredAt": "2026-12-10T20:50:09.419Z",
+            "current": [],
+            "unavailable": null
+          }
+        ],
+        "commandErrors": [],
+        "rootKillAttempted": false,
+        "rootIdentityMatched": false,
+        "individualChildKills": false,
+        "pidReuseTreatedConservatively": true,
+        "maximumCensusQueries": 4,
+        "gracefulClose": {
+          "rootIdentityMatched": true,
+          "requestAttempted": true,
+          "maximumCensusQueries": 4,
+          "observations": [
+            {
+              "acquiredAt": "2026-12-10T20:50:07.516Z",
+              "current": [],
+              "unavailable": null
+            }
+          ],
+          "allObservedPidsAbsent": true
+        }
+      },
+      "values": [
+        {
+          "name": "rounded-no-filter",
+          "sourceBytes": 11095,
+          "sourceSha256": "23d0d451461e23e3a9ccc84d9e9698edd22683c8df29199276a970330019904c",
+          "pngBytes": 56562,
+          "pngSha256": "38caf2dd07e461fcf33bd68b7e528d77485775c519aca88fcdda27781e9c6d58",
+          "rgbaSha256": "695988c59295dfc24336f9d47381d11a58731f67ed81e85214993f0e81bbfe14",
+          "transparentPixels": 60240,
+          "opaquePixels": 450096,
+          "partialPixels": 8064,
+          "historicPngSha256Matches": true,
+          "historicAlphaHistogramMatches": true
+        },
+        {
+          "name": "square-no-filter",
+          "sourceBytes": 9943,
+          "sourceSha256": "3aebeeb224cef976bde753f176fbb13574d77b746b3f4898ce0dcad83d1cb1fc",
+          "pngBytes": 15013,
+          "pngSha256": "f4604d7bd88172de1f009abd14695e8754a5b5d4dfcd3c387fefbca221f33dfd",
+          "rgbaSha256": "d805635580563346fa926ac3e8917a5d87e9e58b3e65db5c156b50e944b6fd4c",
+          "transparentPixels": 50448,
+          "opaquePixels": 467952,
+          "partialPixels": 0,
+          "historicPngSha256Matches": true,
+          "historicAlphaHistogramMatches": true
+        },
+        {
+          "name": "square-filtered",
+          "sourceBytes": 9973,
+          "sourceSha256": "7bcb8dcad1192c1238403c3e8154ab01279d37d2177e4d9e55fc1a665d6debe6",
+          "pngBytes": 61091,
+          "pngSha256": "c0ca2404da050b77ef881ab8822216eba1509775b11437913d6ca65902b1cbee",
+          "rgbaSha256": "4aac913bbe5f5ff6892acaaf08dae098fd4db51ae824240d241f891cba76ef9d",
+          "transparentPixels": 1850,
+          "opaquePixels": 467952,
+          "partialPixels": 48598,
+          "historicPngSha256Matches": true,
+          "historicAlphaHistogramMatches": true
+        }
+      ],
+      "temporaryReferencesRemoved": true
+    },
+    {
+      "startedAt": "2026-12-10T20:50:11.360Z",
+      "teardownCompletedAt": "2026-12-10T20:50:20.985Z",
+      "blockedRequests": 0,
+      "profileRemovedBeforeConsumer": true,
+      "observedBrowserTreeAbsentBeforeConsumer": true,
+      "cleanup": {
+        "status": "owned-observed-pids-absent",
+        "identity": {
+          "pid": 18060,
+          "parentPid": 19740,
+          "createdAt": "2026-12-10T20:50:11.3625270Z"
+        },
+        "observedPids": [
+          18060,
+          10016,
+          19676,
+          24824,
+          7132,
+          14812,
+          23400,
+          24820,
+          15260,
+          16352,
+          22544,
+          3832,
+          27064,
+          3256,
+          28328,
+          21792,
+          6564
+        ],
+        "observations": [
+          {
+            "acquiredAt": "2026-12-10T20:50:19.924Z",
+            "current": [],
+            "unavailable": null
+          }
+        ],
+        "commandErrors": [],
+        "rootKillAttempted": false,
+        "rootIdentityMatched": false,
+        "individualChildKills": false,
+        "pidReuseTreatedConservatively": true,
+        "maximumCensusQueries": 4,
+        "gracefulClose": {
+          "rootIdentityMatched": true,
+          "requestAttempted": true,
+          "maximumCensusQueries": 4,
+          "observations": [
+            {
+              "acquiredAt": "2026-12-10T20:50:17.946Z",
+              "current": [],
+              "unavailable": null
+            }
+          ],
+          "allObservedPidsAbsent": true
+        }
+      },
+      "values": [
+        {
+          "name": "rounded-no-filter",
+          "sourceBytes": 11095,
+          "sourceSha256": "23d0d451461e23e3a9ccc84d9e9698edd22683c8df29199276a970330019904c",
+          "pngBytes": 56562,
+          "pngSha256": "38caf2dd07e461fcf33bd68b7e528d77485775c519aca88fcdda27781e9c6d58",
+          "rgbaSha256": "695988c59295dfc24336f9d47381d11a58731f67ed81e85214993f0e81bbfe14",
+          "transparentPixels": 60240,
+          "opaquePixels": 450096,
+          "partialPixels": 8064,
+          "historicPngSha256Matches": true,
+          "historicAlphaHistogramMatches": true
+        },
+        {
+          "name": "square-no-filter",
+          "sourceBytes": 9943,
+          "sourceSha256": "3aebeeb224cef976bde753f176fbb13574d77b746b3f4898ce0dcad83d1cb1fc",
+          "pngBytes": 15013,
+          "pngSha256": "f4604d7bd88172de1f009abd14695e8754a5b5d4dfcd3c387fefbca221f33dfd",
+          "rgbaSha256": "d805635580563346fa926ac3e8917a5d87e9e58b3e65db5c156b50e944b6fd4c",
+          "transparentPixels": 50448,
+          "opaquePixels": 467952,
+          "partialPixels": 0,
+          "historicPngSha256Matches": true,
+          "historicAlphaHistogramMatches": true
+        },
+        {
+          "name": "square-filtered",
+          "sourceBytes": 9973,
+          "sourceSha256": "7bcb8dcad1192c1238403c3e8154ab01279d37d2177e4d9e55fc1a665d6debe6",
+          "pngBytes": 61091,
+          "pngSha256": "c0ca2404da050b77ef881ab8822216eba1509775b11437913d6ca65902b1cbee",
+          "rgbaSha256": "4aac913bbe5f5ff6892acaaf08dae098fd4db51ae824240d241f891cba76ef9d",
+          "transparentPixels": 1850,
+          "opaquePixels": 467952,
+          "partialPixels": 48598,
+          "historicPngSha256Matches": true,
+          "historicAlphaHistogramMatches": true
+        }
+      ],
+      "temporaryReferencesRemoved": true
+    }
+  ],
+  "failures": [],
+  "executedHead": "4c6be13d75c3550fa76480749a7a9d5e5cbea9e5",
+  "browser": {
+    "version": "158.0.8127.108",
+    "launcher": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "bytes": 4264600,
+      "sha256": "b0e30c8a3b531dee8f5688da8dac56c8d3beef311d45ad4f304830f47dfc6ce7",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "10696049116493972",
+        "birthtimeNs": "1796357250832059900",
+        "mtimeNs": "1796097416505225000"
+      }
+    },
+    "library": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\158.0.8127.108\\chrome.dll",
+      "bytes": 315749528,
+      "sha256": "b28afe12b30bc13f4b19ec63d37b3110e764221a7a231d0bee7c2f741b8c5e18",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "26177172835194658",
+        "birthtimeNs": "1796357250842818700",
+        "mtimeNs": "1796097425678550000"
+      }
+    }
+  },
+  "exactReferenceRepeatability": true,
+  "finishedAt": "2026-12-10T20:50:22.962Z"
+}

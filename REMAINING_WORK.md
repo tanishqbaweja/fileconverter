@@ -1,5 +1,16 @@
 # Remaining work audit
 
+2026-12-10 UTC N-05 / T-07 **isolated SVG reference repeatability
+verified**. Same three exact input variants and Canvas2D path; two disjoint
+normal-service headless Chrome 158 roots, identical PNG/RGBA hashes and
+complete matches to the older Chrome 156 reference PNG pins. All observed
+oracle PIDs gone and the profile removed before consuming the fixture PNGs;
+all new scratch removed, no converter launched. A genuinely distinct next
+candidate can now use this helper without old reference-page work in its
+browser. Still needs corrected rounded/filter rasterization and real
+production validation at the unchanged gates; no old peak is adjusted.
+[Receipt](evidence/2026-12-10T20-49-57-487Z-svg-isolated-references.json).
+
 2026-12-10 UTC U-01 / A-09 **fixed FFmpeg read/ETA conflation**. The
 production native callback no longer turns timeline completion into apparent
 input bytes. AVIO read totals include rereads; timestamps provide separate

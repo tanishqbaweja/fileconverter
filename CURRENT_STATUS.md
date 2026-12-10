@@ -4,6 +4,22 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## SVG reference workload can now exit before converter measurement
+
+Two fresh headless Chrome 158.0.8127.108 roots generated each of the
+three 960×540 independent Canvas2D references with identical PNG and
+decoded RGBA hashes. All also matched the earlier Chrome 156 reference
+PNGs byte-for-byte, including the alpha histograms. Both profiles and all
+six reference PNGs were removed; 18/17 observed PIDs absent before each
+reference consumer, without forced termination or page network requests.
+
+This verified only the reference, not any converter change. For a new
+renderer candidate, use the isolated reference helper before starting the
+measured converter. Keep the original exact-alpha/SSIM gates and count
+the complete new converter tree against the same blank formula. The
+earlier 265.445 MiB and exact-alpha failures are not superseded.
+[Receipt](evidence/2026-12-10T20-49-57-487Z-svg-isolated-references.json).
+
 ## Media progress now separates actual reads from playback time
 
 The FFmpeg bridge used to translate a packet timestamp into invented input
