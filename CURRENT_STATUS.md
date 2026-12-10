@@ -1,8 +1,58 @@
 # Current project checkpoint
 
-Updated 2026-12-10 (local). Read this first after resuming; then follow the cited receipts.
+Updated 2026-12-11 (local). Read this first after resuming; then follow the cited receipts.
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
+
+## Normal-service Edge 5.35 GB repeat failed on job 1
+
+The bounded version lookup cleared preparation and the genuine browser
+packet-copy job ran. At 158.743 s the complete Edge tree went over the
+250 MiB cap; it peaked at **303.039 MiB** at 159.616 s. The harness cancelled
+at about 3.79 GB written; **no complete output was validated**, so none of
+the required 3+1 jobs count. Independent replay uses the complete native
+samples: 1,337 valid and three unavailable during conversion.
+
+A later census matched the same model-service process birth, **199.145 MiB**
+at the whole-tree peak. Before its first active sample the whole-tree
+peak was 184.820 MiB. This does not establish the service trigger or
+permit subtracting it. The normal Chrome failures stand too. A same-load
+candidate needs a real basis for recovering more than the observed
+53.039 MiB overage; the observed 24 MiB Wasm allocation alone cannot do it.
+Do not replay the same large job or try to dodge the service by launch timing.
+
+The new owned fixture, partial output and browser runtime were removed;
+all 40 observed PIDs and the server went away without forced termination.
+No forbidden app requests and no change to `test.mkv`. No loaded-idle recovery
+measurement for the aborted job; teardown is not that measurement.
+[Raw receipt](evidence/2026-12-10T06-22-54-926Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json)
+· [HTML](evidence/2026-12-10T06-22-54-926Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html)
+· [CSV](evidence/2026-12-10T06-22-54-926Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.csv).
+
+## Release closeout checklist (still HOLD)
+
+These are the 15 open audit rows, grouped by what clears them. This is
+a work queue, not a change to acceptance or a finish date.
+
+- **Memory and speed — P-05/P-06/P-08, A-08/A-09, M-03/M-09, T-07.**
+  Continue the required private MKV/SVG/CPU-fallback work only on distinct,
+  measured candidates; preserve every process and the original blank.
+  Require accepted full output, applicable same-session and cold repeats,
+  near-10 GB evidence, bounded I/O and recovery; compare speed only on
+  matched tests that pass. Do not republish on a small or partial result.
+- **Formats and fidelity — P-04, M-04/M-08, N-05/N-08.** For each
+  outstanding combination in the audit, implement and independently
+  qualify it, or record an exact unsupported profile with measured or
+  otherwise defensible grounds. Withheld and private do not mean done.
+- **Installed browsers and manual sign-off — U-05, T-06.** Existing
+  scoped headless and historical headed receipts stay intact. A human-led
+  [native Save check](README.md#native-destination-sign-off) and broader
+  applicable current-flow checks are still open. No unattended visible
+  runs; certify only what was actually observed on each browser.
+- **Final integration gate — after fixes.** Run build, lint, TypeScript,
+  unit, browser, privacy/offline, validator, reproducibility, cleanup and
+  registry checks on the final candidate. Prior green CI belongs to its
+  tested revision and scope; do not rerun it in place of a known gap.
 
 ## Normal Edge 5.35 GB repeat preflight passed
 

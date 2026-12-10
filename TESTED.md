@@ -1,5 +1,20 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **normal Edge 5.35 GB repeat aborted on job 1**.
+Static private package, exact `6ceadc32`, Edge 158.0.4370.61 with
+normal services. Real 5,347,972,392 B source; 3,794,918,140 B reported
+in flight before cancellation. No validated complete output and no
+repeat, clean-session, native-picker or speed claim. Offline replay:
+303.039 MiB whole-tree peak, 1,337 valid / 3 unavailable active samples.
+Birth-matched model service contributed 199.145 MiB at the peak; counted
+in full, trigger unknown. Normal production cancellation and graceful
+40-PID teardown, new fixture/profile/partial output removed, zero forbidden
+app requests and protected size/SHA-256 unchanged. No loaded-idle cleanup
+delta for the aborted job. Do not rerun unchanged.
+[Raw](evidence/2026-12-10T06-22-54-926Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json)
+· [HTML](evidence/2026-12-10T06-22-54-926Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html)
+· [CSV](evidence/2026-12-10T06-22-54-926Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.csv).
+
 2026-12-10 UTC **first Edge scale attempt failed before launch**.
 The Windows launcher-version lookup was unavailable, leaving zero
 browser arms and no generated fixture. Direct check still returns the

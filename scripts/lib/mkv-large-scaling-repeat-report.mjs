@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { mkvProtectedCopy } from "./mkv-protected-copy-contract.mjs";
+import { sameChromiumBirth } from "./replay-chromium-burst-role.mjs";
 const fixed = n => typeof n === "number" && Number.isFinite(n) ? n.toFixed(3) : "unavailable";
 const escape = text => String(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
 
@@ -13,6 +14,45 @@ export function deriveScalingRepeatWindow(samples, window, blank) {
   const peak = valid.reduce((a, b) => a.privateBytes >= b.privateBytes ? a : b);
   return { ...window, peak, validSamples: valid.length, unavailableSamples: selected.length - valid.length,
     incrementalPrivateMiB: (peak.privateBytes - blank) / 1048576 };
+}
+
+/** Edge post-cancellation census is attribution, never a replacement memory sample. */
+export function summarizeEdgeStaticBudgetFailure(arm, rows) {
+  const diagnostic = arm.budgetFailureRoleDiagnostic;
+  if (!diagnostic) return null;
+  assert.equal(arm.status, "failed-not-acceptance");
+  assert.equal(diagnostic.acceptanceMetric, false);
+  assert.equal(diagnostic.memoryFormulaChanged, false);
+  assert.ok(diagnostic.roles.length <= 4);
+  const windows = arm.cases.map(c => c.conversionWindow).filter(Boolean);
+  const active = rows.filter(row => windows.some(w => Date.parse(row.timestamp) >= w.start && Date.parse(row.timestamp) <= w.end));
+  const valid = active.filter(row => row.privateBytes !== null);
+  for (const row of valid) {
+    assert.ok(Number.isSafeInteger(row.privateBytes) && Array.isArray(row.processes));
+    assert.equal(row.processes.reduce((sum, p) => sum + p.privateBytes, 0), row.privateBytes);
+  }
+  const mib = 1048576, delta = row => (row.privateBytes - arm.blank.privateBytes) / mib;
+  const peak = valid.reduce((a, b) => a.privateBytes >= b.privateBytes ? a : b);
+  assert.deepEqual(peak, arm.memory.peak);
+  assert.equal(delta(peak), arm.memory.incrementalPrivateMiB);
+  assert.equal(valid.length, arm.memory.validSamples);
+  assert.equal(active.length - valid.length, arm.memory.unavailableSamples);
+  const firstOver = valid.find(row => delta(row) > 250);
+  assert.ok(firstOver);
+  const seconds = row => (Date.parse(row.timestamp) - arm.memory.start) / 1000;
+  const roles = diagnostic.roles.flatMap(({ nativeBirth, result }) => {
+    if (result.status !== "same-owned-root-and-child-birth-role-observed") return [];
+    const find = row => row.processes.find(p => sameChromiumBirth(p, nativeBirth));
+    assert.ok(valid.some(row => find(row)?.privateBytes === nativeBirth.privateBytes));
+    const process = find(peak);
+    if (!process) return [];
+    const firstSeen = valid.find(row => find(row));
+    const before = valid.slice(0, valid.indexOf(firstSeen));
+    return [{ role: result.type, utilitySubtype: result.utilitySubtype, privateMiBAtOverallPeak: process.privateBytes / mib,
+      firstActiveObservationSeconds: seconds(firstSeen), preObservationWholeTreePeakMiB: before.length ? Math.max(...before.map(delta)) : null }];
+  });
+  return { nativeRows: rows.length, validActive: valid.length, unavailableActive: active.length - valid.length,
+    firstOverLimitSeconds: seconds(firstOver), wholeTreePeakMiB: delta(peak), wholeTreePeakSeconds: seconds(peak), roles };
 }
 
 export function renderScalingRepeatReport(report, nativeArms) {

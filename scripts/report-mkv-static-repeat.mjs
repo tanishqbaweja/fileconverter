@@ -9,6 +9,7 @@ import { largeScalingReference, readLargeScalingReference } from "./lib/mkv-larg
 import { mkvStaticSmallReference, readMkvStaticSmallReference } from "./lib/mkv-static-small-reference.mjs";
 import { burstRoleLimits } from "./lib/chromium-burst-role-witness.mjs";
 import { replayChromiumBurstRoles, sameChromiumBirth } from "./lib/replay-chromium-burst-role.mjs";
+import { summarizeEdgeStaticBudgetFailure } from "./lib/mkv-large-scaling-repeat-report.mjs";
 
 const root = path.resolve(import.meta.dirname, ".."), mib = 1048576, file = process.argv[2];
 assert.equal(process.argv.length, 3);
@@ -37,7 +38,8 @@ if (passed) {
   assert.ok(report.fixtureRuntimeRemoved);
   assert.deepEqual(report.failures, []);
 }
-const data = [], peakRoles = [];
+const data = [], peakRoles = [], edgeFailures = [];
+const browserLabel = report.browserId === "edge" ? "Edge" : "Chrome";
 for (const [i, a] of report.arms.entries()) {
   assert.equal(a.staticPackage.browserResponseBodiesOverridden, 0);
   assert.equal(a.releaseWorker.sha256, recovery.workerSha256);
@@ -51,10 +53,15 @@ for (const [i, a] of report.arms.entries()) {
   }
   assert.equal(a.archive.file, file.replace(/\.json$/, `-production-direct-session${i + 1}-native.json.gz`));
   const packed = await readFile(path.join(root, a.archive.file));
+  if (browserLabel === "Edge") assert.equal(packed.length, a.archive.bytes);
   assert.equal(sha(packed), a.archive.sha256);
   const raw = gunzipSync(packed, { maxOutputLength: 32 * mib });
   assert.equal(sha(raw), a.archive.decodedSha256);
   const rows = JSON.parse(raw);
+  if (browserLabel === "Edge") {
+    const failure = summarizeEdgeStaticBudgetFailure(a, rows);
+    if (failure) edgeFailures.push({ session: i + 1, ...failure });
+  }
   if (a.burstRoleWitness) {
     assert.equal(a.burstRoleWitness.limits.minimumBytes, burstRoleLimits.minimumBytes);
     assert.equal(a.burstRoleWitness.blank.timestamp, a.blank.lastTimestamp);
@@ -96,19 +103,21 @@ const title = ["Session", "Job", "Terminal", "Peak MiB", "Valid samples", "Unava
 const rows = data.map(d => [d.session, d.job, d.terminal, fmt(d.delta), d.valid, d.missing, fmt(d.seconds), d.bytes ?? "unavailable", d.completeVerified]);
 const csv = [title, ...rows].map(r => r.join(",")).join("\n") + "\n";
 const upper = Math.max(275, ...data.map(d => d.delta ?? 0)), x = n => 84 + 475 * Math.max(0, n) / upper;
-const chart = `<svg viewBox="0 0 640 ${58 + rows.length * 27}" role="img" aria-label="Peak complete Chrome private memory above the blank baseline per attempted job">
-<title>Peak complete Chrome private memory above blank per job</title>
+const chart = `<svg viewBox="0 0 640 ${58 + rows.length * 27}" role="img" aria-label="Peak complete ${browserLabel} private memory above the blank baseline per attempted job">
+<title>Peak complete ${browserLabel} private memory above blank per job</title>
 <line x1="${x(250)}" y1="22" x2="${x(250)}" y2="${40 + rows.length * 27}" stroke="#8a2433" stroke-dasharray="5 4"/><text x="${x(250) - 45}" y="16">250 MiB limit</text>
 ${data.map((d, i) => `<text x="6" y="${43 + i * 27}">S${d.session} J${d.job}</text>${d.delta === null ? "" : `<rect x="84" y="${30 + i * 27}" width="${x(d.delta) - 84}" height="15" fill="${d.delta > 250 ? "#a32e3e" : "#1c5b97"}"/>`}<text x="${x(d.delta ?? 0) + 6}" y="${43 + i * 27}">${fmt(d.delta)}</text>`).join("\n")}</svg>`;
 const rolesHtml = peakRoles.map(s => `<p>Session ${s.session} early role matches at its native peak (diagnostic only): ${s.matches.map(m => `${m.role}, PID ${m.pid}, ${fmt(m.privateMiB)} MiB`).join("; ") || "none"}. All processes still count.</p>\n`).join("");
+const roleLabel = value => /^[a-zA-Z0-9_.-]{1,256}$/.test(value ?? "") ? value : "unavailable";
+const edgeFailureHtml = edgeFailures.map(s => `<p>Session ${s.session}: first sampled over-limit point at ${fmt(s.firstOverLimitSeconds)} s, peak ${fmt(s.wholeTreePeakMiB)} MiB at ${fmt(s.wholeTreePeakSeconds)} s from conversion start. A later role census matched these same native births at the peak: ${s.roles.map(row => `${roleLabel(row.utilitySubtype ?? row.role)} (${fmt(row.privateMiBAtOverallPeak)} MiB)`).join("; ") || "none"}. This identifies processes, not what triggered them. All processes still count.</p>\n`).join("");
 const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>Served static MKV repeat gate</title>
 <style>body{font:16px system-ui;max-width:68rem;margin:2rem auto;padding:0 1rem}svg{width:min(100%,42rem)}th,td{padding:.4rem;text-align:left;border-bottom:1px solid #ccd}section{overflow-x:auto}code{overflow-wrap:anywhere}</style>
 <h1>Served static MKV repeat gate</h1><p>${report.status}. Measurements use the original stable blank for each session. Jobs without a complete validated output do not count.</p>${chart}
 <section><table><thead><tr>${title.map(t => `<th scope="col">${t}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></section>
-${rolesHtml}<p>No substituted responses or public release acceptance. Archived report SHA-256: <code>${sha(bytes)}</code>.</p></html>\n`;
+${rolesHtml}${edgeFailureHtml}<p>No substituted responses or public release acceptance. Archived report SHA-256: <code>${sha(bytes)}</code>.</p></html>\n`;
 for (const [ext, contents] of Object.entries({ csv, html })) {
   const target = path.join(root, file.replace(/\.json$/, `.${ext}`));
   try { await writeFile(target, contents, { flag: "wx" }); }
   catch (error) { if (error.code !== "EEXIST") throw error; assert.equal(await readFile(target, "utf8"), contents); }
 }
-console.log(JSON.stringify(peakRoles.length ? { jobs: data, peakRoles } : data));
+console.log(JSON.stringify(edgeFailures.length ? { jobs: data, peakRoles, edgeFailures } : peakRoles.length ? { jobs: data, peakRoles } : data));
