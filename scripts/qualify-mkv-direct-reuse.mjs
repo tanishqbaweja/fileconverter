@@ -80,7 +80,10 @@ const fixedHevcBaseline = process.argv[2] === "--exact-aac-fixed-hevc-baseline";
 const startupHevcControl = process.argv[2] === "--h264-startup-hevc-control";
 const startupSimpleControl = process.argv[2] === "--h264-startup-no-b-control";
 const edgeQualification = process.argv[5] === "--browser=edge";
-const headerH264Regression = headerParserH264Regression(process.argv.slice(2, edgeQualification ? 5 : undefined));
+const braveQualification = process.argv[5] === "--browser=brave";
+const alternativeBrowser = edgeQualification ? "edge" : braveQualification ? "brave" : null;
+const qualificationBrowserName = edgeQualification ? "Edge" : braveQualification ? "Brave" : "Chrome";
+const headerH264Regression = headerParserH264Regression(process.argv.slice(2, alternativeBrowser ? 5 : undefined));
 const headerStagedOriginalRepeats = process.argv[2] === "--hevc-header-parser-production-staged-original-repeats-cache";
 const headerProductionDirectOriginal = process.argv[2] === "--hevc-header-parser-production-direct-original-repeats-cache";
 const headerProtectedRetention = process.argv[2] === "--hevc-header-parser-protected-retention";
@@ -89,6 +92,7 @@ const headerProtected = headerProtectedRepeats || process.argv[2] === "--hevc-he
 const headerProductionStaticSmall = process.argv[2] === "--hevc-header-parser-production-static-small-cache";
 const headerProductionStaticRepeats = process.argv[2] === "--hevc-header-parser-production-static-scale-5gb-repeats-cache";
 if (edgeQualification) assert.ok(headerProductionStaticSmall || headerProductionStaticRepeats, "Only small and exact 5.35 GB served-static repeat modes are supported in Edge");
+if (braveQualification) assert.ok(headerProductionStaticSmall, "Brave requires its own small served-static recovery before a scale mode can be enabled");
 const boundSmallRecovery = edgeQualification ? currentEdgeMkvProductionRecovery : currentMkvProductionRecovery;
 const inspectQualificationBrowser = edgeQualification ? async () => {
   const timeoutMs = headerProductionStaticRepeats ? 15000 : 5000, start = Date.now();
@@ -101,9 +105,9 @@ const inspectQualificationBrowser = edgeQualification ? async () => {
     });
     throw error;
   }
-} : inspectInstalledChromePin;
-const assertQualificationBrowserPinsEqual = edgeQualification
-  ? (before, after) => assertTimedTextBrowserPinsEqual("edge", before, after) : assertInstalledChromePinsEqual;
+} : braveQualification ? () => inspectTimedTextBrowserPin("brave") : inspectInstalledChromePin;
+const assertQualificationBrowserPinsEqual = alternativeBrowser
+  ? (before, after) => assertTimedTextBrowserPinsEqual(alternativeBrowser, before, after) : assertInstalledChromePinsEqual;
 const headerProductionStaticListenerCensus = process.argv[2] === "--hevc-header-parser-production-static-scale-5gb-listener-census-cache";
 const headerProductionStaticRetention = headerProductionStaticListenerCensus || process.argv[2] === "--hevc-header-parser-production-static-scale-5gb-renderer-diagnostic-cache";
 const headerProductionStatic = headerProductionStaticSmall || headerProductionStaticRepeats || headerProductionStaticRetention;
@@ -145,7 +149,7 @@ const repeatJobs = protectedRepeats || largeScalingRepeats;
 const compareDestinations = sustained || process.argv[2] === "--edit-list-aac-destination-control";
 const exactAacCandidate = pinnedHevc || probeDecoder || complexTimeline || protectedMode || compareDestinations || process.argv[2] === "--edit-list-aac-candidate";
 const editListCandidate = exactAacCandidate || process.argv[2] === "--edit-list-candidate";
-assert.equal(process.argv.length, (editListCandidate ? headerH264Regression ? 6 : 5 : stagedDiagnostic ? 3 : 2) + Number(edgeQualification));
+assert.equal(process.argv.length, (editListCandidate ? headerH264Regression ? 6 : 5 : stagedDiagnostic ? 3 : 2) + Number(alternativeBrowser !== null));
 const root = path.resolve(import.meta.dirname, ".."), execute = promisify(execFile), profileId = "mkv-to-mp4";
 const syntheticName = scalingLoopControl ? "within-test-scaled-hevc" : complexTimeline ? "within-test-complex-remux-source" : sustained ? "within-test-sustained-hevc-aac" : "within-test-synthetic-hevc-aac";
 const mib = 1048576, minSustainedBytes = 128 * mib, maxSustainedBytes = 256 * mib;
@@ -157,7 +161,7 @@ const sha = bytes => createHash("sha256").update(bytes).digest("hex"), stamp = n
 const report = { schemaVersion: 1, status: "running", scope: "Small real MKV-to-MP4 packet copy. Two private async direct arms; not the public staged route, original-file, speed, or promotion.",
   headed: false, browserServicesDisabled: false, peakLimitMiB: 250, cleanupLimitMiB: 96, nativeConversionUsed: false,
   originalMediaSelected: false, productionFilesReplaced: false, speedGainProven: false, publicAcceptance: false, arms: [], failures: [] };
-if (edgeQualification) report.browserId = "edge";
+if (alternativeBrowser) report.browserId = alternativeBrowser;
 if (stagedDiagnostic) report.scope = "One unchanged public staged-handle MKV-to-MP4 small-fixture diagnostic against retained private output hashes; not a rerun of the direct A/B or acceptance of shifted clocks.";
 if (editListCandidate) report.scope = "Unpublished MKV edit-list tools only, normal staged worker and same bounded HEVC/AAC fixture. Not original-file, speed or public acceptance.";
 if (exactAacCandidate) report.exactAacCandidate = true;
@@ -255,8 +259,8 @@ if (headerProductionDirectNear10GbIoProfile) report.scope = "Private near-10 GB 
 if (headerProductionDirectReadAb) report.scope = "Instrumented 5.35 GB control/fill/fill/control comparison. Identical real production worker, native binary, fixture, normal Chrome, filesystem path type, and whole-tree/cleanup/byte-fidelity checks. The only experimental change is how the existing bounded read destination fills across short reads. Fresh owned browser sessions, no OS cache controls or public acceptance.";
 if (headerProductionStatic) {
   report.staticDelivery = { responseBodiesOverridden: false, release: false, scope: "real qualified static assets in owned loopback copy only" };
-  report.scope = headerProductionStaticSmall ? `Small ${edgeQualification ? "Edge" : "Chrome"} content and recovery gate against genuinely served private static assets. No fulfilled/modified browser responses. Not large-repeat, manual-picker or public acceptance.`
-    : `Three same-page and one clean-session 5.35 GB direct remuxes in normal-service headless ${edgeQualification ? "Edge" : "Chrome"} on static private package assets from the real loopback server. Every output independently SHA/structure checked against full native content proof. No overridden responses or public, native-picker, near-10 GB or matched-speed claim.`;
+  report.scope = headerProductionStaticSmall ? `Small ${qualificationBrowserName} content and recovery gate against genuinely served private static assets. No fulfilled/modified browser responses. Not large-repeat, manual-picker or public acceptance.`
+    : `Three same-page and one clean-session 5.35 GB direct remuxes in normal-service headless ${qualificationBrowserName} on static private package assets from the real loopback server. Every output independently SHA/structure checked against full native content proof. No overridden responses or public, native-picker, near-10 GB or matched-speed claim.`;
 }
 if (headerProductionStaticRetention) report.scope = "One real 5.35 GB served-static browser conversion for renderer attribution; three bounded light allocator checkpoints: pre-input, active after 1 GiB output, stable cleanup. Identical content and full-tree cap with no GC or service change. Sampling perturbs the browser; not the failed repeat replay, steady-state allocator causation, or acceptance.";
 if (headerProductionStaticListenerCensus) report.scope += " Also counts explicit main-world listener method calls by target family; does not observe isolated worlds, native registrations or on* properties, or equate calls to live listeners.";
@@ -660,12 +664,12 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
     }
     const profile = path.join(runtime.directory, "profile");
     result.launch = ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "about:blank"];
-    if (edgeQualification) await writeFile(path.join(runtime.directory, "browser-launch-intent.json"),
-      JSON.stringify({ executable: result.browser.launcher.path, args: result.launch, browserId: "edge" }), { flag: "wx" });
+    if (alternativeBrowser) await writeFile(path.join(runtime.directory, "browser-launch-intent.json"),
+      JSON.stringify({ executable: result.browser.launcher.path, args: result.launch, browserId: alternativeBrowser }), { flag: "wx" });
     chrome = spawn(result.browser.launcher.path, result.launch, { cwd: root, env, windowsHide: true, stdio: "ignore" });
     chrome.on("error", fail);
     identity = await queryReliableProcessIdentity(chrome.pid); assert.ok(identity); result.identity = identity;
-    if (edgeQualification) await writeFile(path.join(runtime.directory, "browser-launch-birth.json"), JSON.stringify(identity), { flag: "wx" });
+    if (alternativeBrowser) await writeFile(path.join(runtime.directory, "browser-launch-birth.json"), JSON.stringify(identity), { flag: "wx" });
     monitor = await startClassifiedChromiumMemoryMonitor(chrome.pid, runtime.directory, 100);
     if (scalingView) losslessJournal = await createLosslessNativeMemoryJournal(chrome.pid, path.join(runtime.directory, "scaling-native.ndjson"));
     let debugPort;
@@ -676,7 +680,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
     }
     assert.ok(debugPort); browser = await chromium.connectOverCDP(`http://127.0.0.1:${debugPort}`);
     const context = browser.contexts()[0];
-    if (edgeQualification) {
+    if (alternativeBrowser) {
       assert.equal(browser.contexts().length, 1);
       page = selectTimedTextBlankPage(context.pages());
     } else {
@@ -1238,9 +1242,9 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
     try {
       await finishOwnedCleanup([async () => {
         if (!identity) { assert.ok(!chrome || chrome.exitCode !== null, "Browser birth identity was unavailable"); return; }
-        const cleanup = edgeQualification ? cleanupOwnedEdgeChromium : cleanupOwnedChromium;
+        const cleanup = alternativeBrowser ? cleanupOwnedEdgeChromium : cleanupOwnedChromium;
         result.browserCleanup = await cleanup({ identity, observedPids: [...new Set(scalingView ? scalingView.births().map(p => p.pid) : samples.flatMap(s => (s.processes ?? []).map(p => p.pid)))],
-          ...(edgeQualification ? {
+          ...(alternativeBrowser ? {
             requestGracefulClose: browser?.isConnected() ? async () => {
               const controller = new AbortController();
               const deadline = setTimeout(() => controller.abort(new Error("Owned Browser.close exceeded 2500 ms")), 2500);
@@ -1248,7 +1252,8 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
                 await Promise.race([(async () => {
                   const session = await browser.newBrowserCDPSession();
                   controller.signal.throwIfAborted();
-                  result.gracefulEdgeCloseRequested = true;
+                  if (edgeQualification) result.gracefulEdgeCloseRequested = true;
+                  else result.gracefulBraveCloseRequested = true;
                   await session.send("Browser.close");
                 })(), new Promise((_, reject) => controller.signal.addEventListener("abort", () => reject(controller.signal.reason), { once: true }))]);
               } finally { clearTimeout(deadline); }
@@ -1325,7 +1330,7 @@ try {
     "lib/opfs-activity.ts", "scripts/lib/mkv-static-package.mjs", "lib/media-source-inspection.ts", "lib/media-source-inspection-client.ts", "workers/media-source-inspection.worker.ts",
     "scripts/lib/mkv-header-native-cache.mjs", ...headerNativeCodeCache.map(entry => entry.file),
     "scripts/lib/production-worker-binding.mjs", "scripts/lib/mkv-hevc-header-core-reference.mjs", hevcHeaderLoopReference.file);
-  if (edgeQualification) sourceFiles.push("scripts/lib/timed-text-browser-pins.mjs", "scripts/lib/timed-text-browser-control.mjs",
+  if (alternativeBrowser) sourceFiles.push("scripts/lib/timed-text-browser-pins.mjs", "scripts/lib/timed-text-browser-control.mjs",
     "scripts/lib/installed-chrome-pin.mjs", "scripts/lib/installed-compatibility-plan.mjs",
     "scripts/lib/graceful-owned-chromium-cleanup.mjs", "scripts/lib/owned-chromium-cleanup.mjs",
     "scripts/lib/reliable-owned-identity.mjs");

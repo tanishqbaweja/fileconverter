@@ -33,8 +33,12 @@ test("exact current HEVC loop proof is authenticated and reused without conversi
 test("production qualification preserves old core guards and unchanged H264 validators while routing the new compiled tools explicitly", async () => {
   const source = await readFile("scripts/qualify-mkv-direct-reuse.mjs", "utf8");
   assert.match(source, /const edgeQualification = process\.argv\[5\] === "--browser=edge"/);
-  assert.match(source, /headerParserH264Regression\(process\.argv\.slice\(2, edgeQualification \? 5 : undefined\)\)/);
+  assert.match(source, /const braveQualification = process\.argv\[5\] === "--browser=brave"/);
+  assert.match(source, /headerParserH264Regression\(process\.argv\.slice\(2, alternativeBrowser \? 5 : undefined\)\)/);
   assert.match(source, /if \(edgeQualification\) assert\.ok\(headerProductionStaticSmall \|\| headerProductionStaticRepeats,/);
+  assert.match(source, /if \(braveQualification\) assert\.ok\(headerProductionStaticSmall,/);
+  assert.match(source, /braveQualification \? \(\) => inspectTimedTextBrowserPin\("brave"\) : inspectInstalledChromePin/);
+  assert.match(source, /assertTimedTextBrowserPinsEqual\(alternativeBrowser, before, after\)/);
   assert.match(source, /startupCore && !hevcKnownDts\) assertMkvStartupCore/);
   assert.match(source, /if \(headerH264Regression\) \{\r?\n      assertHevcHeaderParserCore\(candidate.proof\)/);
   assert.match(source, /hevcHeaderParser \? hevcKnownDtsWrapperSha256 : startupCore \? h264StartupWrapperSha256/);
