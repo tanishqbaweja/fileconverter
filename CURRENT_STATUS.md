@@ -4,6 +4,25 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Isolated SVG blur still differs from symmetric numeric models
+
+Three new reference-only controls isolate horizontal, vertical and two-axis
+sigma-6 SourceAlpha before offset, flood opacity, merge or mask. Fresh
+headless Chrome 158 reference compared against all 518,400 alpha values per
+control. The [Filter Effects three-box model](https://www.w3.org/TR/filter-effects-1/#feGaussianBlurElement)
+misses at least 39,405 two-axis pixels (max error 9); normalized sampled
+Gaussian does better, but its best run still misses 18,991 (max error 3).
+
+At an integer rectangle edge, X and Y step responses differ in 26 of 41
+samples. Horizontal mirrored pairs deviate by up to 5 alpha units from
+the complement expected for a centered symmetric convolution; vertical
+deviation is at most 1. The two-axis case reproduces both center traces.
+Offset/flood/merge cannot explain this isolated difference. Actual internal
+browser sampling path is not proven; test edge placement and reflection next
+before adopting another kernel. No renderer conversion, relaxed thresholds,
+new runtime qualification or unchanged big rerun. Owned reference browser
+and three files removed. [Receipt](evidence/2026-12-10T21-02-31-699Z-svg-blur-kernel-reference.json).
+
 ## Private SVG blur candidate uses less workspace on the compiled host gate
 
 Preserved vertical/horizontal kernels and full zero halo use one padded

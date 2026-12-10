@@ -1,5 +1,16 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **reference-only SVG blur model comparison complete**.
+Three deterministic SourceAlpha controls, one fresh headless Chrome 158
+root, 518,400 decoded alpha values per input. Centered three-box and
+sampled Gaussian both rejected as exact models: best two-axis mismatches
+39,405 and 18,991 respectively. Same-sigma center edge responses differ
+by axis despite no offset, flood, merge or mask. All 17 owned observed
+PIDs and three temporary PNGs gone, no forced stop/page traffic. No
+converter run or substitute for exact alpha, memory, or speed acceptance.
+18 focused checks and affected lint passed.
+[Receipt](evidence/2026-12-10T21-02-31-699Z-svg-blur-kernel-reference.json).
+
 2026-12-10 UTC **private SVG stripe blur, compiled numeric comparison PASS**.
 Host Rust 1.75 with `-O`, exact prior source/rounding. Five compiled tests
 include 4,032 byte-identical RGBA configurations, halo impulses, narrow

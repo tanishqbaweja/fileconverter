@@ -1,5 +1,16 @@
 # Remaining work audit
 
+2026-12-10 UTC N-05 **isolated blur test rejects both symmetric models as
+exact references**. Actual sigma-6 SourceAlpha run in Chrome 158 ignores
+the shadow offset/flood/merge/mask by construction. At 960×540, best
+two-axis three-box / sampled-Gaussian results differ at 39,405 / 18,991
+pixels (max 9 / 3). Central horizontal and vertical edge responses differ
+at 26/41 samples; complement deviations 5/1 reveal an axis-specific
+difference beyond ordinary symmetric one-byte rounding. Next test
+rectangle placement/reflection, not another opacity or long-conversion
+trial. Browser reference files/profile deleted; prior exact-alpha and
+whole-tree failures unchanged. [Receipt](evidence/2026-12-10T21-02-31-699Z-svg-blur-kernel-reference.json).
+
 2026-12-10 UTC N-05 / A-08 / P-08 **private lower-workspace SVG blur
 candidate passed compiled host comparison**. Exact prior kernels/halo and
 96 MiB guard unchanged; 4,032 synthetic configurations identical by RGBA
