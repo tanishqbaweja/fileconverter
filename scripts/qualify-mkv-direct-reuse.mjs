@@ -16,6 +16,8 @@ import { startOwnedProductionTestServer } from "./lib/owned-production-test-serv
 import { startClassifiedChromiumMemoryMonitor } from "./lib/birth-type-capture.mjs";
 import { stableWindow, sampleChromiumTree } from "./lib/chromium-private-memory.mjs";
 import { inspectInstalledChromePin, assertInstalledChromePinsEqual } from "./lib/installed-chrome-pin.mjs";
+import { inspectTimedTextBrowserPin, assertTimedTextBrowserPinsEqual } from "./lib/timed-text-browser-pins.mjs";
+import { selectTimedTextBlankPage } from "./lib/timed-text-browser-control.mjs";
 import { inspectStressHostMemory } from "./lib/host-memory-preflight.mjs";
 import { cleanupOwnedChromium, queryObservedPidCensus } from "./lib/owned-chromium-cleanup.mjs";
 import { reconcileChromiumBirths } from "./lib/reconcile-chromium-births.mjs";
@@ -83,6 +85,11 @@ const headerProtectedRetention = process.argv[2] === "--hevc-header-parser-prote
 const headerProtectedRepeats = headerProtectedRetention || headerStagedOriginalRepeats || headerProductionDirectOriginal || process.argv[2] === "--hevc-header-parser-protected-repeats";
 const headerProtected = headerProtectedRepeats || process.argv[2] === "--hevc-header-parser-protected";
 const headerProductionStaticSmall = process.argv[2] === "--hevc-header-parser-production-static-small-cache";
+const edgeQualification = process.argv[5] === "--browser=edge";
+if (edgeQualification) assert.ok(headerProductionStaticSmall, "Edge needs its own exact small recovery before a scaling run");
+const inspectQualificationBrowser = edgeQualification ? () => inspectTimedTextBrowserPin("edge") : inspectInstalledChromePin;
+const assertQualificationBrowserPinsEqual = edgeQualification
+  ? (before, after) => assertTimedTextBrowserPinsEqual("edge", before, after) : assertInstalledChromePinsEqual;
 const headerProductionStaticRepeats = process.argv[2] === "--hevc-header-parser-production-static-scale-5gb-repeats-cache";
 const headerProductionStaticListenerCensus = process.argv[2] === "--hevc-header-parser-production-static-scale-5gb-listener-census-cache";
 const headerProductionStaticRetention = headerProductionStaticListenerCensus || process.argv[2] === "--hevc-header-parser-production-static-scale-5gb-renderer-diagnostic-cache";
@@ -125,7 +132,7 @@ const repeatJobs = protectedRepeats || largeScalingRepeats;
 const compareDestinations = sustained || process.argv[2] === "--edit-list-aac-destination-control";
 const exactAacCandidate = pinnedHevc || probeDecoder || complexTimeline || protectedMode || compareDestinations || process.argv[2] === "--edit-list-aac-candidate";
 const editListCandidate = exactAacCandidate || process.argv[2] === "--edit-list-candidate";
-assert.equal(process.argv.length, editListCandidate ? headerH264Regression ? 6 : 5 : stagedDiagnostic ? 3 : 2);
+assert.equal(process.argv.length, (editListCandidate ? headerH264Regression ? 6 : 5 : stagedDiagnostic ? 3 : 2) + Number(edgeQualification));
 const root = path.resolve(import.meta.dirname, ".."), execute = promisify(execFile), profileId = "mkv-to-mp4";
 const syntheticName = scalingLoopControl ? "within-test-scaled-hevc" : complexTimeline ? "within-test-complex-remux-source" : sustained ? "within-test-sustained-hevc-aac" : "within-test-synthetic-hevc-aac";
 const mib = 1048576, minSustainedBytes = 128 * mib, maxSustainedBytes = 256 * mib;
@@ -137,6 +144,7 @@ const sha = bytes => createHash("sha256").update(bytes).digest("hex"), stamp = n
 const report = { schemaVersion: 1, status: "running", scope: "Small real MKV-to-MP4 packet copy. Two private async direct arms; not the public staged route, original-file, speed, or promotion.",
   headed: false, browserServicesDisabled: false, peakLimitMiB: 250, cleanupLimitMiB: 96, nativeConversionUsed: false,
   originalMediaSelected: false, productionFilesReplaced: false, speedGainProven: false, publicAcceptance: false, arms: [], failures: [] };
+if (edgeQualification) report.browserId = "edge";
 if (stagedDiagnostic) report.scope = "One unchanged public staged-handle MKV-to-MP4 small-fixture diagnostic against retained private output hashes; not a rerun of the direct A/B or acceptance of shifted clocks.";
 if (editListCandidate) report.scope = "Unpublished MKV edit-list tools only, normal staged worker and same bounded HEVC/AAC fixture. Not original-file, speed or public acceptance.";
 if (exactAacCandidate) report.exactAacCandidate = true;
@@ -234,7 +242,7 @@ if (headerProductionDirectNear10GbIoProfile) report.scope = "Private near-10 GB 
 if (headerProductionDirectReadAb) report.scope = "Instrumented 5.35 GB control/fill/fill/control comparison. Identical real production worker, native binary, fixture, normal Chrome, filesystem path type, and whole-tree/cleanup/byte-fidelity checks. The only experimental change is how the existing bounded read destination fills across short reads. Fresh owned browser sessions, no OS cache controls or public acceptance.";
 if (headerProductionStatic) {
   report.staticDelivery = { responseBodiesOverridden: false, release: false, scope: "real qualified static assets in owned loopback copy only" };
-  report.scope = headerProductionStaticSmall ? "Small Chrome content and recovery gate against genuinely served private static assets. No fulfilled/modified browser responses. Not large-repeat, manual-picker or public acceptance."
+  report.scope = headerProductionStaticSmall ? `Small ${edgeQualification ? "Edge" : "Chrome"} content and recovery gate against genuinely served private static assets. No fulfilled/modified browser responses. Not large-repeat, manual-picker or public acceptance.`
     : "Three same-page and one clean-session 5.35 GB direct remuxes on static private package assets from the real loopback server. Every output independently SHA/structure checked against full native content proof. No overridden responses or public, native-picker, near-10 GB or matched-speed claim.";
 }
 if (headerProductionStaticRetention) report.scope = "One real 5.35 GB served-static browser conversion for renderer attribution; three bounded light allocator checkpoints: pre-input, active after 1 GiB output, stable cleanup. Identical content and full-tree cap with no GC or service change. Sampling perturbs the browser; not the failed repeat replay, steady-state allocator causation, or acceptance.";
@@ -616,7 +624,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       } else assert.equal(workerSha256, baseline.productionWorkerSha256 ?? baseline.retained.arms[0].overlay.releaseWorkerSha256);
       result.releaseWorker = { asset: names[0], sha256: workerSha256, overrides: false, requests: 0 };
     }
-    result.browser = await inspectInstalledChromePin(); assertInstalledChromePinsEqual(result.browser, baseline.browser);
+    result.browser = await inspectQualificationBrowser(); assertQualificationBrowserPinsEqual(result.browser, baseline.browser);
     const packageLayout = headerProductionStatic ? await stagePrivateMkvStaticPackage({ root, directory: runtime.directory }) : null;
     server = await startOwnedProductionTestServer({ root, directory: runtime.directory, env, port: await port(), useOwnedMkvPackage: headerProductionStatic });
     result.serverLaunch = server.launchRecord;
@@ -639,9 +647,12 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
     }
     const profile = path.join(runtime.directory, "profile");
     result.launch = ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "about:blank"];
+    if (edgeQualification) await writeFile(path.join(runtime.directory, "browser-launch-intent.json"),
+      JSON.stringify({ executable: result.browser.launcher.path, args: result.launch, browserId: "edge" }), { flag: "wx" });
     chrome = spawn(result.browser.launcher.path, result.launch, { cwd: root, env, windowsHide: true, stdio: "ignore" });
     chrome.on("error", fail);
     identity = await queryReliableProcessIdentity(chrome.pid); assert.ok(identity); result.identity = identity;
+    if (edgeQualification) await writeFile(path.join(runtime.directory, "browser-launch-birth.json"), JSON.stringify(identity), { flag: "wx" });
     monitor = await startClassifiedChromiumMemoryMonitor(chrome.pid, runtime.directory, 100);
     if (scalingView) losslessJournal = await createLosslessNativeMemoryJournal(chrome.pid, path.join(runtime.directory, "scaling-native.ndjson"));
     let debugPort;
@@ -651,7 +662,13 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       if (!debugPort) await pause(250);
     }
     assert.ok(debugPort); browser = await chromium.connectOverCDP(`http://127.0.0.1:${debugPort}`);
-    const context = browser.contexts()[0]; page = context.pages()[0]; await page.goto("about:blank");
+    const context = browser.contexts()[0];
+    if (edgeQualification) {
+      assert.equal(browser.contexts().length, 1);
+      page = selectTimedTextBlankPage(context.pages());
+    } else {
+      page = context.pages()[0]; await page.goto("about:blank");
+    }
     result.blank = await stable(drain, samples);
     if (headerProductionStaticRepeats) {
       try {
@@ -1279,6 +1296,8 @@ try {
     "lib/opfs-activity.ts", "scripts/lib/mkv-static-package.mjs", "lib/media-source-inspection.ts", "lib/media-source-inspection-client.ts", "workers/media-source-inspection.worker.ts",
     "scripts/lib/mkv-header-native-cache.mjs", ...headerNativeCodeCache.map(entry => entry.file),
     "scripts/lib/production-worker-binding.mjs", "scripts/lib/mkv-hevc-header-core-reference.mjs", hevcHeaderLoopReference.file);
+  if (edgeQualification) sourceFiles.push("scripts/lib/timed-text-browser-pins.mjs", "scripts/lib/timed-text-browser-control.mjs",
+    "scripts/lib/installed-chrome-pin.mjs", "scripts/lib/installed-compatibility-plan.mjs");
   if (headerProductionDirectOriginal || headerProductionDirectScaling) sourceFiles.push("scripts/lib/mkv-current-production-recovery.mjs", currentMkvProductionRecovery.file);
   if (headerProductionDirectScaling && near10GbScaling) sourceFiles.push("scripts/lib/mkv-near10gb-content-reference.mjs", near10GbContentReference.file);
   if (headerProductionDirectIoProfile) sourceFiles.push("scripts/lib/mkv-direct-io-profile.mjs");
@@ -1478,7 +1497,7 @@ try {
     } else report.status = headerProductionStaticRetention ? "completed-production-static-5gb-renderer-diagnostic-not-acceptance" : headerProductionStaticRepeats ? "passed-production-static-5gb-repeats-not-public-acceptance" : headerProductionDirectIoProfile ? "completed-production-direct-near10gb-io-attribution-not-acceptance" : headerProductionDirectScaling ? "passed-unmodified-production-direct-scaling-not-repeats-or-public-acceptance" : near10GbScaling ? "passed-first-real-near10gb-scaling-not-repeats-or-public-acceptance" : largeScalingRepeats ? "passed-real-5gb-scaling-repeats-not-public-acceptance" : "passed-first-real-5gb-scaling-not-repeats-or-public-acceptance";
   } else if (scalingLoopControl) {
     const created = await createSmallMkvScalingLoop(fixtureRuntime);
-    const baseline = { browser: await inspectInstalledChromePin(), probe: await probe(created.file, fixtureRuntime.env),
+    const baseline = { browser: await inspectQualificationBrowser(), probe: await probe(created.file, fixtureRuntime.env),
       packetHashes: await packets(created.file, fixtureRuntime.env), candidate };
     assert.equal(Number(baseline.probe.streams[0].nb_read_packets), created.expectedVideoPackets);
     report.fixture = { ...created, sha256: await hashFile(created.file), sourceProbe: baseline.probe, sourcePacketHashes: baseline.packetHashes };
@@ -1517,7 +1536,7 @@ try {
     else await arm(headerStagedIntegration ? "edit-list" : "reuse", created.file, fixtureRuntime, baseline);
     assert.equal(report.arms[0].status, "passed-loop-source-fidelity-control");
     assert.equal(await hashFile(created.file), report.fixture.sha256);
-    assertInstalledChromePinsEqual(await inspectInstalledChromePin(), baseline.browser);
+    assertQualificationBrowserPinsEqual(await inspectQualificationBrowser(), baseline.browser);
     report.status = headerProductionStaticSmall ? "passed-production-static-small-not-public-or-scale-acceptance" : headerProductionDirect ? "passed-unmodified-production-direct-small-not-public-or-scale-acceptance" : headerStagedIntegration ? "passed-unmodified-production-staged-header-core-not-public-or-scale-acceptance" : "passed-loop-source-fidelity-control-not-large-file-or-public-acceptance";
   } else if (complexTimeline) {
     const fixture = path.join(fixtureRuntime.directory, `${syntheticName}.mkv`), originalFixture = path.join(root, selectedComplexFixture.file);
