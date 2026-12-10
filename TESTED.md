@@ -1,5 +1,20 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **isolating progress did not qualify the Brave remux**.
+On authenticated production builds in Chrome, 32 identical synthetic
+progress messages (no worker start) caused 32 vs. zero full-converter
+renders, with identical displayed values. Separate genuine Brave run on
+`c7b10f30`: three byte-identical 11,894,121 B MP4s, positive-payload cancel,
+write rejection and both recoveries passed. Complete-tree memory failed
+at 271.676 MiB above blank; 180 valid active samples, zero unavailable,
+same-birth renderer 176.496 MiB at peak. Working functional outputs did not
+grant memory acceptance. Changed clean baseline and separate sessions
+prevent causal savings/regression or speed claims. Candidate reverted;
+no large rerun. Owned conversions, fixtures and profiles gone; all 25
+observed Brave PIDs gone without force, `test.mkv` size/SHA unchanged.
+[Render diagnostic](evidence/2026-12-10T21-35-50-593Z-progress-render-isolation.json)
+· [Conversion receipt](evidence/2026-12-10T21-36-56-051Z-mkv-hevc-header-core-production-static-small.json).
+
 2026-12-10 UTC **installed Brave 5.35 GB repeat gate failed on job 1**.
 Exact `dbd28fd9`, headless normal services, genuine served production remux
 of the exact 5,347,972,392 B source. First cap breach 94.575 s; peak

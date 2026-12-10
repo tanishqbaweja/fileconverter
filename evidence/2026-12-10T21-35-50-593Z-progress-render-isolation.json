@@ -1,0 +1,533 @@
+{
+  "schemaVersion": 1,
+  "status": "passed-progress-render-isolation-not-conversion-acceptance",
+  "startedAt": "2026-12-10T21:35:50.593Z",
+  "scope": "Production root render work under an identical synthetic progress-only sequence. No conversion dispatched, no process memory, throughput, or release acceptance.",
+  "arms": [
+    {
+      "label": "control",
+      "page": {
+        "relative": "assets/ConverterApp-BIfNnCI4.js",
+        "bytes": 309804,
+        "sha256": "e45fb3b66c5023798f841489b9424e42e5524562c24687c2864ca5bddd0ef2dd"
+      },
+      "requests": 12,
+      "forbiddenRequests": 0,
+      "sequence": {
+        "startsHeld": 1,
+        "profileId": "mkv-to-mp4",
+        "rootCommits": 32,
+        "converterRenders": 32,
+        "identified": 32,
+        "checks": [
+          [
+            "Diagnostic sample 1",
+            "1.6%",
+            "1.0 KiB",
+            1024
+          ],
+          [
+            "Diagnostic sample 2",
+            "3.1%",
+            "2.0 KiB",
+            2048
+          ],
+          [
+            "Diagnostic sample 3",
+            "4.7%",
+            "3.0 KiB",
+            3072
+          ],
+          [
+            "Diagnostic sample 4",
+            "6.3%",
+            "4.0 KiB",
+            4096
+          ],
+          [
+            "Diagnostic sample 5",
+            "7.8%",
+            "5.0 KiB",
+            5120
+          ],
+          [
+            "Diagnostic sample 6",
+            "9.4%",
+            "6.0 KiB",
+            6144
+          ],
+          [
+            "Diagnostic sample 7",
+            "11%",
+            "7.0 KiB",
+            7168
+          ],
+          [
+            "Diagnostic sample 8",
+            "13%",
+            "8.0 KiB",
+            8192
+          ],
+          [
+            "Diagnostic sample 9",
+            "14%",
+            "9.0 KiB",
+            9216
+          ],
+          [
+            "Diagnostic sample 10",
+            "16%",
+            "10 KiB",
+            10240
+          ],
+          [
+            "Diagnostic sample 11",
+            "17%",
+            "11 KiB",
+            11264
+          ],
+          [
+            "Diagnostic sample 12",
+            "19%",
+            "12 KiB",
+            12288
+          ],
+          [
+            "Diagnostic sample 13",
+            "20%",
+            "13 KiB",
+            13312
+          ],
+          [
+            "Diagnostic sample 14",
+            "22%",
+            "14 KiB",
+            14336
+          ],
+          [
+            "Diagnostic sample 15",
+            "23%",
+            "15 KiB",
+            15360
+          ],
+          [
+            "Diagnostic sample 16",
+            "25%",
+            "16 KiB",
+            16384
+          ],
+          [
+            "Diagnostic sample 17",
+            "27%",
+            "17 KiB",
+            17408
+          ],
+          [
+            "Diagnostic sample 18",
+            "28%",
+            "18 KiB",
+            18432
+          ],
+          [
+            "Diagnostic sample 19",
+            "30%",
+            "19 KiB",
+            19456
+          ],
+          [
+            "Diagnostic sample 20",
+            "31%",
+            "20 KiB",
+            20480
+          ],
+          [
+            "Diagnostic sample 21",
+            "33%",
+            "21 KiB",
+            21504
+          ],
+          [
+            "Diagnostic sample 22",
+            "34%",
+            "22 KiB",
+            22528
+          ],
+          [
+            "Diagnostic sample 23",
+            "36%",
+            "23 KiB",
+            23552
+          ],
+          [
+            "Diagnostic sample 24",
+            "38%",
+            "24 KiB",
+            24576
+          ],
+          [
+            "Diagnostic sample 25",
+            "39%",
+            "25 KiB",
+            25600
+          ],
+          [
+            "Diagnostic sample 26",
+            "41%",
+            "26 KiB",
+            26624
+          ],
+          [
+            "Diagnostic sample 27",
+            "42%",
+            "27 KiB",
+            27648
+          ],
+          [
+            "Diagnostic sample 28",
+            "44%",
+            "28 KiB",
+            28672
+          ],
+          [
+            "Diagnostic sample 29",
+            "45%",
+            "29 KiB",
+            29696
+          ],
+          [
+            "Diagnostic sample 30",
+            "47%",
+            "30 KiB",
+            30720
+          ],
+          [
+            "Diagnostic sample 31",
+            "48%",
+            "31 KiB",
+            31744
+          ],
+          [
+            "Diagnostic sample 32",
+            "50%",
+            "32 KiB",
+            32768
+          ]
+        ]
+      },
+      "chromeCleanup": {
+        "status": "owned-identity-absent",
+        "identity": {
+          "pid": 23504,
+          "parentPid": 10176,
+          "createdAt": "2026-12-10T21:35:55.9645520Z"
+        },
+        "observations": [
+          {
+            "acquiredAt": "2026-12-10T21:35:59.207Z",
+            "current": null,
+            "unavailable": null,
+            "ownedIdentityPresent": false,
+            "sameParent": null
+          }
+        ],
+        "pidReused": false,
+        "elapsedMs": 1029,
+        "noProcessesKilled": true,
+        "unavailableIsNotZero": true
+      },
+      "serverCleanup": {
+        "identity": {
+          "pid": 24900,
+          "parentPid": 10176,
+          "createdAt": "2026-12-10T21:35:54.0015630Z"
+        },
+        "ownedRootAbsent": true,
+        "pidReused": false
+      },
+      "ownedRuntimeRemoved": true
+    },
+    {
+      "label": "candidate",
+      "page": {
+        "relative": "assets/ConverterApp-COU27LoA.js",
+        "bytes": 311230,
+        "sha256": "4704e8723d05a4dea944747efddcd0a18467cc38c99fa6feeeeea1eba285a8ae"
+      },
+      "requests": 12,
+      "forbiddenRequests": 0,
+      "sequence": {
+        "startsHeld": 1,
+        "profileId": "mkv-to-mp4",
+        "rootCommits": 32,
+        "converterRenders": 0,
+        "identified": 32,
+        "checks": [
+          [
+            "Diagnostic sample 1",
+            "1.6%",
+            "1.0 KiB",
+            1024
+          ],
+          [
+            "Diagnostic sample 2",
+            "3.1%",
+            "2.0 KiB",
+            2048
+          ],
+          [
+            "Diagnostic sample 3",
+            "4.7%",
+            "3.0 KiB",
+            3072
+          ],
+          [
+            "Diagnostic sample 4",
+            "6.3%",
+            "4.0 KiB",
+            4096
+          ],
+          [
+            "Diagnostic sample 5",
+            "7.8%",
+            "5.0 KiB",
+            5120
+          ],
+          [
+            "Diagnostic sample 6",
+            "9.4%",
+            "6.0 KiB",
+            6144
+          ],
+          [
+            "Diagnostic sample 7",
+            "11%",
+            "7.0 KiB",
+            7168
+          ],
+          [
+            "Diagnostic sample 8",
+            "13%",
+            "8.0 KiB",
+            8192
+          ],
+          [
+            "Diagnostic sample 9",
+            "14%",
+            "9.0 KiB",
+            9216
+          ],
+          [
+            "Diagnostic sample 10",
+            "16%",
+            "10 KiB",
+            10240
+          ],
+          [
+            "Diagnostic sample 11",
+            "17%",
+            "11 KiB",
+            11264
+          ],
+          [
+            "Diagnostic sample 12",
+            "19%",
+            "12 KiB",
+            12288
+          ],
+          [
+            "Diagnostic sample 13",
+            "20%",
+            "13 KiB",
+            13312
+          ],
+          [
+            "Diagnostic sample 14",
+            "22%",
+            "14 KiB",
+            14336
+          ],
+          [
+            "Diagnostic sample 15",
+            "23%",
+            "15 KiB",
+            15360
+          ],
+          [
+            "Diagnostic sample 16",
+            "25%",
+            "16 KiB",
+            16384
+          ],
+          [
+            "Diagnostic sample 17",
+            "27%",
+            "17 KiB",
+            17408
+          ],
+          [
+            "Diagnostic sample 18",
+            "28%",
+            "18 KiB",
+            18432
+          ],
+          [
+            "Diagnostic sample 19",
+            "30%",
+            "19 KiB",
+            19456
+          ],
+          [
+            "Diagnostic sample 20",
+            "31%",
+            "20 KiB",
+            20480
+          ],
+          [
+            "Diagnostic sample 21",
+            "33%",
+            "21 KiB",
+            21504
+          ],
+          [
+            "Diagnostic sample 22",
+            "34%",
+            "22 KiB",
+            22528
+          ],
+          [
+            "Diagnostic sample 23",
+            "36%",
+            "23 KiB",
+            23552
+          ],
+          [
+            "Diagnostic sample 24",
+            "38%",
+            "24 KiB",
+            24576
+          ],
+          [
+            "Diagnostic sample 25",
+            "39%",
+            "25 KiB",
+            25600
+          ],
+          [
+            "Diagnostic sample 26",
+            "41%",
+            "26 KiB",
+            26624
+          ],
+          [
+            "Diagnostic sample 27",
+            "42%",
+            "27 KiB",
+            27648
+          ],
+          [
+            "Diagnostic sample 28",
+            "44%",
+            "28 KiB",
+            28672
+          ],
+          [
+            "Diagnostic sample 29",
+            "45%",
+            "29 KiB",
+            29696
+          ],
+          [
+            "Diagnostic sample 30",
+            "47%",
+            "30 KiB",
+            30720
+          ],
+          [
+            "Diagnostic sample 31",
+            "48%",
+            "31 KiB",
+            31744
+          ],
+          [
+            "Diagnostic sample 32",
+            "50%",
+            "32 KiB",
+            32768
+          ]
+        ]
+      },
+      "chromeCleanup": {
+        "status": "owned-identity-absent",
+        "identity": {
+          "pid": 10552,
+          "parentPid": 10176,
+          "createdAt": "2026-12-10T21:36:09.3361460Z"
+        },
+        "observations": [
+          {
+            "acquiredAt": "2026-12-10T21:36:12.731Z",
+            "current": null,
+            "unavailable": null,
+            "ownedIdentityPresent": false,
+            "sameParent": null
+          }
+        ],
+        "pidReused": false,
+        "elapsedMs": 1088,
+        "noProcessesKilled": true,
+        "unavailableIsNotZero": true
+      },
+      "serverCleanup": {
+        "identity": {
+          "pid": 26836,
+          "parentPid": 10176,
+          "createdAt": "2026-12-10T21:36:07.3522500Z"
+        },
+        "ownedRootAbsent": true,
+        "pidReused": false
+      },
+      "ownedRuntimeRemoved": true
+    }
+  ],
+  "failures": [],
+  "baselinePageSource": {
+    "file": "evidence/2026-12-10T21-17-05-337Z-mkv-hevc-header-core-production-static-small.json",
+    "sha256": "f60bc776876ab98825a1f6da114b07d37357cb7e1aa4d51a94fc1d38128be5f0"
+  },
+  "browser": {
+    "version": "158.0.8127.108",
+    "launcher": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "bytes": 4264600,
+      "sha256": "b0e30c8a3b531dee8f5688da8dac56c8d3beef311d45ad4f304830f47dfc6ce7",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "10696049116493972",
+        "birthtimeNs": "1796357250832059900",
+        "mtimeNs": "1796097416505225000"
+      }
+    },
+    "library": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\158.0.8127.108\\chrome.dll",
+      "bytes": 315749528,
+      "sha256": "b28afe12b30bc13f4b19ec63d37b3110e764221a7a231d0bee7c2f741b8c5e18",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "26177172835194658",
+        "birthtimeNs": "1796357250842818700",
+        "mtimeNs": "1796097425678550000"
+      }
+    }
+  },
+  "executedHead": "157db2914baa02a4ce39d6e32f65ea2a01f7f20f",
+  "sourcePins": {
+    "scripts/check-progress-render-isolation.mjs": "a3f8d140c5e2548525adf155dc5d4f3fc2a8606a78c15db2c46b61001da8af8a",
+    "app/converter/ConverterApp.tsx": "ddb104f68c2d2f6053da77f291448a3df9e1c8819bc0fed49fd85c10a5d4370e",
+    "app/converter/LiveConversionProgress.tsx": "21d11c81aaa9629b37da59c442094c0c6dbcae8b1cda72eca7e74362bb347364",
+    "app/converter/conversion-display.ts": "c0dd576f6c15ced36037b116fa9c173994edad32b77cac7e4810b5cd8b3f9f35",
+    "lib/converter-telemetry.ts": "f72aaf1938108b05200cf2e5eab4192d7ee072951609182e1e9922c3d0f7e4b3",
+    "fixtures/media/within-test-synthetic-hevc-aac.mkv": "5b8fdc40c1679299442736984826ff4d01be2e69915906ea4e31c0dde267dedc"
+  },
+  "candidateBuildPassed": true,
+  "ownedRuntimeRemoved": true
+}

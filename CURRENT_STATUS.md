@@ -4,6 +4,32 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Progress render isolation verified, withheld after Brave memory failure
+
+Matched production Chrome diagnostic: the same 32 synthetic progress
+messages produced identical phase, bytes and percent in both builds. The
+full converter rendered **32 → 0 times**. Worker starts were held, so that
+diagnostic performed no conversion and proves no memory or speed saving.
+
+The separate real Brave recovery run on `c7b10f30` used the same worker,
+inspector and native core as the previous small Brave control. Three valid
+MP4s matched by SHA, and cancellation, write rejection and both recoveries
+worked. Whole-tree memory still peaked at **271.676 MiB** above the original
+blank (180 valid, zero unavailable); the matched renderer was 176.496 MiB
+at peak. The two independent sessions' blank values differed (254.188 vs.
+209.867 MiB), so this does not establish that the UI change caused the
+memory difference. Do not rebase either session or claim a speedup.
+
+The candidate was reverted from the active build and remains reproducible
+at `157db291`/`c7b10f30`. The rebuilt page, worker and inspector match the
+prior pins exactly; 18 focused archive/regression checks passed. No new
+large run. All owned scratch and 25 observed
+Brave PIDs gone, no forced browser stop or forbidden app traffic; protected
+input unchanged. Next distinguish worker/native I/O allocation from the
+measured renderer total before another large trial.
+[Render diagnostic](evidence/2026-12-10T21-35-50-593Z-progress-render-isolation.json)
+· [Real Brave receipt](evidence/2026-12-10T21-36-56-051Z-mkv-hevc-header-core-production-static-small.json).
+
 ## Brave 5.35 GB repeat gate failed on job 1
 
 Exact `dbd28fd9`, normal-service headless installed Brave, authentic served

@@ -1,5 +1,18 @@
 # Remaining work audit
 
+2026-12-10 UTC U-01 / P-06 / P-08 / T-07 **progress rendering isolation
+worked as designed; candidate withheld**. Matched Chrome production UI
+diagnostic showed identical progress/bytes with 32→0 converter renders,
+not a conversion/memory benchmark. The separate `c7b10f30` real Brave
+recovery produced all three independently valid identical files, passed
+cancellation/write error/recovery, but failed at 271.676 MiB against 250.
+Same-born renderer 176.496 MiB at peak; 180 valid samples, zero unavailable.
+Different clean blank baselines prevent causal comparison. Reverted runtime
+change, did not schedule a large repeat, new generated data and browser
+tree gone, protected input unchanged. Do not retest unchanged progress-only
+candidate. [Diagnostic](evidence/2026-12-10T21-35-50-593Z-progress-render-isolation.json)
+· [Conversion receipt](evidence/2026-12-10T21-36-56-051Z-mkv-hevc-header-core-production-static-small.json).
+
 2026-12-10 UTC U-05 / M-03 / T-07 **Brave 5.35 GB repeat fails on the first
 job**. Normal services, real authored 5.35 GB input, exact `dbd28fd9` served
 unchanged candidate. The distinct installed-browser test—not a fresh trial
