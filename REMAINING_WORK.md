@@ -1,5 +1,18 @@
 # Remaining work audit
 
+2026-12-10 UTC N-08 **private Word run highlighting implemented and
+small production recovery verified**. Fixed palette across defaults,
+paragraph/character chains and direct overrides; explicit `none` clears
+without carrying highlighting across runs. Independent physical-output
+parser validates all 14 segments, including clears, Unicode, foreground
+colors and the post-payload tail. Four identical 295,642 B outputs;
+payload cancellation, write rejection, recovery, privacy and owned
+cleanup passed. 111.531 MiB whole-tree and 14.434 MiB worst per-job
+cleanup, no input change. Do not replay this small case unchanged.
+General shading, fonts/theme font routing, complex script, broader layout,
+this feature's scaling, other browsers/native Save and promotion remain open.
+[Exact receipt](evidence/2026-12-10T19-32-39-470Z-docx-html-qualification.json).
+
 2026-12-11 UTC M-03 / T-07 **replayed the real Dec 10 installed Edge
 5.35 GB repeat failure** (not the first preflight failure below).
 Exact `6ceadc32`, normal services, no body substitution. Job 1 cancelled

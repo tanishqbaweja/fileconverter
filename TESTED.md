@@ -1,5 +1,21 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **private DOCX run highlighting PASS (small, headless)**.
+Word defaults/both style chains/direct palette and two explicit clears;
+four identical 295,642 B HTML files independently checked on all 14
+segments. The parser passed one reference and rejected 14 mutants.
+Pipe caps: 256 KiB reads, 64 KiB writes/queue, one pending op. Cancellation
+armed at 1,966,080 B output; injected write rejection and recovery passed.
+111.531 MiB full tree, 14.434 MiB worst cleanup, 404 valid / 0 unavailable
+active samples. All 45 observed PIDs and server absent; owned runtime and
+outputs removed, zero forbidden requests, `test.mkv` unchanged. No newly
+published route, scaling, manual/native Save or speed result.
+204 focused DOCX checks, affected lint, TypeScript and production build
+pass. Historical comparator tests read exact archived Git input, not the
+edited worker/driver. The 402-profile public audit and the 19-module
+Wasm declaration audit pass on this candidate; neither is a full rerun.
+[Receipt](evidence/2026-12-10T19-32-39-470Z-docx-html-qualification.json).
+
 2026-12-10 UTC **normal Edge 5.35 GB repeat aborted on job 1**.
 Static private package, exact `6ceadc32`, Edge 158.0.4370.61 with
 normal services. Real 5,347,972,392 B source; 3,794,918,140 B reported

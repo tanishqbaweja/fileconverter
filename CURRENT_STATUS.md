@@ -4,6 +4,24 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Private DOCX-to-HTML preserves Word run highlighting
+
+Document defaults, paragraph and character style inheritance, and direct
+run properties retain fixed-palette highlighting and explicit clears. Source
+CSS is never copied. General shading and list-marker highlighting remain out.
+Exact `5101b2da`, normal-service headless Chrome 158: 38,057 B DOCX to
+four identical 295,642 B HTML outputs. Independent parser checked all 14
+segments and rejected 14 modified HTML controls. Real-payload cancellation,
+injected write failure and same-session recovery passed. Whole tree
+**111.531 MiB** above blank, **14.434 MiB** worst completed-job cleanup
+above loaded idle; 404 valid active samples, none unavailable.
+
+Generated files and new profile removed. All 45 observed browser PIDs
+and the server absent after teardown (owned-root termination was attempted
+after its identity matched). No forbidden requests; `test.mkv` unchanged.
+No new scaling, native picker, broad layout, speed or public claim.
+[Receipt](evidence/2026-12-10T19-32-39-470Z-docx-html-qualification.json).
+
 ## Normal-service Edge 5.35 GB repeat failed on job 1
 
 The bounded version lookup cleared preparation and the genuine browser
