@@ -10,6 +10,7 @@ import { sampleChromiumTree } from "./chromium-private-memory.mjs";
 import { cleanupOwnedEdgeChromium } from "./graceful-owned-chromium-cleanup.mjs";
 import { validateInstalledChromePin } from "./installed-chrome-pin.mjs";
 import { svgAlphaComponentVariants } from "./svg-alpha-component-variants.mjs";
+import { svgBlurKernelProbeVariants } from "./svg-shadow-kernel-control.mjs";
 
 export const svgOracleLimit = Object.freeze({ width: 960, height: 540, maximumPngBytes: 524288, maximumChunkBytes: 65536 });
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -52,9 +53,12 @@ export function decodeSvgOracleChunk(base64, previousBytes) {
 }
 
 /** Consumer may use the three reference PNGs only after browser teardown. */
-export async function withIsolatedSvgComponentReferences({ root, browserPin, sourceBytes, consume }) {
+export async function withIsolatedSvgComponentReferences({ root, browserPin, fixtureSet = "alpha-components", sourceBytes, consume }) {
   assert.equal(process.platform, "win32"); validateInstalledChromePin(browserPin);
-  const variants = svgAlphaComponentVariants(sourceBytes); // exact tracked preimage, not arbitrary SVG
+  assert.ok(["alpha-components", "blur-kernel"].includes(fixtureSet));
+  if (fixtureSet === "blur-kernel") assert.equal(sourceBytes, undefined, "The blur probe cannot accept external SVG input");
+  // Exact tracked preimage or fixed generated controls; never arbitrary SVG.
+  const variants = fixtureSet === "alpha-components" ? svgAlphaComponentVariants(sourceBytes) : svgBlurKernelProbeVariants();
   const output = await createOwnedRuntimeScratch("svg-oracle-files-");
   try {
     const runtime = await createOwnedRuntimeScratch("svg-oracle-chrome-");
