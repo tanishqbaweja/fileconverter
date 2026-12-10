@@ -12,15 +12,24 @@ export type Element = { name: string; local: string; uri: string; attributes: Ma
   namespaces: Map<string, string>; namespaceChars: number; depth: number };
 export type DocxEmphasis = { bold: boolean; italic: boolean; underline: boolean; strike: boolean };
 export type DocxRunVertical = "baseline" | "superscript" | "subscript";
+const highlights = {
+  black: "#000000", blue: "#0000ff", cyan: "#00ffff", green: "#00ff00", magenta: "#ff00ff", red: "#ff0000",
+  yellow: "#ffff00", white: "#ffffff", darkBlue: "#000080", darkCyan: "#008080", darkGreen: "#008000",
+  darkMagenta: "#800080", darkRed: "#800000", darkYellow: "#808000", darkGray: "#808080", lightGray: "#c0c0c0",
+  none: "none",
+} as const;
+export type DocxHighlight = (typeof highlights)[keyof typeof highlights];
 type ParagraphAlignment = "start" | "end" | "center" | "justify" | "unsupported";
 type CssAlignment = "left" | "right" | "center" | "justify";
 export type DocxParagraphLayout = { alignment?: ParagraphAlignment; bidi?: boolean };
-type Style = { type: string; base?: string; outline?: number; emphasis: Partial<DocxEmphasis>; numbering?: { numId?: number }; color?: DocxColor; vertical?: DocxRunVertical; layout?: DocxParagraphLayout };
-type Resolved = { outline: number | undefined; levels: number; toggleMask: number; underline?: boolean; numId?: number; color?: DocxColor; vertical?: DocxRunVertical; layout: DocxParagraphLayout };
+type RunFormatting = { color?: DocxColor; vertical?: DocxRunVertical; highlight?: DocxHighlight };
+type Style = RunFormatting & { type: string; base?: string; outline?: number; emphasis: Partial<DocxEmphasis>; numbering?: { numId?: number }; layout?: DocxParagraphLayout };
+type Resolved = RunFormatting & { outline: number | undefined; levels: number; toggleMask: number; underline?: boolean; numId?: number; layout: DocxParagraphLayout };
 export type DocxOutlineModel = { definitionCount: number; outline(styleId?: string): number | undefined;
   numbering(styleId?: string): { numId?: number; styleIds: readonly string[] };
   alignment(styleId?: string, direct?: DocxParagraphLayout): CssAlignment | undefined;
   color(paragraphStyleId?: string, characterStyleId?: string, direct?: DocxColor): string | undefined;
+  highlight(paragraphStyleId?: string, characterStyleId?: string, direct?: DocxHighlight): Exclude<DocxHighlight, "none"> | undefined;
   vertical(paragraphStyleId?: string, characterStyleId?: string, direct?: DocxRunVertical): DocxRunVertical | undefined;
   emphasis(paragraphStyleId?: string, characterStyleId?: string, direct?: Partial<DocxEmphasis>): DocxEmphasis };
 
@@ -38,6 +47,11 @@ export function parseDocxEmphasisValue(local: string, value: string | undefined)
   return value === undefined || !["0", "false", "off"].includes(value);
 }
 const toggleMask = (value: Partial<DocxEmphasis>) => (value.bold ? 1 : 0) | (value.italic ? 2 : 0) | (value.strike ? 8 : 0);
+
+export function parseDocxHighlight(value?: string): DocxHighlight {
+  if (value === undefined || !Object.hasOwn(highlights, value)) throw new Error("DOCX run highlighting requires a recognized Word palette value.");
+  return highlights[value as keyof typeof highlights];
+}
 
 export function parseDocxRunVertical(value?: string): DocxRunVertical {
   if (value === "baseline" || value === "superscript" || value === "subscript") return value;
@@ -107,7 +121,7 @@ export async function readDocxOutlineModel(runtime: DocxRuntime, entries: Readon
   const stylePart = parts.get("styles");
   const styles = new Map<string, Style>(), defaults: Partial<DocxEmphasis> = {};
   let defaultStyle: string | undefined, documentOutline: number | undefined, defaultNumbering: { numId?: number } | undefined;
-  const defaultRun: { color?: DocxColor; vertical?: DocxRunVertical } = {};
+  const defaultRun: RunFormatting = {};
   const defaultLayout: DocxParagraphLayout = {};
   if (stylePart !== undefined) {
     const entry = entries.get(stylePart);
@@ -164,6 +178,10 @@ export async function readDocxOutlineModel(runtime: DocxRuntime, entries: Readon
           if (runOwner.vertical !== undefined) throw new Error("DOCX style/defaults repeats run vertical alignment.");
           runOwner.vertical = parseDocxRunVertical(attribute(element, "val"));
         }
+        if (runOwner && word(element, "highlight")) {
+          if (runOwner.highlight !== undefined) throw new Error("DOCX style/defaults repeats run highlighting.");
+          runOwner.highlight = parseDocxHighlight(attribute(element, "val"));
+        }
         if (key && properties) {
           if (properties[key] !== undefined) throw new Error("DOCX style/defaults repeats a supported run property.");
           properties[key] = parseDocxEmphasisValue(element.local, attribute(element, "val"));
@@ -202,7 +220,7 @@ export async function readDocxOutlineModel(runtime: DocxRuntime, entries: Readon
     const value: Resolved = { outline: style.outline ?? inherited?.outline, levels,
       toggleMask: (inherited?.toggleMask ?? 0) ^ toggleMask(style.emphasis), underline: style.emphasis.underline ?? inherited?.underline,
       numId: style.numbering?.numId ?? inherited?.numId, color: style.color ?? inherited?.color,
-      vertical: style.vertical ?? inherited?.vertical,
+      vertical: style.vertical ?? inherited?.vertical, highlight: style.highlight ?? inherited?.highlight,
       layout: { alignment: style.layout?.alignment ?? inherited?.layout.alignment,
         bidi: style.layout?.bidi ?? inherited?.layout.bidi } };
     visiting.delete(id); resolved.set(id, value); return value;
@@ -241,6 +259,11 @@ export async function readDocxOutlineModel(runtime: DocxRuntime, entries: Readon
     vertical(paragraphId, characterId, direct) {
       return direct ?? (characterId !== undefined && styles.get(characterId)?.type === "character"
         ? resolved.get(characterId)?.vertical : undefined) ?? paragraphStyle(paragraphId)?.vertical ?? defaultRun.vertical;
+    },
+    highlight(paragraphId, characterId, direct) {
+      const value = direct ?? (characterId !== undefined && styles.get(characterId)?.type === "character"
+        ? resolved.get(characterId)?.highlight : undefined) ?? paragraphStyle(paragraphId)?.highlight ?? defaultRun.highlight;
+      return value === "none" ? undefined : value;
     },
     numbering(id) {
       const resolvedStyle = paragraphStyle(id), styleIds: string[] = [];

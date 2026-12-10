@@ -39,9 +39,11 @@ ALIGNMENT = (
 # This semantic matrix is independent of the authored style chains below.
 VERTICAL = (("sup",), ("sub", "sup", None, "sub"), ("sup", "sub", None, "sup"),
             ("sup", "sub", "sup"), ("sup",), (None,))
+HIGHLIGHTS = (("#ffff00",), ("#008080", "#00ff00", "#ff0000", None),
+              ("#ffff00", "#ffff00", "#c0c0c0", "#ffff00"), ("#808000", "#ffff00", "#ffff00"), ("#000080",), (None,))
 
 
-def generate(file, aligned=False, vertical=False):
+def generate(file, aligned=False, vertical=False, highlighting=False):
     import docx
     from docx.enum.style import WD_STYLE_TYPE
     from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -108,6 +110,16 @@ def generate(file, aligned=False, vertical=False):
     color(p.add_run("Unsupported theme without RGB")._r.get_or_add_rPr(), val="auto", themeColor="accent6")
     document.add_paragraph().add_run(PAYLOAD).font.color.rgb = RGBColor.from_string("124578")
     document.add_paragraph(TAIL if aligned else "After the payload")
+    if highlighting:
+        def mark(rpr, value):
+            rpr.get_or_add_highlight().set(qn("w:val"), value)
+        paragraphs = document.paragraphs
+        mark(defaults, "yellow")
+        mark(base.element.get_or_add_rPr(), "darkCyan")
+        mark(strong.element.get_or_add_rPr(), "green")
+        for p, r, value in ((1, 2, "red"), (1, 3, "none"), (2, 2, "lightGray"),
+                            (3, 0, "darkYellow"), (4, 0, "darkBlue"), (5, 0, "none")):
+            mark(paragraphs[p].runs[r]._r.get_or_add_rPr(), value)
     if aligned:
         def property_element(properties, tag, value=None):
             el = OxmlElement("w:" + tag)
@@ -176,32 +188,42 @@ def generate(file, aligned=False, vertical=False):
         assert paragraphs[1].runs[2]._r.rPr.find(qn("w:vertAlign")).get(qn("w:val")) == "baseline"
         assert paragraphs[2].runs[1].font.subscript is True
         result["expectedVerticalSegments"] = sum(map(len, VERTICAL))
+    if highlighting:
+        paragraphs = reopened.paragraphs
+        rpr = reopened.styles.element.find(qn("w:docDefaults")).find(qn("w:rPrDefault")).find(qn("w:rPr"))
+        assert rpr.find(qn("w:highlight")).get(qn("w:val")) == "yellow"
+        assert paragraphs[1].style.base_style.element.rPr.highlight.get(qn("w:val")) == "darkCyan"
+        assert paragraphs[1].runs[1].style.base_style.element.rPr.highlight.get(qn("w:val")) == "green"
+        assert paragraphs[1].runs[3]._r.rPr.highlight.get(qn("w:val")) == "none"
+        result["expectedHighlightSegments"] = sum(map(len, HIGHLIGHTS))
     print(json.dumps(result))
 
 
-def reference(aligned=False, vertical=False):
-    def segment(text, color, strong, shift):
+def reference(aligned=False, vertical=False, highlighting=False):
+    def segment(text, color, strong, shift, highlight):
         value = escape(text)
         if shift:
             value = f"<{shift}>{value}</{shift}>"
         if strong:
             value = "<strong>" + value + "</strong>"
-        return f'<span style="color:{color}">{value}</span>'
+        background = f";background-color:{highlight}" if highlight else ""
+        return f'<span style="color:{color}{background}">{value}</span>'
 
     expected = ALIGNED_EXPECTED if aligned else EXPECTED
     layout = ALIGNMENT if aligned else [("p", None)] * len(expected)
     shifts = VERTICAL if vertical else [((None,) * len(row)) for row in expected]
-    def paragraph(runs, tag, style, expected_shifts):
+    backgrounds = HIGHLIGHTS if highlighting else [((None,) * len(row)) for row in expected]
+    def paragraph(runs, tag, style, expected_shifts, expected_backgrounds):
         style_attr = f' style="{style}"' if style else ""
-        return f"<{tag}{style_attr}>" + "".join(segment(*item, shift) for item, shift in zip(runs, expected_shifts, strict=True)) + f"</{tag}>"
+        return f"<{tag}{style_attr}>" + "".join(segment(*item, shift, bg) for item, shift, bg in zip(runs, expected_shifts, expected_backgrounds, strict=True)) + f"</{tag}>"
     return ('<!doctype html><html><head><meta http-equiv="Content-Security-Policy" '
             'content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">'
-            '</head><body>' + "".join(paragraph(runs, *style, shift) for runs, style, shift in zip(expected, layout, shifts, strict=True))
+            '</head><body>' + "".join(paragraph(runs, *style, shift, bg) for runs, style, shift, bg in zip(expected, layout, shifts, backgrounds, strict=True))
             + "</body></html>")
 
 
 class Oracle(HTMLParser):
-    def __init__(self, aligned=False, vertical=False):
+    def __init__(self, aligned=False, vertical=False, highlighting=False):
         super().__init__(convert_charrefs=True)
         self.stack = []
         self.paragraphs = []
@@ -212,6 +234,7 @@ class Oracle(HTMLParser):
         self.styles = []
         self.layout = ALIGNMENT if aligned else [("p", None)] * len(EXPECTED)
         self.vertical = vertical
+        self.highlighting = highlighting
 
     def handle_starttag(self, tag, attrs):
         parent = self.stack[-1] if self.stack else None
@@ -228,9 +251,10 @@ class Oracle(HTMLParser):
         if tag == "span":
             assert parent in ("p", "h1") and self.runs is not None and self.run is None
             assert set(attributes) == {"style"}
-            match = re.fullmatch(r"color:(#[0-9a-f]{6}|CanvasText)", attributes["style"])
+            match = re.fullmatch(r"color:(#[0-9a-f]{6}|CanvasText)(?:;background-color:(#[0-9a-f]{6}))?", attributes["style"])
             assert match
-            self.run = [match[1], False, hashlib.sha256(), 0, None]
+            assert self.highlighting or match[2] is None
+            self.run = [match[1], False, hashlib.sha256(), 0, None, match[2]]
         elif tag in ("sup", "sub"):
             assert self.vertical and not attrs and parent in ("span", "strong")
             assert self.run is not None and self.run[3] == 0 and self.run[4] is None
@@ -259,7 +283,7 @@ class Oracle(HTMLParser):
     def handle_endtag(self, tag):
         assert self.stack and self.stack.pop() == tag
         if tag == "span":
-            self.runs.append((self.run[0], self.run[1], self.run[2].hexdigest(), self.run[3], self.run[4]))
+            self.runs.append((self.run[0], self.run[1], self.run[2].hexdigest(), self.run[3], self.run[4], self.run[5]))
             self.run = None
         if tag in ("p", "h1"):
             assert len(self.paragraphs) < len(EXPECTED)
@@ -294,8 +318,8 @@ class Oracle(HTMLParser):
         assert decl.lower() == "doctype html"
 
 
-def validate(file, aligned=False, vertical=False):
-    oracle = Oracle(aligned, vertical)
+def validate(file, aligned=False, vertical=False, highlighting=False):
+    oracle = Oracle(aligned, vertical, highlighting)
     decoder = codecs.getincrementaldecoder("utf-8")("strict")
     digest = hashlib.sha256()
     size = 0
@@ -314,8 +338,10 @@ def validate(file, aligned=False, vertical=False):
                                           "p{white-space:pre-wrap}table{border-collapse:collapse}td{vertical-align:top;padding:.25rem .5rem}")
     expected = ALIGNED_EXPECTED if aligned else EXPECTED
     shifts = VERTICAL if vertical else [((None,) * len(row)) for row in expected]
-    gold = [tuple((color, strong, hashlib.sha256(text.encode()).hexdigest(), len(text.encode()), shift)
-                  for (text, color, strong), shift in zip(p, row, strict=True)) for p, row in zip(expected, shifts, strict=True)]
+    backgrounds = HIGHLIGHTS if highlighting else [((None,) * len(row)) for row in expected]
+    gold = [tuple((color, strong, hashlib.sha256(text.encode()).hexdigest(), len(text.encode()), shift, bg)
+                  for (text, color, strong), shift, bg in zip(p, row, colors, strict=True))
+            for p, row, colors in zip(expected, shifts, backgrounds, strict=True)]
     assert oracle.paragraphs == gold, "Expected per-run text, color, structure or emphasis differs"
     result = {"bytes": size, "sha256": digest.hexdigest(), "semanticCases": SEMANTIC_CASES,
               "allRunTextColorAndEmphasisVerified": True, "independentHardcodedOracle": True}
@@ -325,6 +351,9 @@ def validate(file, aligned=False, vertical=False):
     if vertical:
         result["verticalSegments"] = sum(map(len, VERTICAL))
         result["allRunVerticalAlignmentVerified"] = True
+    if highlighting:
+        result["highlightSegments"] = sum(map(len, HIGHLIGHTS))
+        result["allRunHighlightingAndClearsVerified"] = True
     print(json.dumps(result))
 
 
@@ -333,6 +362,9 @@ if __name__ == "__main__":
         raise RuntimeError("Fixture validation must run with assertions enabled")
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     args = sys.argv[1:]
+    highlighting = bool(args and args[-1] == "--run-highlight")
+    if highlighting:
+        args.pop()
     vertical = bool(args and args[-1] == "--run-vertical")
     if vertical:
         args.pop()
@@ -343,12 +375,12 @@ if __name__ == "__main__":
     mode = args[0]
     if mode == "generate":
         assert len(args) == 2
-        generate(args[1], aligned, vertical)
+        generate(args[1], aligned, vertical, highlighting)
     elif mode == "reference":
         assert len(args) == 1
-        print(reference(aligned, vertical))
+        print(reference(aligned, vertical, highlighting))
     elif mode == "validate":
         assert len(args) == 2
-        validate(args[1], aligned, vertical)
+        validate(args[1], aligned, vertical, highlighting)
     else:
         raise ValueError(mode)

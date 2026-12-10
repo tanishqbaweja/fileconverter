@@ -27,13 +27,16 @@ test("historical comparisons reverse only the exact reviewed private integration
 });
 
 test("the former HTML writer can be authenticated only for the exact reviewed encoding change", async () => {
-  const path = "workers/docx-html-conversion.ts", current = await readFile(path);
-  const historical = preDocxHtmlEncoding(path, current);
-  assert.notDeepEqual(historical, current);
+  const path = "workers/docx-html-conversion.ts";
+  const reviewed = readArchivedGitSource("247a25250b0a25aa9c85d45e5b40f0102c08fb92", path);
+  const historical = preDocxHtmlEncoding(path, reviewed);
+  assert.notDeepEqual(historical, reviewed);
   assert.match(historical.toString(), /const bytes = encoder\.encode\(value\)/);
   assert.equal(preDocxHtmlEncoding(path, historical), historical);
-  const unknown = Buffer.concat([current, Buffer.from("\n// unreviewed\n")]);
-  assert.equal(preDocxHtmlEncoding(path, unknown), unknown);
+  for (const input of [reviewed, await readFile(path)]) {
+    const unknown = Buffer.concat([input, Buffer.from("\n// unreviewed\n")]);
+    assert.equal(preDocxHtmlEncoding(path, unknown), unknown);
+  }
 });
 function fixture(document, extra = {}) {
   assert.ok(document.length < 2 * 1024 * 1024, "Unit fixture only, not large-file buffering evidence");

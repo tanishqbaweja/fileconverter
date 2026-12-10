@@ -6,6 +6,7 @@ import { gunzipSync } from "node:zlib";
 import { preDocxNumbering } from "../scripts/lib/reviewed-docx-numbering.mjs";
 import { preDocxHyperlinks } from "../scripts/lib/reviewed-docx-hyperlinks.mjs";
 import { preDocxColors } from "../scripts/lib/reviewed-docx-colors.mjs";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 const sha=bytes=>createHash("sha256").update(bytes).digest("hex");
 const raw=await readFile("evidence/2026-11-16T14-24-12-204Z-docx-html-qualification.json");
 assert.equal(sha(raw),"cd950697c2833e2b8903c4202dffa4d2cade299d1860de4e847272ff4a192a16");
@@ -18,7 +19,7 @@ test("actual source-pinned headless Word lists pass three repeated outputs and a
   assert.deepEqual(r.cases.map(c=>c.kind),["complete","complete","complete","payload-cancel","write-error","complete"]);
   // Historical numbering qualification, not current hyperlink certification.
   for(const file of ["workers/docx-numbering.ts","workers/docx-outline.ts","workers/docx-html-conversion.ts","scripts/lib/docx-numbering-fixtures.py"]){
-    const bytes=await readFile(file);
+    const bytes=readArchivedGitSource("247a25250b0a25aa9c85d45e5b40f0102c08fb92",file);
     assert.equal(sha(file==="workers/docx-html-conversion.ts"?preDocxHyperlinks(file,bytes):preDocxColors(file,bytes)),r.sourcePins[file],file);
   }
   assert.equal(r.fixture.bytes,37964);assert.equal(r.tableFixture.generator,"python-docx");assert.equal(r.tableFixture.semanticCases,18);
@@ -53,7 +54,9 @@ test("owned cleanup handles PID reuse honestly and historical outline integratio
   assert.equal(r.browserCleanup.individualChildKills,false);
   assert.deepEqual(r.protectedOriginalBefore,r.protectedOriginalAfter);
   assert.equal(r.protectedOriginalAfter.sha256,"31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34");
-  const source=await readFile("workers/docx-outline.ts"),previous=preDocxNumbering("workers/docx-outline.ts",source);
+  const file="workers/docx-outline.ts",source=readArchivedGitSource("247a25250b0a25aa9c85d45e5b40f0102c08fb92",file),previous=preDocxNumbering(file,source);
   assert.equal(sha(previous),"ad239ccea7a3527b4e4cf7aaa2aeb3d9dd972920d5cd425b23be230ad1dd20e6");
-  const unrelated=Buffer.concat([source,Buffer.from("\n// Unreviewed\n")]);assert.equal(preDocxNumbering("workers/docx-outline.ts",unrelated),unrelated);
+  for(const input of [source,await readFile(file)]){
+    const unrelated=Buffer.concat([input,Buffer.from("\n// Unreviewed\n")]);assert.equal(preDocxNumbering(file,unrelated),unrelated);
+  }
 });

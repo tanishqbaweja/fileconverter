@@ -4,6 +4,7 @@ import test from "node:test";
 import { build } from "esbuild";
 import { strToU8, zipSync } from "fflate";
 import { preDocxParagraphAlignment } from "../scripts/lib/reviewed-docx-paragraph-alignment.mjs";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 
 const WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const RELS = "http://schemas.openxmlformats.org/package/2006/relationships";
@@ -105,10 +106,13 @@ test("foreign/revision markup cannot set alignment; duplicates and non-enumerate
 
 test("historical color parser/style bytes can be verified only for exact reviewed current files", async () => {
   for (const path of ["workers/docx-html-conversion.ts", "workers/docx-outline.ts"]) {
-    const current = await readFile(path), previous = preDocxParagraphAlignment(path, current);
-    assert.notDeepEqual(previous, current);
+    const reviewed = readArchivedGitSource("247a25250b0a25aa9c85d45e5b40f0102c08fb92", path);
+    const previous = preDocxParagraphAlignment(path, reviewed);
+    assert.notDeepEqual(previous, reviewed);
     assert.equal(preDocxParagraphAlignment(path, previous), previous);
-    const unknown = Buffer.concat([current, Buffer.from("\n// unknown edit\n")]);
-    assert.equal(preDocxParagraphAlignment(path, unknown), unknown);
+    for (const input of [reviewed, await readFile(path)]) {
+      const unknown = Buffer.concat([input, Buffer.from("\n// unknown edit\n")]);
+      assert.equal(preDocxParagraphAlignment(path, unknown), unknown);
+    }
   }
 });

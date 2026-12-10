@@ -90,6 +90,33 @@ test("style/direct emphasis and character references reject ambiguous duplicates
 
 const vertical = value => `<w:vertAlign w:val="${value}"/>`;
 const character = id => `<w:rStyle w:val="${id}"/>`;
+const highlight = value => `<w:highlight w:val="${value}"/>`;
+
+test("fixed Word highlighting cascades from defaults and both style chains; explicit clears leave neighbor runs intact", async () => {
+  const defaults = `<w:docDefaults><w:rPrDefault><w:rPr>${highlight("yellow")}</w:rPr></w:rPrDefault></w:docDefaults>`;
+  const styles = defaults + style("P", "paragraph", highlight("darkBlue")) + style("P2", "paragraph", "", "P") +
+    style("C", "character", highlight("lightGray") + '<w:color w:val="123456"/><w:b/>') + style("C2", "character", "", "C") +
+    style("Clear", "character", highlight("none"), "C");
+  const r = await convert(paragraph(run("Default")) + paragraph(run("Paragraph") + run("Character &amp; 😀", character("C2")) +
+    run("Direct", character("C2") + highlight("darkYellow")) + run("Clear direct", highlight("none")) +
+    run("Clear style", character("Clear")) + run("Next"), "P2"), styles);
+  assert.match(r.html, /<p><span style="background-color:#ffff00">Default<\/span><\/p>/);
+  assert.match(r.html, /<p><span style="background-color:#000080">Paragraph<\/span><span style="color:#123456;background-color:#c0c0c0"><strong>Character &amp; 😀<\/strong><\/span><span style="color:#123456;background-color:#808000"><strong>Direct<\/strong><\/span>Clear direct<span style="color:#123456"><strong>Clear style<\/strong><\/span><span style="background-color:#000080">Next<\/span><\/p>/);
+  assert.equal(r.peakPending, 1);
+});
+
+test("highlighting cannot come from revision history, paragraph marks, foreign namespaces or arbitrary CSS", async () => {
+  const fake = '<f:highlight xmlns:f="urn:fake" w:val="red"/>' + `<w:rPrChange><w:rPr>${highlight("blue")}</w:rPr></w:rPrChange>`;
+  const body = `<w:p><w:pPr><w:pStyle w:val="P"/><w:rPr>${highlight("red")}</w:rPr></w:pPr>` + run("Plain", fake) + "</w:p>";
+  assert.match((await convert(body, style("P", "paragraph", fake))).html, /<p>Plain<\/p>/);
+  for (const props of ['<w:highlight/>', highlight("__proto__"), highlight("red;background-image:url(https://bad.invalid)"),
+    highlight("yellow") + highlight("none")]) {
+    await assert.rejects(convert(paragraph(run("direct", props))), /highlighting/);
+    await assert.rejects(convert(paragraph(run("styled"), "P"), style("P", "paragraph", props)), /highlighting/);
+    await assert.rejects(convert(paragraph(run("default")), `<w:docDefaults><w:rPrDefault><w:rPr>${props}</w:rPr></w:rPrDefault></w:docDefaults>`), /highlighting/);
+  }
+});
+
 test("superscript/subscript cascade over defaults and explicit baseline resets without leaking to neighbors", async () => {
   const defaults = `<w:docDefaults><w:rPrDefault><w:rPr>${vertical("superscript")}</w:rPr></w:rPrDefault></w:docDefaults>`;
   const styles = defaults + style("Normal", "paragraph", vertical("subscript"), "", 'w:default="1"') +

@@ -47,6 +47,10 @@ It resolves bounded internal RGB theme palettes and document color mappings,
 including HSL tint/shade (legacy Word rounding may differ slightly). Unresolved colors use the saved RGB when available;
 automatic color uses browser text color. Theme and settings metadata each cap
 at 1 MiB. Only generated color values enter HTML; no external theme is fetched.
+The private worker also preserves [Word run highlighting](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.highlight?view=openxml-3.0.1)
+from document defaults, paragraph and character styles, and direct formatting,
+including explicit clears. Only fixed palette values become CSS background colors;
+general shading and list-marker highlighting are still omitted.
 The private converter preserves [Word run alignment](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.verticaltextalignment?view=openxml-3.0.1)
 as semantic HTML superscript/subscript. It resolves document defaults, named
 paragraph and character styles, and direct values; an explicit baseline resets

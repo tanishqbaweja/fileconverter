@@ -3,8 +3,10 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { DOCX_COLOR_CASES, DOCX_PARAGRAPH_ALIGNMENT_CASES, DOCX_COLOR_ALIGNMENT_FIXTURE_FLAG, DOCX_RUN_VERTICAL_FIXTURE_FLAG, docxColorOracleCases } from "../scripts/lib/docx-color-oracle-controls.mjs";
 import { preDocxColorAlignmentDriver, preDocxColorDriver, preDocxRunVerticalDriver } from "../scripts/lib/reviewed-docx-color-driver.mjs";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 
 const driver = await readFile("scripts/qualify-docx-html.mjs");
+const reviewed = readArchivedGitSource("247a25250b0a25aa9c85d45e5b40f0102c08fb92", "scripts/qualify-docx-html.mjs");
 test("color browser gate shares the strict repeat/adverse-path pipeline and refuses unsafe system disk before launch", () => {
   const source = driver.toString();
   assert.ok(source.includes('const colorControl = process.argv[2] === "--color-control"'));
@@ -68,22 +70,32 @@ test("combined vertical gate checks inheritance and explicit reset on the physic
     "validated.verticalSegments, DOCX_COLOR_CASES", "validated.allRunVerticalAlignmentVerified, true",
     "passed-private-docx-color-alignment-vertical-and-recovery-not-scaling-or-promotion"]) assert.ok(source.includes(required), required);
   assert.equal(DOCX_RUN_VERTICAL_FIXTURE_FLAG, "--run-vertical");
-  const archived = preDocxRunVerticalDriver(driver);
-  assert.notDeepEqual(archived, driver);
+  const archived = preDocxRunVerticalDriver(reviewed);
+  assert.notDeepEqual(archived, reviewed);
   assert.doesNotMatch(archived.toString(), /--color-alignment-vertical-control/);
   assert.equal(preDocxRunVerticalDriver(archived), archived);
 });
 
 test("previous hyperlink harness is authenticated without rewriting its receipts or accepting unknown driver bytes", () => {
-  const old = preDocxColorDriver(driver);
-  const colorOnly = preDocxColorAlignmentDriver(driver);
-  assert.notDeepEqual(colorOnly, driver);
+  const old = preDocxColorDriver(reviewed);
+  const colorOnly = preDocxColorAlignmentDriver(reviewed);
+  assert.notDeepEqual(colorOnly, reviewed);
   assert.match(colorOnly.toString(), /--color-control/);
   assert.doesNotMatch(colorOnly.toString(), /--color-alignment-control/);
-  assert.notEqual(old, driver);
-  const unreviewed = Buffer.concat([driver, Buffer.from("\n// unrelated\n")]);
-  assert.equal(preDocxColorDriver(unreviewed), unreviewed);
-  assert.equal(preDocxColorAlignmentDriver(unreviewed), unreviewed);
+  assert.notDeepEqual(old, reviewed);
+  for (const input of [reviewed, driver]) {
+    const unreviewed = Buffer.concat([input, Buffer.from("\n// unrelated\n")]);
+    assert.equal(preDocxColorDriver(unreviewed), unreviewed);
+    assert.equal(preDocxColorAlignmentDriver(unreviewed), unreviewed);
+  }
   assert.equal(preDocxColorDriver(old), old);
   assert.doesNotMatch(old.toString(), /--color-control/);
+});
+
+test("highlight browser gate checks all physical output segments and rejects missing, wrong, spilled, and unsafe highlights", () => {
+  const source = driver.toString();
+  for (const fragment of ['process.argv[2] === "--run-highlight-control"', 'runHighlightControl ? ["--run-highlight"] : []',
+    "tableFixture.expectedHighlightSegments, DOCX_COLOR_CASES", "validated.highlightSegments, DOCX_COLOR_CASES",
+    "validated.allRunHighlightingAndClearsVerified, true", "lost-default-highlight", "wrong-highlight-palette-color",
+    "highlight-spilled-into-cleared-run", "unsafe-highlight-css"]) assert.ok(source.includes(fragment), fragment);
 });
