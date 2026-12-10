@@ -19,6 +19,7 @@ import { createOwnedRuntimeScratch } from "./lib/owned-runtime-scratch.mjs";
 import { inspectStressHostMemory } from "./lib/host-memory-preflight.mjs";
 import { inspectTimedTextBrowserPin, assertTimedTextBrowserPinsEqual } from "./lib/timed-text-browser-pins.mjs";
 import { selectTimedTextBlankPage } from "./lib/timed-text-browser-control.mjs";
+import { selectOwnedLocalBrowserFile } from "./lib/select-owned-local-browser-file.mjs";
 import { bindLargeDocumentOutputValidationBacking, assertOpfsOutputValidationBackingUnchanged } from "./lib/opfs-output-validation-backing.mjs";
 import { encodeBoundedValidationChunk } from "./lib/bounded-validation-chunk.mjs";
 import { reconcileNativeBirthRole } from "./lib/native-birth-role.mjs";
@@ -105,7 +106,9 @@ async function armRun(mode, base, file) {
     });
     await context.addInitScript(`window.__WITHIN_AUDIO_VALIDATION_CHUNK__=(${encodeBoundedValidationChunk.toString()});`);
     assert.equal((await page.goto(`${base}/`)).status(), 200);
-    await page.locator("#input").setInputFiles(file);
+    const { productionInputElementUsed, ...selection } = await selectOwnedLocalBrowserFile(page, file, runtime.directory);
+    assert.ok(productionInputElementUsed && selection.selectedFileBytes === IO_FIXTURE_BYTES);
+    arm.selection = { ...selection, diagnosticInputElementUsed: true };
     await page.evaluate(async () => {
       const worker = new Worker("/worker.js", { type: "module" }); window.controlWorker = worker;
       await new Promise((resolve, reject) => { worker.onmessage = event => event.data.ready ? resolve() : reject(new Error("Control worker did not identify ready")); worker.onerror = reject; });
@@ -199,7 +202,7 @@ try {
   runtime = await createOwnedRuntimeScratch("mkv-io-controls-");
   report.executedHead = (await promisify(execFile)("git", ["rev-parse", "HEAD"], { cwd: root, env: runtime.env, windowsHide: true })).stdout.trim();
   const paths = ["scripts/check-mkv-io-allocation-controls.mjs", "scripts/lib/mkv-io-control-pattern.mjs", "scripts/lib/mkv-io-control.worker.ts",
-    "workers/mkv-corrected-direct-output.ts", "workers/random-access-destination.ts", "scripts/lib/birth-type-capture.mjs"];
+    "workers/mkv-corrected-direct-output.ts", "workers/random-access-destination.ts", "scripts/lib/birth-type-capture.mjs", "scripts/lib/select-owned-local-browser-file.mjs"];
   for (const name of paths) report.sourcePins[name] = sha(await readFile(path.join(root, name)));
   const { outputFiles } = await build({ absWorkingDir: root, entryPoints: [paths[2]], bundle: true, platform: "browser", format: "esm", write: false, logLevel: "silent" });
   assert.equal(outputFiles.length, 1); const body = outputFiles[0].contents; assert.ok(body.byteLength < 32768);
@@ -210,7 +213,7 @@ try {
     const headers = { "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Embedder-Policy": "require-corp",
       "Content-Security-Policy": "default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'none'", "Cache-Control": "no-store" };
     if (request.method !== "GET") { response.writeHead(405).end(); return; }
-    if (request.url === "/") response.writeHead(200, { ...headers, "Content-Type": "text/html; charset=utf-8" }).end('<!doctype html><title>Owned file I/O controls</title><input id="input" type="file">');
+    if (request.url === "/") response.writeHead(200, { ...headers, "Content-Type": "text/html; charset=utf-8" }).end('<!doctype html><title>Owned file I/O controls</title><input id="input" data-testid="file-input" type="file">');
     else if (request.url === "/worker.js") response.writeHead(200, { ...headers, "Content-Type": "application/javascript" }).end(body);
     else response.writeHead(404, headers).end();
   });
