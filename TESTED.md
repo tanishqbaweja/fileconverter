@@ -1,5 +1,17 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **Edge teardown offline checks PASS; hosted candidate
+verification FAIL**. 37 focused Node tests cover Edge graceful drain,
+invalid census rows, reused root refusal, post-disconnect proof,
+the selector and unchanged historical DOCX evidence. No live Edge
+cleanup or conversion performed. Exact hosted `5ec2900f` run
+`48443210403` passed 961/962 browser cases; the failed case selected
+incompatible MKV packet copy rather than the certified MP4 encode.
+Production build/lint/TypeScript and all six owned CI cleanups passed.
+Portable tests 3,066 pass / 47 fail / 4 skip prevented privacy and
+default-package checks. See the [terminal receipt](evidence/2026-12-10-release-candidate-gates-5ec2900f.json)
+for exact scopes and failure groups.
+
 2026-12-10 UTC **exact-candidate evidence and engine byte audits pass**.
 On `5ec2900f`, both 402-profile public evidence checks passed; none of
 the non-passing profiles or PDF entries were public. All 12 checkout

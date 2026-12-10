@@ -15,13 +15,18 @@ turn the local-only SVG package copy into a source-reproducible release engine.
 
 [Exact-candidate hosted run 48443210403](https://github.com/tanishqbaweja/fileconverter/actions/runs/48443210403)
 selects lint, TypeScript, build, portable units, privacy/offline, all five
-independent conversion suites, package audits and owned cleanup. The
-workers changed after the earlier paired tests, so those historical tests
-are not the candidate's results. No fresh engine rebuilds were selected.
+independent conversion suites, package audits and owned cleanup. It
+finished with **961/962 browser cases passing**; the media test failed
+to switch from incompatible MP4 copy to certified encoding. Lint,
+TypeScript, build and owned CI cleanup passed. Portable units were
+3,066 passed / 47 failed / 4 skipped, blocking privacy/offline and the
+default-release package checks. Of the 47 failures, 45 were historical
+pin mismatches and two were stale contract assertions. No fresh engine
+rebuilds were selected.
 See the [candidate receipt](evidence/2026-12-10-release-candidate-gates-5ec2900f.json)
 for the recorded run state and scope.
 
-Decision order: (1) collect exact CI outcomes and repair only failed gates;
+Decision order: (1) repair the recorded CI failures and verify only the affected checks;
 (2) complete the [human-led native Save and second-location check](README.md#native-destination-sign-off);
 (3) resolve the owned Edge scratch and establish clean small recovery
 before another Edge scale test; (4) reconcile every still-partial
@@ -39,8 +44,12 @@ and cleanup over idle 41.781 MiB; stable limits unchanged. The run's original
 status remains failed because the browser exit outlasted the automatic
 census. The later check found zero owned processes, and the two generated
 media files were removed. Only `work/mkv-static-delivery-8DbTWF` remains
-(about 178 MiB, shell-policy removal refusal). Graceful Edge shutdown
-change not yet browser-tested. Do not run the large Edge repeats until the
+(about 178 MiB, shell-policy removal refusal). The Edge teardown now
+gives the observed tree a bounded grace period before a fresh root-birth
+check for the forced fallback; a separate post-disconnect census is
+still required. 37 focused checks passed, including the unchanged DOCX
+evidence pins and corrected Edge selector assertion. The change has not
+been exercised in Edge yet. Do not run the large Edge repeats until the
 small current recovery is fully clean.
 [Follow-up receipt](evidence/2026-12-10-mkv-edge-small-cleanup-follow-up.json).
 

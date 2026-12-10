@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { cleanupOwnedChromium } from "../scripts/lib/owned-chromium-cleanup.mjs";
+import { cleanupOwnedEdgeChromium } from "../scripts/lib/graceful-owned-chromium-cleanup.mjs";
 import { reconcileChromiumBirths } from "../scripts/lib/reconcile-chromium-births.mjs";
 const identity = { pid: 42, parentPid: 1, createdAt: "2026-11-07T00:00:00.000123Z" };
 const base = { identity, observedPids: [42, 43], disconnect: async () => {}, queryIdentity: async () => identity,
@@ -32,6 +33,64 @@ test("disconnect failure cannot skip owned teardown; census retries keep unavail
     kill: async () => { kills++; }, census: async () => { if (++calls === 1) throw new Error("unavailable"); return []; } });
   assert.equal(kills, 1); assert.equal(r.status, "owned-observed-pids-absent"); assert.ok(r.disconnectErrors);
   assert.equal(r.observations[0].current, null); assert.deepEqual(r.observations[1].current, []);
+});
+
+test("Edge teardown lets the root and lagging child exit before force even if CDP closes without an acknowledgement", async () => {
+  const child = { ...identity, pid: 43, parentPid: 42 };
+  const snapshots = [[identity, child], [child], [], []];
+  const calls = [];
+  const r = await cleanupOwnedEdgeChromium({ ...base,
+    queryIdentity: async pid => { calls.push("identity"); assert.equal(pid, 42); return snapshots.length < 2 ? null : identity; },
+    requestGracefulClose: async () => { calls.push("request"); throw new Error("CDP already disconnected"); },
+    census: async pids => { calls.push("census"); assert.deepEqual(pids, [42, 43]); return snapshots.shift(); },
+    disconnect: async () => { calls.push("disconnect"); },
+    pause: async ms => { calls.push(ms); },
+    kill: async () => { calls.push("kill"); } });
+  assert.deepEqual(calls, ["identity", "request", "census", 2000, "census", 2000, "census", "disconnect", "identity", "census"]);
+  assert.equal(r.status, "owned-observed-pids-absent");
+  assert.ok(r.gracefulClose.requestErrors);
+  assert.equal(r.gracefulClose.allObservedPidsAbsent, true);
+  assert.equal(r.rootKillAttempted, false);
+});
+
+test("a full grace window precedes a fresh birth check and any forced root termination", async () => {
+  let censuses = 0, identities = 0, killed = false, disconnected = false, closeRequests = 0;
+  const r = await cleanupOwnedEdgeChromium({ ...base,
+    requestGracefulClose: async () => { assert.equal(identities, 1); closeRequests++; },
+    queryIdentity: async () => { if (identities++) assert.ok(disconnected); return identity; },
+    disconnect: async () => { assert.equal(censuses, 4); disconnected = true; },
+    kill: async pid => { assert.equal(pid, 42); assert.equal(identities, 2); killed = true; },
+    census: async () => { censuses++; return killed ? [] : [identity]; } });
+  assert.equal(censuses, 5);
+  assert.equal(closeRequests, 1);
+  assert.equal(r.gracefulClose.allObservedPidsAbsent, false);
+  assert.equal(r.rootKillAttempted, true);
+  assert.equal(r.status, "owned-observed-pids-absent");
+});
+
+test("Edge never requests close or force against a reused PID and rechecks ownership before force", async () => {
+  const reused = { ...identity, createdAt: "2026-11-07T00:00:00.000124Z" };
+  for (const reuseBeforeClose of [true, false]) {
+    let identities = 0, requested = 0, killed = 0;
+    const r = await cleanupOwnedEdgeChromium({ ...base,
+      queryIdentity: async () => (!identities++ && !reuseBeforeClose ? identity : reused),
+      requestGracefulClose: async () => { requested++; },
+      kill: async () => { killed++; }, census: async () => [reused] });
+    assert.equal(requested, Number(!reuseBeforeClose));
+    assert.equal(killed, 0);
+    assert.ok(r.identityErrors);
+    assert.equal(r.status, "owned-observed-pids-not-proven-absent");
+  }
+});
+
+test("Edge still requires post-disconnect census proof, preserving unavailable and duplicate rows as errors", async () => {
+  const snapshots = [[], undefined, [identity, identity], undefined, undefined];
+  const r = await cleanupOwnedEdgeChromium({ ...base, requestGracefulClose: async () => {},
+    census: async () => snapshots.shift(), kill: async () => assert.fail("graceful absence must not trigger force") });
+  assert.equal(r.gracefulClose.allObservedPidsAbsent, true);
+  assert.equal(r.observations.length, 4);
+  assert.ok(r.observations.every(row => row.current === null && row.unavailable));
+  assert.equal(r.status, "owned-observed-pids-not-proven-absent");
 });
 
 test("birth-aware reconciliation proves reuse only when the current birth is later than every sampled birth", () => {

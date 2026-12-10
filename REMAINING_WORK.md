@@ -1,5 +1,20 @@
 # Remaining work audit
 
+2026-12-10 UTC M-03 / T-07 / T-10 **Edge teardown hardened offline; exact
+hosted candidate still fails**. The Edge-only wrapper checks owned
+birth identity before graceful close, waits for observed children
+before considering a forced stop, and still requires a final census.
+37 focused checks passed, including the revised selector contract.
+No new local browser run, runtime created, or change to the previous
+cleanup failure. Hosted run `48443210403` on `5ec2900f`: 961/962 browser
+cases, one media fallback selection failure; lint, TypeScript, build
+and all six owned cleanups passed. Portable tests failed 47 assertions
+and stopped the privacy/package gate. Authenticate original historical
+sources rather than replacing their pins, and reproduce the pending
+inspection ordering before a targeted recovery. Keep all recorded
+failed gates until replaced by qualifying evidence.
+[Terminal candidate receipt](evidence/2026-12-10-release-candidate-gates-5ec2900f.json).
+
 2026-12-10 UTC P-05 / P-06 / T-06 / T-07 / T-09 / T-10 **exact release
 candidate checkpoint: HOLD**. Both current 402-profile registry/evidence
 audits passed. The exact checkout was compared against its committed

@@ -144,7 +144,27 @@
     "engine": "verify-only",
     "statusAtCapture": "in_progress",
     "url": "https://github.com/tanishqbaweja/fileconverter/actions/runs/48443210403",
-    "freshEngineReproductionsSelected": false
+    "freshEngineReproductionsSelected": false,
+    "terminal": {
+      "status": "failure",
+      "completedAtUtc": "2026-12-10T01:01:20Z",
+      "verifyJobId": 148800054555,
+      "lintTypeScriptAndProductionBuildPassed": true,
+      "portableUnits": {"total": 3117, "passed": 3066, "failed": 47, "skipped": 4, "privateQualificationExecuted": false},
+      "portableFailureGroups": {"svgBaseSuitePin": 36, "svgWorkerPin": 1, "appSourcePins": 3, "workerSourcePins": 4, "combinedHistoricalPinAudit": 1, "workflowMatrixAssertion": 1, "edgeSelectorAssertion": 1},
+      "privacyOfflineAndDefaultReleasePackage": "not-run-after-portable-failure",
+      "browserSuites": {
+        "media-remux": {"jobId": 148800055104, "passed": 553, "failed": 1},
+        "streaming-conversions": {"jobId": 148800055095, "passed": 238, "failed": 0},
+        "image-conversions": {"jobId": 148800055343, "passed": 153, "failed": 0},
+        "audio-source-metadata": {"jobId": 148800055136, "passed": 9, "failed": 0},
+        "audio-destination-scopes": {"jobId": 148800055021, "passed": 8, "failed": 0}
+      },
+      "mediaFailure": "Early MP4 choice remained mkv-to-mp4 instead of certified mkv-to-mp4-mpeg4. Source review found that explicit selection before inspection has no pending-fallback reconsideration. This is a plausible ordering cause, not yet a deterministic reproduction.",
+      "localhostImageQualificationPackagePassed": true,
+      "ownedCleanupPassedInAllSixJobs": true,
+      "next": "Repair historical source binding without replacing retained hashes and validate the media selection ordering. Rerun only the affected checks before using this result for the final decision."
+    }
   },
   "unresolved": [
     {

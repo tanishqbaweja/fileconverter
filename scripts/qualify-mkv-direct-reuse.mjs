@@ -20,6 +20,7 @@ import { inspectTimedTextBrowserPin, assertTimedTextBrowserPinsEqual } from "./l
 import { selectTimedTextBlankPage } from "./lib/timed-text-browser-control.mjs";
 import { inspectStressHostMemory } from "./lib/host-memory-preflight.mjs";
 import { cleanupOwnedChromium, queryObservedPidCensus } from "./lib/owned-chromium-cleanup.mjs";
+import { cleanupOwnedEdgeChromium } from "./lib/graceful-owned-chromium-cleanup.mjs";
 import { reconcileChromiumBirths } from "./lib/reconcile-chromium-births.mjs";
 import { queryReliableProcessIdentity } from "./lib/reliable-owned-identity.mjs";
 import { boundedErrorDetails } from "./lib/bounded-error-details.mjs";
@@ -1225,27 +1226,24 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
     try {
       await finishOwnedCleanup([async () => {
         if (!identity) { assert.ok(!chrome || chrome.exitCode !== null, "Browser birth identity was unavailable"); return; }
-        result.browserCleanup = await cleanupOwnedChromium({ identity, observedPids: [...new Set(scalingView ? scalingView.births().map(p => p.pid) : samples.flatMap(s => (s.processes ?? []).map(p => p.pid)))],
-          ...(edgeQualification ? { pause: () => pause(2000) } : {}),
-          disconnect: async () => {
-            try {
-              if (edgeQualification && browser?.isConnected()) {
-                const current = await queryReliableProcessIdentity(identity.pid);
-                if (current) {
-                  assert.deepEqual(current, identity, "Never request close on a changed browser root");
+        const cleanup = edgeQualification ? cleanupOwnedEdgeChromium : cleanupOwnedChromium;
+        result.browserCleanup = await cleanup({ identity, observedPids: [...new Set(scalingView ? scalingView.births().map(p => p.pid) : samples.flatMap(s => (s.processes ?? []).map(p => p.pid)))],
+          ...(edgeQualification ? {
+            requestGracefulClose: browser?.isConnected() ? async () => {
+              const controller = new AbortController();
+              const deadline = setTimeout(() => controller.abort(new Error("Owned Browser.close exceeded 2500 ms")), 2500);
+              try {
+                await Promise.race([(async () => {
                   const session = await browser.newBrowserCDPSession();
+                  controller.signal.throwIfAborted();
                   result.gracefulEdgeCloseRequested = true;
-                  try {
-                    await Promise.race([session.send("Browser.close"), pause(2500, undefined, { ref: false })]);
-                  } finally {
-                    // Acknowledgement may race a successful disconnect.
-                    // In either case, give the owned profile time to close.
-                    await pause(2000);
-                  }
-                }
-              }
-            } finally { await browser?.close(); }
-          } });
+                  await session.send("Browser.close");
+                })(), new Promise((_, reject) => controller.signal.addEventListener("abort", () => reject(controller.signal.reason), { once: true }))]);
+              } finally { clearTimeout(deadline); }
+            } : undefined,
+          } : {}),
+          // connectOverCDP's local disconnect does not request Browser.close.
+          disconnect: async () => { await browser?.close(); } });
         if (result.browserCleanup.status !== "owned-observed-pids-absent") {
           const observedPids = result.browserCleanup.observedPids;
           result.birthCleanup = reconcileChromiumBirths({ identity, observedPids, samples: scalingView ? [...samples, { processes: scalingView.births() }] : samples, current: await queryObservedPidCensus(observedPids) });
@@ -1316,7 +1314,9 @@ try {
     "scripts/lib/mkv-header-native-cache.mjs", ...headerNativeCodeCache.map(entry => entry.file),
     "scripts/lib/production-worker-binding.mjs", "scripts/lib/mkv-hevc-header-core-reference.mjs", hevcHeaderLoopReference.file);
   if (edgeQualification) sourceFiles.push("scripts/lib/timed-text-browser-pins.mjs", "scripts/lib/timed-text-browser-control.mjs",
-    "scripts/lib/installed-chrome-pin.mjs", "scripts/lib/installed-compatibility-plan.mjs");
+    "scripts/lib/installed-chrome-pin.mjs", "scripts/lib/installed-compatibility-plan.mjs",
+    "scripts/lib/graceful-owned-chromium-cleanup.mjs", "scripts/lib/owned-chromium-cleanup.mjs",
+    "scripts/lib/reliable-owned-identity.mjs");
   if (headerProductionDirectOriginal || headerProductionDirectScaling) sourceFiles.push("scripts/lib/mkv-current-production-recovery.mjs", currentMkvProductionRecovery.file);
   if (headerProductionDirectScaling && near10GbScaling) sourceFiles.push("scripts/lib/mkv-near10gb-content-reference.mjs", near10GbContentReference.file);
   if (headerProductionDirectIoProfile) sourceFiles.push("scripts/lib/mkv-direct-io-profile.mjs");
