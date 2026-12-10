@@ -14,15 +14,19 @@ function aiffChunkDouble({ audioBytes = 2 ** 31, chunks = [["ID3 ", 10]], outsid
   const ssnd = Buffer.alloc(8); ssnd.write("SSND"); ssnd.writeUInt32BE(audioBytes + 8, 4);
   const regions = new Map([[0, form], [12, commHeader], [20, comm], [38, ssnd]]), reads = [];
   let end = 54 + audioBytes + (audioBytes & 1); const audioEnd = end;
-  for (const [id, length] of chunks) {
+  for (const [id, length, declarations] of chunks) {
     const header = Buffer.alloc(8); header.write(id, 0, "ascii"); header.writeUInt32BE(length, 4);
-    regions.set(end, header); end += 8 + length + (length & 1);
+    regions.set(end, header);
+    if (id === "ID3 " && length >= 10) for (const [at, bytes] of declarations ?? [[0, Buffer.from([73, 68, 51, 4, 0, 0, 0, 0, 0, 0])]]) {
+      regions.set(end + 8 + at, bytes);
+    }
+    end += 8 + length + (length & 1);
   }
   form.writeUInt32BE((outside ? audioEnd : end) - 8 + formDelta, 4);
   return { size: end, reads, audioEnd,
     slice(start, finish) {
       reads.push([start, finish]); const region = regions.get(start);
-      assert.ok(region && finish - start <= region.length, "Inspection read audio or metadata payload instead of bounded chunk headers");
+      assert.ok(region && finish - start <= region.length, "Inspection read audio or metadata payload instead of bounded headers");
       return new Blob([region.subarray(0, finish - start)]);
     },
   };
@@ -33,9 +37,61 @@ test("AIFF metadata headers beyond a 2GiB audio chunk are discovered without rea
   const result = await inspectMediaSource(source, "aiff");
   assert.deepEqual(result.metadataSignals, ["ID3 tag", "Author", "Annotation", "Copyright"]);
   assert.equal(result.durationSeconds, 1); assert.equal(result.sampleRateHz, 48000);
-  assert.equal(result.inspectedBytes, 78); assert.ok(result.inspectedBytes < MAX_AIFF_INSPECTION_BYTES);
+  assert.equal(result.inspectedBytes, 88); assert.ok(result.inspectedBytes < MAX_AIFF_INSPECTION_BYTES);
   assert.ok(source.reads.some(([start]) => start > 2 ** 31));
   assert.ok(source.reads.every(([start, end]) => end - start <= 18));
+});
+
+function makeTag(version, frames, flags = 0) {
+  const sync = (buffer, offset, size) => {
+    for (let i = 3; i >= 0; i--) { buffer[offset + i] = size & 127; size >>>= 7; }
+  };
+  const tag = Buffer.alloc(10); tag.write("ID3"); tag[3] = version; tag[5] = flags;
+  const regions = new Map([[0, tag]]); let length = 10;
+  for (const [id, size, formatFlags = 0] of frames) {
+    const header = Buffer.alloc(10); header.write(id);
+    if (version === 3) header.writeUInt32BE(size, 4); else sync(header, 4, size);
+    header[9] = formatFlags; regions.set(length, header); length += 10 + size;
+  }
+  sync(tag, 6, length - 10);
+  return ["ID3 ", length, regions];
+}
+
+test("AIFF ID3v2.3 and v2.4 declare text and artwork after audio and large artwork payloads without reading those payloads", async () => {
+  for (const version of [3, 4]) {
+    const chunk = makeTag(version, [["APIC", 4194321], ["TALB", 211], ["PRIV", 3]]);
+    const input = aiffChunkDouble({ chunks: [chunk] });
+    const result = await inspectMediaSource(input, "aiff");
+    assert.deepEqual(result.metadataSignals, ["ID3 tag", "ID3 text frames (values not read)", "ID3 artwork frame (not decoded)"]);
+    assert.equal(result.inspectedBytes, 94);
+    assert.ok(input.reads.some(([at]) => at > input.audioEnd + 4194321));
+    assert.ok(input.reads.every(([start, end]) => end - start <= 18));
+    assert.deepEqual(result.notes, []);
+  }
+});
+
+test("alternative ID3 layouts, flagged frames and malformed declared sizes never imply readable art or tags", async () => {
+  const transformed = makeTag(4, [["APIC", 80]], 0x80);
+  const flagged = makeTag(4, [["APIC", 80, 0x02]]);
+  const truncated = makeTag(3, [["TIT2", 2], ["APIC", 100]]);
+  truncated[2].get(22).writeUInt32BE(1000, 4);
+  const invalidSync = makeTag(4, [["APIC", 80]]);
+  invalidSync[2].get(10)[7] = 0x80;
+  for (const [chunk, note] of [[transformed, /plain ID3/], [flagged, /unsupported flags/], [truncated, /malformed/], [invalidSync, /malformed/]]) {
+    const result = await inspectMediaSource(aiffChunkDouble({ chunks: [chunk] }), "aiff");
+    assert.deepEqual(result.metadataSignals, ["ID3 tag"]);
+    assert.ok(result.notes.some(message => note.test(message)));
+  }
+});
+
+test("AIFF ID3 scan classifies at most 64 headers from the first tag and never asserts the absence of artwork", async () => {
+  const many = makeTag(4, [...Array.from({ length: 64 }, () => ["TXXX", 1]), ["APIC", 100]]);
+  const input = aiffChunkDouble({ chunks: [many, makeTag(3, [["APIC", 100]])] });
+  const result = await inspectMediaSource(input, "aiff");
+  assert.equal(result.inspectedBytes, 712);
+  assert.deepEqual(result.metadataSignals, ["ID3 tag", "ID3 text frames (values not read)"]);
+  assert.ok(result.notes.some(note => note.includes("64 frame headers")));
+  assert.ok(result.notes.some(note => note.startsWith("Additional AIFF ID3")));
 });
 test("AIFF odd chunk padding is skipped and metadata outside declared FORM is never accepted", async () => {
   const source = aiffChunkDouble({ audioBytes: 17, chunks: [["NAME", 3], ["ID3 ", 11]] });

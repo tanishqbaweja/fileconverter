@@ -2,6 +2,7 @@ export const MAX_WAV_INSPECTION_BYTES = 256 * 1024;
 export const MAX_MP3_INSPECTION_BYTES = 10 + 4_096 + 128;
 export const MAX_FLAC_INSPECTION_BYTES = 256 * 1024;
 export const MAX_AIFF_INSPECTION_BYTES = 256 * 1024;
+const MAX_AIFF_ID3_FRAMES = 64;
 export const MAX_AAC_INSPECTION_BYTES = 10 + 32 * 7;
 const MAX_OGG_TAIL_BYTES = 66 * 1024;
 export const MAX_OGG_INSPECTION_BYTES =
@@ -601,6 +602,54 @@ function aiffCodec(container: string, compression: string | null): string {
   )[compression ?? ""] ?? `AIFC codec ${compression ?? "unknown"}`;
 }
 
+const AIFF_ID3_TEXT_FRAMES = new Set(["TIT2", "TPE1", "TPE2", "TALB", "TRCK", "TPOS", "TDRC", "TYER", "TCON", "COMM", "TCOP", "TCOM", "TXXX"]);
+
+function id3SynchsafeAt(view: DataView, offset: number): number | null {
+  let size = 0;
+  for (let i = 0; i < 4; i++) {
+    const value = view.getUint8(offset + i);
+    if (value > 127) return null;
+    size = size * 128 + value;
+  }
+  return size;
+}
+
+/** Read declaration headers only. Do not decode tags, artwork, or audio. */
+async function inspectAiffId3Declarations(read: (offset: number, bytes: number) => Promise<DataView>, start: number, length: number) {
+  const unsupported = { text: false, artwork: false, note: "AIFF ID3 frame details were not inspected: expected a plain ID3v2.3 or ID3v2.4 header." };
+  const malformed = { text: false, artwork: false, note: "AIFF ID3 frame sizes are malformed; no frame types were inferred." };
+  if (length < 10) return unsupported;
+  const header = await read(start, 10), version = header.getUint8(3);
+  // Transformed layouts (including unsynchronisation and extended headers)
+  // intentionally keep only the enclosing AIFF ID3 chunk signal.
+  if (ascii(header, 0, 3) !== "ID3" || (version !== 3 && version !== 4) || header.getUint8(4) !== 0 || header.getUint8(5) !== 0)
+    return unsupported;
+  const tagBytes = id3SynchsafeAt(header, 6);
+  if (tagBytes === null || tagBytes > length - 10) return malformed;
+  const limit = start + 10 + tagBytes;
+  let offset = start + 10, frames = 0, text = false, artwork = false, skippedFlags = false;
+  while (offset + 10 <= limit && frames < MAX_AIFF_ID3_FRAMES) {
+    const frame = await read(offset, 10), id = ascii(frame, 0, 4);
+    if (id === "\0\0\0\0") {
+      if (frame.getUint32(4) !== 0 || frame.getUint16(8) !== 0) return malformed;
+      break;
+    }
+    const size = version === 3 ? frame.getUint32(4) : id3SynchsafeAt(frame, 4);
+    if (!/^[A-Z0-9]{4}$/.test(id) || size === null || size === 0 || size > limit - offset - 10) return malformed;
+    const allowedStatusBits = version === 3 ? 0xe0 : 0x70;
+    if ((frame.getUint8(8) & ~allowedStatusBits) === 0 && frame.getUint8(9) === 0) {
+      text ||= AIFF_ID3_TEXT_FRAMES.has(id);
+      artwork ||= id === "APIC" && size >= 6;
+    } else skippedFlags = true;
+    frames++;
+    offset += 10 + size;
+  }
+  const note = frames === MAX_AIFF_ID3_FRAMES && offset + 10 <= limit
+    ? "AIFF ID3 inspection stopped at 64 frame headers; additional metadata may be present."
+    : skippedFlags ? "AIFF ID3 frames with unsupported flags were not classified." : null;
+  return { text, artwork, note };
+}
+
 async function inspectAiff(file: Blob): Promise<AudioSourceInspection> {
   let inspectedBytes = 0;
   let formEnd = file.size;
@@ -639,6 +688,7 @@ async function inspectAiff(file: Blob): Promise<AudioSourceInspection> {
   let compression: string | null = null;
   const metadataSignals: string[] = [];
   const notes: string[] = [];
+  let inspectedId3 = false, multipleId3Noted = false;
   let chunkCount = 0;
   for (let offset = 12; offset + 8 <= formEnd; ) {
     if (inspectedBytes + 30 > MAX_AIFF_INSPECTION_BYTES || chunkCount >= 256) {
@@ -664,9 +714,20 @@ async function inspectAiff(file: Blob): Promise<AudioSourceInspection> {
       if (container === "AIFC" && comm.byteLength >= 22) {
         compression = ascii(comm, 18, 4);
       }
-    } else if (["NAME", "AUTH", "ANNO", "(c) ", "ID3 "].includes(id)) {
+    } else if (id === "ID3 ") {
+      if (!inspectedId3) {
+        inspectedId3 = true;
+        metadataSignals.push("ID3 tag");
+        const details = await inspectAiffId3Declarations(read, dataOffset, length);
+        if (details.text) metadataSignals.push("ID3 text frames (values not read)");
+        if (details.artwork) metadataSignals.push("ID3 artwork frame (not decoded)");
+        if (details.note) notes.push(details.note);
+      } else if (!multipleId3Noted) {
+        multipleId3Noted = true; notes.push("Additional AIFF ID3 chunks were not inspected for frame details.");
+      }
+    } else if (["NAME", "AUTH", "ANNO", "(c) "].includes(id)) {
       metadataSignals.push(
-        ({ NAME: "Name", AUTH: "Author", ANNO: "Annotation", "(c) ": "Copyright", "ID3 ": "ID3 tag" } as Record<string, string>)[id],
+        ({ NAME: "Name", AUTH: "Author", ANNO: "Annotation", "(c) ": "Copyright" } as Record<string, string>)[id],
       );
     }
     // SSND can precede ID3/native metadata. Seek past its payload; never read it.
