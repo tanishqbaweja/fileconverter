@@ -3,9 +3,9 @@ import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
-  isTimedTextQualification, requirePrivateTimedTextSelection, timedTextTrackChoices,
+  isTimedTextPickerQualification, isTimedTextQualification, requirePrivateTimedTextSelection, timedTextTrackChoices,
 } from "../lib/timed-text-qualification.ts";
-import { conversionProfiles, privateQualificationProfiles, publicProfilesFor } from "../lib/capability-registry.ts";
+import { conversionProfiles, preferredProfileFor, privateQualificationProfiles, publicProfilesFor, timedTextPickerProfilesFor } from "../lib/capability-registry.ts";
 import { preTimedTextIntegration } from "../scripts/lib/reviewed-timed-text-integration.mjs";
 
 test("timed-text sidecar routes remain absent from the public and automatic profile lists", () => {
@@ -21,6 +21,26 @@ test("timed-text sidecar routes remain absent from the public and automatic prof
     assert.equal(publicProfilesFor(input, true).some(profile => profile.id === id), true);
   }
   assert.equal(isTimedTextQualification("srt-to-vtt"), false);
+});
+
+test("loopback picker opt-in adds only the three private subtitles without altering defaults", () => {
+  for (const host of ["127.0.0.1", "localhost", "[::1]"]) {
+    assert.equal(isTimedTextPickerQualification(host, "?timed-text-picker=1"), true);
+    for (const search of ["", "?timed-text-picker=0", "?test=1", "?test=1&timed-text-picker=1"]) {
+      assert.equal(isTimedTextPickerQualification(host, search), false);
+    }
+  }
+  for (const host of ["example.invalid", "localhost.example.invalid", "127.0.0.1.example.invalid", ""]) {
+    assert.equal(isTimedTextPickerQualification(host, "?timed-text-picker=1"), false);
+  }
+  for (const input of ["mp4", "mov", "3gp", "mkv", "docx", "svg"]) {
+    const existing = publicProfilesFor(input);
+    const offered = timedTextPickerProfilesFor(input);
+    assert.deepEqual(offered.slice(0, existing.length), existing);
+    assert.deepEqual(offered.slice(existing.length).map(profile => profile.id),
+      ["mp4", "mov", "3gp"].includes(input) ? [`${input}-to-vtt`] : []);
+    assert.equal(preferredProfileFor(input, offered), preferredProfileFor(input, existing));
+  }
 });
 
 test("only unambiguous timed-text IDs from the selected source may be offered", () => {
@@ -49,7 +69,7 @@ test("worker request rejects nonlocal, unspecified or unsupported destinations",
 
 test("live app and worker source retain source-bound selection and bounded direct dispatch", async () => {
   const [app, worker] = await Promise.all([readFile("app/converter/ConverterApp.tsx", "utf8"), readFile("workers/conversion.worker.ts", "utf8")]);
-  for (const anchor of ["testMode && isTimedTextQualification(selectedProfile?.id)",
+  for (const anchor of ["timedTextQualification && isTimedTextQualification(selectedProfile?.id)",
     "timedTextSource.file === file", "timedTextSelection.file === file",
     'data-testid="timed-text-track-select"', "files.length !== 1 || selectedTimedTextTrackId === undefined",
     "timedTextTrackId: batch.timedTextTrackId"]) assert.ok(app.includes(anchor), anchor);

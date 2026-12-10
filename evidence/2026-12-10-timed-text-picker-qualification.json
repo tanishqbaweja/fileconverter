@@ -1,0 +1,26 @@
+{
+  "scope": "Loopback-only private MP4/MOV/3GP subtitle native-picker entry, with small headless production MP4 wiring control",
+  "baseCommit": "cd3f7ef3b319a18eb27aaeb81feddddf8197a1b2",
+  "fixture": "fixtures/media/timed-text-picker-small.json",
+  "fixtureInputBytes": 2731,
+  "fixtureSha256": "7d2bd69ecdeb50657fc3ddf654b42abb1a232e5ee7818f12eff18816006850c3",
+  "selectedTrack": {"id":3,"language":"spa"},
+  "excludedTrack": {"id":2,"language":"fra"},
+  "oracle": "Synthetic MP4 generated natively and both input tracks independently decoded. Tested complete selected WebVTT text and clocks against the native cue oracle.",
+  "checks": {
+    "focusedNodePassed": 18,
+    "eslint": "passed",
+    "typescript": "passed",
+    "normalProductionBuild": "passed",
+    "headlessChrome": "158.0.8127.108",
+    "headlessPlaywrightPassed": 2,
+    "headlessPlaywrightSeconds": 6.9,
+    "cases": [
+      "Default view hides the MP4 sidecar; localhost opt-in offers it and does not expose the test bridge. Injected picker cancellation preserves the sentinel; retry writes the exact independently decoded selected track through a real browser handle. No app-owned test/staging file was left and the observed page requests did not carry source/output names or body.",
+      "Normal cached direct CSV-to-TSV writer still saves online and offline under the new service-worker shell version."
+    ],
+    "releasePackage": {"engineFiles":93,"wasmFiles":19,"privateSvgOmitted":true,"wasmMemoryDeclarationsPassed":true},
+    "ownedServerAndRuntimeRemoved": true
+  },
+  "notClaimed": ["Human-operated OS save dialog or second drive", "Browser oversized video or complete process-tree memory certification", "New MOV/3GP runtime conversion measurements", "Publication or deployment"]
+}

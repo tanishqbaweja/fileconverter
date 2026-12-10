@@ -1,8 +1,10 @@
 import { chromium, expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { createHash, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { createOwnedRuntimeScratch } from "../../scripts/lib/owned-runtime-scratch.mjs";
 import { inspectStressHostMemory } from "../../scripts/lib/host-memory-preflight.mjs";
+import timedTextFixture from "../../fixtures/media/timed-text-picker-small.json" with { type: "json" };
 
 const projectRoot = path.resolve(import.meta.dirname, "..", "..");
 const testPort = process.env.WITHIN_TEST_PORT ?? "3000";
@@ -1015,6 +1017,101 @@ test("cached direct destination writer converts while offline", async () => {
       const root = await navigator.storage.getDirectory();
       await root.removeEntry(entryName).catch(() => {});
     }, outputName).catch(() => {});
+  }
+});
+
+test("local timed-text picker retries cancelled selection and writes the exact selected track", async () => {
+  const name = "synthetic-selected-track.mp4";
+  const outputName = "reviewed-subtitle.vtt";
+  const previous = "existing disposable destination";
+  const storageName = `picker-timed-text-${randomUUID()}`;
+  const input = Buffer.from(timedTextFixture.inputBase64, "base64");
+  expect(input.byteLength).toBe(timedTextFixture.inputBytes);
+  expect(createHash("sha256").update(input).digest("hex")).toBe(timedTextFixture.inputSha256);
+  const view = await context.newPage();
+  const unexpectedRequests: string[] = [];
+  view.on("request", request => {
+    const url = new URL(request.url());
+    if (url.origin !== expectedOrigin || request.method() !== "GET" || request.postData() !== null ||
+        request.url().includes(name) || request.url().includes(outputName)) {
+      unexpectedRequests.push(request.method());
+    }
+  });
+  const selectInput = () => view.getByTestId("file-input").setInputFiles({
+    name, mimeType: "video/mp4", buffer: input,
+  });
+  const profile = view.getByTestId("format-select").locator('option[value="mp4-to-vtt"]');
+  const convert = view.getByTestId("convert-button");
+  const readOutput = () => view.evaluate(async ({ storageName, outputName }) => {
+    const root = await navigator.storage.getDirectory();
+    const directory = await root.getDirectoryHandle(storageName);
+    const data = await (await directory.getFileHandle(outputName)).getFile();
+    if (data.size > 4096) throw new Error("Synthetic picker output exceeds test bounds");
+    return data.text();
+  }, { storageName, outputName });
+
+  try {
+    await view.goto("/");
+    await selectInput();
+    await expect(view.getByTestId("format-select")).toBeVisible();
+    await expect(profile).toHaveCount(0);
+    await view.goto("/?timed-text-picker=1&fault=write&directory=1");
+    await selectInput();
+    await expect(profile).toHaveText(/local qualification/);
+    expect(await view.evaluate(() => typeof window.__WITHIN_TEST__)).toBe("undefined");
+    await view.getByTestId("format-select").selectOption("mp4-to-vtt");
+    const tracks = view.getByTestId("timed-text-track-select");
+    await expect(tracks.locator("option")).toHaveCount(3);
+    await tracks.selectOption(String(timedTextFixture.trackId));
+    await expect(convert).toBeDisabled();
+
+    await view.evaluate(async ({ storageName, outputName, previous }) => {
+      const root = await navigator.storage.getDirectory();
+      const directory = await root.getDirectoryHandle(storageName, { create: true });
+      const handle = await directory.getFileHandle(outputName, { create: true });
+      const sentinel = await handle.createWritable();
+      await sentinel.write(previous);
+      await sentinel.close();
+      let attempts = 0;
+      Object.defineProperty(window, "showSaveFilePicker", {
+        configurable: true,
+        value: async (options?: { suggestedName?: string }) => {
+          if (!options?.suggestedName?.endsWith(".vtt")) {
+            throw new Error("The app did not suggest a WebVTT destination");
+          }
+          if (++attempts === 1) throw new DOMException("Picker cancelled", "AbortError");
+          return handle;
+        },
+      });
+    }, { storageName, outputName, previous });
+    const picker = view.getByRole("button", { name: /Choose destination file/ });
+    await picker.click();
+    await expect(convert).toBeDisabled();
+    expect(await readOutput()).toBe(previous);
+    await picker.click();
+    await expect(view.getByRole("button", { name: new RegExp(outputName) })).toBeVisible();
+    await convert.click();
+    await expect(convert).toHaveText(/Convert again/, { timeout: 25_000 });
+    expect(await readOutput()).toBe(timedTextFixture.expectedVtt);
+    expect(unexpectedRequests).toEqual([]);
+    expect(await view.evaluate(async () => {
+      const root = await navigator.storage.getDirectory();
+      for await (const [name] of root.entries()) {
+        if (/^within-(?:test|stage)-mp4-to-vtt/.test(name)) return true;
+      }
+      return false;
+    })).toBe(false);
+  } finally {
+    try {
+      await view.evaluate(async name => {
+        const root = await navigator.storage.getDirectory();
+        await root.removeEntry(name, { recursive: true }).catch(error => {
+          if (!(error instanceof DOMException) || error.name !== "NotFoundError") throw error;
+        });
+      }, storageName);
+    } finally {
+      await view.close();
+    }
   }
 });
 

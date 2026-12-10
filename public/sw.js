@@ -1,4 +1,4 @@
-const CACHE_NAME = "within-shell-v36";
+const CACHE_NAME = "within-shell-v37";
 const APP_SHELL = [
   "/",
   "/icon.svg",
@@ -49,6 +49,7 @@ self.addEventListener("fetch", (event) => {
     request.method !== "GET" ||
     url.origin !== self.location.origin ||
     url.searchParams.get("test") === "1" ||
+    url.searchParams.has("timed-text-picker") ||
     url.pathname === "/test-validator.html" ||
     isSvgQualificationAsset(url.pathname)
   ) {

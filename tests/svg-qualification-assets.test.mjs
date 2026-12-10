@@ -64,18 +64,18 @@ test("service worker refuses to consult any cache for SVG qualification assets a
     URL, Promise,
     self: { location: { origin: "https://converter.invalid" }, clients: { claim() {} },
       addEventListener(name, fn) { handlers.set(name, fn); } },
-    caches: { keys: async () => ["within-shell-v35", "within-shell-v36", "unrelated"],
+    caches: { keys: async () => ["within-shell-v35", "within-shell-v36", "within-shell-v37", "unrelated"],
       async delete(key) { deleted.push(key); },
       async match(request) { consulted.push(request.url); return "cached static asset"; } },
   });
   let activation;
   handlers.get("activate")({ waitUntil(value) { activation = value; } });
   await activation;
-  assert.deepEqual(deleted, ["within-shell-v35"]);
+  assert.deepEqual(deleted, ["within-shell-v35", "within-shell-v36"]);
   for (const pathname of ["/engines/svg/resvg.wasm", "/engines%2fsvg/resvg.wasm", "/engines/SVG/build-manifest.json",
-    "/other%2f..%2fengines%2fsvg/resvg.wasm"]) {
+    "/other%2f..%2fengines%2fsvg/resvg.wasm", "/?timed-text-picker=1"]) {
     handlers.get("fetch")({ request: { url: "https://converter.invalid" + pathname, method: "GET" },
-      respondWith() { assert.fail("SVG qualification asset reached service-worker cache"); } });
+      respondWith() { assert.fail("Qualification request reached service-worker cache"); } });
   }
   assert.deepEqual(consulted, []);
   let response;

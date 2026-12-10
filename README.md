@@ -370,6 +370,21 @@ Repeat on an explicitly selected second location to claim that coverage.
 The public CSV check does not qualify withheld routes, job cancellation,
 mid-write permission loss, or full-process-tree memory.
 
+For the private timed-text routes, serve the production build on loopback
+and manually open `/?timed-text-picker=1` without `test=1`. It adds only the
+matching private WebVTT choice for MP4, MOV or 3GP, labeled “local
+qualification”; it uses the normal native Save dialog and direct writer.
+There is no fault injection or automatic test-storage output in this mode.
+
+For a small MP4 sign-off, decode `inputBase64` from
+`fixtures/media/timed-text-picker-small.json` into a disposable MP4 in a
+new repository-local `work` subdirectory. Verify `inputSha256`, select the
+local WebVTT route and track **3 (spa)**, cancel the first dialog, then
+choose a disposable `.vtt` destination and retry. Compare the file to
+`expectedVtt` byte-for-byte; the cue from track 2 must be absent. Remove
+the generated MP4 and VTT after validation. This is still a manual
+checklist, not a claim that the native dialog has been tested.
+
 ## Verified public routes
 
 The selector and published matrix are generated from

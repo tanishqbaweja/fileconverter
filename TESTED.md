@@ -1,5 +1,21 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **private timed-text picker entry**. Eighteen focused unit
+checks, lint, TypeScript, production packaging and two headless Chrome
+end-to-end checks passed. The private MP4 choice is hidden in normal use;
+loopback picker cancellation/retry preserved an existing sentinel then
+produced the exact selected track. The headless test injected only the
+dialog selection and used a real browser handle. No actual OS dialog,
+second drive, process-tree stress or public promotion.
+[Receipt](evidence/2026-12-10-timed-text-picker-qualification.json).
+
+2026-12-10 UTC **hosted image recovery PASS**. `48437135824` on
+`2c10a2ac`: all 153 image cases passed (4.4 minutes), localhost
+qualification package and owned cleanup passed. The four green suites
+from the preceding matrix were not rerun. This is headless validation,
+not public SVG, native picker or full-tree memory evidence.
+[Receipt](evidence/2026-12-10-hosted-image-2c10a2ac.json).
+
 2026-12-10 UTC **direct writer initialization abort**. Eleven focused unit
 checks, TypeScript, and affected-file lint passed. A new production build
 passed a focused public CSV→TSV direct-writer check in headless installed

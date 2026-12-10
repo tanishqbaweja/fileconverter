@@ -7,7 +7,7 @@ import { createVpxCompiledCoreSlot } from "../../lib/vpx-compiled-core";
 import { createMpeg2CompiledCoreSlot } from "../../lib/mpeg2-compiled-core";
 import { MPEG2_JOB_PROFILE } from "../../lib/mpeg2-stage-policy";
 import { acquireOpfsActivity, batchUsesOpfs, describeOpfsSweep, sweepOpfsTemporaryStorage, usesStagedOutput } from "../../lib/opfs-activity";
-import { isTimedTextQualification, timedTextTrackChoices, TIMED_TEXT_QUALIFICATION_INPUTS } from "../../lib/timed-text-qualification";
+import { isTimedTextPickerQualification, isTimedTextQualification, timedTextTrackChoices, TIMED_TEXT_QUALIFICATION_INPUTS } from "../../lib/timed-text-qualification";
 import { CORRECTED_DIRECT_MKV_PROFILE, CORRECTED_DIRECT_MKV_QUERY } from "../../lib/mkv-corrected-direct-qualification";
 import { runMpeg2QualificationJob, validateMpeg2QualificationRequest, type Mpeg2QualificationResult } from "../../lib/mpeg2-qualification-job";
 import { isVpxDecoderProfile } from "../../lib/vpx-decoder-policy";
@@ -18,6 +18,7 @@ import {
   formatById,
   preferredProfileFor,
   publicProfilesFor,
+  timedTextPickerProfilesFor,
   temporarilyWithheldProfilesFor,
   type ConversionProfile,
 } from "../../lib/capability-registry";
@@ -498,15 +499,24 @@ export function ConverterApp() {
   const testCleanupMode =
     testMode &&
     new URLSearchParams(window.location.search).get("cleanup") === "1";
+  const timedTextPicker = typeof window !== "undefined" &&
+    isTimedTextPickerQualification(window.location.hostname, window.location.search);
+  const timedTextQualification = testMode || timedTextPicker;
+  const availableProfiles = useCallback(
+    (format: string) => timedTextPicker
+      ? timedTextPickerProfilesFor(format)
+      : publicProfilesFor(format, testMode),
+    [testMode, timedTextPicker],
+  );
   const profiles = useMemo(
-    () => publicProfilesFor(inputFormat, testMode),
-    [inputFormat, testMode],
+    () => availableProfiles(inputFormat),
+    [availableProfiles, inputFormat],
   );
   const selectedProfile = useMemo(
     () => profiles.find((profile) => profile.id === profileId) ?? null,
     [profileId, profiles],
   );
-  const isTimedTextJob = testMode && isTimedTextQualification(selectedProfile?.id);
+  const isTimedTextJob = timedTextQualification && isTimedTextQualification(selectedProfile?.id);
   const timedTextChoices = timedTextSource && timedTextSource.file === file ? timedTextSource.choices : [];
   const selectedTimedTextTrackId = isTimedTextJob && timedTextSelection && timedTextSelection.file === file &&
     timedTextChoices.some(choice => choice.id === timedTextSelection.id) ? timedTextSelection.id : undefined;
@@ -574,7 +584,7 @@ export function ConverterApp() {
         ]);
         if (cancelled) return;
         setSourceMediaInspection(inspection);
-        if (testMode && inspection?.streams && TIMED_TEXT_QUALIFICATION_INPUTS.some(format => format === inputFormat))
+        if (timedTextQualification && inspection?.streams && TIMED_TEXT_QUALIFICATION_INPUTS.some(format => format === inputFormat))
           setTimedTextSource({ file, choices: timedTextTrackChoices(inspection.streams) });
         setSourceStructuredInspection(structuredInspection);
         setSourceImageInspection(imageInspection);
@@ -615,7 +625,7 @@ export function ConverterApp() {
       cancelled = true;
       inspectionAbortController.abort();
     };
-  }, [batchFiles.length, file, inputFormat, profiles, testMode]);
+  }, [batchFiles.length, file, inputFormat, profiles, timedTextQualification]);
 
   useEffect(() => {
     let disposed = false;
@@ -1148,7 +1158,7 @@ export function ConverterApp() {
         if (fileInputRef.current) fileInputRef.current.value = "";
         return;
       }
-      const nextProfiles = publicProfilesFor(detected, testMode);
+      const nextProfiles = availableProfiles(detected);
       setFile(nextFile);
       setBatchFiles(nextFiles);
       setInputFormat(detected);
@@ -1175,7 +1185,7 @@ export function ConverterApp() {
       setCompletedBatchOutputNames([]);
       setBatchCompleted(0);
     },
-    [jobState, testMode],
+    [availableProfiles, jobState],
   );
 
   const onFileInput = (event: ChangeEvent<HTMLInputElement>) => {
@@ -1999,6 +2009,7 @@ export function ConverterApp() {
                     {profiles.map((profile) => (
                       <option key={profile.id} value={profile.id}>
                         {formatById(profile.output)?.label ?? profile.output}
+                        {timedTextPicker && isTimedTextQualification(profile.id) ? " (local qualification)" : ""}
                       </option>
                     ))}
                   </select>

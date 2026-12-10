@@ -4,6 +4,17 @@ Updated 2026-12-10 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Private timed-text routes can now reach the real picker on loopback
+
+`/?timed-text-picker=1` adds only the matching private MP4/MOV/3GP WebVTT
+choice to the normal UI on loopback, without enabling the automatic OPFS
+test destination. A headless production MP4 check using an injected picker
+preserved the existing sentinel on cancel, then saved the exact selected
+track via a real browser handle. The normal offline direct-save regression
+also passed. These routes are still private. Use the README protocol for a
+human-led native dialog and explicit second-location check.
+[Receipt](evidence/2026-12-10-timed-text-picker-qualification.json).
+
 ## Shared direct writer startup cleanup passed focused checks
 
 Abort the not-yet-committed destination stream before reporting initial
@@ -16,15 +27,24 @@ human-led native picker protocol. No large or headed run started.
 
 ## Latest browser matrix and release engine evidence
 
+[Image-only recovery 48437135824](https://github.com/tanishqbaweja/fileconverter/actions/runs/48437135824)
+passed **153/153** on `2c10a2ac` (4.4 minutes of tests). The localhost-only
+image qualification package and owned runtime cleanup passed, too. The
+other four suites were not repeated; the two recorded runs cover 962 passes
+across the same runtime before the later direct writer change. Keep the
+receipt boundaries; this does not make private SVG public or clear Windows
+memory and native dialog gates.
+[Image recovery receipt](evidence/2026-12-10-hosted-image-2c10a2ac.json).
+
 [Run 48419973562](https://github.com/tanishqbaweja/fileconverter/actions/runs/48419973562)
 on `3715caf6` passed media-remux (554), streaming (238), audio metadata
 (9), and audio destinations (8). Image was 84 passed / 69 failed. Of the
 69 failures, 68 came from a wait that permitted idle before conversion
 started, and one APNG cancellation lost a race against completion. All five
 jobs removed their owned runtimes. The image package check after the failed
-suite was skipped. The test repair waits for a terminal state and cancels
-after real ZIP writes on a larger bounded APNG source. Only `image-verify`
-should be repeated; the production runtime and limits are unchanged.
+suite was skipped. The test-only repair waits for a terminal state and
+cancels after real ZIP writes on a larger bounded APNG source. The
+successful image-only rerun is recorded above.
 [Exact receipt](evidence/2026-12-09-browser-matrix-3715caf6.json).
 
 All 11 default-release native Wasm engine trees (93 files / 19 Wasm) match

@@ -3,6 +3,17 @@ import type { SourceStreamInspection } from "./media-source-inspection";
 export const TIMED_TEXT_QUALIFICATION_INPUTS = ["mp4", "mov", "3gp"] as const;
 export const TIMED_TEXT_QUALIFICATION_PROFILES = TIMED_TEXT_QUALIFICATION_INPUTS.map(input => `${input}-to-vtt`);
 
+function isLoopback(hostname: string): boolean {
+  return hostname === "127.0.0.1" || hostname === "localhost" || hostname === "[::1]";
+}
+
+export function isTimedTextPickerQualification(hostname: string, search: string): boolean {
+  if (!isLoopback(hostname)) return false;
+  const query = new URLSearchParams(search);
+  // Do not combine the normal picker with the fault-injection/OPFS runner.
+  return !query.has("test") && query.get("timed-text-picker") === "1";
+}
+
 export function isTimedTextQualification(profileId?: string | null): boolean {
   return !!profileId && TIMED_TEXT_QUALIFICATION_PROFILES.includes(profileId);
 }
@@ -12,7 +23,7 @@ export function isTimedTextTrackId(value: unknown): value is number {
 }
 
 export function requirePrivateTimedTextSelection(hostname: string, value: unknown, destinationMode: string): number {
-  if (!["127.0.0.1", "localhost", "[::1]"].includes(hostname)) {
+  if (!isLoopback(hostname)) {
     throw new Error("Timed-text WebVTT extraction is restricted to local qualification.");
   }
   if (destinationMode !== "handle" && destinationMode !== "opfs-test") {

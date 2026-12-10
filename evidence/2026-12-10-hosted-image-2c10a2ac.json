@@ -1,0 +1,22 @@
+{
+  "scope": "Focused hosted image-conversion and independent-validator recovery",
+  "commit": "2c10a2ac93ec90e38cc7a75fad06d6ebbaf70ed3",
+  "runId": 48437135824,
+  "jobId": 148778817898,
+  "dispatch": "image-verify",
+  "startedUtc": "2026-12-10T00:09:24Z",
+  "completedUtc": "2026-12-10T00:16:15Z",
+  "conclusion": "success",
+  "imageTests": {"passed":153,"failed":0,"skipped":0,"reportedRuntime":"4.4m"},
+  "privateLocalhostSvgQualificationPackageCheck": "passed",
+  "ownedCiRuntimeRemoved": true,
+  "portabilityPrivacyAndEnginesReplayed": false,
+  "earlierMatrix": {
+    "commit": "3715caf675fdfab0d951ec48c4885bdb0c1c6074",
+    "runId": 48419973562,
+    "otherFourSuitesPassed": 809,
+    "otherFourSuitesReplayed": false,
+    "productionRuntimeChangedBetweenMatrixAndRerun": false
+  },
+  "limitations": "The two runs jointly support the five test suites at their pinned revisions. Not a single exact-current-head run, a Windows full-tree stress pass, a headed/native-picker pass, or public SVG acceptance."
+}

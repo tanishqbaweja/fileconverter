@@ -1,4 +1,4 @@
-import { TIMED_TEXT_QUALIFICATION_INPUTS } from "./timed-text-qualification.ts";
+import { isTimedTextQualification, TIMED_TEXT_QUALIFICATION_INPUTS } from "./timed-text-qualification.ts";
 
 export type EngineId =
   | "compression-stream"
@@ -6420,6 +6420,15 @@ export function publicProfilesFor(
         (profile.id === "xz-compress" && input !== "xz")) &&
       (includePending || isPublishedProfile(profile)),
   );
+}
+
+/** Caller must opt in on loopback. Never used by the public support catalogue. */
+export function timedTextPickerProfilesFor(input: string): readonly ConversionProfile[] {
+  return [
+    ...publicProfilesFor(input),
+    ...privateQualificationProfiles.filter(profile =>
+      profile.input === input && isTimedTextQualification(profile.id)),
+  ];
 }
 
 export function preferredProfileFor(

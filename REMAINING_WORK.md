@@ -1,5 +1,20 @@
 # Remaining work audit
 
+2026-12-10 UTC A-03 / M-03 / T-06 **private subtitle picker wiring verified
+headlessly**. The loopback-only opt-in exposes only the private MP4/MOV/3GP
+WebVTT choice and uses the normal destination UI. A production MP4 test
+proved injected cancellation, unchanged sentinel, retry, exact independent
+selected-track output and cleanup. The actual OS dialog and second
+destination remain pending human validation. No public expansion.
+[Receipt](evidence/2026-12-10-timed-text-picker-qualification.json).
+
+2026-12-10 UTC T-10 **image-only hosted recovery passed**. Run
+`48437135824` on `2c10a2ac`: 153/153, localhost qualification package and
+owned runtime cleanup. The four previously green suites were not rerun.
+Paired results cover all five suites on an unchanged runtime, before later
+product changes. No current native dialog, Windows memory, or SVG release
+acceptance. [Receipt](evidence/2026-12-10-hosted-image-2c10a2ac.json).
+
 2026-12-10 UTC A-03 / T-05 **shared direct writer setup-error cleanup**.
 If initial truncate or writer acquisition rejects, the uncommitted stream is
 aborted before the parent receives the error and terminates the worker.
