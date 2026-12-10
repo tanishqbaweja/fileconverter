@@ -25,6 +25,9 @@ export interface ConversionMetrics {
   /** Explicit JS input-buffer bookkeeping only, never a substitute for process memory. */
   audioInputTransport?: { strategy: "persistent-byob"; maximumBufferBytes: number; readCalls: number; streamOpens: number; seekReopens: number;
     explicitBufferAllocations: number; explicitAllocatedBufferBytes: number; maximumReadBytes: number; inFlight: number; peakInFlight: number };
+  /** Local private MKV ownership milestones, not evidence of garbage collection or OS memory. */
+  mkvInputLifecycle?: { opened: number; released: number; releaseFailures: number;
+    nativeReadyAt: number | null; nativeSettledAt: number | null; inputFinalizedAt: number | null };
   wasmMemoryBytes?: number;
   peakWasmMemoryBytes?: number;
   /** Actual resvg linear-buffer observations. An unobservable maximum is never inferred from a manifest. */

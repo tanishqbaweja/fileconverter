@@ -81,6 +81,7 @@ const startupHevcControl = process.argv[2] === "--h264-startup-hevc-control";
 const startupSimpleControl = process.argv[2] === "--h264-startup-no-b-control";
 const edgeQualification = process.argv[5] === "--browser=edge";
 const braveQualification = process.argv[5] === "--browser=brave";
+const traceInputLifecycle = process.argv[6] === "--trace-input-lifecycle";
 const alternativeBrowser = edgeQualification ? "edge" : braveQualification ? "brave" : null;
 const qualificationBrowserName = edgeQualification ? "Edge" : braveQualification ? "Brave" : "Chrome";
 const headerH264Regression = headerParserH264Regression(process.argv.slice(2, alternativeBrowser ? 5 : undefined));
@@ -93,6 +94,7 @@ const headerProductionStaticSmall = process.argv[2] === "--hevc-header-parser-pr
 const headerProductionStaticRepeats = process.argv[2] === "--hevc-header-parser-production-static-scale-5gb-repeats-cache";
 if (edgeQualification) assert.ok(headerProductionStaticSmall || headerProductionStaticRepeats, "Only small and exact 5.35 GB served-static repeat modes are supported in Edge");
 if (braveQualification) assert.ok(headerProductionStaticSmall || headerProductionStaticRepeats, "Only small and exact 5.35 GB served-static repeat modes are supported in Brave");
+if (traceInputLifecycle) assert.ok(braveQualification && headerProductionStaticSmall, "The input lifecycle trace is a bounded Brave small diagnostic only");
 const boundSmallRecovery = edgeQualification ? currentEdgeMkvProductionRecovery : braveQualification ? currentBraveMkvProductionRecovery : currentMkvProductionRecovery;
 const inspectQualificationBrowser = edgeQualification ? async () => {
   const timeoutMs = headerProductionStaticRepeats ? 15000 : 5000, start = Date.now();
@@ -149,7 +151,7 @@ const repeatJobs = protectedRepeats || largeScalingRepeats;
 const compareDestinations = sustained || process.argv[2] === "--edit-list-aac-destination-control";
 const exactAacCandidate = pinnedHevc || probeDecoder || complexTimeline || protectedMode || compareDestinations || process.argv[2] === "--edit-list-aac-candidate";
 const editListCandidate = exactAacCandidate || process.argv[2] === "--edit-list-candidate";
-assert.equal(process.argv.length, (editListCandidate ? headerH264Regression ? 6 : 5 : stagedDiagnostic ? 3 : 2) + Number(alternativeBrowser !== null));
+assert.equal(process.argv.length, (editListCandidate ? headerH264Regression ? 6 : 5 : stagedDiagnostic ? 3 : 2) + Number(alternativeBrowser !== null) + Number(traceInputLifecycle));
 const root = path.resolve(import.meta.dirname, ".."), execute = promisify(execFile), profileId = "mkv-to-mp4";
 const syntheticName = scalingLoopControl ? "within-test-scaled-hevc" : complexTimeline ? "within-test-complex-remux-source" : sustained ? "within-test-sustained-hevc-aac" : "within-test-synthetic-hevc-aac";
 const mib = 1048576, minSustainedBytes = 128 * mib, maxSustainedBytes = 256 * mib;
@@ -264,6 +266,10 @@ if (headerProductionStatic) {
 }
 if (headerProductionStaticRetention) report.scope = "One real 5.35 GB served-static browser conversion for renderer attribution; three bounded light allocator checkpoints: pre-input, active after 1 GiB output, stable cleanup. Identical content and full-tree cap with no GC or service change. Sampling perturbs the browser; not the failed repeat replay, steady-state allocator causation, or acceptance.";
 if (headerProductionStaticListenerCensus) report.scope += " Also counts explicit main-world listener method calls by target family; does not observe isolated worlds, native registrations or on* properties, or equate calls to live listeners.";
+if (traceInputLifecycle) {
+  report.diagnosticOnly = true;
+  report.scope += " Records worker arrival/exit and native-ready, native-exit, BYOB release and output-validation timestamps, without changing the original whole-tree window or using per-phase peaks to qualify a route.";
+}
 const hashFile = async file => {
   const hash = createHash("sha256");
   for await (const bytes of createReadStream(file, { highWaterMark: 262144 })) hash.update(bytes);
@@ -707,6 +713,16 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
         worker.once("close", () => inspection.closed++);
       });
     }
+    if (traceInputLifecycle) {
+      const trace = result.inputLifecycleTrace = { workers: [], phaseEvidenceIsNotAcceptance: true };
+      page.on("worker", worker => {
+        if (worker.url() !== server.baseURL + result.releaseWorker.asset) return;
+        if (trace.workers.length >= 16) { fail(new Error("Too many observed conversion worker lifetimes")); return; }
+        const row = { appearedAt: Date.now(), closedAt: null };
+        trace.workers.push(row);
+        worker.once("close", () => { row.closedAt = Date.now(); });
+      });
+    }
     await context.addInitScript(`window.__WITHIN_AUDIO_VALIDATION_CHUNK__=(${encodeBoundedValidationChunk.toString()});`);
     if (headerProductionDirect) await context.addInitScript(observeCorrectedDirectLaunches);
     if (headerProductionStaticListenerCensus) {
@@ -850,6 +866,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       if (retention) assert.equal((await retention.capture(`job-${result.cases.length}-before`)).error, null);
       await guard(page.locator('[data-testid="format-select"]').selectOption(profileId));
       await captureListenerCalls("beforeStart");
+      if (traceInputLifecycle) row.inputLifecycleWindow = { clickStartedAt: Date.now(), terminalObservedAt: null, outputRemovedAt: null };
       if (cancel && (sustained || headerProductionDirectSmall)) {
         await guard(page.locator('[data-testid="convert-button"]').click());
         const minimumBytes = headerProductionDirectSmall ? 65536 : 2 * mib;
@@ -907,7 +924,14 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       }
       await guard(page.waitForFunction(() => ["complete", "error", "cancelled"].includes(window.__WITHIN_TEST__?.getState().jobState), undefined, { timeout: largeRun ? 180000 : 45000 }));
       if (largeRun) { protectedTerminal = Date.now(); row.conversionWindow.end = protectedTerminal; }
+      if (traceInputLifecycle) row.inputLifecycleWindow.terminalObservedAt = Date.now();
       const state = await page.evaluate(() => window.__WITHIN_TEST__.getState()); row.state = state.jobState; row.metrics = state.metrics;
+      if (traceInputLifecycle) {
+        const life = row.metrics?.mkvInputLifecycle;
+        assert.ok(life && life.opened > 0 && life.released === life.opened && life.releaseFailures === 0, "Every opened worker BYOB reader must release");
+        const times = [row.inputLifecycleWindow.clickStartedAt, life.nativeReadyAt, life.nativeSettledAt, life.inputFinalizedAt, row.inputLifecycleWindow.terminalObservedAt];
+        assert.ok(times.every((t, index) => Number.isSafeInteger(t) && (!index || t >= times[index - 1])), "Worker lifecycle clocks must be ordered");
+      }
       if (headerProductionDirect) {
         const observed = await page.evaluate(() => window.__WITHIN_DIRECT_MKV_LAUNCHES__);
         assert.equal(observed.length, repeatJobs ? result.cases.length : 1, "Exactly one production worker launch per job in this page");
@@ -1112,6 +1136,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
         assert.equal(row.metrics.peakPendingOperations, 1); assert.equal(row.metrics.pendingOperations, 0);
       }
       assert.deepEqual(await entries(), []); row.outputRemoved = true;
+      if (traceInputLifecycle) row.inputLifecycleWindow.outputRemovedAt = Date.now();
       if (repeatJobs) {
         await drain();
         row.memory = summarizeProtectedWindow(samples, row.conversionWindow, result.blank.privateBytes);
@@ -1330,6 +1355,7 @@ try {
     "lib/opfs-activity.ts", "scripts/lib/mkv-static-package.mjs", "lib/media-source-inspection.ts", "lib/media-source-inspection-client.ts", "workers/media-source-inspection.worker.ts",
     "scripts/lib/mkv-header-native-cache.mjs", ...headerNativeCodeCache.map(entry => entry.file),
     "scripts/lib/production-worker-binding.mjs", "scripts/lib/mkv-hevc-header-core-reference.mjs", hevcHeaderLoopReference.file);
+  if (traceInputLifecycle) sourceFiles.push("lib/conversion-protocol.ts", "workers/mkv-input-reader-lifecycle.ts");
   if (alternativeBrowser) sourceFiles.push("scripts/lib/timed-text-browser-pins.mjs", "scripts/lib/timed-text-browser-control.mjs",
     "scripts/lib/installed-chrome-pin.mjs", "scripts/lib/installed-compatibility-plan.mjs",
     "scripts/lib/graceful-owned-chromium-cleanup.mjs", "scripts/lib/owned-chromium-cleanup.mjs",
@@ -1583,7 +1609,7 @@ try {
     assert.equal(report.arms[0].status, "passed-loop-source-fidelity-control");
     assert.equal(await hashFile(created.file), report.fixture.sha256);
     assertQualificationBrowserPinsEqual(await inspectQualificationBrowser(), baseline.browser);
-    report.status = headerProductionStaticSmall ? "passed-production-static-small-not-public-or-scale-acceptance" : headerProductionDirect ? "passed-unmodified-production-direct-small-not-public-or-scale-acceptance" : headerStagedIntegration ? "passed-unmodified-production-staged-header-core-not-public-or-scale-acceptance" : "passed-loop-source-fidelity-control-not-large-file-or-public-acceptance";
+    report.status = traceInputLifecycle ? "passed-brave-input-lifecycle-diagnostic-not-scale-acceptance" : headerProductionStaticSmall ? "passed-production-static-small-not-public-or-scale-acceptance" : headerProductionDirect ? "passed-unmodified-production-direct-small-not-public-or-scale-acceptance" : headerStagedIntegration ? "passed-unmodified-production-staged-header-core-not-public-or-scale-acceptance" : "passed-loop-source-fidelity-control-not-large-file-or-public-acceptance";
   } else if (complexTimeline) {
     const fixture = path.join(fixtureRuntime.directory, `${syntheticName}.mkv`), originalFixture = path.join(root, selectedComplexFixture.file);
     assert.equal((await stat(originalFixture)).size, selectedComplexFixture.bytes);

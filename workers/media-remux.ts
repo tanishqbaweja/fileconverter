@@ -18,6 +18,7 @@ import { explainAudioMetadataBudgetError } from "../lib/audio-metadata-budget-er
 import { requiresPersistentVorbisInput } from "../lib/audio-input-policy";
 import { createMediaTimelineObserver } from "../lib/media-progress";
 import { CORRECTED_DIRECT_MKV_CORE, CORRECTED_DIRECT_MKV_PROFILE, CORRECTED_DIRECT_MKV_WRITE_BYTES } from "../lib/mkv-corrected-direct-qualification";
+import { releaseMkvInputReader } from "./mkv-input-reader-lifecycle";
 import type { WebCodecsVp9Core } from "./webcodecs-vp9-core";
 
 const REMUX_MODULE_URL = "/engines/remux/within-remux.mjs";
@@ -298,6 +299,18 @@ export async function runMediaRemux({
     finally { inputReader = null; }
   };
   let inputReaderPosition = -1;
+  const mkvInputLifecycle: ConversionMetrics["mkvInputLifecycle"] = correctedDirectMkv ? {
+    opened: 0, released: 0, releaseFailures: 0, nativeReadyAt: null, nativeSettledAt: null, inputFinalizedAt: null,
+  } : undefined;
+  if (mkvInputLifecycle) metrics.mkvInputLifecycle = mkvInputLifecycle;
+  const finishMkvInputReader = async (reason: string | null): Promise<void> => {
+    const reader = inputReader;
+    inputReader = null;
+    inputReaderPosition = -1;
+    if (!reader || !mkvInputLifecycle) return;
+    try { await releaseMkvInputReader(reader, reason); mkvInputLifecycle.released++; }
+    catch (error) { mkvInputLifecycle.releaseFailures++; throw error; }
+  };
   const persistentAudioInput = requiresPersistentVorbisInput(profileId, remuxProfile, file.size);
   const audioInputTransport = persistentAudioInput ? {
     strategy: "persistent-byob" as const, maximumBufferBytes: MAX_AVIO_CHUNK, readCalls: 0, streamOpens: 0, seekReopens: 0,
@@ -488,11 +501,13 @@ export async function runMediaRemux({
       try {
       if (!inputReader || inputReaderPosition !== offset) {
         if (audioInputTransport) { audioInputTransport.streamOpens++; if (inputReader) audioInputTransport.seekReopens++; }
-        await inputReader?.cancel("FFmpeg input seek");
+        if (mkvInputLifecycle && inputReader) await finishMkvInputReader("FFmpeg input seek");
+        else await inputReader?.cancel("FFmpeg input seek");
         inputReader = file
           .slice(offset)
           .stream()
           .getReader({ mode: "byob" });
+        if (mkvInputLifecycle) mkvInputLifecycle.opened++;
         inputReaderPosition = offset;
       }
       if (inputBuffer.byteLength < destination.byteLength) {
@@ -503,7 +518,8 @@ export async function runMediaRemux({
       );
       assertActive();
       if (done || !value) {
-        inputReader = null;
+        if (mkvInputLifecycle) await finishMkvInputReader(null);
+        else inputReader = null;
         inputReaderPosition = file.size;
         return 0;
       }
@@ -727,18 +743,19 @@ export async function runMediaRemux({
       : remuxProfile === 10 || remuxProfile === 11
         ? VP9_WASM_URL
         : REMUX_WASM_URL;
-  const imported = webCodecsVp9Core
-    ? { default: webCodecsVp9Core.factory }
-    : vpxDecoderCore
-    ? { default: vpxDecoderCore.factory }
-    : mpeg2Runtime && mpeg2SplitCore
-    ? { default: (options: RemuxFactoryOptions) =>
-        mpeg2Runtime.createMpeg2SplitRuntime(options, mpeg2SplitCore) }
-    : (await import(
-    /* @vite-ignore */ moduleUrl
-  )) as { default: RemuxModuleFactory };
   let engineModule: RemuxModule | undefined;
+  let nativeJobPassed = false;
   try {
+    const imported = webCodecsVp9Core
+      ? { default: webCodecsVp9Core.factory }
+      : vpxDecoderCore
+      ? { default: vpxDecoderCore.factory }
+      : mpeg2Runtime && mpeg2SplitCore
+      ? { default: (options: RemuxFactoryOptions) =>
+          mpeg2Runtime.createMpeg2SplitRuntime(options, mpeg2SplitCore) }
+      : (await import(
+      /* @vite-ignore */ moduleUrl
+    )) as { default: RemuxModuleFactory };
     engineModule = await imported.default({
       withinBridge: bridge,
       locateFile: (path) =>
@@ -782,13 +799,17 @@ export async function runMediaRemux({
       videoArguments, usesCertifiedSpecialistAbi ? "legacy-specialist-9" : "general-12");
     // Record exactly the argument used by this call, not inferred encoder state.
     if (!usesCertifiedSpecialistAbi) metrics.audioQualityArgument = qualityArgument;
-    const result = await engineModule.ccall(
-      aiffSpecialistCore ? "within_aiff" : "within_remux",
-      "number",
-      arguments_.map(() => "number" as const),
-      arguments_,
-      { async: true },
-    );
+    if (mkvInputLifecycle) mkvInputLifecycle.nativeReadyAt = Date.now();
+    let result: number;
+    try {
+      result = await engineModule.ccall(
+        aiffSpecialistCore ? "within_aiff" : "within_remux",
+        "number",
+        arguments_.map(() => "number" as const),
+        arguments_,
+        { async: true },
+      );
+    } finally { if (mkvInputLifecycle) mkvInputLifecycle.nativeSettledAt = Date.now(); }
     if (isCancelled()) {
       throw new DOMException("Conversion cancelled", "AbortError");
     }
@@ -806,8 +827,21 @@ export async function runMediaRemux({
         explainAudioMetadataBudgetError(engineErrors.join(" | ") || `FFmpeg remux failed with code ${result}.`),
       );
     }
+    nativeJobPassed = true;
   } finally {
-    if (mpeg2Runtime || webCodecsVp9Core) {
+    if (mkvInputLifecycle) {
+      // Stop browser-side source work before destination close/abort and
+      // worker replacement, even if native exits early or the sink rejects.
+      try {
+        await finishMkvInputReader("MKV conversion finished");
+        if (mkvInputLifecycle.releaseFailures !== 0) throw new Error("An earlier MKV source reader did not release");
+      }
+      catch (error) {
+        if (nativeJobPassed) throw new Error("The MKV input stream did not release safely.", { cause: error });
+        // Keep the original conversion failure; the local counter records
+        // this secondary cleanup failure without copying any source details.
+      } finally { mkvInputLifecycle.inputFinalizedAt = Date.now(); }
+    } else if (mpeg2Runtime || webCodecsVp9Core) {
       try {
         engineModule?.dispose?.();
       } finally {
