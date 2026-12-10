@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { readPreSvgPublicationRegistry } from "./pre-svg-publication-registry.mjs";
+import { readHistoricalPrivacySuite } from "./historical-browser-suites.mjs";
 import { reverseReviewedSvgReleaseHost } from "./reviewed-svg-release-host.mjs";
 const pins = {
   "vite.config.ts": { bytes: 2134, sha256: "ef3bc4603131a48d6f6b013671f86b73a22cc40226196cb037c4b756700d61ae",
@@ -30,6 +31,7 @@ export function decodePreCiRuntimeInput(file, archive) {
 }
 export async function readPreCiRuntimeInput(file, { readLive } = {}) {
   if (file === "lib/capability-registry.ts") return readPreSvgPublicationRegistry();
+  if (file === "tests/browser/privacy-offline.spec.ts") return readHistoricalPrivacySuite();
   if (file === "lib/static-host-request-policy.ts") return reverseReviewedSvgReleaseHost(file,
     await (readLive ? readLive(file) : readFile(new URL("../../" + file, import.meta.url))));
   if (!Object.hasOwn(pins, file)) return readLive ? readLive(file) : readFile(new URL("../../" + file, import.meta.url));

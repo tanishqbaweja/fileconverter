@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { gunzipSync } from "node:zlib";
@@ -17,6 +18,7 @@ test("snapshot-option control stays failed and discloses the actual missing HAR 
   for (const [file, digest] of Object.entries(row.sourcePins)) {
     const old = archive.files[file]; let bytes;
     if (old) { bytes = gunzipSync(Buffer.from(old.gzipBase64, "base64"), { maxOutputLength: 32768 }); assert.equal(bytes.length, old.bytes); assert.equal(sha(bytes), old.sha256); }
+    else if (file === "tests/browser/image-conversions.spec.ts") bytes = readArchivedGitSource(row.executedHead, file, digest);
     else bytes = await readPreImageSizePatch(file);
     assert.equal(sha(bytes), digest, file);
   }
@@ -40,6 +42,7 @@ test("real allocator diagnostic preserves its strict memory failure, counter arc
   for (const [file, digest] of Object.entries(row.sourcePins)) {
     const old = sourceArchive.files[file]; let bytes;
     if (old) { bytes = gunzipSync(Buffer.from(old.gzipBase64, "base64"), { maxOutputLength: 32768 }); assert.equal(bytes.length, old.bytes); assert.equal(sha(bytes), old.sha256); }
+    else if (file === "tests/browser/image-conversions.spec.ts") bytes = readArchivedGitSource(row.executedHead, file, digest);
     else bytes = await readPreImageSizePatch(file);
     assert.equal(sha(bytes), digest, file);
   }

@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { gunzipSync } from "node:zlib";
 import { readPreImageSizePatch } from "./helpers/pre-image-size-patch.mjs";
+import { readHistoricalPrivacySuite } from "./helpers/historical-browser-suites.mjs";
 
 const read = file => readFile(new URL("../" + file, import.meta.url));
 const json = async file => JSON.parse(await read(file));
@@ -69,7 +70,9 @@ test("GX startup failure stays failed with 18 unrun, and retained context identi
 });
 
 test("the sole startup repair changes no assertions, retries, limits or browser services; full B07 remains open", async () => {
-  const current = (await read(proof.repair.path)).toString();
+  assert.equal(proof.repair.path, "tests/browser/privacy-offline.spec.ts");
+  const current = readHistoricalPrivacySuite().toString();
+  assert.equal(sha(readHistoricalPrivacySuite(false)), proof.repair.beforeSha256);
   assert.equal(sha(current), proof.repair.afterSha256); assert.equal(current.split(currentTab).length, 2);
   assert.equal(sha(current.replace(currentTab, oldTab)), proof.repair.beforeSha256);
   assert.equal(proof.repair.assertionsChanged, false); assert.equal(proof.repair.retryCountChanged, false);

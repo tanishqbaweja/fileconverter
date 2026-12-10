@@ -1,5 +1,14 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **portable evidence recovery, 143/143 focused and
+3,121/3,121 portable**. All
+37 files with failures in hosted run `48443210403` plus the browser
+workflow contracts pass. Immutable Git reads bind the SVG suite and
+both historical privacy suites; Vite reproduces the historical
+1,765 B writer at SHA-256 `b4feabf1…`. No production browser or large
+test performed and no claim that the previous hosted job passed.
+[Local receipt](evidence/2026-12-10-historical-portable-recovery.json).
+
 2026-12-10 UTC **Edge teardown offline checks PASS; hosted candidate
 verification FAIL**. 37 focused Node tests cover Edge graceful drain,
 invalid census rows, reused root refusal, post-disconnect proof,

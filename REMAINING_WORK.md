@@ -1,5 +1,16 @@
 # Remaining work audit
 
+2026-12-10 UTC T-10 **portable evidence regressions pass locally**.
+143 focused tests cover all 37 files with failures in the hosted run
+and the independent workflow contract. The broader portable suite
+passed 3,121/3,121 tests across 822 files. Historical suite reads now
+authenticate exact Git revisions and the legacy worker is rebuilt by
+the pinned compiler, not taken from the live bundle. The old assertions,
+release thresholds, and originally failed CI receipt are preserved.
+No private SVG publication, browser regression acceptance or product
+code change. Media selection remains a separate reported failure.
+[Local receipt](evidence/2026-12-10-historical-portable-recovery.json).
+
 2026-12-10 UTC M-03 / T-07 / T-10 **Edge teardown hardened offline; exact
 hosted candidate still fails**. The Edge-only wrapper checks owned
 birth identity before graceful close, waits for observed children

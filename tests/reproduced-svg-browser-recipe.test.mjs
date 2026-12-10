@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readHistoricalSvgQualificationSuite } from "./helpers/historical-browser-suites.mjs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
@@ -10,7 +11,7 @@ const root = path.resolve(import.meta.dirname, ".."), read = file => readFile(pa
 test("generated suite differs only in explicit repository root and exact reproduced artifact pin, with every assertion byte-preserved", async () => {
   const runtime = await createOwnedRuntimeScratch("svg-reproduced-qualification-");
   try {
-    const driverBytes = await read("scripts/test-source-built-svg-candidate.mjs"), suiteBytes = await read("tests/browser/image-conversions.spec.ts");
+    const driverBytes = await read("scripts/test-source-built-svg-candidate.mjs"), suiteBytes = readHistoricalSvgQualificationSuite();
     const generated = makeReproducedSvgBrowserQualification({ root, runtime: runtime.directory, driverBytes, suiteBytes });
     const restored = generated.suite.replace(`const projectRoot = ${JSON.stringify(root)};`, 'const projectRoot = path.resolve(import.meta.dirname, "..", "..");')
       .replace("images/resvg-source/repeated-processed-input.json", "images/resvg-source/processed-candidate-input.json");
@@ -30,11 +31,11 @@ test("generated suite differs only in explicit repository root and exact reprodu
       'screenshots: true, snapshots: !noDomSnapshotDiagnostic', 'await runtime?.close()', 'protectedOriginalAfter = await originalIdentity()'])
       assert.ok(generated.driver.includes(anchor), anchor);
     assert.equal(sha(await read("scripts/test-source-built-svg-candidate.mjs")), reproducedSvgBasePins["scripts/test-source-built-svg-candidate.mjs"]);
-    assert.equal(sha(await read("tests/browser/image-conversions.spec.ts")), reproducedSvgBasePins["tests/browser/image-conversions.spec.ts"]);
+    assert.equal(sha(readHistoricalSvgQualificationSuite()), reproducedSvgBasePins["tests/browser/image-conversions.spec.ts"]);
   } finally { await runtime.close(); }
 });
 test("recipe refuses changed base sources, a shared temp path or any outside-root generation", async () => {
-  const driverBytes = await read("scripts/test-source-built-svg-candidate.mjs"), suiteBytes = await read("tests/browser/image-conversions.spec.ts");
+  const driverBytes = await read("scripts/test-source-built-svg-candidate.mjs"), suiteBytes = readHistoricalSvgQualificationSuite();
   const good = { root, runtime: path.join(root, "work/svg-reproduced-qualification-aBc123"), driverBytes, suiteBytes };
   assert.throws(() => makeReproducedSvgBrowserQualification({ ...good, driverBytes: Buffer.concat([driverBytes, Buffer.from("\n")]) }));
   assert.throws(() => makeReproducedSvgBrowserQualification({ ...good, suiteBytes: Buffer.from(suiteBytes.toString().replace("0.9]", "0.1]")) }));
@@ -51,7 +52,7 @@ test("outer owner archives exact generated code and verifies owned child exit be
 });
 test("lifecycle mode observes bounded page-transition and target counters, never changes caching, GC, conversion or memory gates", async () => {
   const generated = makeReproducedSvgBrowserQualification({ root, runtime: path.join(root, "work/svg-reproduced-qualification-aBc123"),
-    driverBytes: await read("scripts/test-source-built-svg-candidate.mjs"), suiteBytes: await read("tests/browser/image-conversions.spec.ts"), lifecycleDiagnostic: true });
+    driverBytes: await read("scripts/test-source-built-svg-candidate.mjs"), suiteBytes: readHistoricalSvgQualificationSuite(), lifecycleDiagnostic: true });
   assert.equal(generated.proof.lifecycleDiagnostic, true);
   for (const anchor of ['events.length >= 128', '"pagehide", "pageshow"', 'persisted: event.persisted',
     '"Memory.getDOMCounters", "Page.getNavigationHistory", "Page.getFrameTree"', '"Target.getTargets"',

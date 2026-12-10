@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import ts from "typescript";
@@ -29,6 +30,7 @@ test("real bounded source-built SVG renders through all ten existing browser cas
   for (const [file, digest] of Object.entries(row.sourcePins)) {
     const old = archive.files[file]; let source;
     if (old) { source = gunzipSync(Buffer.from(old.gzipBase64, "base64"), { maxOutputLength: 32768 }); assert.equal(source.length, old.bytes); assert.equal(sha(source), old.sha256); }
+    else if (file === "tests/browser/image-conversions.spec.ts") source = readArchivedGitSource(row.executedHead, file, digest);
     else source = await readPreImageSizePatch(file);
     assert.equal(sha(source), digest, file);
   }
@@ -44,6 +46,7 @@ test("first browser attempt remains a failed navigation control with zero engine
   for (const [file, digest] of Object.entries(row.sourcePins)) {
     const old = archive.files[file]; let bytes;
     if (old) { bytes = gunzipSync(Buffer.from(old.gzipBase64, "base64"), { maxOutputLength: 262144 }); assert.equal(bytes.length, old.bytes); assert.equal(sha(bytes), old.sha256); }
+    else if (file === "tests/browser/image-conversions.spec.ts") bytes = readArchivedGitSource(row.executedHead, file, digest);
     else bytes = await readPreImageSizePatch(file);
     assert.equal(sha(bytes), digest, file);
   }

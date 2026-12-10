@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { readHistoricalPrivacySuite } from "./helpers/historical-browser-suites.mjs";
 
 const json = async file => JSON.parse(await readFile(file, "utf8"));
 const report = stamp => json(`evidence/${stamp}-host-method-runtime.json`);
@@ -126,12 +127,7 @@ test("Windows complete existing browser suite passes only on the explicitly iden
   assert.equal(value.assetPreflight.length, 6); assert.ok(value.assetPreflight.every(row => row.status === 200));
   assert.equal(value.methodPreflight.length, 5); assert.ok(value.methodPreflight.every(row => row.status === 405));
   for (const file of ["scripts/run-owned-privacy-offline.mjs", "tests/browser/privacy-offline.spec.ts", "tests/browser/static-host-policy.spec.ts"]) {
-    let executed = await readFile(file, "utf8");
-    if (file === "tests/browser/privacy-offline.spec.ts") {
-      const current = "  // Leave browser-owned startup tabs alone; GX Corner can replace their navigation.\n  page = await context.newPage();";
-      assert.equal(executed.split(current).length, 2, "Exactly one later startup-tab change; no assertion edits");
-      executed = executed.replace(current, "  page = context.pages()[0] ?? (await context.newPage());");
-    }
+    const executed = file === "tests/browser/privacy-offline.spec.ts" ? readHistoricalPrivacySuite(false) : await readFile(file, "utf8");
     assert.equal(sha(executed), value.sourcePins[file]);
   }
   // The sole post-browser helper edit renames a local variable for Next's lint rule.

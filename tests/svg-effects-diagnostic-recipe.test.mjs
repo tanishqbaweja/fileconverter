@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readHistoricalSvgQualificationSuite } from "./helpers/historical-browser-suites.mjs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
@@ -9,7 +10,7 @@ import { buildHistoricalSvgEffectsSource,createSvgReferenceNetworkObservation } 
 import { sha } from "../images/resvg-source/source-pins.mjs";
 const root = path.resolve(import.meta.dirname, ".."), read = file => readFile(path.join(root, file));
 const options = { root, runtime: path.join(root, "work/svg-reproduced-qualification-aBc123"),
-  driverBytes: await read("scripts/test-source-built-svg-candidate.mjs"), suiteBytes: await read("tests/browser/image-conversions.spec.ts"),
+  driverBytes: await read("scripts/test-source-built-svg-candidate.mjs"), suiteBytes: readHistoricalSvgQualificationSuite(),
   generatorBytes: await read("scripts/generate-svg-stress-fixture.py") };
 test("effects source is byte-identical to the historical6M input using its unchanged pinned builder; no Node rasterization", async () => {
   const generator = await read("scripts/generate-svg-effects-fixtures.mjs"), source = Buffer.from(buildHistoricalSvgEffectsSource(generator));

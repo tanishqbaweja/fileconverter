@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readHistoricalSvgQualificationSuite } from "./helpers/historical-browser-suites.mjs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
@@ -7,7 +8,7 @@ import { makeReproducedSvgBrowserQualification } from "../scripts/lib/reproduced
 import { makeReproducedSvgStressQualification } from "../scripts/lib/reproduced-svg-stress-recipe.mjs";
 const root = path.resolve(import.meta.dirname, ".."), read = file => readFile(path.join(root, file));
 const options = { root, runtime: path.join(root, "work/svg-reproduced-qualification-aBc123"),
-  driverBytes: await read("scripts/test-source-built-svg-candidate.mjs"), suiteBytes: await read("tests/browser/image-conversions.spec.ts"),
+  driverBytes: await read("scripts/test-source-built-svg-candidate.mjs"), suiteBytes: readHistoricalSvgQualificationSuite(),
   generatorBytes: await read("scripts/generate-svg-stress-fixture.py") };
 test("stress adapter retains exact pixels and existing I/O/decoder assertions while bounding comparison evidence", () => {
   const base = makeReproducedSvgBrowserQualification(options), generated = makeReproducedSvgStressQualification(options);

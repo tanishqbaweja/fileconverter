@@ -50,13 +50,21 @@ export function makeSvgStripWorker(worker, bridge, writerUrl) {
     reviewedPrivateDocxHtmlIntegration:reviewedWorker.reviewedDocxHtmlChange,
     pinnedHistoricalWorkerSha256:reviewedWorker.historicalSha256}};
 }
-export async function buildSvgStripWorker({root,runtime,centralRows=64,readArchivedSource}) {
+export async function buildSvgStripWorker({root,runtime,centralRows=64,readArchivedSource,readArchivedWriter}) {
   assert.ok([64,80,128].includes(centralRows));
   assert.equal(path.dirname(runtime.directory),path.join(root,"work"));
   assert.match(path.basename(runtime.directory),/^svg-reproduced-qualification-[A-Za-z0-9]{6}$/);
   assert.equal(esbuildVersion,"0.28.1");
-  const assets=await readdir(path.join(root,"dist/client/assets")), writers=assets.filter(name=>/^direct-file-writer\.worker-[\w-]+\.js$/.test(name));
-  assert.equal(writers.length,1); const writerUrl="/assets/"+writers[0], writer=await readFile(path.join(root,"dist/client",writerUrl));
+  let writerUrl, writer;
+  if(readArchivedWriter){
+    assert.equal(typeof readArchivedSource,"function","Archived writer requires the archived worker module closure");
+    ({url:writerUrl,bytes:writer}=await readArchivedWriter());
+    assert.match(writerUrl,/^\/assets\/direct-file-writer\.worker-[\w-]+\.js$/);
+    assert.ok(writer instanceof Uint8Array);
+  }else{
+    const assets=await readdir(path.join(root,"dist/client/assets")), writers=assets.filter(name=>/^direct-file-writer\.worker-[\w-]+\.js$/.test(name));
+    assert.equal(writers.length,1); writerUrl="/assets/"+writers[0]; writer=await readFile(path.join(root,"dist/client",writerUrl));
+  }
   assert.equal(sha(writer),"b4feabf1df1d40cbf39236cbf5cb6b9b9d027d83b470323a2d42d3cb2618286c");
   // Tests can rebuild an archived diagnostic with a complete archived module
   // closure. The default for any new qualification still reads live files and

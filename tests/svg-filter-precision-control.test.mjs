@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readHistoricalSvgQualificationSuite } from "./helpers/historical-browser-suites.mjs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
@@ -45,7 +46,7 @@ test("precision browser recipe preserves gates and matching independent referenc
   try{
     const result=makeSvgComponentFidelityControl({root:process.cwd(),runtime:runtime.directory,filterPrecision:true,
       workerPin:{file:path.join(runtime.directory,"private-svg-strip-worker.mjs"),centralRows:128,bytes:1234,sha256:"a".repeat(64)},
-      driverBytes:await readFile("scripts/test-source-built-svg-candidate.mjs"),suiteBytes:await readFile("tests/browser/image-conversions.spec.ts"),
+      driverBytes:await readFile("scripts/test-source-built-svg-candidate.mjs"),suiteBytes:readHistoricalSvgQualificationSuite(),
       generatorBytes:await readFile("scripts/generate-svg-stress-fixture.py"),controlTestBytes:await readFile("scripts/lib/svg-small-fidelity-test.txt"),
       componentSourceBytes:await readFile("fixtures/images/test-pattern-effects.svg")});
     assert.equal(result.proof.filterPrecisionControl,true);assert.equal(result.proof.publicPromotion,false);

@@ -3,10 +3,39 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { inflateSync,gunzipSync } from "node:zlib";
 import { build } from "esbuild";
+import { build as viteBuild } from "vite";
+import path from "node:path";
 import { makeSvgStripWorker,buildSvgStripWorker } from "../scripts/lib/svg-strip-worker-recipe.mjs";
 import { createOwnedRuntimeScratch } from "../scripts/lib/owned-runtime-scratch.mjs";
 import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 const archive = file => readArchivedGitSource("edd56842b13aef554bf3283c967c1cbef3871350", file);
+async function buildArchivedViteWriter(runtime) {
+  const root = process.cwd().replaceAll("\\", "/"), entry = "\0svg-strip-writer-replay";
+  const writer = "workers/direct-file-writer.worker.ts";
+  const allowed = new Set([writer, "workers/direct-writer-protocol.ts", "lib/resource-limits.ts"]);
+  const archivedInputPlugin = () => ({
+    name: "historical-svg-writer",
+    enforce: "pre",
+    resolveId(id) { if (id === "svg-strip-writer-replay") return entry; },
+    load(id) {
+      if (id === entry) return "import asset from " + JSON.stringify(root + "/" + writer + "?worker&url") + "; console.log(asset);";
+      const file = id.replaceAll("\\", "/");
+      if (!file.startsWith(root + "/") || !file.endsWith(".ts")) return;
+      const relative = file.slice(root.length + 1);
+      assert.ok(allowed.has(relative), "Unexpected dependency in the pinned writer: " + relative);
+      return archive(relative).toString("utf8");
+    },
+  });
+  const outputs = await viteBuild({
+    configFile: false, root, logLevel: "silent", cacheDir: path.join(runtime.directory, "vite-cache"),
+    plugins: [archivedInputPlugin()], worker: { plugins: () => [archivedInputPlugin()] },
+    build: { write: false, assetsInlineLimit: 0, rollupOptions: { input: "svg-strip-writer-replay" } },
+  });
+  const resources = (Array.isArray(outputs) ? outputs : [outputs]).flatMap(result => result.output);
+  const [writerAsset, ...otherWriters] = resources.filter(item => item.fileName === "assets/direct-file-writer.worker-Cd6e6fgR.js");
+  assert.ok(writerAsset && !otherWriters.length);
+  return { url: "/" + writerAsset.fileName, bytes: Buffer.from(writerAsset.type === "chunk" ? writerAsset.code : writerAsset.source) };
+}
 const bundle=await build({stdin:{contents:'export * from "./lib/private-svg-strip-pilot.ts";',loader:"ts",resolveDir:process.cwd()},bundle:true,platform:"node",format:"esm",write:false});
 const {runPrivateSvgStripPilot,svgStripPilotObservation,demultiplySvgRgba}=await import("data:text/javascript;base64,"+Buffer.from(bundle.outputFiles[0].contents).toString("base64"));
 function decodePng(parts,width,height){
@@ -84,17 +113,22 @@ test("private worker overlay reverses to the entire pinned source and changes on
   assert.throws(()=>makeSvgStripWorker(Buffer.concat([worker,Buffer.from("\n")]),bridge,"/assets/direct-file-writer.worker-Cd6e6fgR.js"));
 });
 test("80/128-row private workers change only the row constant in their archived helper and observe actual Wasm after every viewport",async()=>{
+  const writerRuntime=await createOwnedRuntimeScratch("svg-reproduced-qualification-");
+  let writer;
+  try { writer=await buildArchivedViteWriter(writerRuntime); } finally { await writerRuntime.close(); }
   for(const centralRows of [80,128]){
   const runtime=await createOwnedRuntimeScratch("svg-reproduced-qualification-");
   try{
-    const pin=await buildSvgStripWorker({root:process.cwd(),runtime,centralRows,readArchivedSource:archive});
+    const pin=await buildSvgStripWorker({root:process.cwd(),runtime,centralRows,readArchivedSource:archive,readArchivedWriter:async()=>writer});
     const changed=gunzipSync(Buffer.from(pin.generatedSourceArchives.viewportHelper.gzipBase64,"base64")).toString();
     const original=archive("lib/private-svg-strip-pilot.ts").toString();
     assert.equal(changed.replace(`export const SVG_PILOT_ROWS = ${centralRows};`,"export const SVG_PILOT_ROWS = 64;"),original);
     const worker=gunzipSync(Buffer.from(pin.generatedSourceArchives.worker.gzipBase64,"base64")).toString();
     assert.match(worker,/onViewport: \(\) => observeSvgMemory\(metrics, "rasterized", getInitializedResvgMemory\(\)\)/);
+    assert.deepEqual(pin.writer,{url:"/assets/direct-file-writer.worker-Cd6e6fgR.js",bytes:1765,sha256:"b4feabf1df1d40cbf39236cbf5cb6b9b9d027d83b470323a2d42d3cb2618286c"});
     assert.equal(pin.centralRows,centralRows);assert.equal(pin.publicPromotion,false);assert.equal(pin.historicalSourceOnly,true);
     await assert.rejects(buildSvgStripWorker({root:process.cwd(),runtime,centralRows:129}));
+    await assert.rejects(buildSvgStripWorker({root:process.cwd(),runtime,readArchivedWriter:async()=>writer}),/requires the archived worker module closure/);
   }finally{await runtime.close();}
   }
 });

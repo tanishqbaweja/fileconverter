@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import test from "node:test";
@@ -29,7 +30,8 @@ test("actual first three 8M grid runs keep exact independent pixels, whole-tree 
   const archive = JSON.parse(await read(proof.sourceArchive)); assert.equal(archive.sourceCommit, row.executedHead);
   for (const [file, digest] of Object.entries(outer.sourcePins)) {
     const archived = archive.files[file];
-    const bytes = archived ? gunzipSync(Buffer.from(archived.gzipBase64, "base64"), { maxOutputLength: 65536 }) : await read(file);
+    const bytes = archived ? gunzipSync(Buffer.from(archived.gzipBase64, "base64"), { maxOutputLength: 65536 }) :
+      file === "tests/browser/image-conversions.spec.ts" ? readArchivedGitSource(row.executedHead, file, digest) : await read(file);
     assert.equal(sha(bytes), digest, file);
   }
   assert.equal(outer.ownedGenerationAndFixtureRuntimeRemoved, true); assert.equal(row.ownedRuntimeRemoved, true);
@@ -62,7 +64,8 @@ test("fresh Chrome repeats exact high-pixel outputs within 250 MiB, with measure
   const archive = JSON.parse(await read(proof.sourceArchive)); assert.equal(archive.sourceCommit, row.executedHead);
   for (const [file, digest] of Object.entries(outer.sourcePins)) {
     const archived = archive.files[file];
-    const bytes = archived ? gunzipSync(Buffer.from(archived.gzipBase64, "base64"), { maxOutputLength: 65536 }) : await read(file);
+    const bytes = archived ? gunzipSync(Buffer.from(archived.gzipBase64, "base64"), { maxOutputLength: 65536 }) :
+      file === "tests/browser/image-conversions.spec.ts" ? readArchivedGitSource(row.executedHead, file, digest) : await read(file);
     assert.equal(sha(bytes), digest, file);
   }
   assert.equal(outer.ownedGenerationAndFixtureRuntimeRemoved, true); assert.equal(row.ownedRuntimeRemoved, true);

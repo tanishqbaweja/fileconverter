@@ -4,6 +4,18 @@ Updated 2026-12-10 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Local portable gate is green
+
+All 143 focused tests and all 3,121 portable tests passed (822 files;
+165 prerequisite-bound files were not run).
+Historical SVG and privacy checks now read SHA-256-pinned Git sources,
+not newer suite files. Vite rebuilt the historical 1,765-byte writer
+in memory with the exact archived digest; the current-build gate
+still reads and verifies its own writer bytes. No browser or conversion
+ran for this repair, and the already-failed hosted run remains failed.
+The media fallback selection and fresh hosted privacy/package checks
+are separate. [Local receipt](evidence/2026-12-10-historical-portable-recovery.json).
+
 ## Release candidate `5ec2900f`: HOLD
 
 The exact pushed candidate passes both public-evidence audits: all 402

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { sha } from "../images/resvg-source/source-pins.mjs";
@@ -29,7 +30,8 @@ test("actual repaired diagnostic browser verification keeps all ten assertions a
   assert.equal(row.publicEngineReplacement, false); assert.equal(row.fullStressOrOomAcceptance, false);
   assert.equal(proof.repeatableMemoryOrSpeedImprovementProven, false); assert.equal(proof.priorFailureRelabelled, false);
   for (const [file, digest] of Object.entries(row.sourcePins)) assert.equal(sha(await (
-    file === "scripts/lib/cdp-realm-memory.mjs" ? readPreLeaseLifecycleSampler(file) : readPreImageSizePatch(file))), digest, file);
+    file === "tests/browser/image-conversions.spec.ts" ? readArchivedGitSource(row.executedHead, file, digest) :
+      file === "scripts/lib/cdp-realm-memory.mjs" ? readPreLeaseLifecycleSampler(file) : readPreImageSizePatch(file))), digest, file);
 });
 test("actual private raw source-path witness remains measured and is not labelled successful reproduction", async () => {
   const row = JSON.parse(await read("evidence/2026-10-27-svg-source-path-audit.json"));

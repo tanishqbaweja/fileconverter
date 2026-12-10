@@ -151,7 +151,7 @@
       "verifyJobId": 148800054555,
       "lintTypeScriptAndProductionBuildPassed": true,
       "portableUnits": {"total": 3117, "passed": 3066, "failed": 47, "skipped": 4, "privateQualificationExecuted": false},
-      "portableFailureGroups": {"svgBaseSuitePin": 36, "svgWorkerPin": 1, "appSourcePins": 3, "workerSourcePins": 4, "combinedHistoricalPinAudit": 1, "workflowMatrixAssertion": 1, "edgeSelectorAssertion": 1},
+      "portableFailureGroups": {"svgBaseSuitePin": 36, "compiledSvgWriterPin": 1, "privacySuiteBeforeStartupRepairPin": 3, "privacySuiteAfterStartupRepairPin": 4, "combinedHistoricalPinAudit": 1, "workflowMatrixAssertion": 1, "edgeSelectorAssertion": 1},
       "privacyOfflineAndDefaultReleasePackage": "not-run-after-portable-failure",
       "browserSuites": {
         "media-remux": {"jobId": 148800055104, "passed": 553, "failed": 1},

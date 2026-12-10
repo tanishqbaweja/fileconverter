@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "failedHostedCandidate": "5ec2900fb4a28d5e494d16d6c26a2174beeacbf6",
+  "failedHostedRun": 48443210403,
+  "failedHostedJob": 148800054555,
+  "status": "local-portable-pass-hosted-recovery-separate",
+  "historicalInputs": {
+    "imageSuite": "51baf25e41ce2fa07b27c4dd05891549bb479ad3",
+    "privacyBeforeStartupRepair": "ec9fb511f272352c0641ebf7ad72562350c14142",
+    "privacyAfterStartupRepair": "7b04529ba6b9a701b8e93fad50f62da68781c0e2",
+    "writerSource": "edd56842b13aef554bf3283c967c1cbef3871350",
+    "writerCompiler": "vite@8.3.5",
+    "writerOutput": {
+      "path": "/assets/direct-file-writer.worker-Cd6e6fgR.js",
+      "bytes": 1765,
+      "sha256": "b4feabf1df1d40cbf39236cbf5cb6b9b9d027d83b470323a2d42d3cb2618286c"
+    },
+    "currentBrowserSuitesAndLiveWriterValidationUnchanged": true
+  },
+  "focused": {"files": 38, "passed": 143, "failed": 0, "skipped": 0},
+  "portable": {
+    "platform": "Windows",
+    "node": "24.7.0",
+    "command": "node scripts/run-unit-suite.mjs portable",
+    "files": 822,
+    "passed": 3121,
+    "failed": 0,
+    "skipped": 0,
+    "privateQualificationFilesNotRun": 165,
+    "durationMs": 150799.4165
+  },
+  "affectedFileLintPassed": true,
+  "noLocalBrowserOrConversionRun": true,
+  "noRuntimeOrReleaseThresholdChange": true,
+  "mediaPlannerFailureResolved": false
+}
