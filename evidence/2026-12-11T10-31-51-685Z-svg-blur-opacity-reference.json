@@ -1,0 +1,307 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-11T10:31:51.685Z",
+  "status": "completed-svg-blur-opacity-reference-not-conversion-acceptance",
+  "sourcePins": {
+    "scripts/check-svg-blur-phase-reference.mjs": "949a24a8ed66c9b7141cb19004879f62957a04e236132f6fffbf3074e8164b47",
+    "scripts/lib/svg-isolated-component-reference.mjs": "c63326614002bd99d04f79a82339c057c18deaa0b8b6208b79f1e8d66920e40c",
+    "scripts/lib/svg-blur-phase-control.mjs": "27752fd875e426d11e86ba44248e2886ef840b19721d90efbcab2e69e8e6ab01",
+    "scripts/lib/svg-blur-opacity-control.mjs": "7a658a5c0577eb6aff67817e27a2f9b7682a9c28d5618ba23df20e793ad99524",
+    "scripts/lib/svg-shadow-kernel-control.mjs": "be8f73e7823ace46d19a01a9a2ccfef9222c0e164432c05ddd9d9076253467b8",
+    "scripts/lib/installed-chrome-pin.mjs": "c77ae880f2c088fa1dfbc5e4711588149f58cbc242340021b72a19dfe7b0218a",
+    "evidence/2026-12-11T06-49-04-586Z-svg-blur-phase-reference.json": "e28f24fe04588255c181600bd7ac1cf7228bca061491c2ed0d403cecd18504d5"
+  },
+  "failures": [],
+  "scope": "Known integer-aligned alpha, single versus split Gaussian blur, pass order and opacity scaling, using fixed synthetic references only. Not renderer, performance, or release qualification.",
+  "headed": false,
+  "browserServicesDisabled": false,
+  "oldConverterReplayed": false,
+  "productionConversionTested": false,
+  "publicPromotion": false,
+  "host": {
+    "acquiredAt": "2026-12-11T10:31:53.9708930Z",
+    "freePhysicalBytes": 3436130304,
+    "freeVirtualBytes": 9863245824,
+    "requiredPhysicalBytes": 2147483648,
+    "requiredVirtualBytes": 2147483648,
+    "safeToStart": true,
+    "primaryConversionLimitMiB": 250,
+    "primaryMemoryFormulaChanged": false,
+    "noProcessesKilled": true
+  },
+  "executedHead": "a5256f55148f7bac0b084a703f2db4d36de89643",
+  "browser": {
+    "version": "159.0.8154.58",
+    "launcher": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "bytes": 4801176,
+      "sha256": "499a1c0291c6004de454ead9c39992379702d163beb3d3611cd1c2ee06a2a2b7",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "8725724279213531",
+        "birthtimeNs": "1796972860314423100",
+        "mtimeNs": "1796186519637464000"
+      }
+    },
+    "library": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\159.0.8154.58\\chrome.dll",
+      "bytes": 319090328,
+      "sha256": "4c5f893a1e1e095d0b9e841adbdbc6c89348eb67d6ecfe4950c9d9e9a63ff59a",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "22799473114748095",
+        "birthtimeNs": "1796972860325937200",
+        "mtimeNs": "1796186529092557000"
+      }
+    }
+  },
+  "control": {
+    "startedAt": "2026-12-11T10:31:57.691Z",
+    "teardownCompletedAt": "2026-12-11T10:32:18.313Z",
+    "blockedRequests": 0,
+    "profileRemovedBeforeConsumer": true,
+    "observedBrowserTreeAbsentBeforeConsumer": true,
+    "cleanup": {
+      "status": "owned-observed-pids-absent",
+      "identity": {
+        "pid": 23116,
+        "parentPid": 31228,
+        "createdAt": "2026-12-11T10:31:57.6934930Z"
+      },
+      "observedPids": [
+        23116,
+        25192,
+        34916,
+        31324,
+        12544,
+        980,
+        6672,
+        31176,
+        34900,
+        3320,
+        2832,
+        35004,
+        29780,
+        12944,
+        25912,
+        24404,
+        13988,
+        23664,
+        24612,
+        30044,
+        32080,
+        26904,
+        22568,
+        27876,
+        17620,
+        36240,
+        35636,
+        34936,
+        22660,
+        9236
+      ],
+      "observations": [
+        {
+          "acquiredAt": "2026-12-11T10:32:16.500Z",
+          "current": [],
+          "unavailable": null
+        }
+      ],
+      "commandErrors": [],
+      "rootKillAttempted": false,
+      "rootIdentityMatched": false,
+      "individualChildKills": false,
+      "pidReuseTreatedConservatively": true,
+      "maximumCensusQueries": 4,
+      "gracefulClose": {
+        "rootIdentityMatched": true,
+        "requestAttempted": true,
+        "maximumCensusQueries": 4,
+        "observations": [
+          {
+            "acquiredAt": "2026-12-11T10:32:13.424Z",
+            "current": [],
+            "unavailable": null
+          }
+        ],
+        "allObservedPidsAbsent": true
+      }
+    },
+    "proofs": [
+      {
+        "name": "opacity-raw",
+        "sourceBytes": 1154,
+        "sourceSha256": "e1637b2f127adf85f606362252fa11a48271bad1e10e3ef4f0ef698dc0dffe1c",
+        "pngBytes": 12536,
+        "pngSha256": "c31ab984c292ee08c0c65281ae61c530cb65bd819b5e7b48184a1a221dac275d"
+      },
+      {
+        "name": "opacity-x",
+        "sourceBytes": 1387,
+        "sourceSha256": "3095176defeae5134c8f4ebe26169998508c3c80bc0a5b4630e838603a708aa6",
+        "pngBytes": 14698,
+        "pngSha256": "e4fb7fe5e551c824c6f0ecc89d0cebd09dcd214e64e12ae137e4fffbd93a7f58"
+      },
+      {
+        "name": "opacity-y",
+        "sourceBytes": 1387,
+        "sourceSha256": "f0b5316af82ccbbca78bbefbe889e98aa8b753cde55715dc5ee930499e6d0af3",
+        "pngBytes": 16202,
+        "pngSha256": "cddc02d177d41900fdaf6fbdbe36d2301c462e73fbeb6a8d112138f85f622d10"
+      },
+      {
+        "name": "opacity-joint",
+        "sourceBytes": 1387,
+        "sourceSha256": "090eac31f15d2e146861b752f136c467f7df5c60f2f67a4c637beb3287755c9b",
+        "pngBytes": 27039,
+        "pngSha256": "6e21ef01fd0c456c4628bc28c779b965dd493dba0780419b44ac86216b68ba19"
+      },
+      {
+        "name": "opacity-xy",
+        "sourceBytes": 1465,
+        "sourceSha256": "68f6b84056f3e64d1cd2dd6d760c1e0cf29b6184ef1ed9f538acfd8a56c0e4de",
+        "pngBytes": 24813,
+        "pngSha256": "e86da81950e12000bf52d4a0e4e1369d787f4f2501f84c4bd98c4253b16a91be"
+      },
+      {
+        "name": "opacity-yx",
+        "sourceBytes": 1465,
+        "sourceSha256": "24fcd97d68cef85ea596cc461cd87410f6a54b841c96d45aaf25b75da876def1",
+        "pngBytes": 25029,
+        "pngSha256": "55c648a4fd18dccb144c60f8970ac2acbdc27d67515411bc1cca0438aa6bf102"
+      }
+    ],
+    "probes": [
+      {
+        "name": "opacity-raw",
+        "alphaSha256": "10e49ffb0ef80a5fb56d1553ff26e95adb424889c8567a73581ac6a77f5fb28f"
+      },
+      {
+        "name": "opacity-x",
+        "alphaSha256": "a9ad488cd142f59021b753e647d8e739796ec264593ff84bf8fe67045e4d6ae7"
+      },
+      {
+        "name": "opacity-y",
+        "alphaSha256": "196b294cd90f88febcf117c4c95f265dd0b9088022da01f02b4a290a165282da"
+      },
+      {
+        "name": "opacity-joint",
+        "alphaSha256": "4a112af6cbc5e0b169bff8630ba62d763d9a5a69ec0039084869711f72bbfec6"
+      },
+      {
+        "name": "opacity-xy",
+        "alphaSha256": "3c5998900a3ec5c1bc7fc5375dabfbc22b4e94c6082bb30ebd1cce9e33ad75c6"
+      },
+      {
+        "name": "opacity-yx",
+        "alphaSha256": "234f1111ea7275e92fbac57ca8f3ebb43be73278614dc723b869a11d7892665d"
+      }
+    ],
+    "raw": {
+      "compared": 518400,
+      "mismatches": 0,
+      "maxError": 0,
+      "sumAbsoluteError": 0,
+      "firstWorstIndex": null,
+      "histogram": [
+        518400
+      ]
+    },
+    "opacityScaling": [
+      {
+        "opacity": 128,
+        "compared": 129600,
+        "mismatches": 8903,
+        "maxError": 1,
+        "sumAbsoluteError": 8903,
+        "firstWorstIndex": 15282,
+        "histogram": [
+          120697,
+          8903
+        ]
+      },
+      {
+        "opacity": 64,
+        "compared": 129600,
+        "mismatches": 6576,
+        "maxError": 1,
+        "sumAbsoluteError": 6576,
+        "firstWorstIndex": 16244,
+        "histogram": [
+          123024,
+          6576
+        ]
+      },
+      {
+        "opacity": 17,
+        "compared": 129600,
+        "mismatches": 2194,
+        "maxError": 1,
+        "sumAbsoluteError": 2194,
+        "firstWorstIndex": 18161,
+        "histogram": [
+          127406,
+          2194
+        ]
+      }
+    ],
+    "haloNonzero": 0,
+    "twoAxis": {
+      "splitXY": {
+        "compared": 518400,
+        "mismatches": 3668,
+        "maxError": 1,
+        "sumAbsoluteError": 3668,
+        "firstWorstIndex": 30162,
+        "histogram": [
+          514732,
+          3668
+        ]
+      },
+      "splitYX": {
+        "compared": 518400,
+        "mismatches": 4601,
+        "maxError": 2,
+        "sumAbsoluteError": 4622,
+        "firstWorstIndex": 52876,
+        "histogram": [
+          513799,
+          4580,
+          21
+        ]
+      },
+      "orderEffect": {
+        "compared": 518400,
+        "mismatches": 4612,
+        "maxError": 2,
+        "sumAbsoluteError": 4630,
+        "firstWorstIndex": 56718,
+        "histogram": [
+          513788,
+          4594,
+          18
+        ]
+      },
+      "product": {
+        "compared": 518400,
+        "mismatches": 3808,
+        "maxError": 2,
+        "sumAbsoluteError": 3824,
+        "firstWorstIndex": 71602,
+        "histogram": [
+          514592,
+          3792,
+          16
+        ]
+      }
+    },
+    "generalKernelProven": false,
+    "productionAcceptance": false,
+    "prior": {
+      "file": "evidence/2026-12-11T06-49-04-586Z-svg-blur-phase-reference.json",
+      "exactBrowserCode": false
+    }
+  },
+  "temporaryReferencesRemoved": true,
+  "finishedAt": "2026-12-11T10:32:21.820Z"
+}

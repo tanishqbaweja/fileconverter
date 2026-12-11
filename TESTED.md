@@ -1,5 +1,19 @@
 # Tested conversion ledger
 
+2026-12-11 UTC **known-opacity SVG SourceAlpha and split orders**.
+`a5256f55` headless installed Chrome 159.0.8154.58, different browser
+code from the previous 158 comparison, all six arms same current
+code. Raw integer alpha mask exact across 518,400 pixels. Against
+one two-axis blur, X→Y missed 3,668 (max 1), Y→X 4,601 (max 2),
+their mutual difference 4,612 (max 2), and the measured axis product
+3,808 (max 2). Zero nontransparent output outside tested halos.
+Scaling the opaque output to 128/64/17 alpha missed
+8,903/6,576/2,194 pixels (max 1 each). Reference-only, not renderer
+math identification, memory, speed or release. No traffic, force,
+user-source access or Docker; six references and the owned profile
+removed.
+[Report](evidence/2026-12-11T10-31-51-685Z-svg-blur-opacity-reference.json).
+
 2026-12-11 UTC **isolated SVG blur phase and reflection controls**.
 `c2c940de`, normal-service headless installed Chrome 158.0.8127.108,
 ten fixed 960×540 references; prior sigma-6 source, PNG and alpha hashes

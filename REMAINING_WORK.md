@@ -1,5 +1,15 @@
 # Remaining work audit
 
+2026-12-11 UTC N-05 **exact-opacity SVG controls reject split-pass
+shortcuts**. Chrome 159, exact unfiltered alpha at 255/128/64/17, yet
+direct and split blur orders and single-axis product differ.
+Independent coverage no longer confounds this control; it does not
+establish the internal numeric cause or cross-version differences.
+No renderer, memory, or release pass; leave SVG withheld and avoid
+retesting these exact substitutions while implementing another
+audited requirement.
+[Evidence](evidence/2026-12-11T10-31-51-685Z-svg-blur-opacity-reference.json).
+
 2026-12-11 UTC N-05 / A-08 / A-09 **isolated SVG blur invariance
 verified on a limited reference set**. Same prior PNG/alpha; integer
 translations and both reflections exact, including integer translation

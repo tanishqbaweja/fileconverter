@@ -4,6 +4,24 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Known-opacity SVG input still rules out simple split blur passes
+
+Installed Chrome updated to **159.0.8154.58**; these are internally matched
+references, not a measurement of a Chrome 158-to-159 change. The twelve
+integer-aligned rectangles across input alpha 255/128/64/17 matched the
+analytic unfiltered mask at every pixel. Compared with one two-axis
+blur, X-then-Y differed at **3,668** pixels (max 1), Y-then-X at
+**4,601** (max 2), and multiplying the two single-axis responses at
+**3,808** (max 2). Rescaling the opaque result after blur also did not
+match any of the three reduced-alpha rectangles' panels. No support
+for an exact split-pass or post-blur opacity substitution, even
+without fractional source coverage. This does not identify the
+browser's numeric implementation. Do not repeat those variants or
+change the exact-alpha gate. Keep SVG withheld until a distinct
+renderer change is justified; meanwhile advance another audited
+fidelity gap. Six reference PNGs and the owned profile were removed.
+[Evidence](evidence/2026-12-11T10-31-51-685Z-svg-blur-opacity-reference.json).
+
 ## SVG blur survives integer shifts and reflection; half-pixel coverage differs
 
 The isolated reference on `c2c940de` reproduced the earlier sigma-6
