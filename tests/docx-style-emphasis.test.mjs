@@ -11,6 +11,7 @@ const { runDocxToHtml } = await import("data:text/javascript;base64," + Buffer.f
 const style = (id, type, properties, base = "", extra = "") => `<w:style w:type="${type}" w:styleId="${id}" ${extra}>${base ? `<w:basedOn w:val="${base}"/>` : ""}<w:rPr>${properties}</w:rPr></w:style>`;
 const run = (text, props = "") => `<w:r>${props ? `<w:rPr>${props}</w:rPr>` : ""}<w:t>${text}</w:t></w:r>`;
 const paragraph = (runs, id = "") => `<w:p>${id ? `<w:pPr><w:pStyle w:val="${id}"/></w:pPr>` : ""}${runs}</w:p>`;
+const tableStyle = (id, content, base = "", defaults = "") => `<w:style w:type="table" w:styleId="${id}" ${defaults}>${base ? `<w:basedOn w:val="${base}"/>` : ""}${content}</w:style>`;
 async function convert(body, styles = "") {
   const rels = "http://schemas.openxmlformats.org/package/2006/relationships";
   const parts = {
@@ -27,6 +28,42 @@ async function convert(body, styles = "") {
       chunks.push(Buffer.from(chunk)); await new Promise(resolve => setImmediate(resolve)); pending--; } });
   return { html: Buffer.concat(chunks).toString(), warnings, peakPending };
 }
+
+test("styled cell backgrounds inherit, clear explicitly, and do not read historical or foreign colors", async () => {
+  const shade = rgb => `<w:shd w:val="clear" w:fill="${rgb}"/>`;
+  const region = (key, property) => `<w:tblStylePr w:type="${key}"><w:tcPr>${property}</w:tcPr></w:tblStylePr>`;
+  const styles = tableStyle("Base", `<w:tblPr>${shade("abcdef")}</w:tblPr>` + region("firstRow", shade("112233")), "", 'w:default="1"') +
+    tableStyle("Child", region("firstRow", '<w:shd w:val="nil"/>') + region("wholeTable", shade("ff00ff")), "Base");
+  const props = id => id ? `<w:tblPr><w:tblStyle w:val="${id}"/><w:tblLook w:val="0420"/><w:tblPrChange><w:tblPr>${shade("aaeeff")}</w:tblPr></w:tblPrChange></w:tblPr>` : "";
+  const cells = (text, property = "") => `<w:tr><w:tc><w:tcPr>${property}</w:tcPr>${paragraph(run(text))}</w:tc></w:tr>`;
+  const r = await convert(`<w:tbl>${props("Child")}${cells("clear")}${cells("base")}${cells("mask", '<w:cnfStyle w:val="100000000000"/>')}${cells("direct", shade("010204"))}</w:tbl>
+    <w:tbl>${props("")}${cells("default header")}</w:tbl>`, styles);
+  assert.match(r.html, /<td><p>clear<\/p>/);
+  assert.match(r.html, /background-color:#abcdef"><p>base<\/p>/);
+  assert.match(r.html, /background-color:#abcdef"><p>mask<\/p>/);
+  assert.match(r.html, /background-color:#010204"><p>direct<\/p>/);
+  assert.match(r.html, /background-color:#112233"><p>default header<\/p>/);
+  assert.doesNotMatch(r.html, /#ff00ff|#aaeeff/);
+  assert.equal(r.warnings.filter(w => w.startsWith("Explicit DOCX table condition masks")).length, 1);
+});
+
+test("columns count grid spans, band widths inherit, and named look flags override the packed value", async () => {
+  const shade = color => `<w:shd w:val="clear" w:fill="${color}"/>`;
+  const part = (key, rgb) => `<w:tblStylePr w:type="${key}"><w:tcPr>${shade(rgb)}</w:tcPr></w:tblStylePr>`;
+  const styles = tableStyle("Base", "<w:tblPr><w:tblStyleColBandSize w:val=\"2\"/></w:tblPr>" +
+    part("firstCol", "aabbcc") + part("band1Vert", "010203") + part("band2Vert", "eeddcc") + part("lastCol", "780011")) +
+    tableStyle("Child", "", "Base");
+  const cells = Array.from({ length: 5 }, (_, n) => `<w:tc>${n === 1 ? '<w:tcPr><w:gridSpan w:val="2"/></w:tcPr>' : ""}${paragraph(run(String(n)))}</w:tc>`);
+  const r = await convert('<w:tbl><w:tblPr><w:tblStyle w:val="Child"/><w:tblLook w:val="0600" w:firstColumn="1" w:lastColumn="1" w:noHBand="1"/></w:tblPr>' +
+    `<w:tblGrid>${"<w:gridCol/>".repeat(6)}</w:tblGrid><w:tr>${cells.join("")}</w:tr></w:tbl>`, styles);
+  assert.deepEqual([...r.html.matchAll(/<td[^>]*background-color:(#[\da-f]+)"><p>(\d)/g)].map(m => m.slice(1)),
+    [["#aabbcc", "0"], ["#010203", "1"], ["#eeddcc", "2"], ["#eeddcc", "3"], ["#780011", "4"]]);
+});
+
+test("a selected cyclic table style fails closed rather than accumulating style state", async () => {
+  const body = '<w:tbl><w:tblPr><w:tblStyle w:val="A"/></w:tblPr><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl>';
+  await assert.rejects(convert(body, tableStyle("A", "", "B") + tableStyle("B", "", "A")), /table style inheritance is cyclic/);
+});
 test("paragraph/character style chains preserve bold/italic/underline/strike with direct overrides and strict backpressure", async () => {
   const styles = style("P", "paragraph", "<w:b/>") + style("P2", "paragraph", "<w:i/>", "P") +
     style("C", "character", '<w:u w:val="single"/><w:strike/>') + style("C2", "character", "<w:i/>", "C");

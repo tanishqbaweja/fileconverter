@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { spawn, execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { readFile, stat, statfs, writeFile } from "node:fs/promises";
+import { open, readFile, stat, statfs, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -38,7 +38,8 @@ import { DOCX_COLOR_CASES, DOCX_PARAGRAPH_ALIGNMENT_CASES, DOCX_COLOR_ALIGNMENT_
 assert.equal(process.platform, "win32");
 const memoryDiagnostic = process.argv[2] === "--outline-memory-diagnostic";
 const outlineSmall = process.argv[2] === "--outline-small-control";
-const tableShadingControl = process.argv[2] === "--table-shading-control";
+const tableStyleControl = process.argv[2] === "--table-style-control";
+const tableShadingControl = process.argv[2] === "--table-shading-control" || tableStyleControl;
 const tableVertical = process.argv[2] === "--table-vertical-control" || tableShadingControl;
 const styledMarkerControl = process.argv[2] === "--numbering-styled-control";
 const numberingControl = process.argv[2] === "--numbering-control" || styledMarkerControl;
@@ -105,6 +106,7 @@ if (emphasisControl) report.scope = "Changed supported inherited style emphasis:
 if (tableSmall) report.scope = "New native DOCX horizontal span and nested table fixture with repeated async handle writes and recovery; not stress, speed, native picker, full Word layout or promotion";
 if (tableVertical) report.scope = "Native two-by-two Word merge with a nested table, a flushed row-span patch, later output chunks, repeated async handle writes and recovery; not stress, speed, native picker or promotion";
 if (tableShadingControl) report.scope = "Private DOCX direct table/row/cell shading, nested scope and conflict disclosure through flushed row-span patches, independent validation, repeated physical file-handle writes and recovery; not scaling, speed, native picker or promotion";
+if (tableStyleControl) report.scope = "Private DOCX solid inherited table styles and conditional regions on a real saved file, including checked last-row CSS, direct shading and physical span patch, repeats and recovery; not scaling, speed, native picker or promotion";
 if (numberingControl) report.scope = "Native Word numbered/bullet/inherited/restarted lists and nested tables through actual async selected-handle production writes; three repeats and adverse recovery, not full Word/scaling/native-picker/public qualification";
 if (styledMarkerControl) report.scope += "; independent exact marker emphasis, theme/direct color and paragraph isolation";
 if (colorControl) report.scope = "Native Word RGB, automatic, inherited and theme text color through actual async selected-handle production writes; three repeats and adverse recovery, not full Word/scaling/native-picker/public qualification";
@@ -192,9 +194,37 @@ const semanticFixtureArgs = (...args) => [tableFixtureHelper, ...args,
   ...(runHighlightControl ? ["--run-highlight"] : []),
   ...(runShadingControl ? ["--run-shading"] : []),
   ...(paragraphShadingControl ? ["--paragraph-shading"] : []),
-  ...(tableShadingControl ? ["--table-shading"] : []),
+  ...(tableStyleControl ? ["--table-style"] : tableShadingControl ? ["--table-shading"] : []),
   ...(styledMarkerControl ? ["--styled-markers"] : [])];
 const validateArgs = file => smallSemantic ? semanticFixtureArgs("validate", file) : ["-c", validator, file];
+async function verifySavedTableCss(file, context) {
+  // Read only the two bounded windows containing the actual CSS and tiny
+  // styled table. Do not read or construct a document from the full output.
+  const windowBytes = 4096, handle = await open(file, "r");
+  let fragment;
+  try {
+    const { size } = await handle.stat();
+    assert.ok(size > 2 * windowBytes);
+    const first = Buffer.alloc(windowBytes), last = Buffer.alloc(windowBytes);
+    assert.equal((await handle.read(first, 0, windowBytes, 0)).bytesRead, windowBytes);
+    assert.equal((await handle.read(last, 0, windowBytes, size - windowBytes)).bytesRead, windowBytes);
+    const prefix = first.toString("utf8"), tail = last.toString("utf8");
+    const head = prefix.indexOf("</head>"), start = tail.indexOf("<p>Style table checks</p>");
+    const end = tail.indexOf("</body>");
+    assert.ok(head > 0 && start >= 0 && end > start);
+    fragment = prefix.slice(0, head + 7) + "<body>" + tail.slice(start, end) + "</body></html>";
+  } finally { await handle.close(); }
+  const preview = await context.newPage();
+  try {
+    await preview.setContent(fragment, { timeout: 10000, waitUntil: "domcontentloaded" });
+    const colors = await preview.locator("td").evaluateAll(cells => cells.map(cell => getComputedStyle(cell).backgroundColor));
+    assert.deepEqual(colors, ["rgb(1, 2, 3)", "rgb(52, 86, 120)", "rgb(52, 86, 120)",
+      "rgb(17, 34, 51)", "rgb(102, 119, 136)", "rgb(170, 187, 204)",
+      "rgb(17, 34, 51)", "rgba(0, 0, 0, 0)", "rgb(170, 187, 204)",
+      "rgb(68, 85, 102)", "rgb(68, 85, 102)", "rgb(85, 102, 119)"]);
+    return { colors, windowBytes, fullOutputBuffered: false };
+  } finally { await preview.close(); }
+}
 let runtime, server, chrome, chromeBirth, browser, page, context, monitor, timer, pending = null, observerError = null, traceStarted = false;
 let realmSampler, realmPending = null, rejectSafetyStop;
 let cleanupDiagnostic;
@@ -249,7 +279,7 @@ try {
     "workers/docx-outline.ts", "workers/docx-numbering.ts", "workers/docx-hyperlinks.ts", "scripts/lib/docx-outline-fixtures.py", "scripts/lib/docx-emphasis-fixtures.py", "scripts/lib/bounded-error-details.mjs",
     "scripts/lib/docx-cleanup-diagnostic.mjs", "scripts/lib/bounded-dom-counters.mjs", "scripts/lib/live-memory-infra.mjs", "scripts/lib/memory-infra-attribution.mjs", "scripts/lib/owned-chromium-cleanup.mjs"])
     report.sourcePins[file] = await hashFile(path.join(root, file));
-  for (const file of ["workers/docx-colors.ts", "scripts/lib/docx-color-oracle-controls.mjs"])
+  for (const file of ["workers/docx-colors.ts", "workers/docx-table-style.ts", "scripts/lib/docx-color-oracle-controls.mjs"])
     report.sourcePins[file] = await hashFile(path.join(root, file));
   if (smallSemantic) {
     report.sourcePins[path.relative(root, tableFixtureHelper).replaceAll("\\", "/")] = await hashFile(tableFixtureHelper);
@@ -304,6 +334,16 @@ try {
     ["pattern-is-incorrectly-flattened", "<td><p>B", '<td style="background-color:#112233"><p>B'],
     ["solid-fill-uses-wrong-plane", "background-color:#778899", "background-color:#abcdef"],
     ["unsafe-shading-css", "background-color:#bada55", "background-image:url(https://bad.invalid)"],
+  ]) {
+    const changed = referenceHtml.replace(from, to);
+    assert.notEqual(changed, referenceHtml, label);
+    validatorCases.push([label, changed, false]);
+  }
+  if (tableStyleControl) for (const [label, from, to] of [
+    ["ignored-child-style", "--within-docx-row:#345678", "--within-docx-row:#334455"],
+    ["wrong-row-band", "--within-docx-row:#99aabb", "--within-docx-row:#667788"],
+    ["lost-last-corner", "--within-docx-last-row:#556677", "--within-docx-last-row:#445566"],
+    ["broken-last-row-rule", "tr:last-child>", "tr:first-child>"],
   ]) {
     const changed = referenceHtml.replace(from, to);
     assert.notEqual(changed, referenceHtml, label);
@@ -539,6 +579,7 @@ try {
     if (direct) caseRow.destinationObservation = observation;
     report.cases.push(caseRow);
     const validated = JSON.parse((await execute(python, validateArgs(binding.file), { cwd: root, env, windowsHide: true, timeout: 10000, maxBuffer: 32768 })).stdout);
+    if (tableStyleControl && !report.savedTableCss) report.savedTableCss = await verifySavedTableCss(binding.file, context);
     await assertOpfsOutputValidationBackingUnchanged(binding);
     caseRow.validated = validated; caseRow.kind = "complete";
     await page.evaluate(async name => (await navigator.storage.getDirectory()).removeEntry(name), name);
@@ -554,11 +595,15 @@ try {
         assert.equal(state.metrics.maxWriteChunkBytes, 65536);
       }
       if (tableShadingControl) {
-        assert.equal(report.tableFixture.shadingDeclarations, 8);
+        assert.equal(report.tableFixture.shadingDeclarations, tableStyleControl ? 9 : 8);
         assert.equal(validated.tableShadingCases, 7);
         assert.equal(validated.allShadingScopesAndPatchedMergeVerified, true);
         assert.ok(state.warnings.some(message => message.includes("different continuation shading")));
         assert.ok(state.warnings.some(message => message.includes("patterned or malformed DOCX shading")));
+      }
+      if (tableStyleControl) {
+        assert.equal(validated.styleCellCases, 12);
+        assert.equal(validated.styleCascadeAndFinalRowCssVerified, true);
       }
       if (numberingControl) {
         assert.equal(validated.semanticCases, 18); assert.equal(validated.allLabelsTextLevelsAndValuesVerified, true);
@@ -799,6 +844,7 @@ try {
   if (scaling) report.completedDocumentScalingControlVerified = true;
   if (numberingControl) report.status = "passed-private-docx-numbering-and-recovery-not-scaling-or-promotion";
   if (tableShadingControl) report.status = "passed-private-docx-table-shading-and-recovery-not-scaling-or-promotion";
+  if (tableStyleControl) report.status = "passed-private-docx-table-style-shading-and-recovery-not-scaling-or-promotion";
   if (styledMarkerControl) report.status = "passed-private-docx-marker-styles-and-recovery-not-scaling-or-promotion";
   if (colorControl) report.status = "passed-private-docx-color-and-recovery-not-scaling-or-promotion";
   if (colorAlignmentControl) report.status = "passed-private-docx-color-alignment-and-recovery-not-scaling-or-promotion";

@@ -7,6 +7,7 @@ import { readDocxOutlineModel, parseDocxOutlineLevel, docxEmphasisKey, parseDocx
 import { readDocxNumberingModel, parseDocxNumberingInteger, type DocxNumberingModel, type DocxNumberingReference, type DocxListMarker } from "./docx-numbering";
 import { readDocxHyperlinkModel, docxBookmarkId, docxHtmlAttribute, type DocxHyperlinkModel } from "./docx-hyperlinks";
 import { parseDocxColor, parseDocxShading, type DocxColor, type DocxShading } from "./docx-colors";
+import { readTableLook, resolveTableStyleFill, tableBandSize, tableOnOff, WORD_TABLE_LOOK, type TableStyleFill } from "./docx-table-style";
 
 const WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const XML = "http://www.w3.org/XML/1998/namespace";
@@ -16,13 +17,15 @@ const OUTPUT_CHUNK_BYTES = 65536;
 const MAX_HTML_COLUMN_SPAN = 1000;
 const MAX_HTML_ROW_SPAN = 65534, MAX_ACTIVE_MERGES = 1024, ROW_SPAN_DIGITS = 5;
 type Block = "p" | "table" | "tr" | "td";
-type Merge = { width: number; rows: number; position: number; background?: string; directShading: boolean };
+type Merge = { width: number; rows: number; position: number; background: string; directShading: boolean };
 type Table = { previous?: Map<number, Merge>; current?: Map<number, Merge>;
   column: number; before?: number; after?: number; rowOpened: boolean; propertiesSeen: boolean;
-  seenRow: boolean; shading?: DocxShading; rowShading?: DocxShading };
+  seenRow: boolean; shading?: DocxShading; rowShading?: DocxShading;
+  styleId?: string; style?: TableStyleFill; look?: number; rowBand?: number; colBand?: number;
+  rowIndex: number; bandRow: number; gridWidth: number; header?: boolean; rowConditions: boolean };
 type Run = { direct: Partial<DocxEmphasis>; color?: DocxColor; highlight?: DocxHighlight; shading?: DocxShading; vertical?: DocxRunVertical; styleId?: string; propertiesSeen: boolean; contentStarted: boolean; opened: boolean; close: string };
 type Paragraph = { opened: boolean; contentStarted: boolean; propertiesSeen: boolean; styleId?: string; outline?: number; tag: string; muted: boolean; numbering?: DocxNumberingReference; layout?: DocxParagraphLayout };
-type Cell = { opened: boolean; propertiesSeen: boolean; columnSpan?: number; vertical?: "restart" | "continue"; continued?: boolean; shading?: DocxShading };
+type Cell = { opened: boolean; propertiesSeen: boolean; columnSpan?: number; vertical?: "restart" | "continue"; continued?: boolean; shading?: DocxShading; conditions?: boolean };
 type Frame = { name: string; local: string | null; declarations: Map<string, string>; namespaceChars: number;
   block?: Block; paragraph?: Paragraph; table?: Table; row?: Table; cell?: Cell; run?: Run; text?: boolean; hyperlinkClose?: string; suppress: boolean };
 type DocxHtmlRuntime = DocxRuntime & { patch(position: number, chunk: Uint8Array<ArrayBuffer>, phase: string): Promise<void> };
@@ -36,8 +39,8 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
   // Group related static disclosures so per-document fallbacks do not crowd
   // out existing caveats in the conversion UI's bounded warning history.
   runtime.warn("DOCX HTML preserves main-document paragraphs, table rows/cells, horizontal grid spans, and standard vertical merges with empty continuation cells. Omitted edge grid positions use empty HTML cells. Direct bold/italic/underline/strike, tabs, line breaks, Unicode and accepted tracked insertions are preserved. Tracked deletions and moved-from text are excluded. " +
-    "Named styles preserve supported outlines, emphasis and text colors with direct overrides. Text colors use bounded RGB and theme mapping; automatic color uses the browser text color. Underline patterns/colors are normalized to a single underline. Legacy horizontal merges, table-style effects, complex-script properties, fonts, borders, page layout, fields, images/drawings, headers/footers, notes/comments and document properties are not reproduced. Field display text is retained when present; headings reflow in static HTML.");
-  runtime.warn("Direct and inherited Word text highlighting retains its fixed palette and explicit clears. Highlighting takes precedence over supported solid run shading. Solid paragraph shading colors HTML paragraph and heading blocks; exact Word paragraph extents are not reproduced. Solid direct table, row-exception and cell shading colors HTML cells only; vertically merged cells keep the first cell's shading. Exact table extents, patterned and automatic shading, and list-marker backgrounds are not reproduced. " +
+    "Named styles preserve supported outlines, emphasis and text colors with direct overrides. Text colors use bounded RGB and theme mapping; automatic color uses the browser text color. Underline patterns/colors are normalized to a single underline. Legacy horizontal merges, table-style effects other than solid shading, complex-script properties, fonts, borders, page layout, fields, images/drawings, headers/footers, notes/comments and document properties are not reproduced. Field display text is retained when present; headings reflow in static HTML.");
+  runtime.warn("Direct and inherited Word text highlighting retains its fixed palette and explicit clears. Highlighting takes precedence over supported solid run shading. Solid paragraph shading colors HTML paragraph and heading blocks; exact Word paragraph extents are not reproduced. Solid table-style and direct table, row-exception and cell shading color HTML cells only. Last-column effects require a declared grid; explicit per-row/cell conditional masks are not reproduced. Vertically merged cells keep the first cell's shading. Exact table extents, patterned and automatic shading, and list-marker backgrounds are not reproduced. " +
     "Direct and inherited superscript/subscript use semantic HTML; explicit baseline resets are retained. Exact Word font metrics and custom raised/lowered text positions are not reproduced. " +
     "Supported DOCX paragraph alignment follows document defaults, paragraph styles and direct overrides, including right-to-left leading and trailing edges. This does not recreate Word's bidirectional run ordering, list tab geometry or exact justification spacing.");
   let outlines: DocxOutlineModel, numbering: DocxNumberingModel, hyperlinks: DocxHyperlinkModel;
@@ -53,6 +56,7 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
   let bindings = 0, namespaceChars = 0, run: Run | null = null, foreignWarning = false;
   let paragraph: Paragraph | null = null;
   let hyperlinkActive = false, unsafeLinkWarned = false, mergeShadingWarned = false;
+  let tableConditionsWarned = false;
   const bookmarkNames = new Set<string>(), bookmarkReferences = new Set<string>();
   const lists: { numId: number; level: number; tag: "ol" | "ul" }[] = [];
   const closeLists = async (keep = 0) => {
@@ -151,6 +155,24 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
     table.previous = table.current;
     table.current = undefined;
   };
+  const firstStyleRow = (table: Table) => ((table.look ?? WORD_TABLE_LOOK) & 0x20) !== 0 && (table.rowIndex === 0 || table.header === true);
+  const cellBackgroundAttribute = (table: Table, cell: Cell, column: number, span: number) => {
+    const direct = cell.shading ?? table.rowShading ?? table.shading;
+    const inline = (background?: string) => background ? ` style="background-color:${background}"` : "";
+    if (direct !== undefined || !table.style) return inline(outlines.cellShading(direct));
+    const look = table.look ?? WORD_TABLE_LOOK, explicitConditions = table.rowConditions || cell.conditions;
+    if (explicitConditions && !tableConditionsWarned && Object.keys(table.style.regions ?? {}).length) {
+      runtime.warn("Explicit DOCX table condition masks were not reproduced; affected cells use the whole-table style unless directly shaded.");
+      tableConditionsWarned = true;
+    }
+    const context = { look, firstRow: firstStyleRow(table), bandRow: table.bandRow, column, span, gridWidth: table.gridWidth,
+      rowBand: table.rowBand, colBand: table.colBand, explicitConditions };
+    const normal = outlines.cellShading(resolveTableStyleFill(table.style, { ...context, lastRow: false }));
+    if ((look & 0x40) === 0 || explicitConditions) return inline(normal);
+    const last = outlines.cellShading(resolveTableStyleFill(table.style, { ...context, lastRow: true }));
+    return normal === last ? inline(normal) :
+      ` data-docx-row-fill="1" style="--within-docx-row:${normal ?? "transparent"};--within-docx-last-row:${last ?? "transparent"}"`;
+  };
   // Only opening tags and the previous/current rows' active merge metadata
   // are deferred. No XML, cell content, or complete row is retained.
   const openCell = async (cell: Cell) => {
@@ -162,7 +184,6 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
     table.column += span;
     if (!Number.isSafeInteger(table.column)) throw new Error("DOCX table grid exceeds the safe numeric range.");
     const tag = span > 1 ? `<td colspan="${span}"` : "<td";
-    const effective = cell.shading ?? table.rowShading ?? table.shading;
     if (cell.vertical) {
       const current = table.current ??= new Map();
       if (current.size >= MAX_ACTIVE_MERGES) throw new Error("DOCX table exceeds the active vertical merge limit.");
@@ -173,7 +194,7 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
         // HTML has a single background for the rowspan. An unformatted
         // continuation inherits an explicitly formatted anchor as one cell.
         if (!mergeShadingWarned && (cell.shading !== undefined || table.rowShading !== undefined || !merge.directShading) &&
-            outlines.cellShading(effective) !== merge.background) {
+            cellBackgroundAttribute(table, cell, column, span) !== merge.background) {
           runtime.warn("A vertically merged DOCX cell has different continuation shading; HTML retains its first cell's shading.");
           mergeShadingWarned = true;
         }
@@ -181,15 +202,14 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
         current.set(column, merge);
         cell.continued = true;
       } else {
-        const background = outlines.cellShading(effective);
+        const background = cellBackgroundAttribute(table, cell, column, span);
         await writer.markup(`${tag} rowspan="`);
         const position = await writer.reserveRowSpan();
-        await writer.markup(background ? `" style="background-color:${background}">` : '">');
+        await writer.markup(`"${background}>`);
         current.set(column, { width: span, rows: 1, position, background, directShading: cell.shading !== undefined });
       }
     } else {
-      const background = outlines.cellShading(effective);
-      await writer.markup(background ? `${tag} style="background-color:${background}">` : `${tag}>`);
+      await writer.markup(`${tag}${cellBackgroundAttribute(table, cell, column, span)}>`);
     }
     cell.opened = true;
   };
@@ -215,6 +235,7 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
           if (!frame.row.rowOpened) await openRow(frame.row);
           if (frame.row.after) await writeGridGap(frame.row.after);
           if (frame.row.previous || frame.row.current) await finishMerges(frame.row);
+          if (!firstStyleRow(frame.row)) frame.row.bandRow++;
         }
         if (frame.table) {
           if (frame.table.previous) await finishMerges(frame.table);
@@ -230,7 +251,8 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
   };
   await writer.markup('<!doctype html>\n<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">' +
-    '<title>Converted document</title><style>body{font-family:system-ui,sans-serif;line-height:1.5;max-width:80ch;margin:2rem auto;padding:0 1rem}p{white-space:pre-wrap}table{border-collapse:collapse}td{vertical-align:top;padding:.25rem .5rem}</style></head><body>\n');
+    '<title>Converted document</title><style>body{font-family:system-ui,sans-serif;line-height:1.5;max-width:80ch;margin:2rem auto;padding:0 1rem}p{white-space:pre-wrap}table{border-collapse:collapse}td{vertical-align:top;padding:.25rem .5rem}' +
+    'tr>td[data-docx-row-fill]{background-color:var(--within-docx-row)}tr:last-child>td[data-docx-row-fill]{background-color:var(--within-docx-last-row)}</style></head><body>\n');
   for await (const token of readMarkupTokens(source, runtime, "DOCX HTML")) {
     runtime.assertActive();
     if (token.kind === "text") {
@@ -305,11 +327,14 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
         else if (block === "td") { frame.cell = { opened: false, propertiesSeen: false }; cells.push(frame.cell); }
         else if (block === "tr") {
           const table = frame.row = tables.at(-1)!;
+          if (!table.seenRow) table.style = outlines!.tableStyle(table.styleId);
           table.rowOpened = false; table.propertiesSeen = false; table.before = table.after = undefined;
           table.seenRow = true; table.rowShading = undefined;
+          table.rowIndex++; table.header = undefined; table.rowConditions = false;
         } else {
           await closeLists();
-          frame.table = { column: 0, rowOpened: false, propertiesSeen: false, seenRow: false }; tables.push(frame.table);
+          frame.table = { column: 0, rowOpened: false, propertiesSeen: false, seenRow: false,
+            rowIndex: -1, bandRow: 0, gridWidth: 0, rowConditions: false }; tables.push(frame.table);
           await writer.markup("<table>");
         }
       }
@@ -319,6 +344,28 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
           if (table.rowOpened || table.propertiesSeen) throw new Error("DOCX table row properties must occur once before cells.");
           table.propertiesSeen = true;
         }
+      }
+      const propertyParent = stack.at(-1)?.local, propertyOwner = stack.at(-2);
+      if ((local === "tblStyle" || local === "tblLook" || local === "tblStyleRowBandSize" || local === "tblStyleColBandSize") &&
+          propertyParent === "tblPr" && propertyOwner?.table) {
+        const table = propertyOwner.table, get = (name: string) => wordValue(element.attributes, declarations, resolve, name);
+        const field = local === "tblStyle" ? "styleId" : local === "tblLook" ? "look" : local === "tblStyleRowBandSize" ? "rowBand" : "colBand";
+        if (table.seenRow || table[field] !== undefined) throw new Error("DOCX table style settings are late or repeated.");
+        if (field === "styleId") {
+          const id = get("val");
+          if (!id || id.length > 256) throw new Error("DOCX table style reference is invalid.");
+          table.styleId = id;
+        } else table[field] = local === "tblLook" ? readTableLook(get) : tableBandSize(get("val"));
+      }
+      if (local === "gridCol" && propertyParent === "tblGrid" && propertyOwner?.table && !propertyOwner.table.seenRow)
+        propertyOwner.table.gridWidth++;
+      if (local === "tblHeader" && propertyParent === "trPr" && propertyOwner?.row) {
+        if (propertyOwner.row.rowOpened || propertyOwner.row.header !== undefined) throw new Error("DOCX table header setting is late or repeated.");
+        propertyOwner.row.header = tableOnOff(wordValue(element.attributes, declarations, resolve));
+      }
+      if (local === "cnfStyle") {
+        if (propertyParent === "trPr" && propertyOwner?.row) propertyOwner.row.rowConditions = true;
+        if (propertyParent === "tcPr" && propertyOwner?.cell) propertyOwner.cell.conditions = true;
       }
       if ((local === "gridBefore" || local === "gridAfter") && stack.at(-1)?.local === "trPr") {
         const table = stack.at(-2)?.row;

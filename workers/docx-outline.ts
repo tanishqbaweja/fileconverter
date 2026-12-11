@@ -1,6 +1,7 @@
 import { openZipEntryStream, type ZipEntry } from "./archive-conversion";
 import { assertXmlCharacters, decodeXmlEntities, parseEndElement, parseStartElement, readMarkupTokens, type DocxRuntime } from "./docx-conversion";
 import { parseDocxColor, parseDocxShading, readDocxColors, type DocxColor, type DocxShading } from "./docx-colors";
+import { cascadeTableFill, isTableFillRegion, tableBandSize, type TableStyleFill } from "./docx-table-style";
 
 const WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const RELS = "http://schemas.openxmlformats.org/package/2006/relationships";
@@ -23,13 +24,14 @@ type ParagraphAlignment = "start" | "end" | "center" | "justify" | "unsupported"
 type CssAlignment = "left" | "right" | "center" | "justify";
 export type DocxParagraphLayout = { alignment?: ParagraphAlignment; bidi?: boolean; shading?: DocxShading };
 type RunFormatting = { color?: DocxColor; vertical?: DocxRunVertical; highlight?: DocxHighlight; shading?: DocxShading };
-type Style = RunFormatting & { type: string; base?: string; outline?: number; emphasis: Partial<DocxEmphasis>; numbering?: { numId?: number }; layout?: DocxParagraphLayout };
+type Style = RunFormatting & { type: string; base?: string; outline?: number; emphasis: Partial<DocxEmphasis>; numbering?: { numId?: number }; layout?: DocxParagraphLayout; table?: TableStyleFill };
 type Resolved = RunFormatting & { outline: number | undefined; levels: number; toggleMask: number; underline?: boolean; numId?: number; layout: DocxParagraphLayout };
 export type DocxOutlineModel = { definitionCount: number; outline(styleId?: string): number | undefined;
   numbering(styleId?: string): { numId?: number; styleIds: readonly string[] };
   alignment(styleId?: string, direct?: DocxParagraphLayout): CssAlignment | undefined;
   paragraphShading(styleId?: string, direct?: DocxParagraphLayout): string | undefined;
   cellShading(value?: DocxShading): string | undefined;
+  tableStyle(styleId?: string): TableStyleFill | undefined;
   color(paragraphStyleId?: string, characterStyleId?: string, direct?: DocxColor): string | undefined;
   highlight(paragraphStyleId?: string, characterStyleId?: string, direct?: DocxHighlight): Exclude<DocxHighlight, "none"> | undefined;
   shading(paragraphStyleId?: string, characterStyleId?: string, direct?: DocxShading): string | undefined;
@@ -123,7 +125,7 @@ export async function readDocxOutlineModel(runtime: DocxRuntime, entries: Readon
   }
   const stylePart = parts.get("styles");
   const styles = new Map<string, Style>(), defaults: Partial<DocxEmphasis> = {};
-  let defaultStyle: string | undefined, documentOutline: number | undefined, defaultNumbering: { numId?: number } | undefined;
+  let defaultStyle: string | undefined, defaultTableStyle: string | undefined, documentOutline: number | undefined, defaultNumbering: { numId?: number } | undefined;
   const defaultRun: RunFormatting = {};
   const defaultLayout: DocxParagraphLayout = {};
   if (stylePart !== undefined) {
@@ -141,9 +143,29 @@ export async function readDocxOutlineModel(runtime: DocxRuntime, entries: Readon
           if (defaultStyle !== undefined) throw new Error("DOCX has ambiguous default paragraph styles.");
           defaultStyle = id;
         }
+        if (type === "table" && ["1", "true", "on"].includes(isDefault ?? "")) {
+          if (defaultTableStyle !== undefined) throw new Error("DOCX has ambiguous default table styles.");
+          defaultTableStyle = id;
+        }
       } else if (current && element.parent === current.element && word(element, "basedOn")) {
         if (current.value.base !== undefined) throw new Error("DOCX style repeats its base reference.");
         current.value.base = identifier(attribute(element, "val"));
+      } else if (current?.value.type === "table" && element.uri === WORD &&
+          (word(element.parent, "tblPr") || word(element.parent, "tcPr"))) {
+        const owner = element.parent?.parent, direct = owner === current.element;
+        const region = word(owner, "tblStylePr") && owner?.parent === current.element ? attribute(owner, "type") : undefined;
+        if (element.local === "shd" && (direct || isTableFillRegion(region))) {
+          const style = current.value.table ??= {};
+          const fill = isTableFillRegion(region) ? (style.regions ??= {})[region] ??= {} : style.whole ??= {};
+          const field = word(element.parent, "tcPr") ? "cell" : "table";
+          if (fill[field] !== undefined) throw new Error("DOCX table style repeats shading in the same scope.");
+          fill[field] = parseDocxShading(name => attribute(element, name));
+        } else if (direct && word(element.parent, "tblPr") &&
+          (element.local === "tblStyleRowBandSize" || element.local === "tblStyleColBandSize")) {
+          const style = current.value.table ??= {}, field = element.local === "tblStyleRowBandSize" ? "rowBand" : "colBand";
+          if (style[field] !== undefined) throw new Error("DOCX table style repeats a band size.");
+          style[field] = tableBandSize(attribute(element, "val"));
+        }
       } else if (word(element, "numPr") && word(element.parent, "pPr")) {
         if (current && element.parent?.parent === current.element && current.value.type === "paragraph") {
           if (current.value.numbering) throw new Error("DOCX paragraph style repeats numbering properties.");
@@ -238,6 +260,21 @@ export async function readDocxOutlineModel(runtime: DocxRuntime, entries: Readon
   };
   for (const [id, style] of styles) if (["paragraph", "character"].includes(style.type)) resolve(id);
   let missingWarning = false, missingCharacterWarning = false, unsupportedAlignmentWarned = false, shadingWarned = false;
+  const resolvedTables = new Map<string, { value: TableStyleFill; levels: number }>(), visitingTables = new Set<string>();
+  const resolveTable = (id?: string): { value: TableStyleFill; levels: number } | undefined => {
+    runtime.assertActive();
+    if (id === undefined) return undefined;
+    if (visitingTables.size >= MAX_CHAIN || visitingTables.has(id)) throw new Error("DOCX table style inheritance is cyclic or exceeds64 levels.");
+    const cached = resolvedTables.get(id); if (cached) return cached;
+    const style = styles.get(id); if (style?.type !== "table") return undefined;
+    visitingTables.add(id);
+    const inherited = resolveTable(style.base), levels = (inherited?.levels ?? 0) + 1;
+    if (levels > MAX_CHAIN) throw new Error("DOCX table style inheritance is cyclic or exceeds64 levels.");
+    const resolved = { value: cascadeTableFill(inherited?.value, style.table), levels };
+    visitingTables.delete(id); resolvedTables.set(id, resolved);
+    return resolved;
+  };
+  let missingTableWarning = false;
   const paragraphStyle = (id?: string) => {
     if (id !== undefined && styles.get(id)?.type !== "paragraph") {
       if (!missingWarning) { runtime.warn("A referenced paragraph style is missing or has another type; default paragraph outline is used."); missingWarning = true; }
@@ -255,6 +292,14 @@ export async function readDocxOutlineModel(runtime: DocxRuntime, entries: Readon
   };
   return { definitionCount: styles.size, outline: id => paragraphStyle(id)?.outline ?? documentOutline,
     cellShading: resolveShading,
+    tableStyle(id) {
+      const selected = resolveTable(id ?? defaultTableStyle);
+      if (id !== undefined && !selected && !missingTableWarning) {
+        runtime.warn("A referenced DOCX table style is missing or has another type; its conditions were not inferred.");
+        missingTableWarning = true;
+      }
+      return selected?.value.whole || selected?.value.regions ? selected.value : undefined;
+    },
     alignment(id, direct) {
       const inherited = paragraphStyle(id)?.layout;
       const bidi = direct?.bidi ?? inherited?.bidi ?? defaultLayout.bidi;

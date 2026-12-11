@@ -23,9 +23,16 @@ REFERENCE = (
     '<p>' + TAIL + '</p><p>After patch</p></body></html>'
 )
 SHADING_STYLES = ("bada55", "102030", "ccddee", "4f81bd", None, None, "778899")
+ROW_CSS = "tr>td[data-docx-row-fill]{background-color:var(--within-docx-row)}tr:last-child>td[data-docx-row-fill]{background-color:var(--within-docx-last-row)}"
+STYLE_ROWS = [
+    [("010203", None), ("345678", "445566"), ("345678", "556677")],
+    [("112233", "445566"), ("667788", "445566"), ("aabbcc", "556677")],
+    [("112233", "445566"), (None, None), ("aabbcc", "556677")],
+    [("112233", "445566"), ("99aabb", "445566"), ("aabbcc", "556677")],
+]
 
 
-def reference(shading):
+def reference(shading, table_style):
     if not shading:
         return REFERENCE
     styles = iter(SHADING_STYLES)
@@ -36,31 +43,50 @@ def reference(shading):
 
     result = re.sub(r"<td(?: [^>]*)?>", cell, REFERENCE)
     assert next(styles, "done") == "done"
+    if table_style:
+        def tag(color, last):
+            if last:
+                return f'<td data-docx-row-fill="1" style="--within-docx-row:#{color};--within-docx-last-row:#{last}">'
+            return f'<td style="background-color:#{color}">' if color else "<td>"
+        table = "<p>Style table checks</p><table>" + "".join(
+            "<tr>" + "".join(tag(color, last) + f"<p>Style{row}{col}</p></td>"
+                             for col, (color, last) in enumerate(values)) + "</tr>"
+            for row, values in enumerate(STYLE_ROWS)) + "</table>"
+        result = result.replace("</head>", "<style>" + ROW_CSS + "</style></head>").replace("</body>", table + "</body>")
     return result
 
 
 class Oracle(HTMLParser):
-    def __init__(self, shading):
+    def __init__(self, shading, table_style):
         super().__init__(convert_charrefs=True)
         self.events = []
         self.text = None
         self.csp = False
         self.shading = shading
+        self.table_style = table_style
+        self.collecting_style = False
+        self.table_css = False
 
     def handle_starttag(self, tag, attrs):
         assert tag in {"html", "head", "meta", "title", "style", "body", "table", "tr", "td", "p"}, tag
         if tag in {"table", "tr", "td", "p"}:
-            assert len(self.events) < 64
+            assert len(self.events) < 128
             if tag == "p":
                 assert self.text is None and not attrs
                 self.text = hashlib.sha256()
             else:
                 geometry = attrs
                 if self.shading and tag == "td" and attrs and attrs[-1][0] == "style":
-                    assert re.fullmatch(r"background-color:#[0-9a-f]{6}", attrs[-1][1]), attrs
-                    geometry = attrs[:-1]
+                    if self.table_style and len(attrs) == 2 and attrs[0] == ("data-docx-row-fill", "1"):
+                        assert re.fullmatch(r"--within-docx-row:#[0-9a-f]{6};--within-docx-last-row:#[0-9a-f]{6}", attrs[-1][1]), attrs
+                        geometry = []
+                    else:
+                        assert re.fullmatch(r"background-color:#[0-9a-f]{6}", attrs[-1][1]), attrs
+                        geometry = attrs[:-1]
                 assert not geometry or (tag == "td" and geometry == [("colspan", "2"), ("rowspan", "00002")]), attrs
                 self.events.append((tag, tuple(attrs)))
+        if tag == "style":
+            self.collecting_style = True
         if tag == "meta" and dict(attrs).get("http-equiv", "").lower() == "content-security-policy":
             self.csp = "default-src 'none'" in dict(attrs).get("content", "")
 
@@ -71,13 +97,17 @@ class Oracle(HTMLParser):
             self.text = None
         elif tag in {"table", "tr", "td"}:
             self.events.append(("/" + tag, ()))
+        elif tag == "style":
+            self.collecting_style = False
 
     def handle_data(self, text):
         if self.text is not None:
             self.text.update(text.encode("utf-8"))
+        if self.collecting_style and ROW_CSS in text:
+            self.table_css = True
 
 
-def generate(file, shading):
+def generate(file, shading, table_style):
     import docx
 
     doc = docx.Document()
@@ -113,6 +143,41 @@ def generate(file, shading):
         shade(table.cell(2, 0)._tc.get_or_add_tcPr(), "nil", fill="FFFFFF")
         shade(table.cell(2, 1)._tc.get_or_add_tcPr(), "pct20", fill="112233")
         shade(table.cell(2, 2)._tc.get_or_add_tcPr(), "solid", fill="ABCDEF", color="778899")
+        if table_style:
+            from docx.enum.style import WD_STYLE_TYPE
+
+            def element(parent, name, **attrs):
+                node = OxmlElement("w:" + name)
+                for key, value in attrs.items():
+                    node.set(qn("w:" + key), value)
+                parent.append(node)
+                return node
+
+            def region(owner, name, fill):
+                shade(element(element(owner, "tblStylePr", type=name), "tcPr"), "clear", fill=fill)
+
+            base = doc.styles.add_style("BaseSolidTest", WD_STYLE_TYPE.TABLE)
+            child = doc.styles.add_style("ChildSolidTest", WD_STYLE_TYPE.TABLE)
+            child.base_style = base
+            props = element(base._element, "tblPr")
+            element(props, "tblStyleRowBandSize", val="2")
+            shade(props, "clear", fill="CCDDEE")
+            for name, fill in [("firstCol", "112233"), ("lastCol", "AABBCC"), ("firstRow", "334455"),
+                               ("band1Horz", "667788"), ("band2Horz", "99AABB"), ("nwCell", "010203")]:
+                region(base._element, name, fill)
+            for name, fill in [("firstRow", "345678"), ("lastRow", "445566"), ("seCell", "556677")]:
+                region(child._element, name, fill)
+            doc.add_paragraph("Style table checks")
+            styled = doc.add_table(rows=4, cols=3)
+            styled.style = child
+            look = styled._tbl.tblPr.find(qn("w:tblLook"))
+            for name, value in [("firstRow", "1"), ("lastRow", "1"), ("firstColumn", "1"),
+                                ("lastColumn", "1"), ("noHBand", "0"), ("noVBand", "1"), ("val", "0600")]:
+                look.set(qn("w:" + name), value)
+            for row in range(4):
+                for col in range(3):
+                    styled.cell(row, col).text = f"Style{row}{col}"
+            shade(styled.cell(2, 1)._tc.get_or_add_tcPr(), "nil", fill="FFFFFF")
     doc.add_paragraph(TAIL)
     doc.add_paragraph("After patch")
     with open(file, "xb") as stream:
@@ -128,14 +193,14 @@ def generate(file, shading):
               "verticalMergeRoles": [p[1] for p in pairs], "anchorContentBytes": len(PAYLOAD.encode("utf-8"))}
     if shading:
         declarations = list(xml.iter(WORD + "shd"))
-        assert sorted(s.get(WORD + "val") for s in declarations) == ["clear"] * 5 + ["nil", "pct20", "solid"]
+        assert sorted(s.get(WORD + "val") for s in declarations) == ["clear"] * 5 + ["nil"] * (2 if table_style else 1) + ["pct20", "solid"]
         result["shadingDeclarations"] = len(declarations)
     print(json.dumps(result))
 
 
-def validate(file, shading):
-    expected, actual = Oracle(shading), Oracle(shading)
-    expected.feed(reference(shading))
+def validate(file, shading, table_style):
+    expected, actual = Oracle(shading, table_style), Oracle(shading, table_style)
+    expected.feed(reference(shading, table_style))
     expected.close()
     decoder = codecs.getincrementaldecoder("utf-8")("strict")
     count, offset = 0, -1
@@ -151,6 +216,7 @@ def validate(file, shading):
     actual.feed(decoder.decode(b"", final=True))
     actual.close()
     assert actual.csp and actual.text is None and actual.events == expected.events, actual.events
+    assert not table_style or actual.table_css
     assert offset >= 0 and count > 3 * 65536
     cells = [dict(attrs) for tag, attrs in actual.events if tag == "td"]
     result = {"sha256": digest.hexdigest(), "columnSpans": [int(a["colspan"]) for a in cells if "colspan" in a],
@@ -158,8 +224,10 @@ def validate(file, shading):
               "rowSpanDigitsByteOffset": offset + len('rowspan="'), "tableCells": len(cells),
               "nestedStructureVerified": True, "allTextAndPostPatchTailVerified": True, "csp": True}
     if shading:
-        result.update(tableShadingCases=len(cells), cellStyles=[a.get("style") for a in cells],
+        result.update(tableShadingCases=7, cellStyles=[a.get("style") for a in cells[:7]],
                       allShadingScopesAndPatchedMergeVerified=True)
+    if table_style:
+        result.update(styleCellCases=len(cells) - 7, styleCascadeAndFinalRowCssVerified=True)
     print(json.dumps(result))
 
 
@@ -168,8 +236,12 @@ if __name__ == "__main__":
     shading_enabled = args[-1:] == ["--table-shading"]
     if shading_enabled:
         args.pop()
+    styled_enabled = args[-1:] == ["--table-style"]
+    if styled_enabled:
+        args.pop()
+    shading_enabled = shading_enabled or styled_enabled
     if args == ["reference"]:
-        sys.stdout.buffer.write(reference(shading_enabled).encode("utf-8"))
+        sys.stdout.buffer.write(reference(shading_enabled, styled_enabled).encode("utf-8"))
     else:
         assert len(args) == 2 and args[0] in {"generate", "validate"}
-        {"generate": generate, "validate": validate}[args[0]](args[1], shading_enabled)
+        {"generate": generate, "validate": validate}[args[0]](args[1], shading_enabled, styled_enabled)
