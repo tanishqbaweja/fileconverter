@@ -1,5 +1,14 @@
 # Remaining work audit
 
+2026-12-11 UTC M-03 / P-06 / P-08 **unshared Wasm candidate build recipe**.
+Separately recompile the same FFmpeg copy-only components and H.264 probe
+without pthread support, rather than relink shared objects. Require exact
+control reproduction, component inventory, declared bounds and C ABI in the
+hosted build. The testable hypothesis is to avoid a copy into a separate
+unshared file-writer slot; this source change alone removes no copy or bytes
+from the measured tree. Browser qualification, speed, cleanup and scale
+remain open. Do not replay rejected 8 MiB or unchanged large runs.
+
 2026-12-11 UTC N-08 **direct solid table, row-exception and cell backgrounds
 verified privately**. Exact HTML cell scopes, explicit clears, nested tables,
 and anchor fill/disclosure through a flushed vertical-merge patch passed in

@@ -11,8 +11,11 @@ import { loadQualifiedHeaderNativeCache } from "./lib/mkv-header-native-cache.mj
 import { assertExactMkvHeaderRebuild, assertExactMkvHeaderArtifact } from "./verify-mkv-hevc-header-reproduction.mjs";
 import { readWasmMemoryLimits } from "./lib/wasm-memory-limits.mjs";
 import { readEmscriptenExportAbi } from "./lib/wasm-export-abi.mjs";
+import { deriveMkvUnsharedLibraries, deriveMkvUnsharedLink, verifyMkvUnsharedLibraryConfig } from "./lib/mkv-unshared-link.mjs";
+import { h264ProbeLibrarySha256 } from "../media/ffmpeg/mkv-h264-probe-decoder-candidate.mjs";
 
 const root = path.resolve(import.meta.dirname, ".."), work = path.join(root, "work");
+const unshared = process.env.WITHIN_MKV_UNSHARED_RELINK === "1";
 const sha = value => createHash("sha256").update(value).digest("hex");
 const bounded = async (directory, name, maximum) => {
   assert.match(name, /^[a-zA-Z0-9_.-]+$/); assert.ok(name !== "." && name !== "..");
@@ -34,15 +37,51 @@ async function verifyOwner(env) {
   return { ci, job };
 }
 
-async function prepareLink(build, out) {
+async function verifyOwnedBuild(build, out) {
   const parent = process.env.WITHIN_MKV_TIMELINE_BUILD_ROOT;
   assert.equal(path.dirname(parent), work); assert.match(path.basename(parent), /^mkv-timeline-builder-[a-zA-Z0-9]{6}$/);
   assert.equal(build, path.join(parent, "build")); assert.equal(out, path.join(parent, "compiled"));
   assert.equal(await realpath(build), build); assert.equal(await realpath(out), out);
+}
+
+async function prepareLink(build, out) {
+  await verifyOwnedBuild(build, out);
   const { generated, ...proof } = deriveMkvJspiLink((await bounded(build, "build-remux.sh", 65536)).toString("utf8"));
   const output = path.join(out, "jspi"); await mkdir(output);
   await writeFile(path.join(build, "build-remux-jspi.sh"), generated, { flag: "wx", mode: 0o700 });
   await writeFile(path.join(output, "link-proof.json"), JSON.stringify(proof), { flag: "wx" });
+}
+
+function deriveUnsharedPair(library, baselineLink) {
+  assert.equal(sha(library), h264ProbeLibrarySha256, "Recompile the exact H.264-probe copy-only recipe");
+  const { generated: configure, ...configureProof } = deriveMkvUnsharedLibraries(library.toString("utf8"));
+  const { generated: link, ...linkProof } = deriveMkvUnsharedLink(deriveMkvJspiLink(baselineLink.toString("utf8")).generated);
+  return { configure, link, configureProof, linkProof };
+}
+
+async function prepareUnshared(build, out) {
+  assert.ok(unshared); await verifyOwnedBuild(build, out);
+  const { configure, link } = deriveUnsharedPair(await bounded(build, "build-libraries.sh", 32768), await bounded(build, "build-remux.sh", 65536));
+  await mkdir(path.join(out, "unshared"));
+  await writeFile(path.join(build, "build-libraries-unshared.sh"), configure, { flag: "wx", mode: 0o700 });
+  await writeFile(path.join(build, "build-remux-unshared.sh"), link, { flag: "wx", mode: 0o700 });
+}
+
+async function verifyUnsharedConfig(build, out) {
+  assert.ok(unshared); await verifyOwnedBuild(build, out);
+  const { configureProof, linkProof } = deriveUnsharedPair(await bounded(build, "build-libraries.sh", 32768), await bounded(build, "build-remux.sh", 65536));
+  assert.equal(sha(await bounded(build, "build-libraries-unshared.sh", 32768)), configureProof.sha256);
+  assert.equal(sha(await bounded(build, "build-remux-unshared.sh", 65536)), linkProof.sha256);
+  const ffmpeg = path.join(build, "ffmpeg"), dir = path.join(out, "unshared");
+  assert.equal(await realpath(ffmpeg), ffmpeg); assert.equal(await realpath(dir), dir);
+  const control = await bounded(out, "config-components.h", 512 * 1024);
+  const actual = await bounded(ffmpeg, "config_components.h", 512 * 1024);
+  const config = await bounded(ffmpeg, "config.h", 512 * 1024);
+  verifyMkvUnsharedLibraryConfig(control, actual, config.toString("utf8"));
+  assert.equal(sha(await bounded(build, "within_remux.c", 512 * 1024)), sha(await bounded(out, "within_remux.c", 512 * 1024)));
+  const proof = { configureProof, linkProof, componentsSha256: sha(actual), wrapperSha256: sha(await bounded(out, "within_remux.c", 512 * 1024)),
+    exactComponentConfiguration: true, configuredWithoutThreads: true };
+  await writeFile(path.join(dir, "build-proof.json"), JSON.stringify(proof), { flag: "wx" });
 }
 
 async function compile() {
@@ -53,7 +92,7 @@ async function compile() {
     const workflowNode = await realpath(process.execPath);
     assert.ok(path.isAbsolute(workflowNode));
     const original = await bounded(path.join(root, "media/ffmpeg"), "build-mkv-edit-list-candidate.mjs", 65536);
-    const builder = deriveMkvJspiHostedBuilder(original.toString("utf8"));
+    const builder = deriveMkvJspiHostedBuilder(original.toString("utf8"), { unshared });
     const file = path.join(runtime.directory, "builder.mjs"); await writeFile(file, builder.generated, { flag: "wx" });
     const child = spawn(process.execPath, [file, "--verify-hevc-header-reproduction"], { cwd: root, windowsHide: true,
       env: { ...runtime.env, WITHIN_MKV_JSPI_NODE: workflowNode, WITHIN_MKV_JSPI_LINK_HELPER: import.meta.filename }, stdio: "inherit" });
@@ -78,7 +117,7 @@ async function verify({ ci, job }) {
   assert.ok(generated.includes("-sJSPI=1"));
   const link = JSON.parse(await bounded(candidate, "link-proof.json", 4096)); assert.deepEqual(link, expectedLink);
   const recipeBytes = await bounded(path.join(root, "media/ffmpeg"), "reproduce-nondocker.sh", 65536);
-  const recipe = deriveMkvDualLinkRecipe(deriveMkvEditListBuildRecipe(recipeBytes, { exactAac: true }).generated);
+  const recipe = deriveMkvDualLinkRecipe(deriveMkvEditListBuildRecipe(recipeBytes, { exactAac: true }).generated, { unshared });
   assert.equal((await bounded(candidate, "dual-recipe.sha256", 128)).toString(), recipe.sha256 + "\n");
   const wasm = await bounded(candidate, "within-direct.wasm", 8 * 1048576), glue = await bounded(candidate, "within-direct.mjs", 256 * 1024);
   const license = await bounded(candidate, "LICENSE.ffmpeg-lgpl3", 32768);
@@ -104,16 +143,48 @@ async function verify({ ci, job }) {
   const file = path.join(candidate, "mkv-jspi-receipt.json");
   await writeFile(file, JSON.stringify(receipt, null, 2) + "\n", { flag: "wx" });
   assert.doesNotMatch(candidate, /[\r\n]/);
-  await appendFile(process.env.GITHUB_OUTPUT, `package=${candidate}\n`);
   console.log(JSON.stringify(receipt));
+  if (!unshared) { await appendFile(process.env.GITHUB_OUTPUT, `package=${candidate}\n`); return; }
+  const out = path.join(ci, "mkv-unshared-artifacts");
+  assert.equal(await realpath(out), out);
+  assert.deepEqual((await readdir(out)).sort(), ["LICENSE.ffmpeg-lgpl3", "build-proof.json", "within-direct.mjs", "within-direct.wasm"]);
+  const { configureProof, linkProof } = deriveUnsharedPair(await bounded(control, "build-libraries.sh", 32768), baseline);
+  const buildProof = JSON.parse(await bounded(out, "build-proof.json", 8192));
+  assert.deepEqual(buildProof, { configureProof, linkProof,
+    componentsSha256: qualified.build.artifacts["config-components.h"].sha256,
+    wrapperSha256: qualified.build.artifacts["within_remux.c"].sha256,
+    exactComponentConfiguration: true, configuredWithoutThreads: true });
+  const nextWasm = await bounded(out, "within-direct.wasm", 8 * 1048576), nextGlue = await bounded(out, "within-direct.mjs", 256 * 1024);
+  const nextLicense = await bounded(out, "LICENSE.ffmpeg-lgpl3", 32768);
+  assert.deepEqual(nextLicense, license);
+  assert.ok(WebAssembly.validate(nextWasm));
+  const nextText = nextGlue.toString("utf8");
+  assert.ok(nextText.includes("WebAssembly.Suspending") && nextText.includes("WebAssembly.promising"));
+  assert.doesNotMatch(nextText, /PThread|new Worker\(|asyncify_(?:start|stop)_(?:rewind|unwind)/);
+  const unsharedMemory = memory.map(spec => ({ ...spec, shared: false }));
+  assert.deepEqual(readWasmMemoryLimits(nextWasm), unsharedMemory);
+  const nextAbi = readEmscriptenExportAbi(nextText, nextWasm);
+  assert.deepEqual(signature(nextAbi), signature(abi));
+  const nextArtifacts = Object.fromEntries(Object.entries({ "within-direct.mjs": nextGlue, "within-direct.wasm": nextWasm, "LICENSE.ffmpeg-lgpl3": nextLicense })
+    .map(([name, bytes]) => [name, { bytes: bytes.length, sha256: sha(bytes) }]));
+  const unsharedReceipt = { schemaVersion: 1, status: "verified-private-unshared-jspi-build-only", job, buildProof, recipeSha256: recipe.sha256,
+    control: { ...receipt.control, sharedJspiArtifacts: packaged, wasmMemory: memory },
+    artifacts: nextArtifacts, wasmMemory: unsharedMemory, abi: nextAbi, mediaInputs: 0,
+    browserRun: false, memoryAcceptance: false, speedGainProven: false, publicAcceptance: false };
+  await writeFile(path.join(out, "mkv-unshared-receipt.json"), JSON.stringify(unsharedReceipt, null, 2) + "\n", { flag: "wx" });
+  assert.doesNotMatch(out, /[\r\n]/);
+  await appendFile(process.env.GITHUB_OUTPUT, `package=${out}\n`);
+  console.log(JSON.stringify(unsharedReceipt));
 }
 
 assert.equal(process.version, "v24.7.0", "The JSPI build helper needs the exact workflow Node, not the SDK PATH alias");
 const args = process.argv.slice(2), owner = await verifyOwner(process.env);
-if (args[0] === "--verify-node-pin" || args[0] === "--prepare-link") {
+if (["--verify-node-pin", "--prepare-link", "--prepare-unshared", "--verify-unshared-config"].includes(args[0])) {
   assert.equal(await realpath(process.execPath), process.env.WITHIN_MKV_JSPI_NODE);
 }
 if (args[0] === "--prepare-link") { assert.equal(args.length, 3); await prepareLink(args[1], args[2]); }
+else if (args[0] === "--prepare-unshared") { assert.equal(args.length, 3); await prepareUnshared(args[1], args[2]); }
+else if (args[0] === "--verify-unshared-config") { assert.equal(args.length, 3); await verifyUnsharedConfig(args[1], args[2]); }
 else if (args[0] === "--verify-node-pin") {
   assert.equal(args.length, 1);
   console.log(JSON.stringify({ status: "workflow-node-verified-after-sdk-path-change", node: process.version }));

@@ -27,19 +27,24 @@ export function deriveMkvJspiLink(source) {
     isolatedOutputDirectory: true, codecOrMemoryLimitsChanged: false };
 }
 
-export function deriveMkvDualLinkRecipe(asyncifyRecipe) {
+export function deriveMkvDualLinkRecipe(asyncifyRecipe, { unshared = false } = {}) {
   assert.equal(sha(asyncifyRecipe), MKV_JSPI_PARENT_RECIPE);
   const boundary = '  cp -- "${BUILD_ROOT}/ffmpeg/COPYING.LGPLv3" "${OUTPUT_ROOT}/LICENSE.ffmpeg-lgpl3"\n';
   const sdkPathBoundary = '  export PATH="$(dirname "${EMSDK_NODE}"):${PATH}"\nfi\n';
   const helper = '"${WITHIN_MKV_JSPI_NODE:?}" "${WITHIN_MKV_JSPI_LINK_HELPER:?}"';
+  const unsharedBuild = unshared ? `  ${helper} --prepare-unshared "\${BUILD_ROOT}" "\${OUTPUT_ROOT}"\n` +
+    '  (cd ffmpeg && emmake make distclean)\n' +
+    '  WITHIN_MP4_COPY_ONLY=1 ./build-libraries-unshared.sh\n' +
+    `  ${helper} --verify-unshared-config "\${BUILD_ROOT}" "\${OUTPUT_ROOT}"\n` +
+    '  WITHIN_BUILD_CORE_FILTER=within-direct ./build-remux-unshared.sh\n' : "";
   return guardedReplace(asyncifyRecipe, [
     [sdkPathBoundary, sdkPathBoundary + `${helper} --verify-node-pin\n`],
     [boundary, boundary + `  ${helper} --prepare-link "\${BUILD_ROOT}" "\${OUTPUT_ROOT}"\n` +
-      '  WITHIN_BUILD_CORE_FILTER=within-direct ./build-remux-jspi.sh\n'],
+      '  WITHIN_BUILD_CORE_FILTER=within-direct ./build-remux-jspi.sh\n' + unsharedBuild],
   ]);
 }
 
-export function deriveMkvJspiHostedBuilder(source) {
+export function deriveMkvJspiHostedBuilder(source, { unshared = false } = {}) {
   assert.equal(sha(source), MKV_JSPI_PARENT_BUILDER);
   const start = 'const root = path.resolve(import.meta.dirname, "../.."), work = path.join(root, "work");';
   const imports = [...source.matchAll(/from "\.\/(mkv-[a-z0-9-]+\.mjs)";/g)].map(match =>
@@ -59,7 +64,8 @@ export function deriveMkvJspiHostedBuilder(source) {
       'assert.equal(process.env.GITHUB_REF, "refs/heads/media-options");'],
     ['assert.equal(process.env.GITHUB_JOB, "corrected-mkv-reproduction");', 'assert.equal(process.env.GITHUB_JOB, "corrected-mkv-jspi");'],
     ['await writeFile(script, generated, { flag: "wx" });',
-      'const dual = deriveMkvDualLinkRecipe(generated);\n    await writeFile(script, dual.generated, { flag: "wx" });'],
+      'const dual = deriveMkvDualLinkRecipe(generated' + (unshared ? ', { unshared: true }' : '') + ');\n' +
+      '    await writeFile(script, dual.generated, { flag: "wx" });'],
     ['    await writeFile(path.join(handoff, "mkv-edit-list-build-proof.json"), JSON.stringify(report, null, 2) + "\\n", { flag: "wx" });',
       '    await writeFile(path.join(handoff, "mkv-edit-list-build-proof.json"), JSON.stringify(report, null, 2) + "\\n", { flag: "wx" });\n' +
       '    const jspi = path.join(compiled, "jspi"), out = path.join(ciRoot, "mkv-jspi-artifacts");\n' +
@@ -69,7 +75,12 @@ export function deriveMkvJspiHostedBuilder(source) {
       '    for (const [file, limit] of [["within-direct.mjs", files["within-direct.mjs"]], ["within-direct.wasm", files["within-direct.wasm"]], ["link-proof.json", 4096]])\n' +
       '      await writeFile(path.join(out, file), await readBounded(jspi, file, limit), { flag: "wx" });\n' +
       '    await writeFile(path.join(out, "LICENSE.ffmpeg-lgpl3"), artifacts["LICENSE.ffmpeg-lgpl3"], { flag: "wx" });\n' +
-      '    await writeFile(path.join(out, "dual-recipe.sha256"), dual.sha256 + "\\n", { flag: "wx" });'],
+      '    await writeFile(path.join(out, "dual-recipe.sha256"), dual.sha256 + "\\n", { flag: "wx" });' +
+      (unshared ? '\n    const detached = path.join(compiled, "unshared"), detachedOut = path.join(ciRoot, "mkv-unshared-artifacts");\n' +
+        '    assert.equal(await realpath(detached), detached); await mkdir(detachedOut);\n' +
+        '    for (const [file, limit] of [["within-direct.mjs", files["within-direct.mjs"]], ["within-direct.wasm", files["within-direct.wasm"]], ["build-proof.json", 8192]])\n' +
+        '      await writeFile(path.join(detachedOut, file), await readBounded(detached, file, limit), { flag: "wx" });\n' +
+        '    await writeFile(path.join(detachedOut, "LICENSE.ffmpeg-lgpl3"), artifacts["LICENSE.ffmpeg-lgpl3"], { flag: "wx" });' : '')],
     ['if (args.length === 0) await buildCandidate();\nelse if (args.length === 1 && args[0] === "--verify-hevc-header-reproduction") await buildCandidate(true);\nelse {\n  assert.equal(args.length, 3);\n  assert.ok(["--prepare", "--prepare-mov"].includes(args[0]));\n  await prepare(...args);\n}',
       'assert.deepEqual(args, ["--verify-hevc-header-reproduction"]);\nvoid prepare; // Preparations remain in the original builder.\nawait buildCandidate(true);'],
   ]);

@@ -3,6 +3,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { deriveMkvEditListBuildRecipe } from "../media/ffmpeg/mkv-edit-list-build-recipe.mjs";
 import { deriveMkvJspiHostedBuilder, deriveMkvJspiLink, deriveMkvDualLinkRecipe } from "../scripts/lib/mkv-jspi-build-recipe.mjs";
+import { deriveMkvUnsharedLibraries, deriveMkvUnsharedLink, verifyMkvUnsharedLibraryConfig } from "../scripts/lib/mkv-unshared-link.mjs";
+import { makeH264ProbeDecoderLibraries } from "../media/ffmpeg/mkv-h264-probe-decoder-candidate.mjs";
 
 const here = name => readFile(new URL(`../${name}`, import.meta.url), "utf8");
 
@@ -49,4 +51,43 @@ test("the hosted-only builder derives without editing the preserved public nativ
   assert.match(generated, /path\.join\(ciRoot, "mkv-jspi-artifacts"\)/);
   assert.doesNotMatch(generated, /WITHIN_MKV_TIMELINE_SCRIPT_DIR: import\.meta\.dirname/);
   assert.throws(() => deriveMkvJspiHostedBuilder(base.replace("refs/heads/main", "refs/heads/user")));
+});
+
+test("unshared JSPI recompiles the exact copy-only component recipe rather than relinking pthread objects", async () => {
+  const baseLibraries = await here("media/ffmpeg/build-libraries.sh");
+  assert.throws(() => deriveMkvUnsharedLibraries(baseLibraries), /DECODER_CONFIGURE_FLAGS/);
+  const sharedLibraries = makeH264ProbeDecoderLibraries(Buffer.from(baseLibraries)).generated;
+  const configure = deriveMkvUnsharedLibraries(sharedLibraries);
+  assert.ok(configure.exactReverse);
+  assert.match(configure.generated, /--disable-pthreads/);
+  assert.match(configure.generated, /--enable-decoder=h264/);
+  assert.doesNotMatch(configure.generated, / -pthread\b/);
+
+  const sharedLink = deriveMkvJspiLink(await here("media/ffmpeg/build-remux.sh")).generated;
+  const unsharedLink = deriveMkvUnsharedLink(sharedLink);
+  assert.ok(unsharedLink.exactReverse);
+  assert.match(unsharedLink.generated, /OUTPUT=\/out\/unshared/);
+  assert.match(unsharedLink.generated, /-sIMPORTED_MEMORY=1/);
+  assert.match(unsharedLink.generated, /build_selected_core within-direct 1 0 0 1048576/);
+  for (const anchor of ["initial_memory=25165824", "maximum_memory=67108864", "growth_step=4194304", "-sSTACK_SIZE=1048576"])
+    assert.ok(unsharedLink.generated.includes(anchor));
+  assert.deepEqual(unsharedLink.generated.match(/-sJSPI.*$/gm), sharedLink.match(/-sJSPI.*$/gm));
+  assert.doesNotMatch(unsharedLink.generated, /lib(?:vpx|mp3lame|opus)\.a|-pthread|-sPTHREAD_POOL_/);
+  assert.throws(() => deriveMkvUnsharedLink(sharedLink.replace("-pthread", "-Wl,changed")), /audited unshared build anchor/);
+
+  const recipe = deriveMkvEditListBuildRecipe(await here("media/ffmpeg/reproduce-nondocker.sh"), { exactAac: true }).generated;
+  const { generated } = deriveMkvDualLinkRecipe(recipe, { unshared: true });
+  assert.match(generated, /build-remux-jspi\.sh\n[^\n]+--prepare-unshared "\$\{BUILD_ROOT\}" "\$\{OUTPUT_ROOT\}"\n  \(cd ffmpeg && emmake make distclean\)\n  WITHIN_MP4_COPY_ONLY=1 \.\/build-libraries-unshared\.sh\n[^\n]+--verify-unshared-config[^\n]+\n  WITHIN_BUILD_CORE_FILTER=within-direct \.\/build-remux-unshared\.sh/);
+  const hosted = deriveMkvJspiHostedBuilder(await here("media/ffmpeg/build-mkv-edit-list-candidate.mjs"), { unshared: true });
+  assert.match(hosted.generated, /deriveMkvDualLinkRecipe\(generated, \{ unshared: true \}\)/);
+  assert.match(hosted.generated, /path\.join\(ciRoot, "mkv-unshared-artifacts"\)/);
+});
+
+test("the unshared candidate rejects threaded FFmpeg and any changed codec/component flag", () => {
+  const inventory = Buffer.from("#define CONFIG_H264_DECODER 1\n");
+  const config = "#define HAVE_PTHREADS 0\n#define HAVE_THREADS 0\n";
+  verifyMkvUnsharedLibraryConfig(inventory, Buffer.from(inventory), config);
+  assert.throws(() => verifyMkvUnsharedLibraryConfig(inventory, Buffer.from("#define CONFIG_H264_DECODER 0\n"), config), /match the threaded control/);
+  assert.throws(() => verifyMkvUnsharedLibraryConfig(inventory, inventory, config.replace("THREADS 0", "THREADS 1")));
+  assert.throws(() => verifyMkvUnsharedLibraryConfig(inventory, inventory, config.replace("HAVE_THREADS 0", "HAVE_THREADS 1")));
 });

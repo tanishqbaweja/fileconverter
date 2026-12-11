@@ -4,6 +4,22 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Private MKV native candidate: unshared JSPI
+
+Existing direct MKV Wasm uses shared memory even with no codec helper pool.
+The direct writer copies each native view to an unshared slot before writing
+it. Rather than repeat the failed input-window or large-file runs, prepare a
+distinct private core that recompiles FFmpeg without pthreads and retains the
+same JSPI suspension, Matroska/MP4 components, H.264 probe decoder, wrapper,
+24–64 MiB declared memory bounds, and 1 MiB maximum write.
+
+The hosted build must reproduce the ten archived control artifacts and check
+the full component configuration and actual Wasm signature/memory before
+retaining candidate code. No media is sent to CI. The output-copy experiment
+is not enabled: first obtain a verified build, then check exact independent
+browser output with the unchanged writer before comparing the borrowed-write
+candidate. Do not bypass full-tree memory, adverse recovery or scale gates.
+
 ## Private DOCX-to-HTML preserves solid direct table backgrounds
 
 Direct table defaults, row exceptions and cell overrides (including clears)

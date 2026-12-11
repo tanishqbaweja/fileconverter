@@ -7,6 +7,7 @@ on:
       - ".github/workflows/mkv-jspi-candidate.yml"
       - "scripts/build-mkv-jspi-candidate.mjs"
       - "scripts/lib/mkv-jspi-build-recipe.mjs"
+      - "scripts/lib/mkv-unshared-link.mjs"
       - "tests/mkv-jspi-build-recipe.test.mjs"
 
 permissions:
@@ -24,6 +25,7 @@ jobs:
       WITHIN_MKV_H264_STARTUP: '1'
       WITHIN_MKV_HEVC_KNOWN_DTS: '1'
       WITHIN_MKV_HEVC_HEADER_PARSER: '1'
+      WITHIN_MKV_UNSHARED_RELINK: '1'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -48,7 +50,7 @@ jobs:
           test "$(git -C "$sdk" rev-parse HEAD)" = 224ec5f9f2f72f09f9ce0e26d66bae7dbd8b692f
           "$sdk/emsdk" install 6.0.4
           "$sdk/emsdk" activate 6.0.4
-      - name: Link both variants from one native build
+      - name: Rebuild threaded control and independently link unshared JSPI
         id: verify
         shell: bash
         run: |
@@ -59,12 +61,12 @@ jobs:
       - name: Retain private code and build receipt only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: corrected-mkv-jspi-${{ github.run_id }}
+          name: corrected-mkv-unshared-jspi-${{ github.run_id }}
           path: |
             ${{ steps.verify.outputs.package }}/within-direct.mjs
             ${{ steps.verify.outputs.package }}/within-direct.wasm
             ${{ steps.verify.outputs.package }}/LICENSE.ffmpeg-lgpl3
-            ${{ steps.verify.outputs.package }}/mkv-jspi-receipt.json
+            ${{ steps.verify.outputs.package }}/mkv-unshared-receipt.json
           if-no-files-found: error
           retention-days: 1
       - name: Remove owned SDK, compiled files and candidate package

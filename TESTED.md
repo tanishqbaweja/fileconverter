@@ -1,5 +1,15 @@
 # Tested conversion ledger
 
+2026-12-11 UTC **private unshared-JSPI MKV build preparation**.
+Nine focused recipe/control tests and scoped lint pass. The exact earlier
+Asyncify/JSPI controls keep their original builds; the private third variant
+reconfigures and recompiles FFmpeg without pthreads before linking. It
+preserves the JSPI imports/exports, native wrapper, declared initial/max
+pages and known codec inventory, with hosted checks of the compiled binary.
+No default app, public asset, browser policy, I/O threshold or output change;
+no local media run or memory/speed claim. Candidate workflow:
+[private native build](.github/workflows/mkv-jspi-candidate.yml).
+
 2026-12-11 UTC **private DOCX direct table and cell shading**. On
 `2424973a` normal-service headless Chrome 159.0.8154.58 converted a
 37,731 B native fixture into four byte-identical 217,007 B HTML files,
