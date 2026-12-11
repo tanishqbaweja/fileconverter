@@ -6,7 +6,7 @@ import { readDocxOutlineModel, parseDocxOutlineLevel, docxEmphasisKey, parseDocx
   parseDocxHighlight, parseDocxRunVertical, type DocxHighlight, type DocxOutlineModel, type DocxEmphasis, type DocxParagraphLayout, type DocxRunVertical } from "./docx-outline";
 import { readDocxNumberingModel, parseDocxNumberingInteger, type DocxNumberingModel, type DocxNumberingReference, type DocxListMarker } from "./docx-numbering";
 import { readDocxHyperlinkModel, docxBookmarkId, docxHtmlAttribute, type DocxHyperlinkModel } from "./docx-hyperlinks";
-import { parseDocxColor, parseDocxRunShading, type DocxColor, type DocxRunShading } from "./docx-colors";
+import { parseDocxColor, parseDocxShading, type DocxColor, type DocxShading } from "./docx-colors";
 
 const WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const XML = "http://www.w3.org/XML/1998/namespace";
@@ -19,7 +19,7 @@ type Block = "p" | "table" | "tr" | "td";
 type Merge = { width: number; rows: number; position: number };
 type Table = { previous?: Map<number, Merge>; current?: Map<number, Merge>;
   column: number; before?: number; after?: number; rowOpened: boolean; propertiesSeen: boolean };
-type Run = { direct: Partial<DocxEmphasis>; color?: DocxColor; highlight?: DocxHighlight; shading?: DocxRunShading; vertical?: DocxRunVertical; styleId?: string; propertiesSeen: boolean; contentStarted: boolean; opened: boolean; close: string };
+type Run = { direct: Partial<DocxEmphasis>; color?: DocxColor; highlight?: DocxHighlight; shading?: DocxShading; vertical?: DocxRunVertical; styleId?: string; propertiesSeen: boolean; contentStarted: boolean; opened: boolean; close: string };
 type Paragraph = { opened: boolean; contentStarted: boolean; propertiesSeen: boolean; styleId?: string; outline?: number; tag: string; muted: boolean; numbering?: DocxNumberingReference; layout?: DocxParagraphLayout };
 type Cell = { opened: boolean; propertiesSeen: boolean; columnSpan?: number; vertical?: "restart" | "continue"; continued?: boolean };
 type Frame = { name: string; local: string | null; declarations: Map<string, string>; namespaceChars: number;
@@ -36,7 +36,7 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
   // out existing caveats in the conversion UI's bounded warning history.
   runtime.warn("DOCX HTML preserves main-document paragraphs, table rows/cells, horizontal grid spans, and standard vertical merges with empty continuation cells. Omitted edge grid positions use empty HTML cells. Direct bold/italic/underline/strike, tabs, line breaks, Unicode and accepted tracked insertions are preserved. Tracked deletions and moved-from text are excluded. " +
     "Named styles preserve supported outlines, emphasis and text colors with direct overrides. Text colors use bounded RGB and theme mapping; automatic color uses the browser text color. Underline patterns/colors are normalized to a single underline. Legacy horizontal merges, table-style effects, complex-script properties, fonts, borders, page layout, fields, images/drawings, headers/footers, notes/comments and document properties are not reproduced. Field display text is retained when present; headings reflow in static HTML.");
-  runtime.warn("Direct and inherited Word text highlighting retains its fixed palette and explicit clears. Highlighting takes precedence over supported solid run shading. Patterned and automatic shading, paragraph and table shading, and list-marker backgrounds are not reproduced. " +
+  runtime.warn("Direct and inherited Word text highlighting retains its fixed palette and explicit clears. Highlighting takes precedence over supported solid run shading. Solid paragraph shading is applied to HTML paragraph and heading blocks; exact Word paragraph extents are not reproduced. Patterned and automatic shading, table shading, and list-marker backgrounds are not reproduced. " +
     "Direct and inherited superscript/subscript use semantic HTML; explicit baseline resets are retained. Exact Word font metrics and custom raised/lowered text positions are not reproduced. " +
     "Supported DOCX paragraph alignment follows document defaults, paragraph styles and direct overrides, including right-to-left leading and trailing edges. This does not recreate Word's bidirectional run ordering, list tab geometry or exact justification spacing.");
   let outlines: DocxOutlineModel, numbering: DocxNumberingModel, hyperlinks: DocxHyperlinkModel;
@@ -93,8 +93,10 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
     const ariaHeading = level !== undefined && level >= 6 && level < 9
       ? ` role="heading" aria-level="${level + 1}"` : "";
     const alignment = outlines.alignment(paragraph.styleId, paragraph.layout);
-    const css = (semanticHeading ? "white-space:pre-wrap" : "") +
+    const background = outlines.paragraphShading(paragraph.styleId, paragraph.layout);
+    let css = (semanticHeading ? "white-space:pre-wrap" : "") +
       (alignment ? `${semanticHeading ? ";" : ""}text-align:${alignment}` : "");
+    if (background) css += `${css ? ";" : ""}background-color:${background}`;
     const attributes = ariaHeading + (css ? ` style="${css}"` : "");
     await writer.markup(`<${paragraph.tag}${attributes}>`); paragraph.opened = true;
     if (marker) {
@@ -364,6 +366,11 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
       if ((local === "jc" || local === "bidi") && stack.at(-1)?.local === "pPr" && stack.at(-2)?.paragraph === paragraph && paragraph) {
         applyDocxParagraphLayoutProperty(paragraph.layout ??= {}, local, wordValue(element.attributes, declarations, resolve));
       }
+      if (local === "shd" && stack.at(-1)?.local === "pPr" && stack.at(-2)?.paragraph === paragraph && paragraph) {
+        const layout = paragraph.layout ??= {};
+        if (layout.shading !== undefined) throw new Error("DOCX paragraph repeats its shading.");
+        layout.shading = parseDocxShading(name => wordValue(element.attributes, declarations, resolve, name));
+      }
       if (local === "r") {
         if (run || blocks.at(-1) !== "p") throw new Error("DOCX HTML contains an invalid paragraph run.");
         if (paragraph) paragraph.contentStarted = true;
@@ -424,7 +431,7 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
       }
       if (run && local === "shd" && stack.at(-1)?.local === "rPr" && stack.at(-2)?.run === run) {
         if (run.shading !== undefined) throw new Error("DOCX run repeats its shading.");
-        run.shading = parseDocxRunShading(name => wordValue(element.attributes, declarations, resolve, name));
+        run.shading = parseDocxShading(name => wordValue(element.attributes, declarations, resolve, name));
       }
       if (run && stack.at(-1)?.local === "rPr" && stack.at(-2)?.run === run && (emphasisKey || local === "rStyle")) {
         const val = element.attributes.find(attr => {

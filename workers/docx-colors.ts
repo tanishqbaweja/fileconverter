@@ -17,7 +17,7 @@ type Slot = typeof slots[keyof typeof slots];
 type Theme = keyof typeof slots | keyof typeof defaults;
 type CssColor = `#${string}` | "CanvasText";
 export type DocxColor = { rgb?: string; theme?: Theme; tint?: number; shade?: number; unknownTheme?: boolean };
-export type DocxRunShading = DocxColor | "none" | "unsupported";
+export type DocxShading = DocxColor | "none" | "unsupported";
 const has = <T extends object>(object: T, key: PropertyKey): key is keyof T => Object.hasOwn(object, key);
 const rgb = (s?: string) => s && /^[\da-f]{6}$/i.test(s) ? s.toLowerCase() : undefined;
 
@@ -37,7 +37,7 @@ export function parseDocxColor(get: (name: string) => string | undefined): DocxC
 }
 
 /** A single filled color is safe to emit; never interpret arbitrary patterns or CSS. */
-export function parseDocxRunShading(get: (name: string) => string | undefined): DocxRunShading {
+export function parseDocxShading(get: (name: string) => string | undefined): DocxShading {
   const pattern = get("val");
   if (pattern === "nil") return "none";
   if (pattern !== "clear" && pattern !== "solid") return "unsupported";

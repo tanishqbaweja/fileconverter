@@ -14,7 +14,8 @@ test("color browser gate shares the strict repeat/adverse-path pipeline and refu
   assert.match(source, /const payloadControl = [^;]+\|\| tableSmall;/);
   assert.ok(source.indexOf("systemDisk = await statfs") < source.indexOf("report.hostMemory = await inspectStressHostMemory"));
   assert.ok(source.indexOf("systemDisk = await statfs") < source.indexOf("chrome = spawn("));
-  for (const required of ["DOCX_COLOR_SYSTEM_DISK_MINIMUM_BYTES", "docxColorOracleCases(referenceHtml, { checkAlignment: colorAlignmentControl, checkVertical: runVerticalControl })",
+  for (const required of ["DOCX_COLOR_SYSTEM_DISK_MINIMUM_BYTES", "docxColorOracleCases(referenceHtml, { checkAlignment: colorAlignmentControl, checkVertical: runVerticalControl,",
+    "checkParagraphShading: paragraphShadingControl",
     "scripts/lib/docx-color-fixtures.py", "workers/docx-colors.ts", "validated.semanticCases, DOCX_COLOR_CASES",
     "passed-private-docx-color-and-recovery-not-scaling-or-promotion", "caseRow.smallRunMemory.incrementalPrivateMiB <= 250",
     "caseRow.smallRunMemory.cleanupDeltaFromLoadedMiB <= scalingPlan.cleanupRecoveryLimitMiB", "assert.deepEqual(report.forbiddenRequests, [])"])

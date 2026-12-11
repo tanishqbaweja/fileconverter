@@ -8,8 +8,9 @@ export const DOCX_RUN_VERTICAL_FIXTURE_FLAG = "--run-vertical";
 // scratch budgets. We do not relocate or remove the user's OS-managed data.
 export const DOCX_COLOR_SYSTEM_DISK_MINIMUM_BYTES = 512 * 1024 ** 2;
 
-export function docxColorOracleCases(reference, { checkAlignment = false, checkVertical = false } = {}) {
+export function docxColorOracleCases(reference, { checkAlignment = false, checkVertical = false, checkParagraphShading = false } = {}) {
   assert.ok(!checkVertical || checkAlignment);
+  assert.ok(!checkParagraphShading || checkAlignment);
   const changed = (name, before, after) => {
     assert.ok(reference.includes(before), `Missing independent validator mutation anchor: ${name}`);
     return [name, reference.replace(before, after), false];
@@ -29,12 +30,21 @@ export function docxColorOracleCases(reference, { checkAlignment = false, checkV
     changed("active-markup", "</body>", '<img src="https://example.invalid/pixel"></body>'),
     changed("css-injection", "color:#112233", "color:#112233;background:url(https://example.invalid/pixel)"),
   ];
+  const rightStyle = checkParagraphShading ? "text-align:right;background-color:#e1edff" : "text-align:right";
+  const centerStyle = checkParagraphShading ? "text-align:center;background-color:#95b3d7" : "text-align:center";
   if (checkAlignment) cases.push(
-    changed("lost-inherited-alignment", 'text-align:right"><span style="color:#225544"', 'text-align:left"><span style="color:#225544"'),
+    changed("lost-inherited-alignment", `${rightStyle}"><span style="color:#225544"`, `${rightStyle.replace("right", "left")}"><span style="color:#225544"`),
     changed("wrong-rtl-trailing-edge", 'text-align:left"><span style="color:#4f81bd"', 'text-align:right"><span style="color:#4f81bd"'),
     changed("wrong-heading-alignment", "white-space:pre-wrap;text-align:justify", "white-space:pre-wrap;text-align:center"),
     changed("reordered-post-payload-rtl-text", "שלום 123 English", "English 123 שלום"),
-    changed("direction-override-injection", '<p style="text-align:center">', '<p dir="rtl" style="text-align:center">'),
+    changed("direction-override-injection", `<p style="${centerStyle}">`, `<p dir="rtl" style="${centerStyle}">`),
+  );
+  if (checkParagraphShading) cases.push(
+    changed("lost-inherited-paragraph-shading", `<p style="${rightStyle}">`, '<p style="text-align:right">'),
+    changed("heading-shading-flattened-to-fill", "background-color:#cee0ff", "background-color:#353535"),
+    changed("paragraph-clear-leaked", '<p style="text-align:left">', '<p style="text-align:left;background-color:#95b3d7">'),
+    changed("paragraph-pattern-flattened", '<p style="text-align:right">', '<p style="text-align:right;background-color:#556677">'),
+    changed("unsafe-paragraph-shading", `<p style="${centerStyle}">`, '<p style="text-align:center;background-image:url(https://bad.invalid)">'),
   );
   if (checkVertical) cases.push(
     changed("lost-default-superscript", "<sup>Default α</sup>", "Default α"),

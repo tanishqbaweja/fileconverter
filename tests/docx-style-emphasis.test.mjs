@@ -195,10 +195,33 @@ test("unsupported shading omits the background safely without inheriting a wrong
     run("Unresolved foreground", '<w:color w:val="auto" w:themeColor="accent6"/>'), "P"), styles);
   assert.match(r.html, /<span style="background-color:#abcdef">Known<\/span>Not a CSS declarationNot a solid fill<span style="background-color:#123456">Foreign<\/span>/);
   assert.doesNotMatch(r.html, /bad\.invalid|background-image|#ffff00/);
-  assert.equal(r.warnings.filter(w => w.startsWith("Some patterned or malformed DOCX run shading")).length, 1);
+  assert.equal(r.warnings.filter(w => w.startsWith("Some patterned or malformed DOCX shading")).length, 1);
   assert.equal(r.warnings.filter(w => w.startsWith("A DOCX shading theme color could not be resolved")).length, 1);
   assert.ok(r.warnings.slice(-8).some(w => w.includes("Legacy horizontal merges")));
   assert.ok(r.warnings.slice(-8).some(w => w.includes("Exact Word font metrics") && w.includes("Highlighting takes precedence")));
   await assert.rejects(convert(paragraph(run("duplicated", shade("nil") + shade("nil"))), styles), /repeats its shading/);
   await assert.rejects(convert(paragraph(run("styled"), "D"), style("D", "paragraph", shade("nil") + shade("nil"))), /repeats run shading/);
+});
+
+test("paragraph shading lives on the block and does not affect run backgrounds or leak to neighboring blocks", async () => {
+  const defaults = `<w:docDefaults><w:pPrDefault><w:pPr>${shade("clear", 'w:fill="FFEEDD"')}</w:pPr></w:pPrDefault></w:docDefaults>`;
+  const styles = defaults + `<w:style w:type="paragraph" w:styleId="P"><w:pPr>${shade("clear", 'w:fill="339966"')}</w:pPr></w:style>` +
+    '<w:style w:type="paragraph" w:styleId="Child"><w:basedOn w:val="P"/></w:style>';
+  const propertyParagraph = (properties, content) => `<w:p><w:pPr>${properties}</w:pPr>${content}</w:p>`;
+  const r = await convert(paragraph(run("Default")) + paragraph(run("Inherited"), "Child") +
+    propertyParagraph('<w:outlineLvl w:val="0"/><w:jc w:val="center"/>' + shade("solid", 'w:color="123ABC" w:fill="FEDCBA"'), run("Heading", shade("clear", 'w:fill="443322"'))) +
+    propertyParagraph(shade("nil"), run("Cleared")) +
+    propertyParagraph(shade("pct20", 'w:fill="F1F1FF"'), run("Pattern omitted")) +
+    propertyParagraph(shade("clear", 'w:fill="112233&quot;;background:url(https://example.invalid/x)"'), run("Unsafe omitted")) +
+    paragraph(run("Next paragraph")), styles);
+  assert.match(r.html, /<p style="background-color:#ffeedd">Default<\/p>/);
+  assert.match(r.html, /<p style="background-color:#339966">Inherited<\/p>/);
+  assert.match(r.html, /<h1 style="white-space:pre-wrap;text-align:center;background-color:#123abc"><span style="background-color:#443322">Heading<\/span><\/h1>/);
+  for (const text of ["Cleared", "Pattern omitted", "Unsafe omitted"]) assert.ok(r.html.includes(`<p>${text}</p>`));
+  assert.match(r.html, /<p style="background-color:#ffeedd">Next paragraph<\/p>/);
+  assert.doesNotMatch(r.html, /#fedcba|#f1f1ff|example\.invalid/);
+  assert.equal(r.warnings.filter(w => w.startsWith("Some patterned or malformed DOCX shading")).length, 1);
+  await assert.rejects(convert(propertyParagraph(shade("nil") + shade("nil"), run("Duplicate")), styles), /repeats its shading/);
+  await assert.rejects(convert(paragraph(run("Duplicate"), "D"),
+    `<w:style w:type="paragraph" w:styleId="D"><w:pPr>${shade("nil")}${shade("nil")}</w:pPr></w:style>`), /repeats paragraph shading/);
 });

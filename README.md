@@ -57,9 +57,10 @@ The private worker also preserves [Word run highlighting](https://learn.microsof
 from document defaults, paragraph and character styles, and direct formatting,
 including explicit clears. [Solid run shading](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.shading?view=openxml-3.0.1)
 uses the same inheritance chain and the bounded package theme/RGB resolver.
-Highlighting overrides shading; clearing highlighting exposes the applicable
-shading. Patterned and automatic shading, paragraph/table backgrounds, and
-list-marker backgrounds are omitted. No original CSS is emitted.
+Highlighting overrides run shading; clearing highlighting exposes the applicable
+shading. Solid paragraph shading colors the HTML paragraph or heading, without
+recreating Word's exact paragraph extent. Patterned/automatic shading, table
+backgrounds and list-marker backgrounds are omitted. No original CSS is emitted.
 The [private shading and recovery test](evidence/2026-12-11T10-43-14-425Z-docx-html-qualification.json)
 validated all 14 formatting segments in four real headless Chrome saves.
 The private converter preserves [Word run alignment](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.verticaltextalignment?view=openxml-3.0.1)

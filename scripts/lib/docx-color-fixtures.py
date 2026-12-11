@@ -43,9 +43,17 @@ HIGHLIGHTS = (("#ffff00",), ("#008080", "#00ff00", "#ff0000", None),
               ("#ffff00", "#ffff00", "#c0c0c0", "#ffff00"), ("#808000", "#ffff00", "#ffff00"), ("#000080",), (None,))
 SHADING = (("#fedcba",), ("#ddeeff", "#bbaacc", "#ff0000", "#95b3d7"),
            ("#4f81bd", "#808080", None, "#404040"), ("#95b3d7", "#cadedf", None), ("#aaee55",), (None,))
+PARAGRAPH_SHADING_LAYOUT = (
+    ("p", "text-align:center;background-color:#95b3d7"),
+    ("p", "text-align:right;background-color:#e1edff"),
+    ("p", "text-align:left"),
+    ("h1", "white-space:pre-wrap;text-align:justify;background-color:#cee0ff"),
+    ("p", "text-align:right"),
+    ("p", "background-color:#95b3d7"),
+)
 
 
-def generate(file, aligned=False, vertical=False, highlighting=False, shading=False):
+def generate(file, aligned=False, vertical=False, highlighting=False, shading=False, paragraph_shading=False):
     import docx
     from docx.enum.style import WD_STYLE_TYPE
     from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -165,6 +173,12 @@ def generate(file, aligned=False, vertical=False, highlighting=False, shading=Fa
         property_element(paragraphs[3]._p.pPr, "outlineLvl", "0")
         paragraphs[4].alignment = WD_ALIGN_PARAGRAPH.RIGHT
         paragraphs[5].alignment = WD_ALIGN_PARAGRAPH.DISTRIBUTE
+    if paragraph_shading:
+        shade(default_paragraph, fill="808080", themeFill="accent1", themeFillTint="99")
+        shade(base.element.get_or_add_pPr(), fill="E1EDFF")
+        shade(paragraphs[2]._p.get_or_add_pPr(), "nil")
+        shade(paragraphs[3]._p.get_or_add_pPr(), "solid", color="CEE0FF", fill="353535")
+        shade(paragraphs[4]._p.get_or_add_pPr(), "pct20", color="999999", fill="556677")
     if vertical:
         def baseline(run):
             run._r.get_or_add_rPr().get_or_add_vertAlign().set(qn("w:val"), "baseline")
@@ -233,10 +247,18 @@ def generate(file, aligned=False, vertical=False, highlighting=False, shading=Fa
         assert paragraphs[2].runs[2]._r.rPr.find(qn("w:shd")).get(qn("w:val")) == "pct20"
         assert paragraphs[5].runs[0]._r.rPr.find(qn("w:shd")).get(qn("w:val")) == "nil"
         result["expectedShadingSegments"] = sum(map(len, SHADING))
+    if paragraph_shading:
+        ppr = reopened.styles.element.find(qn("w:docDefaults")).find(qn("w:pPrDefault")).find(qn("w:pPr"))
+        assert ppr.find(qn("w:shd")).get(qn("w:themeFillTint")) == "99"
+        assert paragraphs[1].style.base_style.element.pPr.find(qn("w:shd")).get(qn("w:fill")) == "E1EDFF"
+        assert paragraphs[2]._p.pPr.find(qn("w:shd")).get(qn("w:val")) == "nil"
+        assert paragraphs[3]._p.pPr.find(qn("w:shd")).get(qn("w:color")) == "CEE0FF"
+        assert paragraphs[4]._p.pPr.find(qn("w:shd")).get(qn("w:val")) == "pct20"
+        result["expectedParagraphShadingCases"] = len(PARAGRAPH_SHADING_LAYOUT)
     print(json.dumps(result))
 
 
-def reference(aligned=False, vertical=False, highlighting=False, shading=False):
+def reference(aligned=False, vertical=False, highlighting=False, shading=False, paragraph_shading=False):
     def segment(text, color, strong, shift, highlight):
         value = escape(text)
         if shift:
@@ -247,7 +269,7 @@ def reference(aligned=False, vertical=False, highlighting=False, shading=False):
         return f'<span style="color:{color}{background}">{value}</span>'
 
     expected = ALIGNED_EXPECTED if aligned else EXPECTED
-    layout = ALIGNMENT if aligned else [("p", None)] * len(expected)
+    layout = PARAGRAPH_SHADING_LAYOUT if paragraph_shading else ALIGNMENT if aligned else [("p", None)] * len(expected)
     shifts = VERTICAL if vertical else [((None,) * len(row)) for row in expected]
     backgrounds = SHADING if shading else HIGHLIGHTS if highlighting else [((None,) * len(row)) for row in expected]
     def paragraph(runs, tag, style, expected_shifts, expected_backgrounds):
@@ -260,7 +282,7 @@ def reference(aligned=False, vertical=False, highlighting=False, shading=False):
 
 
 class Oracle(HTMLParser):
-    def __init__(self, aligned=False, vertical=False, highlighting=False):
+    def __init__(self, aligned=False, vertical=False, highlighting=False, paragraph_shading=False):
         super().__init__(convert_charrefs=True)
         self.stack = []
         self.paragraphs = []
@@ -269,7 +291,7 @@ class Oracle(HTMLParser):
         self.csp = []
         self.root_count = self.body_count = 0
         self.styles = []
-        self.layout = ALIGNMENT if aligned else [("p", None)] * len(EXPECTED)
+        self.layout = PARAGRAPH_SHADING_LAYOUT if paragraph_shading else ALIGNMENT if aligned else [("p", None)] * len(EXPECTED)
         self.vertical = vertical
         self.highlighting = highlighting
 
@@ -355,8 +377,8 @@ class Oracle(HTMLParser):
         assert decl.lower() == "doctype html"
 
 
-def validate(file, aligned=False, vertical=False, highlighting=False, shading=False):
-    oracle = Oracle(aligned, vertical, highlighting or shading)
+def validate(file, aligned=False, vertical=False, highlighting=False, shading=False, paragraph_shading=False):
+    oracle = Oracle(aligned, vertical, highlighting or shading, paragraph_shading)
     decoder = codecs.getincrementaldecoder("utf-8")("strict")
     digest = hashlib.sha256()
     size = 0
@@ -394,6 +416,9 @@ def validate(file, aligned=False, vertical=False, highlighting=False, shading=Fa
     if shading:
         result["shadingSegments"] = sum(map(len, SHADING))
         result["allRunShadingAndHighlightPrecedenceVerified"] = True
+    if paragraph_shading:
+        result["paragraphShadingCases"] = len(oracle.paragraphs)
+        result["paragraphAndRunShadingScopesVerified"] = True
     print(json.dumps(result))
 
 
@@ -402,6 +427,9 @@ if __name__ == "__main__":
         raise RuntimeError("Fixture validation must run with assertions enabled")
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     args = sys.argv[1:]
+    paragraph_shading = bool(args and args[-1] == "--paragraph-shading")
+    if paragraph_shading:
+        args.pop()
     shading = bool(args and args[-1] == "--run-shading")
     if shading:
         args.pop()
@@ -415,16 +443,17 @@ if __name__ == "__main__":
     if aligned:
         args.pop()
     assert not vertical or aligned
-    assert not shading or not (highlighting or vertical or aligned)
+    assert not shading or not (highlighting or vertical) and aligned == paragraph_shading
+    assert not paragraph_shading or shading
     mode = args[0]
     if mode == "generate":
         assert len(args) == 2
-        generate(args[1], aligned, vertical, highlighting, shading)
+        generate(args[1], aligned, vertical, highlighting, shading, paragraph_shading)
     elif mode == "reference":
         assert len(args) == 1
-        print(reference(aligned, vertical, highlighting, shading))
+        print(reference(aligned, vertical, highlighting, shading, paragraph_shading))
     elif mode == "validate":
         assert len(args) == 2
-        validate(args[1], aligned, vertical, highlighting, shading)
+        validate(args[1], aligned, vertical, highlighting, shading, paragraph_shading)
     else:
         raise ValueError(mode)
