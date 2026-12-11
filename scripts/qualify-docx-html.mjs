@@ -43,8 +43,9 @@ const styledMarkerControl = process.argv[2] === "--numbering-styled-control";
 const numberingControl = process.argv[2] === "--numbering-control" || styledMarkerControl;
 const runVerticalControl = process.argv[2] === "--color-alignment-vertical-control";
 const runHighlightControl = process.argv[2] === "--run-highlight-control";
+const runShadingControl = process.argv[2] === "--run-shading-control";
 const colorAlignmentControl = process.argv[2] === "--color-alignment-control" || runVerticalControl;
-const colorControl = process.argv[2] === "--color-control" || colorAlignmentControl || runHighlightControl;
+const colorControl = process.argv[2] === "--color-control" || colorAlignmentControl || runHighlightControl || runShadingControl;
 const hyperlinkControl = process.argv[2] === "--hyperlink-control";
 const hyperlinkFresh = process.argv[2] === "--hyperlink-direct-scaling-fresh";
 const hyperlinkScaling = process.argv[2] === "--hyperlink-direct-scaling" || hyperlinkFresh;
@@ -107,6 +108,7 @@ if (colorControl) report.scope = "Native Word RGB, automatic, inherited and them
 if (colorAlignmentControl) report.scope = "Combined native DOCX colors, inherited/direct paragraph alignment and RTL layout edges with independently validated headings, repeated async selected-handle writes and adverse recovery; not scaling, native picker, full Word layout or public qualification";
 if (runVerticalControl) report.scope = "Combined native DOCX color, paragraph alignment, and baseline/superscript/subscript checked on every formatted segment, with repeats and adverse recovery; not scaling, native picker, full Word layout or public qualification";
 if (runHighlightControl) report.scope = "Private DOCX HTML fixed-palette run highlighting, inheritance and explicit clears, with independently validated output, repeats and adverse recovery; not scaling, native picker, full Word layout or public qualification";
+if (runShadingControl) report.scope = "Private DOCX HTML inherited and direct solid run shading, theme mapping, highlight precedence and explicit clears; independently validated repeats and adverse recovery, not scaling, native picker, full Word layout or public qualification";
 if (hyperlinkControl) report.scope = "Native Word explicit links, unsafe-target inactivation, forward/backward bookmarks, styled text and nested tables through actual async selected-handle production writes; three repeats and adverse recovery, not full Word/scaling/native-picker/public qualification";
 if (hyperlinkScaling) { report.scope = "Current production DOCX hyperlinks: genuine stored-ZIP content scaling with fixed1024relationships/64bookmarks and every paragraph/link independently validated; same original whole-tree/cleanup limits, no service changes or public acceptance";
   report.hyperlinkScaling = { freshLargestOnly: hyperlinkFresh, firstSessionPlannedRepeats: 3, freshSessionPlannedRepeats: 1, crossSessionComparisonVerified: false }; }
@@ -184,6 +186,7 @@ print(json.dumps({'sha256':h.hexdigest(),'paragraphs':len(parser.paragraphs),'ta
 const semanticFixtureArgs = (...args) => [tableFixtureHelper, ...args,
   ...(colorAlignmentControl ? [DOCX_COLOR_ALIGNMENT_FIXTURE_FLAG] : []), ...(runVerticalControl ? [DOCX_RUN_VERTICAL_FIXTURE_FLAG] : []),
   ...(runHighlightControl ? ["--run-highlight"] : []),
+  ...(runShadingControl ? ["--run-shading"] : []),
   ...(styledMarkerControl ? ["--styled-markers"] : [])];
 const validateArgs = file => smallSemantic ? semanticFixtureArgs("validate", file) : ["-c", validator, file];
 let runtime, server, chrome, chromeBirth, browser, page, context, monitor, timer, pending = null, observerError = null, traceStarted = false;
@@ -267,6 +270,21 @@ try {
       validatorCases.push([label, changed, false]);
     }
   }
+  if (runShadingControl) {
+    for (const [label, from, to] of [
+      ["lost-default-shading", ";background-color:#fedcba", ""],
+      ["pattern-foreground-replaced-by-fill", "background-color:#bbaacc", "background-color:#401020"],
+      ["highlight-incorrectly-covered-by-shading", "background-color:#ff0000", "background-color:#95b3d7"],
+      ["clear-highlight-suppressed-shading", 'style="color:CanvasText;background-color:#95b3d7">Automatic', 'style="color:CanvasText">Automatic'],
+      ["pattern-incorrectly-flattened", 'style="color:#101820">Saved system RGB', 'style="color:#101820;background-color:#ff8822">Saved system RGB'],
+      ["nil-shading-leaked", 'style="color:#112233">After the payload', 'style="color:#112233;background-color:#fedcba">After the payload'],
+      ["arbitrary-shading-css", "background-color:#aaee55", "background-image:url(https://bad.invalid)"],
+    ]) {
+      const changed = referenceHtml.replace(from, to);
+      assert.notEqual(changed, referenceHtml, label);
+      validatorCases.push([label, changed, false]);
+    }
+  }
   if (smallSemantic && !colorControl) validatorCases.push(["missing-column-span", referenceHtml.replace(' colspan="2"', ""), false],
     ["lost-nested-table", referenceHtml.replace("<table><tr><td colspan=", "<tr><td colspan="), false]);
   if (tableVertical) validatorCases.push(["unpatched-row-span", referenceHtml.replace('rowspan="00002"', 'rowspan="00001"'), false],
@@ -301,12 +319,14 @@ try {
   if (colorAlignmentControl) assert.equal(report.tableFixture.expectedAlignedParagraphs, DOCX_PARAGRAPH_ALIGNMENT_CASES);
   if (runVerticalControl) assert.equal(report.tableFixture.expectedVerticalSegments, DOCX_COLOR_CASES);
   if (runHighlightControl) assert.equal(report.tableFixture.expectedHighlightSegments, DOCX_COLOR_CASES);
+  if (runShadingControl) assert.equal(report.tableFixture.expectedShadingSegments, DOCX_COLOR_CASES);
   // Finite generated cancellation fixture BEFORE browser conversion, never a user-file copy.
   if (hyperlinkScaling) report.hyperlinkCancellationFixture = JSON.parse((await execute(python, [scalingFixtureHelper, "generate", cancellation, "2048"],
     { cwd: root, env, windowsHide: true, timeout: 30000, maxBuffer: 32768 })).stdout);
   else {
     const text = "cancel payload ".repeat(600000);
-    const cancelBody = colorControl ? '<w:p><w:r><w:rPr><w:color w:val="124578"/></w:rPr><w:t>' + text + '</w:t></w:r></w:p>' : p(text);
+    const cancelBody = colorControl ? '<w:p><w:r><w:rPr><w:color w:val="124578"/>' +
+      (runShadingControl ? '<w:shd w:val="clear" w:fill="aaee55"/>' : "") + '</w:rPr><w:t>' + text + '</w:t></w:r></w:p>' : p(text);
     await writeFile(cancellation, packageBytes(cancelBody, 0), { flag: "wx" });
   }
   report.sourceValidation = [];
@@ -547,6 +567,12 @@ try {
           assert.equal(validated.allRunHighlightingAndClearsVerified, true);
           assert.ok(state.warnings.some(message => message.startsWith("Direct and inherited Word text highlighting")));
         }
+        if (runShadingControl) {
+          assert.equal(validated.shadingSegments, DOCX_COLOR_CASES);
+          assert.equal(validated.allRunShadingAndHighlightPrecedenceVerified, true);
+          assert.equal(state.warnings.filter(message => message.startsWith("Some patterned or malformed DOCX run shading")).length, 1);
+          assert.equal(state.warnings.filter(message => message.startsWith("A DOCX shading theme color could not be resolved")).length, 1);
+        }
       }
       await waitEmpty(); assert.deepEqual(await leftovers(), []);
       const cleanup = await Promise.race([safetyStop, stable()]); await drain();
@@ -741,6 +767,7 @@ try {
   if (colorAlignmentControl) report.status = "passed-private-docx-color-alignment-and-recovery-not-scaling-or-promotion";
   if (runVerticalControl) report.status = "passed-private-docx-color-alignment-vertical-and-recovery-not-scaling-or-promotion";
   if (runHighlightControl) report.status = "passed-private-docx-highlight-and-recovery-not-scaling-or-promotion";
+  if (runShadingControl) report.status = "passed-private-docx-shading-and-recovery-not-scaling-or-promotion";
   if (hyperlinkControl) report.status = "passed-private-docx-hyperlinks-and-recovery-not-scaling-or-promotion";
   if (hyperlinkScaling) report.status = hyperlinkFresh ? "passed-private-docx-hyperlink-fresh-largest-control-not-full-route" : "passed-private-docx-hyperlink-scaling-repeats-not-full-route";
   if (hyperlinkFresh) { report.completedDocumentScalingControlVerified = false; report.freshLargestDocumentControlVerified = true; }

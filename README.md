@@ -55,8 +55,11 @@ automatic color uses browser text color. Theme and settings metadata each cap
 at 1 MiB. Only generated color values enter HTML; no external theme is fetched.
 The private worker also preserves [Word run highlighting](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.highlight?view=openxml-3.0.1)
 from document defaults, paragraph and character styles, and direct formatting,
-including explicit clears. Only fixed palette values become CSS background colors;
-general shading and list-marker highlighting are still omitted.
+including explicit clears. [Solid run shading](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.shading?view=openxml-3.0.1)
+uses the same inheritance chain and the bounded package theme/RGB resolver.
+Highlighting overrides shading; clearing highlighting exposes the applicable
+shading. Patterned and automatic shading, paragraph/table backgrounds, and
+list-marker backgrounds are omitted. No original CSS is emitted.
 The private converter preserves [Word run alignment](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.verticaltextalignment?view=openxml-3.0.1)
 as semantic HTML superscript/subscript. It resolves document defaults, named
 paragraph and character styles, and direct values; an explicit baseline resets

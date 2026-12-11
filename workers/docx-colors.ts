@@ -17,6 +17,7 @@ type Slot = typeof slots[keyof typeof slots];
 type Theme = keyof typeof slots | keyof typeof defaults;
 type CssColor = `#${string}` | "CanvasText";
 export type DocxColor = { rgb?: string; theme?: Theme; tint?: number; shade?: number; unknownTheme?: boolean };
+export type DocxRunShading = DocxColor | "none" | "unsupported";
 const has = <T extends object>(object: T, key: PropertyKey): key is keyof T => Object.hasOwn(object, key);
 const rgb = (s?: string) => s && /^[\da-f]{6}$/i.test(s) ? s.toLowerCase() : undefined;
 
@@ -33,6 +34,22 @@ export function parseDocxColor(get: (name: string) => string | undefined): DocxC
   };
   return { rgb: fallback, theme: theme && (has(slots, theme) || has(defaults, theme)) ? theme : undefined,
     tint: modifier("themeTint"), shade: modifier("themeShade"), unknownTheme: theme !== undefined && theme !== "none" && !has(slots, theme) && !has(defaults, theme) };
+}
+
+/** A single filled color is safe to emit; never interpret arbitrary patterns or CSS. */
+export function parseDocxRunShading(get: (name: string) => string | undefined): DocxRunShading {
+  const pattern = get("val");
+  if (pattern === "nil") return "none";
+  if (pattern !== "clear" && pattern !== "solid") return "unsupported";
+  // A clear pattern uses the background. A fully filled pattern uses the
+  // foreground instead; its underlying background is not visible.
+  const attrs = pattern === "clear" ? ["fill", "themeFill", "themeFillTint", "themeFillShade"]
+    : ["color", "themeColor", "themeTint", "themeShade"];
+  const names = ["val", "themeColor", "themeTint", "themeShade"];
+  const values = attrs.map(get);
+  if (values[0] === undefined && values[1] === undefined) return "none";
+  try { return parseDocxColor(name => values[names.indexOf(name)]); }
+  catch { return "unsupported"; }
 }
 
 // Preserve hue/saturation by rescaling each channel's offset from HSL lightness.
@@ -97,18 +114,23 @@ export async function readDocxColors(runtime: DocxRuntime, entries: ReadonlyMap<
       }
     }
   }
-  let warned = false;
-  return (color?: DocxColor): CssColor | undefined => {
+  let warned = false, warnedBackground = false;
+  return (color?: DocxColor, background = false): CssColor | undefined => {
     if (!color) return undefined;
     if (color.theme !== undefined) {
       const theme = color.theme, slot = mapping.has(theme) ? mapping.get(theme) : slots[has(defaults, theme) ? defaults[theme] : theme];
       const base = slot && palette.get(slot);
       if (base) return `#${adjust(base, color.tint, color.shade)}`;
     }
-    if ((color.theme !== undefined || color.unknownTheme) && !warned) {
-      runtime.warn("A DOCX text theme color could not be resolved; using the saved RGB value or the browser text color. No external parts were loaded.");
-      warned = true;
+    if (color.theme !== undefined || color.unknownTheme) {
+      if (background && !warnedBackground) {
+        runtime.warn("A DOCX shading theme color could not be resolved; using the saved RGB value or omitting the shading. No external parts were loaded.");
+        warnedBackground = true;
+      } else if (!background && !warned) {
+        runtime.warn("A DOCX text theme color could not be resolved; using the saved RGB value or the browser text color. No external parts were loaded.");
+        warned = true;
+      }
     }
-    return color.rgb && color.rgb !== "auto" ? `#${color.rgb}` : "CanvasText";
+    return color.rgb && color.rgb !== "auto" ? `#${color.rgb}` : background ? undefined : "CanvasText";
   };
 }

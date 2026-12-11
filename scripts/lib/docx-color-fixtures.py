@@ -41,9 +41,11 @@ VERTICAL = (("sup",), ("sub", "sup", None, "sub"), ("sup", "sub", None, "sup"),
             ("sup", "sub", "sup"), ("sup",), (None,))
 HIGHLIGHTS = (("#ffff00",), ("#008080", "#00ff00", "#ff0000", None),
               ("#ffff00", "#ffff00", "#c0c0c0", "#ffff00"), ("#808000", "#ffff00", "#ffff00"), ("#000080",), (None,))
+SHADING = (("#fedcba",), ("#ddeeff", "#bbaacc", "#ff0000", "#95b3d7"),
+           ("#4f81bd", "#808080", None, "#404040"), ("#95b3d7", "#cadedf", None), ("#aaee55",), (None,))
 
 
-def generate(file, aligned=False, vertical=False, highlighting=False):
+def generate(file, aligned=False, vertical=False, highlighting=False, shading=False):
     import docx
     from docx.enum.style import WD_STYLE_TYPE
     from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -120,6 +122,32 @@ def generate(file, aligned=False, vertical=False, highlighting=False):
         for p, r, value in ((1, 2, "red"), (1, 3, "none"), (2, 2, "lightGray"),
                             (3, 0, "darkYellow"), (4, 0, "darkBlue"), (5, 0, "none")):
             mark(paragraphs[p].runs[r]._r.get_or_add_rPr(), value)
+    if shading:
+        def shade(rpr, val="clear", **attrs):
+            element = OxmlElement("w:shd")
+            element.set(qn("w:val"), val)
+            for key, value in attrs.items():
+                element.set(qn("w:" + key), value)
+            rpr.append(element)
+        paragraphs = document.paragraphs
+        shade(defaults, fill="FEDCBA")
+        shade(base.element.get_or_add_rPr(), fill="DDEEFF")
+        shade(strong.element.get_or_add_rPr(), "solid", color="BBAACC", fill="401020")
+        for n in (2, 3):
+            run = paragraphs[1].runs[n]
+            run._r.get_or_add_rPr().get_or_add_highlight().set(qn("w:val"), "red" if n == 2 else "none")
+            shade(run._r.rPr, fill="019BCA", themeFill="accent1", themeFillTint="99")
+        for index, attrs in enumerate((
+                {"fill": "111111", "themeFill": "accent1"},
+                {"fill": "ABCDEF", "themeFill": "text1"},
+                {"val": "pct20", "color": "000000", "fill": "FF8822"},
+                {"val": "solid", "color": "EEEEEE", "themeColor": "accent2", "themeShade": "80", "fill": "FFFF00"})):
+            shade(paragraphs[2].runs[index]._r.get_or_add_rPr(), **attrs)
+        shade(paragraphs[3].runs[0]._r.get_or_add_rPr(), fill="112233", themeFill="accent1", themeFillTint="99", themeFillShade="00")
+        shade(paragraphs[3].runs[1]._r.get_or_add_rPr(), fill="CADEDF", themeFill="accent6")
+        shade(paragraphs[3].runs[2]._r.get_or_add_rPr(), fill="auto", themeFill="accent6")
+        shade(paragraphs[4].runs[0]._r.get_or_add_rPr(), fill="AAEE55")
+        shade(paragraphs[5].runs[0]._r.get_or_add_rPr(), "nil")
     if aligned:
         def property_element(properties, tag, value=None):
             el = OxmlElement("w:" + tag)
@@ -196,10 +224,19 @@ def generate(file, aligned=False, vertical=False, highlighting=False):
         assert paragraphs[1].runs[1].style.base_style.element.rPr.highlight.get(qn("w:val")) == "green"
         assert paragraphs[1].runs[3]._r.rPr.highlight.get(qn("w:val")) == "none"
         result["expectedHighlightSegments"] = sum(map(len, HIGHLIGHTS))
+    if shading:
+        paragraphs = reopened.paragraphs
+        rpr = reopened.styles.element.find(qn("w:docDefaults")).find(qn("w:rPrDefault")).find(qn("w:rPr"))
+        assert rpr.find(qn("w:shd")).get(qn("w:fill")) == "FEDCBA"
+        assert paragraphs[1].style.base_style.element.rPr.find(qn("w:shd")).get(qn("w:fill")) == "DDEEFF"
+        assert paragraphs[1].runs[1].style.base_style.element.rPr.find(qn("w:shd")).get(qn("w:color")) == "BBAACC"
+        assert paragraphs[2].runs[2]._r.rPr.find(qn("w:shd")).get(qn("w:val")) == "pct20"
+        assert paragraphs[5].runs[0]._r.rPr.find(qn("w:shd")).get(qn("w:val")) == "nil"
+        result["expectedShadingSegments"] = sum(map(len, SHADING))
     print(json.dumps(result))
 
 
-def reference(aligned=False, vertical=False, highlighting=False):
+def reference(aligned=False, vertical=False, highlighting=False, shading=False):
     def segment(text, color, strong, shift, highlight):
         value = escape(text)
         if shift:
@@ -212,7 +249,7 @@ def reference(aligned=False, vertical=False, highlighting=False):
     expected = ALIGNED_EXPECTED if aligned else EXPECTED
     layout = ALIGNMENT if aligned else [("p", None)] * len(expected)
     shifts = VERTICAL if vertical else [((None,) * len(row)) for row in expected]
-    backgrounds = HIGHLIGHTS if highlighting else [((None,) * len(row)) for row in expected]
+    backgrounds = SHADING if shading else HIGHLIGHTS if highlighting else [((None,) * len(row)) for row in expected]
     def paragraph(runs, tag, style, expected_shifts, expected_backgrounds):
         style_attr = f' style="{style}"' if style else ""
         return f"<{tag}{style_attr}>" + "".join(segment(*item, shift, bg) for item, shift, bg in zip(runs, expected_shifts, expected_backgrounds, strict=True)) + f"</{tag}>"
@@ -318,8 +355,8 @@ class Oracle(HTMLParser):
         assert decl.lower() == "doctype html"
 
 
-def validate(file, aligned=False, vertical=False, highlighting=False):
-    oracle = Oracle(aligned, vertical, highlighting)
+def validate(file, aligned=False, vertical=False, highlighting=False, shading=False):
+    oracle = Oracle(aligned, vertical, highlighting or shading)
     decoder = codecs.getincrementaldecoder("utf-8")("strict")
     digest = hashlib.sha256()
     size = 0
@@ -338,7 +375,7 @@ def validate(file, aligned=False, vertical=False, highlighting=False):
                                           "p{white-space:pre-wrap}table{border-collapse:collapse}td{vertical-align:top;padding:.25rem .5rem}")
     expected = ALIGNED_EXPECTED if aligned else EXPECTED
     shifts = VERTICAL if vertical else [((None,) * len(row)) for row in expected]
-    backgrounds = HIGHLIGHTS if highlighting else [((None,) * len(row)) for row in expected]
+    backgrounds = SHADING if shading else HIGHLIGHTS if highlighting else [((None,) * len(row)) for row in expected]
     gold = [tuple((color, strong, hashlib.sha256(text.encode()).hexdigest(), len(text.encode()), shift, bg)
                   for (text, color, strong), shift, bg in zip(p, row, colors, strict=True))
             for p, row, colors in zip(expected, shifts, backgrounds, strict=True)]
@@ -354,6 +391,9 @@ def validate(file, aligned=False, vertical=False, highlighting=False):
     if highlighting:
         result["highlightSegments"] = sum(map(len, HIGHLIGHTS))
         result["allRunHighlightingAndClearsVerified"] = True
+    if shading:
+        result["shadingSegments"] = sum(map(len, SHADING))
+        result["allRunShadingAndHighlightPrecedenceVerified"] = True
     print(json.dumps(result))
 
 
@@ -362,6 +402,9 @@ if __name__ == "__main__":
         raise RuntimeError("Fixture validation must run with assertions enabled")
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     args = sys.argv[1:]
+    shading = bool(args and args[-1] == "--run-shading")
+    if shading:
+        args.pop()
     highlighting = bool(args and args[-1] == "--run-highlight")
     if highlighting:
         args.pop()
@@ -372,15 +415,16 @@ if __name__ == "__main__":
     if aligned:
         args.pop()
     assert not vertical or aligned
+    assert not shading or not (highlighting or vertical or aligned)
     mode = args[0]
     if mode == "generate":
         assert len(args) == 2
-        generate(args[1], aligned, vertical, highlighting)
+        generate(args[1], aligned, vertical, highlighting, shading)
     elif mode == "reference":
         assert len(args) == 1
-        print(reference(aligned, vertical, highlighting))
+        print(reference(aligned, vertical, highlighting, shading))
     elif mode == "validate":
         assert len(args) == 2
-        validate(args[1], aligned, vertical, highlighting)
+        validate(args[1], aligned, vertical, highlighting, shading)
     else:
         raise ValueError(mode)

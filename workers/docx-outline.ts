@@ -1,6 +1,6 @@
 import { openZipEntryStream, type ZipEntry } from "./archive-conversion";
 import { assertXmlCharacters, decodeXmlEntities, parseEndElement, parseStartElement, readMarkupTokens, type DocxRuntime } from "./docx-conversion";
-import { parseDocxColor, readDocxColors, type DocxColor } from "./docx-colors";
+import { parseDocxColor, parseDocxRunShading, readDocxColors, type DocxColor, type DocxRunShading } from "./docx-colors";
 
 const WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const RELS = "http://schemas.openxmlformats.org/package/2006/relationships";
@@ -22,7 +22,7 @@ export type DocxHighlight = (typeof highlights)[keyof typeof highlights];
 type ParagraphAlignment = "start" | "end" | "center" | "justify" | "unsupported";
 type CssAlignment = "left" | "right" | "center" | "justify";
 export type DocxParagraphLayout = { alignment?: ParagraphAlignment; bidi?: boolean };
-type RunFormatting = { color?: DocxColor; vertical?: DocxRunVertical; highlight?: DocxHighlight };
+type RunFormatting = { color?: DocxColor; vertical?: DocxRunVertical; highlight?: DocxHighlight; shading?: DocxRunShading };
 type Style = RunFormatting & { type: string; base?: string; outline?: number; emphasis: Partial<DocxEmphasis>; numbering?: { numId?: number }; layout?: DocxParagraphLayout };
 type Resolved = RunFormatting & { outline: number | undefined; levels: number; toggleMask: number; underline?: boolean; numId?: number; layout: DocxParagraphLayout };
 export type DocxOutlineModel = { definitionCount: number; outline(styleId?: string): number | undefined;
@@ -30,6 +30,7 @@ export type DocxOutlineModel = { definitionCount: number; outline(styleId?: stri
   alignment(styleId?: string, direct?: DocxParagraphLayout): CssAlignment | undefined;
   color(paragraphStyleId?: string, characterStyleId?: string, direct?: DocxColor): string | undefined;
   highlight(paragraphStyleId?: string, characterStyleId?: string, direct?: DocxHighlight): Exclude<DocxHighlight, "none"> | undefined;
+  shading(paragraphStyleId?: string, characterStyleId?: string, direct?: DocxRunShading): string | undefined;
   vertical(paragraphStyleId?: string, characterStyleId?: string, direct?: DocxRunVertical): DocxRunVertical | undefined;
   emphasis(paragraphStyleId?: string, characterStyleId?: string, direct?: Partial<DocxEmphasis>): DocxEmphasis };
 
@@ -182,6 +183,10 @@ export async function readDocxOutlineModel(runtime: DocxRuntime, entries: Readon
           if (runOwner.highlight !== undefined) throw new Error("DOCX style/defaults repeats run highlighting.");
           runOwner.highlight = parseDocxHighlight(attribute(element, "val"));
         }
+        if (runOwner && word(element, "shd")) {
+          if (runOwner.shading !== undefined) throw new Error("DOCX style/defaults repeats run shading.");
+          runOwner.shading = parseDocxRunShading(name => attribute(element, name));
+        }
         if (key && properties) {
           if (properties[key] !== undefined) throw new Error("DOCX style/defaults repeats a supported run property.");
           properties[key] = parseDocxEmphasisValue(element.local, attribute(element, "val"));
@@ -221,12 +226,13 @@ export async function readDocxOutlineModel(runtime: DocxRuntime, entries: Readon
       toggleMask: (inherited?.toggleMask ?? 0) ^ toggleMask(style.emphasis), underline: style.emphasis.underline ?? inherited?.underline,
       numId: style.numbering?.numId ?? inherited?.numId, color: style.color ?? inherited?.color,
       vertical: style.vertical ?? inherited?.vertical, highlight: style.highlight ?? inherited?.highlight,
+      shading: style.shading ?? inherited?.shading,
       layout: { alignment: style.layout?.alignment ?? inherited?.layout.alignment,
         bidi: style.layout?.bidi ?? inherited?.layout.bidi } };
     visiting.delete(id); resolved.set(id, value); return value;
   };
   for (const [id, style] of styles) if (["paragraph", "character"].includes(style.type)) resolve(id);
-  let missingWarning = false, missingCharacterWarning = false, unsupportedAlignmentWarned = false;
+  let missingWarning = false, missingCharacterWarning = false, unsupportedAlignmentWarned = false, shadingWarned = false;
   const paragraphStyle = (id?: string) => {
     if (id !== undefined && styles.get(id)?.type !== "paragraph") {
       if (!missingWarning) { runtime.warn("A referenced paragraph style is missing or has another type; default paragraph outline is used."); missingWarning = true; }
@@ -264,6 +270,15 @@ export async function readDocxOutlineModel(runtime: DocxRuntime, entries: Readon
       const value = direct ?? (characterId !== undefined && styles.get(characterId)?.type === "character"
         ? resolved.get(characterId)?.highlight : undefined) ?? paragraphStyle(paragraphId)?.highlight ?? defaultRun.highlight;
       return value === "none" ? undefined : value;
+    },
+    shading(paragraphId, characterId, direct) {
+      const value = direct ?? (characterId !== undefined && styles.get(characterId)?.type === "character"
+        ? resolved.get(characterId)?.shading : undefined) ?? paragraphStyle(paragraphId)?.shading ?? defaultRun.shading;
+      if (value === "unsupported" && !shadingWarned) {
+        runtime.warn("Some patterned or malformed DOCX run shading was omitted instead of approximated.");
+        shadingWarned = true;
+      }
+      return value && typeof value !== "string" ? resolveColor(value, true) : undefined;
     },
     numbering(id) {
       const resolvedStyle = paragraphStyle(id), styleIds: string[] = [];

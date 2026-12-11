@@ -165,3 +165,37 @@ test("historical DOCX proof maps only exact reviewed run-vertical changes", asyn
     }
   }
 });
+
+const shade = (value, attrs = "") => `<w:shd w:val="${value}" ${attrs}/>`;
+
+test("run shading inherits, highlights override it, and explicit highlighter and shading clears are independent", async () => {
+  const defaults = `<w:docDefaults><w:rPrDefault><w:rPr>${shade("clear", 'w:fill="F0CCaa"')}</w:rPr></w:rPrDefault></w:docDefaults>`;
+  const styles = defaults + style("P", "paragraph", shade("clear", 'w:fill="447788" w:color="FFFFFF"')) +
+    style("C", "character", shade("solid", 'w:fill="BADBAD" w:color="11AA33"') + '<w:highlight w:val="cyan"/>') +
+    style("C2", "character", "", "C");
+  const result = await convert(paragraph(run("Default")) + paragraph(run("Paragraph") +
+    run("Highlighted", character("C2")) +
+    run("Revealed", character("C2") + '<w:highlight w:val="none"/>') +
+    run("Cleared", shade("nil")) +
+    run("Automatic", shade("clear", 'w:fill="auto"')), "P"), styles);
+  assert.match(result.html, /<p><span style="background-color:#f0ccaa">Default<\/span><\/p>/);
+  assert.match(result.html, /<span style="background-color:#447788">Paragraph<\/span><span style="background-color:#00ffff">Highlighted<\/span>/);
+  assert.match(result.html, /<span style="background-color:#11aa33">Revealed<\/span>ClearedAutomatic<\/p>/);
+  assert.doesNotMatch(result.html, /#badbad|background-color:CanvasText/);
+  assert.equal(result.peakPending, 1);
+});
+
+test("unsupported shading omits the background safely without inheriting a wrong fill or activating source text", async () => {
+  const styles = style("P", "paragraph", shade("clear", 'w:fill="123456"'));
+  const bad = shade("clear", 'w:fill="123456;background-image:url(https://bad.invalid)"');
+  const pattern = shade("pct20", 'w:color="FF0000" w:fill="FFFF00"');
+  const foreign = '<other:shd xmlns:other="urn:foreign" other:fill="445566"/>';
+  const r = await convert(paragraph(run("Known", shade("clear", 'w:fill="ABCDEF" w:themeFill="accent6"')) +
+    run("Not a CSS declaration", bad) + run("Not a solid fill", pattern) + run("Foreign", foreign), "P"), styles);
+  assert.match(r.html, /<span style="background-color:#abcdef">Known<\/span>Not a CSS declarationNot a solid fill<span style="background-color:#123456">Foreign<\/span>/);
+  assert.doesNotMatch(r.html, /bad\.invalid|background-image|#ffff00/);
+  assert.equal(r.warnings.filter(w => w.startsWith("Some patterned or malformed DOCX run shading")).length, 1);
+  assert.equal(r.warnings.filter(w => w.startsWith("A DOCX shading theme color could not be resolved")).length, 1);
+  await assert.rejects(convert(paragraph(run("duplicated", shade("nil") + shade("nil"))), styles), /repeats its shading/);
+  await assert.rejects(convert(paragraph(run("styled"), "D"), style("D", "paragraph", shade("nil") + shade("nil"))), /repeats run shading/);
+});
