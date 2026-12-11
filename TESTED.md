@@ -13,6 +13,16 @@ no local media run or memory/speed claim. The pushed build source is
 was observed in progress, so there is no compiled candidate result yet.
 Follow that exact run rather than dispatching the recipe again.
 
+2026-12-11 UTC **unshared-JSPI artifact handoff and browser guard**.
+Twenty-three focused tests passed, including independent receipt checks against
+actual Wasm import declarations, rejection of a shared binary carrying
+unshared metadata, recipe/ABI tampering, artifact-mode mismatches and
+unchanged private static delivery. Native progress uses the actual
+AVIO backing's memory type for the private route, not the size alone.
+Scoped lint and diff checks passed.
+Small browser qualification still requires the completed native artifact;
+no borrowed writer, conversion or memory/speed finding in this check.
+
 2026-12-11 UTC **private DOCX direct table and cell shading**. On
 `2424973a` normal-service headless Chrome 159.0.8154.58 converted a
 37,731 B native fixture into four byte-identical 217,007 B HTML files,

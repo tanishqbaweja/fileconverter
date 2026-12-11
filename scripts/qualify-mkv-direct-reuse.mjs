@@ -86,7 +86,8 @@ const startupSimpleControl = process.argv[2] === "--h264-startup-no-b-control";
 const edgeQualification = process.argv[5] === "--browser=edge";
 const braveQualification = process.argv[5] === "--browser=brave";
 const traceInputLifecycle = process.argv[6] === "--trace-input-lifecycle";
-const jspiArtifact = /^--jspi=([1-9]\d{1,14}):([a-f0-9]{40})$/.exec(process.argv[6] ?? "");
+const jspiArtifact = /^--jspi(-unshared)?=([1-9]\d{1,14}):([a-f0-9]{40})$/.exec(process.argv[6] ?? "");
+const unsharedJspi = jspiArtifact?.[1] === "-unshared";
 const alternativeBrowser = edgeQualification ? "edge" : braveQualification ? "brave" : null;
 const qualificationBrowserName = edgeQualification ? "Edge" : braveQualification ? "Brave" : "Chrome";
 const headerH264Regression = headerParserH264Regression(process.argv.slice(2, alternativeBrowser ? 5 : undefined));
@@ -105,6 +106,7 @@ if (edgeQualification) assert.ok(headerProductionStaticSmall || headerProduction
 if (braveQualification) assert.ok(inspectStaticMedia || headerProductionStaticRepeats, "Unsupported served-static Brave mode");
 if (traceInputLifecycle) assert.ok(braveQualification && headerProductionStaticSmall, "The input lifecycle trace is a bounded Brave small diagnostic only");
 if (jspiArtifact) assert.ok(braveQualification && inspectStaticMedia, "JSPI is restricted to private small and sustained Brave diagnostics");
+if (unsharedJspi) assert.ok(braveQualification && headerProductionStaticSmall, "First unshared candidate test uses only installed Brave, the small exact oracle and the unchanged writer");
 if (headerProductionStaticSuspensionAb) assert.ok(braveQualification && jspiArtifact, "The matched diagnostic requires installed Brave and an exact hosted JSPI build");
 if (traceSuspensionCleanup) assert.ok(headerProductionStaticSuspensionAb && jspiArtifact, "Cleanup trace requires the sustained private JSPI harness");
 if (inputWindowAb) assert.ok(headerProductionStaticSuspensionAb && jspiArtifact, "Input-window comparison requires the sustained private JSPI harness");
@@ -285,7 +287,9 @@ if (traceInputLifecycle) {
 }
 if (jspiArtifact) {
   report.diagnosticOnly = true;
-  report.scope += " Uses the authenticated JSPI linker candidate instead of the retained Asyncify content-oracle core, only at the private localhost URLs. Not a matched speed or memory-delta claim.";
+  report.scope += unsharedJspi ?
+    " Uses authenticated unshared native JSPI with the same direct writer and its owned copy. The AVIO backing supplies the observed memory type. No borrowed output, scaling, or speed claim." :
+    " Uses the authenticated JSPI linker candidate instead of the retained Asyncify content-oracle core, only at the private localhost URLs. Not a matched speed or memory-delta claim.";
 }
 if (headerProductionStaticSuspensionAb) report.scope = "Counterbalanced Asyncify/JSPI test on one 128–256 MiB HEVC/AAC input in fresh normal-service Brave sessions. Unmodified production page, worker and destination adapter; only private static native assets differ. Not scale, headed or release acceptance.";
 if (traceSuspensionCleanup) report.scope = "One normal-service private JSPI sustained run, exact prior source/output, with sequential post-gate idle, source removal and normal tab navigation observations. Not an A/B, a causal experiment, or release acceptance.";
@@ -1179,10 +1183,10 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
         }
         }
         assert.equal(row.metrics.activeWorkerCount, 1);
-        // The native bridge counts both its shared Wasm backing and the 4-byte
-        // cancellation flag. Neither the direct writer nor the reuse buffer adds SAB.
+        // The native bridge counts shared Wasm only when declared by the
+        // authenticated package. The 4-byte cancellation flag is unchanged.
         assert.ok(row.metrics.peakWasmMemoryBytes >= 24 * 1048576 && row.metrics.peakWasmMemoryBytes <= 64 * 1048576);
-        assert.equal(row.metrics.sharedArrayBufferBytes, row.metrics.peakWasmMemoryBytes + 4);
+        assert.equal(row.metrics.sharedArrayBufferBytes, (unsharedJspi ? 0 : row.metrics.peakWasmMemoryBytes) + 4);
         assert.equal(row.metrics.scratchBytes ?? 0, 0); assert.ok(row.metrics.maxReadChunkBytes <= 262144);
         assert.ok(row.metrics.maxWriteChunkBytes <= 1048576 && row.metrics.peakQueuedBytes <= 1048576);
         assert.equal(row.metrics.peakPendingOperations, 1); assert.equal(row.metrics.pendingOperations, 0);
@@ -1447,6 +1451,7 @@ try {
     "scripts/lib/production-worker-binding.mjs", "scripts/lib/mkv-hevc-header-core-reference.mjs", hevcHeaderLoopReference.file);
   if (traceInputLifecycle) sourceFiles.push("lib/conversion-protocol.ts", "workers/mkv-input-reader-lifecycle.ts");
   if (jspiArtifact) sourceFiles.push("scripts/lib/mkv-jspi-build-artifact.mjs", "scripts/lib/mkv-jspi-build-recipe.mjs", "scripts/build-mkv-jspi-candidate.mjs");
+  if (unsharedJspi) sourceFiles.push("scripts/lib/mkv-unshared-link.mjs", "media/ffmpeg/build-libraries.sh", "media/ffmpeg/build-remux.sh", "media/ffmpeg/reproduce-nondocker.sh", "media/ffmpeg/mkv-h264-probe-decoder-candidate.mjs");
   if (scalingLoopControl) sourceFiles.push("scripts/lib/mkv-suspension-ab.mjs");
   if (traceSuspensionCleanup || inputWindowAb) sourceFiles.push("scripts/lib/mkv-suspension-cleanup.mjs", suspensionCleanupReference.file);
   if (inputWindowAb) sourceFiles.push("lib/conversion-protocol.ts", "workers/mkv-windowed-input.ts", "workers/mkv-input-reader-lifecycle.ts");
@@ -1511,9 +1516,10 @@ try {
   if (jspiArtifact) {
     assert.ok(!toolRuntime && candidate);
     toolRuntime = await createOwnedRuntimeScratch("mkv-jspi-artifact-");
-    jspiExperiment = await loadMkvJspiBuildArtifact(jspiArtifact[1], jspiArtifact[2], toolRuntime);
+    jspiExperiment = await loadMkvJspiBuildArtifact(jspiArtifact[2], jspiArtifact[3], toolRuntime, { unshared: unsharedJspi });
     report.experimentalSuspensionCandidate = { contentOracle: { head: candidate.proof.head, runId: candidate.proof.runId },
       actualBuild: jspiExperiment.proof, hostedArchive: jspiExperiment.archive, modifiedPublishedAssets: false };
+    if (unsharedJspi) report.experimentalSuspensionCandidate.usesUnchangedOwnedWriterCopy = true;
   }
   if (headerProductionDirectOriginal || headerProductionDirectScaling) {
     const recoveryBytes = await readFile(path.join(root, boundSmallRecovery.file));
@@ -1779,7 +1785,7 @@ try {
     assert.equal(report.arms[0].status, "passed-loop-source-fidelity-control");
     assert.equal(await hashFile(created.file), report.fixture.sha256);
     assertQualificationBrowserPinsEqual(await inspectQualificationBrowser(), baseline.browser);
-    report.status = jspiArtifact ? "passed-private-brave-jspi-small-not-scale-or-public-acceptance" : traceInputLifecycle ? "passed-brave-input-lifecycle-diagnostic-not-scale-acceptance" : headerProductionStaticSmall ? "passed-production-static-small-not-public-or-scale-acceptance" : headerProductionDirect ? "passed-unmodified-production-direct-small-not-public-or-scale-acceptance" : headerStagedIntegration ? "passed-unmodified-production-staged-header-core-not-public-or-scale-acceptance" : "passed-loop-source-fidelity-control-not-large-file-or-public-acceptance";
+    report.status = unsharedJspi ? "passed-private-brave-unshared-jspi-small-unchanged-writer" : jspiArtifact ? "passed-private-brave-jspi-small-not-scale-or-public-acceptance" : traceInputLifecycle ? "passed-brave-input-lifecycle-diagnostic-not-scale-acceptance" : headerProductionStaticSmall ? "passed-production-static-small-not-public-or-scale-acceptance" : headerProductionDirect ? "passed-unmodified-production-direct-small-not-public-or-scale-acceptance" : headerStagedIntegration ? "passed-unmodified-production-staged-header-core-not-public-or-scale-acceptance" : "passed-loop-source-fidelity-control-not-large-file-or-public-acceptance";
   } else if (complexTimeline) {
     const fixture = path.join(fixtureRuntime.directory, `${syntheticName}.mkv`), originalFixture = path.join(root, selectedComplexFixture.file);
     assert.equal((await stat(originalFixture)).size, selectedComplexFixture.bytes);

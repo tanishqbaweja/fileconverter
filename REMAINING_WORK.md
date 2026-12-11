@@ -8,6 +8,9 @@ hosted build. The testable hypothesis is to avoid a copy into a separate
 unshared file-writer slot; this source change alone removes no copy or bytes
 from the measured tree. Browser qualification, speed, cleanup and scale
 remain open. Do not replay rejected 8 MiB or unchanged large runs.
+The first small headless gate is wired with authenticated
+artifact intake and the unchanged copying writer. It remains a prerequisite
+to measuring the borrowed-output change, not acceptance of that change.
 
 2026-12-11 UTC N-08 **direct solid table, row-exception and cell backgrounds
 verified privately**. Exact HTML cell scopes, explicit clears, nested tables,

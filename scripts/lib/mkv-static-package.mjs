@@ -14,13 +14,15 @@ export async function stagePrivateMkvStaticPackage({ root, directory, jspiExperi
   assert.match(path.basename(directory), /^mkv-static-delivery-[a-zA-Z0-9]{6}$/);
   assert.equal(await realpath(directory), directory);
   const { proof, assets } = await loadQualifiedHeaderNativeCache(root);
+  let selectedArtifacts = proof.build.artifacts;
   if (jspiExperiment) {
-    assert.equal(jspiExperiment.proof.status, "verified-private-js-promise-integration-build-only");
+    const { status } = jspiExperiment.proof;
+    assert.ok(["verified-private-js-promise-integration-build-only", "verified-private-unshared-jspi-build-only"].includes(status));
     assert.equal(jspiExperiment.proof.control.originalQualifiedHead, proof.head);
     assert.deepEqual(jspiExperiment.proof.control.artifacts, proof.build.artifacts);
     assert.equal(jspiExperiment.proof.publicAcceptance, false);
+    selectedArtifacts = status === "verified-private-unshared-jspi-build-only" ? jspiExperiment.proof.artifacts : jspiExperiment.proof.candidate;
   }
-  const selectedArtifacts = jspiExperiment?.proof.candidate ?? proof.build.artifacts;
   const layout = privateMkvHeaderPackageLayout();
   const client = path.join(root, "dist", "client"), server = path.join(root, "dist", "server");
   await assert.rejects(lstat(path.join(client, "engines", "remux-qualification")), { code: "ENOENT" });

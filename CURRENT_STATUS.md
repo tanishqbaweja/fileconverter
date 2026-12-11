@@ -25,6 +25,13 @@ was confirmed in progress at dispatch on 2026-12-11 UTC. Check this same
 run for the terminal compiler/verifier/cleanup result; don't dispatch a
 duplicate or infer a successful build. Code artifacts expire after one day.
 
+The browser handoff is prepared for the exact successful artifact only.
+It checks the GitHub job/ZIP digest, generated recipes, package hashes and
+actual unshared Wasm declaration, then stages only the authenticated files
+at private loopback URLs. The first Brave track is the existing small,
+whole-tree success/cancel/write-fault gate with the **unchanged** output
+writer, not a benchmark or a large replay.
+
 ## Private DOCX-to-HTML preserves solid direct table backgrounds
 
 Direct table defaults, row exceptions and cell overrides (including clears)

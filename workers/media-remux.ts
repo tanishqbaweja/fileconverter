@@ -293,6 +293,7 @@ export async function runMediaRemux({
     engineErrors.push(bounded);
   };
   let totalReadBytes = 0;
+  let nativeInputBackingIsShared: boolean | undefined;
   metrics.mediaReadBytes = 0;
   const observeTimeline = createMediaTimelineObserver(metrics);
   let lastDirectCancellationYieldBytes = 0;
@@ -478,7 +479,7 @@ export async function runMediaRemux({
     readSync: synchronousInputReader
       ? (offset, destination) => {
           assertActive();
-          observeNativeInputMemory(metrics, destination, writerSharedBytes + cancellationSharedBytes);
+          nativeInputBackingIsShared = observeNativeInputMemory(metrics, destination, writerSharedBytes + cancellationSharedBytes);
           assertBoundedChunk(destination.byteLength, "Input read");
           if (!Number.isSafeInteger(offset) || offset < 0) {
             throw new Error(`FFmpeg requested an invalid input offset: ${offset}.`);
@@ -495,7 +496,7 @@ export async function runMediaRemux({
       : undefined,
     async read(offset, destination) {
       assertActive();
-      observeNativeInputMemory(metrics, destination, writerSharedBytes + cancellationSharedBytes);
+      nativeInputBackingIsShared = observeNativeInputMemory(metrics, destination, writerSharedBytes + cancellationSharedBytes);
       assertBoundedChunk(destination.byteLength, "Input read");
       if (!Number.isSafeInteger(offset) || offset < 0) {
         throw new Error(`FFmpeg requested an invalid input offset: ${offset}.`);
@@ -702,8 +703,11 @@ export async function runMediaRemux({
       metrics.outputBytes = Math.max(metrics.outputBytes, progress.outputSize);
       metrics.wasmMemoryBytes = progress.wasmMemoryBytes;
       if (progress.mpeg2EncoderSettings) metrics.mpeg2EncoderSettings = { ...progress.mpeg2EncoderSettings };
+      // Only the AVIO view tells us whether this private Wasm backing is
+      // shared. The progress callback supplies a byte count, not its type.
+      const sharedHeap = !webCodecsVp9Core && (!correctedDirectMkv || nativeInputBackingIsShared === true);
       metrics.sharedArrayBufferBytes =
-        (webCodecsVp9Core ? 0 : progress.wasmMemoryBytes) + writerSharedBytes + cancellationSharedBytes;
+        (sharedHeap ? progress.wasmMemoryBytes : 0) + writerSharedBytes + cancellationSharedBytes;
       metrics.peakWasmMemoryBytes = Math.max(
         metrics.peakWasmMemoryBytes ?? 0,
         progress.wasmMemoryBytes,
