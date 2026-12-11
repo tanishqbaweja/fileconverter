@@ -1,5 +1,13 @@
 # Remaining work audit
 
+2026-12-11 UTC U-08 / M-08 **MP3 and ADTS leading ID3 source disclosure
+verified**. First plain ID3v2.3/v2.4 tags disclose common text and artwork
+declarations with a maximum of 64 header reads and no frame payloads.
+Production UI and independent probe passed on three tagged sources with
+4,284/4,284/274 B total reads. Does not change conversion, artwork
+preservation, repeat/stress, or release status for any route.
+[Evidence](evidence/2026-12-11T19-01-42-041Z-leading-audio-id3-declarations.json).
+
 2026-12-11 UTC M-03 / P-06 / P-08 / T-07 **borrowed writer not adopted**.
 Exact four-arm 142 MB copy/borrow/borrow/copy comparison yielded the same
 fully validated bytes and removed one app-owned copy in both candidate arms.

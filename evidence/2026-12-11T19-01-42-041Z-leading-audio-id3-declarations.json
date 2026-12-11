@@ -1,0 +1,463 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-11T19:01:42.041Z",
+  "status": "passed-leading-audio-id3-declarations-in-production-source-inspector",
+  "cases": [
+    {
+      "extension": "mp3",
+      "codec": "mp3",
+      "version": 3,
+      "sha256": "4fc62299c5161d0e039c86df5067fb342ccf0918212f59ed82608921f725243a",
+      "independentlyVerifiedTextAndPngAttachment": true,
+      "independentlyVerifiedTitle": true,
+      "attachedPngPresent": true,
+      "size": 116636,
+      "id3": {
+        "audioAt": 84188,
+        "frames": [
+          {
+            "id": "TIT2",
+            "start": 20,
+            "length": 49
+          },
+          {
+            "id": "TPE1",
+            "start": 79,
+            "length": 18
+          },
+          {
+            "id": "TSSE",
+            "start": 107,
+            "length": 14
+          },
+          {
+            "id": "APIC",
+            "start": 131,
+            "length": 84047
+          }
+        ]
+      },
+      "inspected": {
+        "mediaType": "audio",
+        "container": "MPEG audio",
+        "codec": "MPEG-1 Layer III (MP3)",
+        "durationSeconds": 4.032,
+        "bitrateBps": 64000,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "channelLayout": "Mono",
+        "bitsPerSample": null,
+        "metadataSignals": [
+          "ID3v2.3 tag",
+          "ID3 text frames (values not read)",
+          "ID3 artwork frame (not decoded)",
+          "Info frame index"
+        ],
+        "notes": [],
+        "inspectedBytes": 4284,
+        "maximumInspectionBytes": 4874
+      },
+      "reads": [
+        [
+          0,
+          10
+        ],
+        [
+          10,
+          20
+        ],
+        [
+          69,
+          79
+        ],
+        [
+          97,
+          107
+        ],
+        [
+          121,
+          131
+        ],
+        [
+          84178,
+          84188
+        ],
+        [
+          84188,
+          88284
+        ],
+        [
+          116508,
+          116636
+        ]
+      ],
+      "uiExactWorkerSignalsAndReadCount": true
+    },
+    {
+      "extension": "mp3",
+      "codec": "mp3",
+      "version": 4,
+      "sha256": "830db5b74a82ca42e8ef81f034f1526bde9883e54ec41c48fe138a9fbc30c3e2",
+      "independentlyVerifiedTextAndPngAttachment": true,
+      "independentlyVerifiedTitle": true,
+      "attachedPngPresent": true,
+      "size": 116612,
+      "id3": {
+        "audioAt": 84164,
+        "frames": [
+          {
+            "id": "TIT2",
+            "start": 20,
+            "length": 25
+          },
+          {
+            "id": "TPE1",
+            "start": 55,
+            "length": 18
+          },
+          {
+            "id": "TSSE",
+            "start": 83,
+            "length": 14
+          },
+          {
+            "id": "APIC",
+            "start": 107,
+            "length": 84047
+          }
+        ]
+      },
+      "inspected": {
+        "mediaType": "audio",
+        "container": "MPEG audio",
+        "codec": "MPEG-1 Layer III (MP3)",
+        "durationSeconds": 4.032,
+        "bitrateBps": 64000,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "channelLayout": "Mono",
+        "bitsPerSample": null,
+        "metadataSignals": [
+          "ID3v2.4 tag",
+          "ID3 text frames (values not read)",
+          "ID3 artwork frame (not decoded)",
+          "Info frame index"
+        ],
+        "notes": [],
+        "inspectedBytes": 4284,
+        "maximumInspectionBytes": 4874
+      },
+      "reads": [
+        [
+          0,
+          10
+        ],
+        [
+          10,
+          20
+        ],
+        [
+          45,
+          55
+        ],
+        [
+          73,
+          83
+        ],
+        [
+          97,
+          107
+        ],
+        [
+          84154,
+          84164
+        ],
+        [
+          84164,
+          88260
+        ],
+        [
+          116484,
+          116612
+        ]
+      ],
+      "uiExactWorkerSignalsAndReadCount": true
+    },
+    {
+      "extension": "aac",
+      "codec": "aac",
+      "version": 4,
+      "sha256": "12a4e45f06c7925aefc882b8ec333bbb3e0513976f14c71aad4b239a58905d16",
+      "independentlyVerifiedTextAndPngAttachment": false,
+      "independentlyVerifiedTitle": true,
+      "attachedPngPresent": false,
+      "size": 36438,
+      "id3": {
+        "audioAt": 107,
+        "frames": [
+          {
+            "id": "TIT2",
+            "start": 20,
+            "length": 25
+          },
+          {
+            "id": "TPE1",
+            "start": 55,
+            "length": 18
+          },
+          {
+            "id": "TSSE",
+            "start": 83,
+            "length": 14
+          }
+        ]
+      },
+      "inspected": {
+        "mediaType": "audio",
+        "container": "ADTS",
+        "codec": "AAC LC",
+        "durationSeconds": 3.990661732367927,
+        "bitrateBps": 72832,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "channelLayout": "Mono",
+        "bitsPerSample": null,
+        "metadataSignals": [
+          "ID3v2.4 tag",
+          "ID3 text frames (values not read)"
+        ],
+        "notes": [
+          "Duration and bitrate are estimated from up to 32 bounded ADTS frame headers."
+        ],
+        "inspectedBytes": 274,
+        "maximumInspectionBytes": 874
+      },
+      "reads": [
+        [
+          0,
+          10
+        ],
+        [
+          10,
+          20
+        ],
+        [
+          45,
+          55
+        ],
+        [
+          73,
+          83
+        ],
+        [
+          97,
+          107
+        ],
+        [
+          107,
+          114
+        ],
+        [
+          330,
+          337
+        ],
+        [
+          581,
+          588
+        ],
+        [
+          745,
+          752
+        ],
+        [
+          961,
+          968
+        ],
+        [
+          1199,
+          1206
+        ],
+        [
+          1395,
+          1402
+        ],
+        [
+          1586,
+          1593
+        ],
+        [
+          1751,
+          1758
+        ],
+        [
+          1946,
+          1953
+        ],
+        [
+          2149,
+          2156
+        ],
+        [
+          2340,
+          2347
+        ],
+        [
+          2531,
+          2538
+        ],
+        [
+          2720,
+          2727
+        ],
+        [
+          2914,
+          2921
+        ],
+        [
+          3116,
+          3123
+        ],
+        [
+          3286,
+          3293
+        ],
+        [
+          3495,
+          3502
+        ],
+        [
+          3699,
+          3706
+        ],
+        [
+          3895,
+          3902
+        ],
+        [
+          4080,
+          4087
+        ],
+        [
+          4245,
+          4252
+        ],
+        [
+          4416,
+          4423
+        ],
+        [
+          4609,
+          4616
+        ],
+        [
+          4828,
+          4835
+        ],
+        [
+          5049,
+          5056
+        ],
+        [
+          5258,
+          5265
+        ],
+        [
+          5403,
+          5410
+        ],
+        [
+          5608,
+          5615
+        ],
+        [
+          5786,
+          5793
+        ],
+        [
+          5965,
+          5972
+        ],
+        [
+          6144,
+          6151
+        ]
+      ],
+      "uiExactWorkerSignalsAndReadCount": true
+    }
+  ],
+  "failures": [],
+  "scope": "Real MP3 and ADTS with leading ID3 through the production source inspector, without reading ID3 frame payloads; not output preservation or conversion",
+  "headed": false,
+  "conversionExecuted": false,
+  "publicProfilePromoted": false,
+  "productionMemoryAcceptance": false,
+  "sourcePins": {
+    "scripts/check-aiff-id3-disclosure.mjs": "8a645f4d61f14c87db2e70ab6f2635c1c55f3e23c4004327d0527637753a9764",
+    "lib/media-source-inspection.ts": "b2b075083a265b16d14840e2d46d2b785d2eba7b4a3ef3899a1bb1bb6935cc7f",
+    "workers/media-source-inspection.worker.ts": "477aafee661562950ff192e526a37dbbaedf5cc22daff775acc01ce5b14077fa",
+    "app/converter/ConverterApp.tsx": "da965a5f696492fd082b182bfcd1eca22d231082621b584ca227dcb5a6d063ec",
+    "fixtures/images/test-pattern.png": "3857160be56ad974f617fb395c0e6e677fa50655190d285fd92e277bda106267"
+  },
+  "network": {
+    "requests": 14,
+    "forbidden": []
+  },
+  "browser": {
+    "version": "159.0.8154.58",
+    "launcher": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "bytes": 4801176,
+      "sha256": "499a1c0291c6004de454ead9c39992379702d163beb3d3611cd1c2ee06a2a2b7",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "8725724279213531",
+        "birthtimeNs": "1796972860314423100",
+        "mtimeNs": "1796186519637464000"
+      }
+    },
+    "library": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\159.0.8154.58\\chrome.dll",
+      "bytes": 319090328,
+      "sha256": "4c5f893a1e1e095d0b9e841adbdbc6c89348eb67d6ecfe4950c9d9e9a63ff59a",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "22799473114748095",
+        "birthtimeNs": "1796972860325937200",
+        "mtimeNs": "1796186529092557000"
+      }
+    }
+  },
+  "executedHead": "c41789c186df2fc283156bdceed65cd8130793fc",
+  "serverCleanup": {
+    "identity": {
+      "pid": 34688,
+      "parentPid": 36344,
+      "createdAt": "2026-12-11T19:01:47.7628280Z"
+    },
+    "ownedRootAbsent": true,
+    "pidReused": false
+  },
+  "browserCleanup": {
+    "status": "owned-identity-absent",
+    "identity": {
+      "pid": 38604,
+      "parentPid": 36344,
+      "createdAt": "2026-12-11T19:01:52.2803030Z"
+    },
+    "observations": [
+      {
+        "acquiredAt": "2026-12-11T19:02:40.603Z",
+        "current": null,
+        "unavailable": null,
+        "ownedIdentityPresent": false,
+        "sameParent": null
+      }
+    ],
+    "pidReused": false,
+    "elapsedMs": 1635,
+    "noProcessesKilled": true,
+    "unavailableIsNotZero": true
+  },
+  "ownedRuntimeRemoved": true,
+  "finishedAt": "2026-12-11T19:02:40.759Z"
+}

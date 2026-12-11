@@ -1,5 +1,19 @@
 # Tested conversion ledger
 
+2026-12-11 UTC **leading MP3/ADTS ID3 declarations in production**.
+Pilot `b2b6f18e` stopped before browser launch because the test mirror of
+`Blob.slice` lacked an omitted-end default; zero browser requests, owned
+scratch cleaned. Corrected `c41789c1` (same production source) headless
+Chrome 159.0.8154.58: real ID3v2.3/2.4 MP3 plus ID3v2.4 ADTS AAC.
+Independent title/stream checks and 84,047 B APIC declarations on both
+MP3s. Exact source-panel signals, read counts 4,284/4,284/274 B and
+no tag payload reads, 14 local requests and zero forbidden. Owned
+browser, server and scratch cleared, input fixture hashes unchanged.
+42 focused source tests, scoped lint, typecheck, build and public evidence
+audit passed. No conversion, output metadata, speed, memory gate or promotion.
+[Pilot](evidence/2026-12-11T19-00-49-880Z-leading-audio-id3-declarations.json) ·
+[Passed check](evidence/2026-12-11T19-01-42-041Z-leading-audio-id3-declarations.json).
+
 2026-12-11 UTC **matched unshared MKV writer A/B: no reproducible speed
 or peak-memory win**. `6aa2df3e`; same pinned 142,615,516 B source,
 normal-service Brave, production app/inspector/worker, private unshared

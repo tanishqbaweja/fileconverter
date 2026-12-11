@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-11T19:00:49.880Z",
+  "status": "failed-not-acceptance",
+  "cases": [],
+  "failures": [
+    "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert.ok(length > 0 && length <= 4096 && offset >= 0 && offset <= size - length)\n\n    at at (file:///H:/Github%20Repositories/fileconverter/scripts/check-aiff-id3-disclosure.mjs:89:14)\n    at Object.arrayBuffer (file:///H:/Github%20Repositories/fileconverter/scripts/check-aiff-id3-disclosure.mjs:112:58)\n    at inspectMp3 (file:///H:/Github%20Repositories/fileconverter/lib/media-source-inspection.ts:401:67)\n    at async observeLeadingInspector (file:///H:/Github%20Repositories/fileconverter/scripts/check-aiff-id3-disclosure.mjs:110:23)\n    at async file:///H:/Github%20Repositories/fileconverter/scripts/check-aiff-id3-disclosure.mjs:149:34"
+  ],
+  "scope": "Real MP3 and ADTS with leading ID3 through the production source inspector, without reading ID3 frame payloads; not output preservation or conversion",
+  "headed": false,
+  "conversionExecuted": false,
+  "publicProfilePromoted": false,
+  "productionMemoryAcceptance": false,
+  "sourcePins": {
+    "scripts/check-aiff-id3-disclosure.mjs": "3d7ddd73daf6cab408391d0232b701efe69230ff2e2f3f70516c122cd9c71e4e",
+    "lib/media-source-inspection.ts": "b2b075083a265b16d14840e2d46d2b785d2eba7b4a3ef3899a1bb1bb6935cc7f",
+    "workers/media-source-inspection.worker.ts": "477aafee661562950ff192e526a37dbbaedf5cc22daff775acc01ce5b14077fa",
+    "app/converter/ConverterApp.tsx": "da965a5f696492fd082b182bfcd1eca22d231082621b584ca227dcb5a6d063ec",
+    "fixtures/images/test-pattern.png": "3857160be56ad974f617fb395c0e6e677fa50655190d285fd92e277bda106267"
+  },
+  "network": {
+    "requests": 0,
+    "forbidden": []
+  },
+  "browser": {
+    "version": "159.0.8154.58",
+    "launcher": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "bytes": 4801176,
+      "sha256": "499a1c0291c6004de454ead9c39992379702d163beb3d3611cd1c2ee06a2a2b7",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "8725724279213531",
+        "birthtimeNs": "1796972860314423100",
+        "mtimeNs": "1796186519637464000"
+      }
+    },
+    "library": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\159.0.8154.58\\chrome.dll",
+      "bytes": 319090328,
+      "sha256": "4c5f893a1e1e095d0b9e841adbdbc6c89348eb67d6ecfe4950c9d9e9a63ff59a",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "22799473114748095",
+        "birthtimeNs": "1796972860325937200",
+        "mtimeNs": "1796186529092557000"
+      }
+    }
+  },
+  "executedHead": "b2b6f18ef37bcfc3a42c59508728f2931ac110da",
+  "ownedRuntimeRemoved": true,
+  "finishedAt": "2026-12-11T19:00:55.796Z"
+}

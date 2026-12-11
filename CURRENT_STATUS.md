@@ -4,6 +4,19 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## MP3 and ADTS AAC report leading ID3 declarations
+
+The source inspector now distinguishes common text from declared attached art
+in the first plain ID3v2.3/v2.4 tag, using only bounded header reads. Headless
+Chrome 159 on `c41789c1` showed exact source-panel signals for two real
+MP3s (4,284 B read each) and one ADTS AAC (274 B). Independent probing
+confirmed the title in all three and the PNG on both MP3s. No ID3 frame
+payload was read; all owned fixtures and browser data removed.
+The first harness run stopped before browser launch on a test-only slice
+stub, then passed unchanged production code after the harness fix.
+This is source disclosure, not a change to destination metadata retention.
+[Corrected proof](evidence/2026-12-11T19-01-42-041Z-leading-audio-id3-declarations.json).
+
 ## Borrowed MKV writes: no repeatable speed or peak-memory gain
 
 On `6aa2df3e`, four fresh normal-service Brave trials ordered

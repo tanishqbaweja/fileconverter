@@ -272,6 +272,16 @@ Detecting a tag is not a claim that the selected destination preserves it;
 destination limitations still apply. This check is not conversion, throughput,
 multi-gigabyte scaling or process-memory qualification.
 
+## Leading ID3 in MP3 and ADTS AAC
+
+The source panel reports common text-frame and embedded-artwork declarations
+from the first plain ID3v2.3 or ID3v2.4 tag without reading text values or
+artwork payloads. The tag scan is limited to 64 ten-byte frame headers;
+the entire inspector reads at most 4,874 bytes for MP3 and 874 for ADTS.
+Extended, unsynchronized and other unsupported tag layouts are not classified.
+A declaration does not establish decodability or destination preservation.
+See the [headless production UI check](evidence/2026-12-11T19-01-42-041Z-leading-audio-id3-declarations.json).
+
 ## Track languages in source inspection
 
 The source panel lists declared languages by inspected stream. Matroska and
