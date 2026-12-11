@@ -32,6 +32,7 @@ import { completeNewBrowserJob, installDocxDestinationObservation, assertDirectD
 import { boundedErrorDetails } from "./lib/bounded-error-details.mjs";
 import { createDocxCleanupDiagnostic } from "./lib/docx-cleanup-diagnostic.mjs";
 import { cleanupOwnedChromium, queryObservedPidCensus } from "./lib/owned-chromium-cleanup.mjs";
+import { cleanupOwnedEdgeChromium } from "./lib/graceful-owned-chromium-cleanup.mjs";
 import { reconcileChromiumBirths } from "./lib/reconcile-chromium-births.mjs";
 import { DOCX_COLOR_CASES, DOCX_PARAGRAPH_ALIGNMENT_CASES, DOCX_COLOR_ALIGNMENT_FIXTURE_FLAG, DOCX_RUN_VERTICAL_FIXTURE_FLAG, DOCX_COLOR_SYSTEM_DISK_MINIMUM_BYTES, docxColorOracleCases } from "./lib/docx-color-oracle-controls.mjs";
 
@@ -281,6 +282,8 @@ try {
     report.sourcePins[file] = await hashFile(path.join(root, file));
   for (const file of ["workers/docx-colors.ts", "workers/docx-table-style.ts", "scripts/lib/docx-color-oracle-controls.mjs"])
     report.sourcePins[file] = await hashFile(path.join(root, file));
+  if (tableStyleControl)
+    report.sourcePins["scripts/lib/graceful-owned-chromium-cleanup.mjs"] = await hashFile(path.join(root, "scripts/lib/graceful-owned-chromium-cleanup.mjs"));
   if (smallSemantic) {
     report.sourcePins[path.relative(root, tableFixtureHelper).replaceAll("\\", "/")] = await hashFile(tableFixtureHelper);
     report.sourcePins["scripts/lib/reconcile-chromium-births.mjs"] = await hashFile(path.join(root, "scripts/lib/reconcile-chromium-births.mjs"));
@@ -899,7 +902,7 @@ finally {
   if (realmSampler) { report.realmObserverOwnership = realmSampler.ownershipSummary(); realmSampler.close(); }
   if (scaling) report.realmObservations = realmObservations;
   try {
-    if (page && !page.isClosed()) {
+    if (page && !page.isClosed() && server && new URL(page.url()).origin === server.baseURL) {
       if (payloadControl && report.status === "failed-not-acceptance") report.failedJobState = await page.evaluate(() => {
         const s = window.__WITHIN_TEST__?.getState(); return s ? { jobState: s.jobState, workerStatus: s.workerStatus,
           metrics: s.metrics, error: s.error, warnings: s.warnings } : null;
@@ -907,7 +910,7 @@ finally {
       report.jobCleanup = await cancelBrowserConversionBeforeCleanup(page);
       await page.evaluate(async () => { const root = await navigator.storage.getDirectory();
         for await (const [name] of root.entries()) if (name.startsWith("within-test-") || name.startsWith("within-stage-")) await root.removeEntry(name, { recursive: true }); });
-    }
+    } else if (page && !page.isClosed()) report.browserDataCleanupSkippedOutsideAppOrigin = true;
     if (traceStarted) {
       const pathName = report.status === "failed-not-acceptance" ? path.join(root, "output/playwright", `${stamp}-docx-html-failure.zip`) : undefined;
       await context.tracing.stop(pathName ? { path: pathName } : {}); if (pathName) report.failureTrace = path.relative(root, pathName); traceStarted = false;
@@ -917,7 +920,19 @@ finally {
     async () => {
       if (chromeBirth) {
         const observedPids = [...new Set(samples.flatMap(sample => (sample.processes ?? []).map(p => p.pid)))];
-        report.browserCleanup = await cleanupOwnedChromium({ identity: chromeBirth, observedPids,
+        const cleanup = tableStyleControl && browser?.isConnected() ? cleanupOwnedEdgeChromium : cleanupOwnedChromium;
+        report.browserCleanup = await cleanup({ identity: chromeBirth, observedPids,
+          requestGracefulClose: cleanup === cleanupOwnedEdgeChromium ? async () => {
+            const abort = new AbortController();
+            const deadline = setTimeout(() => abort.abort(new Error("Owned Browser.close exceeded 2500 ms")), 2500);
+            try {
+              await Promise.race([(async () => {
+                const session = await browser.newBrowserCDPSession();
+                abort.signal.throwIfAborted();
+                await session.send("Browser.close");
+              })(), new Promise((_, reject) => abort.signal.addEventListener("abort", () => reject(abort.signal.reason), { once: true }))]);
+            } finally { clearTimeout(deadline); }
+          } : undefined,
           disconnect: async () => { await browser?.close(); } });
         if (smallSemantic && report.browserCleanup.status !== "owned-observed-pids-absent") {
           const pids = report.browserCleanup.observedPids;
