@@ -29,6 +29,7 @@ export type DocxOutlineModel = { definitionCount: number; outline(styleId?: stri
   numbering(styleId?: string): { numId?: number; styleIds: readonly string[] };
   alignment(styleId?: string, direct?: DocxParagraphLayout): CssAlignment | undefined;
   paragraphShading(styleId?: string, direct?: DocxParagraphLayout): string | undefined;
+  cellShading(value?: DocxShading): string | undefined;
   color(paragraphStyleId?: string, characterStyleId?: string, direct?: DocxColor): string | undefined;
   highlight(paragraphStyleId?: string, characterStyleId?: string, direct?: DocxHighlight): Exclude<DocxHighlight, "none"> | undefined;
   shading(paragraphStyleId?: string, characterStyleId?: string, direct?: DocxShading): string | undefined;
@@ -253,6 +254,7 @@ export async function readDocxOutlineModel(runtime: DocxRuntime, entries: Readon
     return value && typeof value !== "string" ? resolveColor(value, true) : undefined;
   };
   return { definitionCount: styles.size, outline: id => paragraphStyle(id)?.outline ?? documentOutline,
+    cellShading: resolveShading,
     alignment(id, direct) {
       const inherited = paragraphStyle(id)?.layout;
       const bidi = direct?.bidi ?? inherited?.bidi ?? defaultLayout.bidi;

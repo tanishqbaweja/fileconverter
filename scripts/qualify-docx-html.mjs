@@ -38,7 +38,8 @@ import { DOCX_COLOR_CASES, DOCX_PARAGRAPH_ALIGNMENT_CASES, DOCX_COLOR_ALIGNMENT_
 assert.equal(process.platform, "win32");
 const memoryDiagnostic = process.argv[2] === "--outline-memory-diagnostic";
 const outlineSmall = process.argv[2] === "--outline-small-control";
-const tableVertical = process.argv[2] === "--table-vertical-control";
+const tableShadingControl = process.argv[2] === "--table-shading-control";
+const tableVertical = process.argv[2] === "--table-vertical-control" || tableShadingControl;
 const styledMarkerControl = process.argv[2] === "--numbering-styled-control";
 const numberingControl = process.argv[2] === "--numbering-control" || styledMarkerControl;
 const runVerticalControl = process.argv[2] === "--color-alignment-vertical-control";
@@ -103,6 +104,7 @@ if (outlineSmall) report.scope = "Previously unreached real python-docx heading 
 if (emphasisControl) report.scope = "Changed supported inherited style emphasis: three native-generated semantic fixtures then unchanged full styled scaling inputs/repeats, native heading checks and payload-cancel/write-error/recovery; NOT full Word rendering/native external destination/public promotion";
 if (tableSmall) report.scope = "New native DOCX horizontal span and nested table fixture with repeated async handle writes and recovery; not stress, speed, native picker, full Word layout or promotion";
 if (tableVertical) report.scope = "Native two-by-two Word merge with a nested table, a flushed row-span patch, later output chunks, repeated async handle writes and recovery; not stress, speed, native picker or promotion";
+if (tableShadingControl) report.scope = "Private DOCX direct table/row/cell shading, nested scope and conflict disclosure through flushed row-span patches, independent validation, repeated physical file-handle writes and recovery; not scaling, speed, native picker or promotion";
 if (numberingControl) report.scope = "Native Word numbered/bullet/inherited/restarted lists and nested tables through actual async selected-handle production writes; three repeats and adverse recovery, not full Word/scaling/native-picker/public qualification";
 if (styledMarkerControl) report.scope += "; independent exact marker emphasis, theme/direct color and paragraph isolation";
 if (colorControl) report.scope = "Native Word RGB, automatic, inherited and theme text color through actual async selected-handle production writes; three repeats and adverse recovery, not full Word/scaling/native-picker/public qualification";
@@ -190,6 +192,7 @@ const semanticFixtureArgs = (...args) => [tableFixtureHelper, ...args,
   ...(runHighlightControl ? ["--run-highlight"] : []),
   ...(runShadingControl ? ["--run-shading"] : []),
   ...(paragraphShadingControl ? ["--paragraph-shading"] : []),
+  ...(tableShadingControl ? ["--table-shading"] : []),
   ...(styledMarkerControl ? ["--styled-markers"] : [])];
 const validateArgs = file => smallSemantic ? semanticFixtureArgs("validate", file) : ["-c", validator, file];
 let runtime, server, chrome, chromeBirth, browser, page, context, monitor, timer, pending = null, observerError = null, traceStarted = false;
@@ -293,6 +296,19 @@ try {
     ["lost-nested-table", referenceHtml.replace("<table><tr><td colspan=", "<tr><td colspan="), false]);
   if (tableVertical) validatorCases.push(["unpatched-row-span", referenceHtml.replace('rowspan="00002"', 'rowspan="00001"'), false],
     ["lost-post-patch-tail", referenceHtml.replace("After patch", "Damaged"), false]);
+  if (tableShadingControl) for (const [label, from, to] of [
+    ["lost-cell-overrides-fallback", "background-color:#bada55", "background-color:#ccddee"],
+    ["nested-table-uses-outer-color", "background-color:#102030", "background-color:#bada55"],
+    ["row-theme-lost-to-saved-rgb", "background-color:#4f81bd", "background-color:#010203"],
+    ["explicit-clear-leaks-table-color", "<td><p>A", '<td style="background-color:#ccddee"><p>A'],
+    ["pattern-is-incorrectly-flattened", "<td><p>B", '<td style="background-color:#112233"><p>B'],
+    ["solid-fill-uses-wrong-plane", "background-color:#778899", "background-color:#abcdef"],
+    ["unsafe-shading-css", "background-color:#bada55", "background-image:url(https://bad.invalid)"],
+  ]) {
+    const changed = referenceHtml.replace(from, to);
+    assert.notEqual(changed, referenceHtml, label);
+    validatorCases.push([label, changed, false]);
+  }
   if (numberingControl) validatorCases.push(["wrong-list-label", referenceHtml.replace("A.i)", "A.ii)"), false],
     ["wrong-list-level", referenceHtml.replace('data-docx-list-level="1"', 'data-docx-list-level="2"'), false],
     ["wrong-restart-value", referenceHtml.replace('value="7"', 'value="8"'), false]);
@@ -537,6 +553,13 @@ try {
         assert.equal(validated.allTextAndPostPatchTailVerified, true);
         assert.equal(state.metrics.maxWriteChunkBytes, 65536);
       }
+      if (tableShadingControl) {
+        assert.equal(report.tableFixture.shadingDeclarations, 8);
+        assert.equal(validated.tableShadingCases, 7);
+        assert.equal(validated.allShadingScopesAndPatchedMergeVerified, true);
+        assert.ok(state.warnings.some(message => message.includes("different continuation shading")));
+        assert.ok(state.warnings.some(message => message.includes("patterned or malformed DOCX shading")));
+      }
       if (numberingControl) {
         assert.equal(validated.semanticCases, 18); assert.equal(validated.allLabelsTextLevelsAndValuesVerified, true);
         assert.equal(validated.nestedHtmlListsAndTablesVerified, true);
@@ -775,6 +798,7 @@ try {
   }
   if (scaling) report.completedDocumentScalingControlVerified = true;
   if (numberingControl) report.status = "passed-private-docx-numbering-and-recovery-not-scaling-or-promotion";
+  if (tableShadingControl) report.status = "passed-private-docx-table-shading-and-recovery-not-scaling-or-promotion";
   if (styledMarkerControl) report.status = "passed-private-docx-marker-styles-and-recovery-not-scaling-or-promotion";
   if (colorControl) report.status = "passed-private-docx-color-and-recovery-not-scaling-or-promotion";
   if (colorAlignmentControl) report.status = "passed-private-docx-color-alignment-and-recovery-not-scaling-or-promotion";

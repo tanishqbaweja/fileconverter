@@ -59,8 +59,12 @@ including explicit clears. [Solid run shading](https://learn.microsoft.com/en-us
 uses the same inheritance chain and the bounded package theme/RGB resolver.
 Highlighting overrides run shading; clearing highlighting exposes the applicable
 shading. Solid paragraph shading colors the HTML paragraph or heading, without
-recreating Word's exact paragraph extent. Patterned/automatic shading, table
-backgrounds and list-marker backgrounds are omitted. No original CSS is emitted.
+recreating Word's exact paragraph extent. Direct table backgrounds apply to
+HTML cells, with row exceptions and cell overrides. Nested tables resolve
+their own properties. Vertically merged cells keep the anchor cell's color;
+conflicting continuation colors are disclosed, not rendered as separate bands.
+Exact Word table extents, conditional table styles, patterned/automatic shading,
+and list-marker backgrounds are omitted. No original CSS is emitted.
 The [private shading and recovery test](evidence/2026-12-11T10-43-14-425Z-docx-html-qualification.json)
 validated all 14 formatting segments in four real headless Chrome saves.
 The [combined paragraph and run shading test](evidence/2026-12-11T10-52-35-127Z-docx-html-qualification.json)

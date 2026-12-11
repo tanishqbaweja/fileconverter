@@ -16,12 +16,13 @@ const OUTPUT_CHUNK_BYTES = 65536;
 const MAX_HTML_COLUMN_SPAN = 1000;
 const MAX_HTML_ROW_SPAN = 65534, MAX_ACTIVE_MERGES = 1024, ROW_SPAN_DIGITS = 5;
 type Block = "p" | "table" | "tr" | "td";
-type Merge = { width: number; rows: number; position: number };
+type Merge = { width: number; rows: number; position: number; background?: string; directShading: boolean };
 type Table = { previous?: Map<number, Merge>; current?: Map<number, Merge>;
-  column: number; before?: number; after?: number; rowOpened: boolean; propertiesSeen: boolean };
+  column: number; before?: number; after?: number; rowOpened: boolean; propertiesSeen: boolean;
+  seenRow: boolean; shading?: DocxShading; rowShading?: DocxShading };
 type Run = { direct: Partial<DocxEmphasis>; color?: DocxColor; highlight?: DocxHighlight; shading?: DocxShading; vertical?: DocxRunVertical; styleId?: string; propertiesSeen: boolean; contentStarted: boolean; opened: boolean; close: string };
 type Paragraph = { opened: boolean; contentStarted: boolean; propertiesSeen: boolean; styleId?: string; outline?: number; tag: string; muted: boolean; numbering?: DocxNumberingReference; layout?: DocxParagraphLayout };
-type Cell = { opened: boolean; propertiesSeen: boolean; columnSpan?: number; vertical?: "restart" | "continue"; continued?: boolean };
+type Cell = { opened: boolean; propertiesSeen: boolean; columnSpan?: number; vertical?: "restart" | "continue"; continued?: boolean; shading?: DocxShading };
 type Frame = { name: string; local: string | null; declarations: Map<string, string>; namespaceChars: number;
   block?: Block; paragraph?: Paragraph; table?: Table; row?: Table; cell?: Cell; run?: Run; text?: boolean; hyperlinkClose?: string; suppress: boolean };
 type DocxHtmlRuntime = DocxRuntime & { patch(position: number, chunk: Uint8Array<ArrayBuffer>, phase: string): Promise<void> };
@@ -36,7 +37,7 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
   // out existing caveats in the conversion UI's bounded warning history.
   runtime.warn("DOCX HTML preserves main-document paragraphs, table rows/cells, horizontal grid spans, and standard vertical merges with empty continuation cells. Omitted edge grid positions use empty HTML cells. Direct bold/italic/underline/strike, tabs, line breaks, Unicode and accepted tracked insertions are preserved. Tracked deletions and moved-from text are excluded. " +
     "Named styles preserve supported outlines, emphasis and text colors with direct overrides. Text colors use bounded RGB and theme mapping; automatic color uses the browser text color. Underline patterns/colors are normalized to a single underline. Legacy horizontal merges, table-style effects, complex-script properties, fonts, borders, page layout, fields, images/drawings, headers/footers, notes/comments and document properties are not reproduced. Field display text is retained when present; headings reflow in static HTML.");
-  runtime.warn("Direct and inherited Word text highlighting retains its fixed palette and explicit clears. Highlighting takes precedence over supported solid run shading. Solid paragraph shading is applied to HTML paragraph and heading blocks; exact Word paragraph extents are not reproduced. Patterned and automatic shading, table shading, and list-marker backgrounds are not reproduced. " +
+  runtime.warn("Direct and inherited Word text highlighting retains its fixed palette and explicit clears. Highlighting takes precedence over supported solid run shading. Solid paragraph shading colors HTML paragraph and heading blocks; exact Word paragraph extents are not reproduced. Solid direct table, row-exception and cell shading colors HTML cells only; vertically merged cells keep the first cell's shading. Exact table extents, patterned and automatic shading, and list-marker backgrounds are not reproduced. " +
     "Direct and inherited superscript/subscript use semantic HTML; explicit baseline resets are retained. Exact Word font metrics and custom raised/lowered text positions are not reproduced. " +
     "Supported DOCX paragraph alignment follows document defaults, paragraph styles and direct overrides, including right-to-left leading and trailing edges. This does not recreate Word's bidirectional run ordering, list tab geometry or exact justification spacing.");
   let outlines: DocxOutlineModel, numbering: DocxNumberingModel, hyperlinks: DocxHyperlinkModel;
@@ -51,7 +52,7 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
   let rootSeen = false, rootClosed = false, bodySeen = false, bodyDepth = 0, textDepth = 0, suppressed = 0;
   let bindings = 0, namespaceChars = 0, run: Run | null = null, foreignWarning = false;
   let paragraph: Paragraph | null = null;
-  let hyperlinkActive = false, unsafeLinkWarned = false;
+  let hyperlinkActive = false, unsafeLinkWarned = false, mergeShadingWarned = false;
   const bookmarkNames = new Set<string>(), bookmarkReferences = new Set<string>();
   const lists: { numId: number; level: number; tag: "ol" | "ul" }[] = [];
   const closeLists = async (keep = 0) => {
@@ -161,6 +162,7 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
     table.column += span;
     if (!Number.isSafeInteger(table.column)) throw new Error("DOCX table grid exceeds the safe numeric range.");
     const tag = span > 1 ? `<td colspan="${span}"` : "<td";
+    const effective = cell.shading ?? table.rowShading ?? table.shading;
     if (cell.vertical) {
       const current = table.current ??= new Map();
       if (current.size >= MAX_ACTIVE_MERGES) throw new Error("DOCX table exceeds the active vertical merge limit.");
@@ -168,16 +170,27 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
         const merge = table.previous?.get(column);
         if (!merge || merge.width !== span) throw new Error("DOCX vertical merge continuation does not match the preceding row's grid columns.");
         if (merge.rows >= MAX_HTML_ROW_SPAN) throw new Error("DOCX vertical merge exceeds the HTML limit of 65534 rows.");
+        // HTML has a single background for the rowspan. An unformatted
+        // continuation inherits an explicitly formatted anchor as one cell.
+        if (!mergeShadingWarned && (cell.shading !== undefined || table.rowShading !== undefined || !merge.directShading) &&
+            outlines.cellShading(effective) !== merge.background) {
+          runtime.warn("A vertically merged DOCX cell has different continuation shading; HTML retains its first cell's shading.");
+          mergeShadingWarned = true;
+        }
         merge.rows++;
         current.set(column, merge);
         cell.continued = true;
       } else {
+        const background = outlines.cellShading(effective);
         await writer.markup(`${tag} rowspan="`);
         const position = await writer.reserveRowSpan();
-        await writer.markup('">');
-        current.set(column, { width: span, rows: 1, position });
+        await writer.markup(background ? `" style="background-color:${background}">` : '">');
+        current.set(column, { width: span, rows: 1, position, background, directShading: cell.shading !== undefined });
       }
-    } else await writer.markup(`${tag}>`);
+    } else {
+      const background = outlines.cellShading(effective);
+      await writer.markup(background ? `${tag} style="background-color:${background}">` : `${tag}>`);
+    }
     cell.opened = true;
   };
   const close = async (frame: Frame) => {
@@ -293,9 +306,10 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
         else if (block === "tr") {
           const table = frame.row = tables.at(-1)!;
           table.rowOpened = false; table.propertiesSeen = false; table.before = table.after = undefined;
+          table.seenRow = true; table.rowShading = undefined;
         } else {
           await closeLists();
-          frame.table = { column: 0, rowOpened: false, propertiesSeen: false }; tables.push(frame.table);
+          frame.table = { column: 0, rowOpened: false, propertiesSeen: false, seenRow: false }; tables.push(frame.table);
           await writer.markup("<table>");
         }
       }
@@ -334,6 +348,20 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
             if (value !== undefined && value !== "restart" && value !== "continue") throw new Error("DOCX table cell has an invalid vertical merge.");
             cell.vertical = value ?? "continue";
           }
+        }
+      }
+      if (local === "shd") {
+        const parent = stack.at(-1)?.local, owner = stack.at(-2);
+        const shading = () => parseDocxShading(name => wordValue(element.attributes, declarations, resolve, name));
+        if (parent === "tblPr" && owner?.table) {
+          if (owner.table.seenRow || owner.table.shading !== undefined) throw new Error("DOCX table shading is late or repeated.");
+          owner.table.shading = shading();
+        } else if (parent === "tblPrEx" && owner?.row) {
+          if (owner.row.rowOpened || owner.row.rowShading !== undefined) throw new Error("DOCX table row shading is late or repeated.");
+          owner.row.rowShading = shading();
+        } else if (parent === "tcPr" && owner?.cell) {
+          if (owner.cell.opened || owner.cell.shading !== undefined) throw new Error("DOCX table cell shading is late or repeated.");
+          owner.cell.shading = shading();
         }
       }
       if (local === "pPr" && stack.at(-1)?.paragraph) {

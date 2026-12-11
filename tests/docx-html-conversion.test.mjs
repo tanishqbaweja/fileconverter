@@ -110,6 +110,53 @@ const rowCell = (text, merge, width = 1) => `<w:tc>${merge || width !== 1 ? `<w:
 const row = (cells, props = "") => `<w:tr>${props}${cells.join("")}</w:tr>`;
 const table = rows => xml(`<w:tbl>${rows.join("")}</w:tbl>`);
 
+test("table, row and cell shading resolve by direct scope without filling synthetic gaps or interpreting source CSS", async () => {
+  const sh = (fill, val = "clear") => `<w:shd w:val="${val}" w:fill="${fill}"/>`;
+  const tc = (text, properties = "") => `<w:tc><w:tcPr>${properties}</w:tcPr>${wordParagraph(text)}</w:tc>`;
+  const r = await convert(table([
+    `<w:tblPr>${sh("aabbcc")}</w:tblPr>`,
+    row([tc("row"), tc("none", sh("ffffff", "nil")), tc("malformed", sh("bad:url(foo)")), tc("pattern", sh("112233", "pct20")),
+      tc("direct", '<w:shd w:val="solid" w:fill="dddddd" w:color="998877"/>'),
+      tc("metadata", '<fake:shd xmlns:fake="urn:fake" w:val="clear" w:fill="111111"/><w:tcPrChange><w:tcPr><w:shd w:val="clear" w:fill="222222"/></w:tcPr></w:tcPrChange>')],
+    `<w:tblPrEx>${sh("010203")}</w:tblPrEx><w:trPr><w:gridBefore w:val="1"/></w:trPr>`),
+    row([tc("default"), `<w:tc><w:tbl><w:tblPr>${sh("123456")}</w:tblPr>${row([tc("nested")])}</w:tbl><w:p/></w:tc>`]),
+    row([tc("row clear")], `<w:tblPrEx>${sh("ffffff", "nil")}</w:tblPrEx>`),
+  ]));
+  const cells = [...r.html.matchAll(/<td([^>]*)><p>([^<]*)<\/p>/g)].map(m => [m[2], m[1]]);
+  const style = rgb => ` style="background-color:#${rgb}"`;
+  assert.deepEqual(cells, [
+    ["row", style("010203")], ["none", ""], ["malformed", ""], ["pattern", ""], ["direct", style("998877")],
+    ["metadata", style("010203")], ["default", style("aabbcc")], ["nested", style("123456")], ["row clear", ""],
+  ]);
+  assert.match(r.html, /<td aria-hidden="true"><\/td><td style=/);
+  assert.doesNotMatch(r.html, /bad:url|<table style=|<tr style=/);
+  assert.equal(r.warnings.filter(w => w.includes("Some patterned or malformed")).length, 1);
+});
+
+test("merged shading stays with the anchored cell across flushed patches and reports conflicting continuations once", async () => {
+  const shade = '<w:shd w:val="clear" w:fill="222222"/>';
+  const anchor = rowCell("é😀".repeat(30000), "restart").replace("</w:tcPr>", '<w:shd w:val="clear" w:fill="112233"/></w:tcPr>');
+  const differing = rowCell("", "continue").replace("</w:tcPr>", `${shade}</w:tcPr>`);
+  const ordinary = rowCell("", "continue");
+  const r = await convert(table([row([anchor]), row([ordinary]), row([differing]), row([differing])]));
+  assert.match(r.html, /<td rowspan="00004" style="background-color:#112233"><p>/);
+  assert.equal(r.patches.length, 1);
+  assert.equal(Buffer.from(r.html).subarray(r.patches[0].position, r.patches[0].position + 5).toString(), "00004");
+  assert.doesNotMatch(r.html, /#222222/);
+  assert.equal(r.warnings.filter(w => w.includes("different continuation shading")).length, 1);
+  const same = await convert(table([row([anchor]), row([ordinary])]));
+  assert.ok(!same.warnings.some(w => w.includes("different continuation shading")));
+});
+
+test("late or duplicate shading cannot retroactively change streamed cells", async () => {
+  const sh = '<w:shd w:val="clear" w:fill="010203"/>';
+  const tpr = `<w:tblPr>${sh}</w:tblPr>`, rex = `<w:tblPrEx>${sh}</w:tblPrEx>`;
+  const c = rowCell("already");
+  for (const rows of [[row([c]), tpr], [tpr, tpr, row([c])], [row([c, rex])],
+    [row([c], rex + rex)], [row([`<w:tc><w:tcPr>${sh}${sh}</w:tcPr><w:p/></w:tc>`])]])
+    await assert.rejects(convert(table(rows)), /shading is late or repeated/);
+});
+
 test("bounded vertical spans preserve exact grid columns, omit empty continuations and preserve edge positions", async () => {
   const gap = '<w:trPr><w:gridBefore w:val="2"/><w:gridAfter w:val="1"/></w:trPr>';
   const r = await convert(table([row([rowCell("joined", "restart", 2), rowCell("A")], gap),
