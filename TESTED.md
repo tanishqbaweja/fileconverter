@@ -1,5 +1,19 @@
 # Tested conversion ledger
 
+2026-12-10 UTC **private MKV explicitly releases its input reader**.
+Exact `59645812`, real production headless Brave with normal services.
+Three independently validated 11,894,121 B identical MP4s, cancellation
+after positive payload and injected write rejection with recovery. Each
+of the five jobs opened and released one BYOB reader before reporting its
+result; no release failures. 217.496 MiB complete tree/75.797 MiB cleanup;
+270/0 active valid/unavailable. All eight observed worker targets and 21
+browser PIDs gone without forced stop; no forbidden traffic; owned files
+and profiles removed; `test.mkv` size/SHA unchanged. Fully contained raw
+sample puts original peak in job 5's native call, not a cleanup phase.
+No headroom, throughput, 5.35 GB, native picker or public acceptance.
+[Receipt](evidence/2026-12-10T21-59-12-579Z-mkv-hevc-header-core-production-static-small.json)
+· [Replay](evidence/2026-12-10T21-59-12-579Z-mkv-hevc-header-core-production-static-small-input-lifecycle-replay.json).
+
 2026-12-10 UTC **Brave read/write/copy controls isolate browser file I/O**.
 Exact `fd0d8ae9`, separate fresh headless normal-service roots, real 256 MiB
 non-media input paced at 4 MiB/125 ms; 256 KiB maximum BYOB request and

@@ -1,5 +1,18 @@
 # Remaining work audit
 
+2026-12-10 UTC M-03 / P-06 / T-07 **private corrected MKV input teardown
+fixed and verified in Brave**. The worker awaits cancellation and releases
+its BYOB lock on seek, EOF, terminal success, cancellation and sink error;
+keeps the primary error on secondary cleanup failure. On changed worker
+`59645812`, each of five real jobs opened/released one reader; three exact
+validated MP4s, both recovery paths, privacy and scratch cleanup passed.
+217.496 MiB full tree, 75.797 MiB cleanup. Raw replay puts peak in native
+call 5 (157.059 MiB renderer, one conversion worker), not in the unmeasured
+short release window. No causal memory/speed gain, promotion or scale
+claim. Old exact scale prerequisites were not re-pinned. Next target native
+renderer allocation, not another progress tweak or unchanged large replay.
+[Receipt](evidence/2026-12-10T21-59-12-579Z-mkv-hevc-header-core-production-static-small.json).
+
 2026-12-10 UTC M-03 / P-06 / P-08 **isolated browser file-I/O controls did
 not reproduce the real renderer spike**. Three fresh Brave sessions with
 identical 256 MiB paced non-media input; exact production output writer in

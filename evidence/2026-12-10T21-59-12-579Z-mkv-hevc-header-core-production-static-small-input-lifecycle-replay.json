@@ -1,0 +1,273 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "file": "evidence/2026-12-10T21-59-12-579Z-mkv-hevc-header-core-production-static-small.json",
+    "sha256": "e726c4f9164685055f082fe5e639bec8cf02b71ff85b418a56cb5317c9284e7d"
+  },
+  "archive": {
+    "file": "evidence/2026-12-10T21-59-12-579Z-mkv-hevc-header-core-production-static-small-production-direct-native.json.gz",
+    "bytes": 21612,
+    "sha256": "64890f5434769117ec3d1cf320ef55c315690fecbf912b648500720f35a79322",
+    "decodedSha256": "c40f365a923259cd508d7ebef83e7c3a2dc341b7fa8d8a19c2ea9ce974c2e205"
+  },
+  "conversionReceiptStatus": "passed-brave-input-lifecycle-diagnostic-not-scale-acceptance",
+  "summary": {
+    "phaseEvidenceIsNotAcceptance": true,
+    "processesExcluded": false,
+    "jobs": [
+      {
+        "job": 1,
+        "state": "complete",
+        "observed": true,
+        "opened": 1,
+        "released": 1,
+        "releaseFailures": 0,
+        "completeWindowObserved": true,
+        "phases": [
+          {
+            "phase": "startup",
+            "durationMs": 148,
+            "validSamples": 1,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": 93.5078125
+          },
+          {
+            "phase": "native",
+            "durationMs": 111,
+            "validSamples": 1,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": 151.83984375
+          },
+          {
+            "phase": "reader-release",
+            "durationMs": 0,
+            "validSamples": 0,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": null
+          },
+          {
+            "phase": "writer-or-ui-terminal",
+            "durationMs": 7,
+            "validSamples": 0,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": null
+          },
+          {
+            "phase": "output-validation-and-removal",
+            "durationMs": 7818,
+            "validSamples": 71,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": 107.83203125
+          }
+        ]
+      },
+      {
+        "job": 2,
+        "state": "cancelled",
+        "observed": true,
+        "opened": 1,
+        "released": 1,
+        "releaseFailures": 0,
+        "completeWindowObserved": true,
+        "phases": [
+          {
+            "phase": "startup",
+            "durationMs": 203,
+            "validSamples": 2,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": 156.4453125
+          },
+          {
+            "phase": "native",
+            "durationMs": 129,
+            "validSamples": 1,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": 162.15625
+          },
+          {
+            "phase": "reader-release",
+            "durationMs": 0,
+            "validSamples": 0,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": null
+          },
+          {
+            "phase": "writer-or-ui-terminal",
+            "durationMs": 10,
+            "validSamples": 0,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": null
+          },
+          {
+            "phase": "output-validation-and-removal",
+            "durationMs": 10,
+            "validSamples": 0,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": null
+          }
+        ]
+      },
+      {
+        "job": 3,
+        "state": "complete",
+        "observed": true,
+        "opened": 1,
+        "released": 1,
+        "releaseFailures": 0,
+        "completeWindowObserved": true,
+        "phases": [
+          {
+            "phase": "startup",
+            "durationMs": 140,
+            "validSamples": 2,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": 181.85546875
+          },
+          {
+            "phase": "native",
+            "durationMs": 145,
+            "validSamples": 1,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": 193.01171875
+          },
+          {
+            "phase": "reader-release",
+            "durationMs": 1,
+            "validSamples": 0,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": null
+          },
+          {
+            "phase": "writer-or-ui-terminal",
+            "durationMs": 9,
+            "validSamples": 0,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": null
+          },
+          {
+            "phase": "output-validation-and-removal",
+            "durationMs": 5059,
+            "validSamples": 46,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": 172.078125
+          }
+        ]
+      },
+      {
+        "job": 4,
+        "state": "error",
+        "observed": true,
+        "opened": 1,
+        "released": 1,
+        "releaseFailures": 0,
+        "completeWindowObserved": true,
+        "phases": [
+          {
+            "phase": "startup",
+            "durationMs": 184,
+            "validSamples": 2,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": 196.75390625
+          },
+          {
+            "phase": "native",
+            "durationMs": 72,
+            "validSamples": 1,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": 205
+          },
+          {
+            "phase": "reader-release",
+            "durationMs": 0,
+            "validSamples": 0,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": null
+          },
+          {
+            "phase": "writer-or-ui-terminal",
+            "durationMs": 11,
+            "validSamples": 0,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": null
+          },
+          {
+            "phase": "output-validation-and-removal",
+            "durationMs": 11,
+            "validSamples": 0,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": null
+          }
+        ]
+      },
+      {
+        "job": 5,
+        "state": "complete",
+        "observed": true,
+        "opened": 1,
+        "released": 1,
+        "releaseFailures": 0,
+        "completeWindowObserved": true,
+        "phases": [
+          {
+            "phase": "startup",
+            "durationMs": 161,
+            "validSamples": 1,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": 210.83203125
+          },
+          {
+            "phase": "native",
+            "durationMs": 137,
+            "validSamples": 1,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": 217.49609375
+          },
+          {
+            "phase": "reader-release",
+            "durationMs": 1,
+            "validSamples": 0,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": null
+          },
+          {
+            "phase": "writer-or-ui-terminal",
+            "durationMs": 7,
+            "validSamples": 0,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": null
+          },
+          {
+            "phase": "output-validation-and-removal",
+            "durationMs": 5370,
+            "validSamples": 49,
+            "unavailableSamples": 0,
+            "peakIncrementalPrivateMiB": 188.83203125
+          }
+        ]
+      }
+    ],
+    "wholeTree": {
+      "incrementalPrivateMiB": 217.49609375,
+      "validSamples": 270,
+      "unavailableSamples": 0,
+      "peakPhase": "native",
+      "peakJob": 5,
+      "peakRenderers": [
+        {
+          "pid": 9752,
+          "privateMiB": 14.53515625
+        },
+        {
+          "pid": 22008,
+          "privateMiB": 157.05859375
+        }
+      ],
+      "observedWorkerTargetsOpenAtPeak": 1,
+      "peakSequence": 302
+    },
+    "workerTargets": {
+      "observed": 8,
+      "closed": 8
+    }
+  }
+}

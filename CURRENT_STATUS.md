@@ -4,6 +4,29 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Private MKV reader now releases before destination finalization
+
+On exact `59645812`, installed normal-service headless Brave observed one
+BYOB input reader opened and released per job, including after real-payload
+cancellation and injected destination rejection. Three completed
+11,894,121 B MP4s were independently validated and byte-identical. No new
+reader or upload dependency; Wasm, format selection and I/O caps unchanged.
+
+The original whole tree peaked at **217.496 MiB**; cleanup at **75.797 MiB**
+above loaded idle. Offline replay assigned the peak to job 5's native
+call, with one observed conversion worker and a 157.059 MiB same-birth
+renderer. All 270 active samples valid. The shorter release sub-windows
+had no whole samples, so `null` is not zero. Phase timings leave the
+original gate unchanged; no claim of a memory or speed improvement.
+
+All eight observed conversion-worker targets and 21 observed processes
+exited; no forced browser stop, forbidden requests or new scratch left.
+Protected original size and SHA matched. Retain this as a private cleanup
+fix only; the 5.35 GB prerequisite and native renderer allocation remain
+open. Do not start a large repeat solely because the reader now closes.
+[Brave receipt](evidence/2026-12-10T21-59-12-579Z-mkv-hevc-header-core-production-static-small.json)
+· [Phase replay](evidence/2026-12-10T21-59-12-579Z-mkv-hevc-header-core-production-static-small-input-lifecycle-replay.json).
+
 ## Bounded file I/O alone did not reproduce the MKV renderer spike
 
 Three fresh normal-service headless Brave sessions used the same 256 MiB
