@@ -31,7 +31,8 @@ test("the private code handoff requires an exact successful hosted job and authe
 
 test("the candidate test uses the real localhost-only stage and is never accepted as a public or scale proof", async () => {
   const runner = await here("scripts/qualify-mkv-direct-reuse.mjs"), packageCode = await here("scripts/lib/mkv-static-package.mjs");
-  assert.match(runner, /if \(unsharedJspi\) assert\.ok\(braveQualification && headerProductionStaticSmall,/);
+  assert.match(runner, /if \(borrowedSmall\) assert\.ok\(unsharedJspi && headerProductionStaticSmall,/);
+  assert.match(runner, /if \(borrowWriteAb\) assert\.ok\(unsharedJspi && headerProductionStaticSuspensionAb,/);
   assert.match(runner, /if \(jspiArtifact\) assert\.ok\(braveQualification && inspectStaticMedia,/);
   assert.match(runner, /sharedArrayBufferBytes, \(unsharedJspi \? 0 : row\.metrics\.peakWasmMemoryBytes\) \+ 4/);
   assert.match(runner, /passed-private-brave-jspi-small-not-scale-or-public-acceptance/);

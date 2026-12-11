@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { build } from "esbuild";
-import { CORRECTED_DIRECT_MKV_CORE, CORRECTED_DIRECT_MKV_WRITE_BYTES, requireCorrectedDirectMkvQualification } from "../lib/mkv-corrected-direct-qualification.ts";
+import { CORRECTED_DIRECT_MKV_CORE, CORRECTED_DIRECT_MKV_WRITE_BYTES, requireCorrectedDirectMkvBorrowedWrites, requireCorrectedDirectMkvQualification } from "../lib/mkv-corrected-direct-qualification.ts";
 import { publicProfilesFor, temporarilyWithheldProfilesFor } from "../lib/capability-registry.ts";
 import { loadQualifiedHeaderDirectAssets } from "../scripts/lib/mkv-header-native-cache.mjs";
 import { preMkvCorrectedDirectIntegration } from "../scripts/lib/reviewed-mkv-corrected-direct.mjs";
@@ -55,6 +55,7 @@ test("the normal worker adapter copies shared native bytes into one unshared slo
   let release, slot, held, starts = 0, closed = false;
   const offsets = [], captured = [];
   const gate = new Promise(resolve => { release = resolve; });
+  const transfer = { strategy: "copy", copiedBytes: 0, borrowedBytes: 0 };
   const destination = reuseCorrectedDirectMkvOutput({ requiresOwnedWriteBuffer: true, maximumWriteBytes: limit,
     async write({ position, data }) {
       starts++; slot ??= data.buffer; assert.equal(slot, data.buffer); assert.ok(slot instanceof ArrayBuffer && slot.byteLength === limit);
@@ -63,7 +64,7 @@ test("the normal worker adapter copies shared native bytes into one unshared slo
     async truncate(size) { assert.equal(size, 2 ** 32 + 200); },
     async close() { closed = true; },
     async abort() { assert.fail("unexpected abort"); },
-  });
+  }, transfer);
   assert.equal(destination.maximumWriteBytes, limit);
   assert.equal(destination.requiresOwnedWriteBuffer, false);
   const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
@@ -79,6 +80,32 @@ test("the normal worker adapter copies shared native bytes into one unshared slo
   await destination.close();
   assert.ok(closed); assert.equal(starts, 2);
   assert.deepEqual(offsets, [2 ** 32 + 1, 7]); assert.deepEqual(captured, [[3, 4, 5, 6], [1, 3]]);
+  assert.deepEqual(transfer, { strategy: "copy", copiedBytes: 6, borrowedBytes: 0 });
+});
+
+test("private borrowing lends the exact unshared view, rejects shared input and never overlaps writes", async () => {
+  assert.equal(requireCorrectedDirectMkvBorrowedWrites(undefined, false, false), false);
+  assert.equal(requireCorrectedDirectMkvBorrowedWrites(true, true, false), true);
+  for (const args of [[false, true, false], [true, false, false], [true, true, true]])
+    assert.throws(() => requireCorrectedDirectMkvBorrowedWrites(...args), /corrected localhost/);
+  const native = new WebAssembly.Memory({ initial: 1, maximum: 1 }), source = new Uint8Array(native.buffer, 8, 4);
+  const shared = new Uint8Array(new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true }).buffer, 0, 4);
+  const transfer = { strategy: "borrow", copiedBytes: 0, borrowedBytes: 0 };
+  let release, started = 0;
+  const gate = new Promise(resolve => { release = resolve; });
+  const d = reuseCorrectedDirectMkvOutput({ requiresOwnedWriteBuffer: true, maximumWriteBytes: limit,
+    async write({ position, data }) { started++; assert.equal(position, 2 ** 32 + 5); assert.equal(data, source); await gate; },
+    async close() {}, async truncate() { assert.fail("must not truncate during a write"); }, async abort() {},
+  }, transfer);
+  await assert.rejects(d.write(shared), /unshared native buffer/);
+  assert.deepEqual(transfer, { strategy: "borrow", copiedBytes: 0, borrowedBytes: 0 });
+  const inflight = d.write({ type: "write", position: 2 ** 32 + 5, data: source });
+  await assert.rejects(d.write(source), /one write at a time/);
+  await assert.rejects(d.truncate(0), /Invalid/);
+  await assert.rejects(d.close(), /not ready/);
+  assert.equal(started, 1);
+  release(); await inflight; await d.close();
+  assert.deepEqual(transfer, { strategy: "borrow", copiedBytes: 0, borrowedBytes: 4 });
 });
 
 test("malformed writes never touch the sink; a quota failure reaches one terminal abort", async () => {

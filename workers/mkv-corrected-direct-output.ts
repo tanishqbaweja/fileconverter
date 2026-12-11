@@ -1,12 +1,13 @@
 import { CORRECTED_DIRECT_MKV_WRITE_BYTES } from "../lib/mkv-corrected-direct-qualification";
 import { asynchronousFileStreamDestination } from "./random-access-destination";
 import type { DestinationWrite, RandomAccessDestination } from "./random-access-destination";
+import type { MkvOutputTransfer } from "../lib/conversion-protocol";
 
-export async function openCorrectedDirectMkvOutput(handle: FileSystemFileHandle): Promise<RandomAccessDestination> {
+export async function openCorrectedDirectMkvOutput(handle: FileSystemFileHandle, transfer?: MkvOutputTransfer): Promise<RandomAccessDestination> {
   const writable = await handle.createWritable({ keepExistingData: false });
   try {
     await writable.truncate(0);
-    return reuseCorrectedDirectMkvOutput(asynchronousFileStreamDestination(writable, undefined, CORRECTED_DIRECT_MKV_WRITE_BYTES));
+    return reuseCorrectedDirectMkvOutput(asynchronousFileStreamDestination(writable, undefined, CORRECTED_DIRECT_MKV_WRITE_BYTES), transfer);
   } catch (error) {
     // No outer destination exists yet. Abort here if initialization fails.
     await writable.abort(error).catch(() => {});
@@ -14,14 +15,15 @@ export async function openCorrectedDirectMkvOutput(handle: FileSystemFileHandle)
   }
 }
 
-// The private native bridge may give us a view into shared Wasm. The only
-// file-API view is into this job-owned fixed slot, never native memory. Await
-// every write before reuse, including when native seeks backwards to patch.
-export function reuseCorrectedDirectMkvOutput(target: RandomAccessDestination): RandomAccessDestination {
+// Default: copy shared Wasm into an owned slot. The experimental unshared
+// core may instead lend the exact view while its JSPI callback is suspended
+// awaiting the sink. This removes an app copy, not an internal browser copy.
+export function reuseCorrectedDirectMkvOutput(target: RandomAccessDestination, transfer?: MkvOutputTransfer): RandomAccessDestination {
   if (!target.requiresOwnedWriteBuffer || target.writeSync || target.maximumWriteBytes !== CORRECTED_DIRECT_MKV_WRITE_BYTES)
     throw new Error("Corrected direct MKV requires the asynchronous 1 MiB file writer.");
   let owned: Uint8Array<ArrayBuffer> | undefined;
   let pending = false, closed = false;
+  const borrow = transfer?.strategy === "borrow";
   return {
     requiresOwnedWriteBuffer: false,
     maximumWriteBytes: CORRECTED_DIRECT_MKV_WRITE_BYTES,
@@ -34,9 +36,17 @@ export function reuseCorrectedDirectMkvOutput(target: RandomAccessDestination): 
         throw new RangeError("Corrected direct MKV write exceeds its bounded size or address.");
       pending = true;
       try {
-        owned ??= new Uint8Array(CORRECTED_DIRECT_MKV_WRITE_BYTES);
-        owned.set(source);
-        await target.write({ type: "write", position, data: owned.subarray(0, source.byteLength) });
+        let data = source;
+        if (borrow) {
+          if (!(source.buffer instanceof ArrayBuffer)) throw new TypeError("Borrowed MKV output requires an unshared native buffer.");
+          transfer.borrowedBytes += source.byteLength;
+        } else {
+          owned ??= new Uint8Array(CORRECTED_DIRECT_MKV_WRITE_BYTES);
+          owned.set(source);
+          data = owned.subarray(0, source.byteLength);
+          if (transfer) transfer.copiedBytes += source.byteLength;
+        }
+        await target.write({ type: "write", position, data });
       } finally { pending = false; }
     },
     async truncate(size) {

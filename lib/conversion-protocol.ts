@@ -5,6 +5,12 @@ import type {
 import type { VpxCompiledCore } from "./vpx-compiled-core";
 import type { Mpeg2CompiledCore } from "./mpeg2-compiled-core";
 
+export interface MkvOutputTransfer {
+  strategy: "copy" | "borrow";
+  copiedBytes: number;
+  borrowedBytes: number;
+}
+
 export interface ConversionMetrics {
   inputBytes: number;
   outputBytes: number;
@@ -30,6 +36,8 @@ export interface ConversionMetrics {
     nativeReadyAt: number | null; nativeSettledAt: number | null; inputFinalizedAt: number | null };
   mkvInputWindow?: { limitBytes: number; maximumBlobSpanBytes: number; boundaryReopens: number; seekReopens: number;
     readCalls: number; maximumReadBytes: number };
+  /** Bytes submitted to the actual writer, including overwrites; not OS-copy or memory evidence. */
+  mkvOutputTransfer?: MkvOutputTransfer;
   wasmMemoryBytes?: number;
   peakWasmMemoryBytes?: number;
   /** Actual resvg linear-buffer observations. An unobservable maximum is never inferred from a manifest. */
@@ -123,6 +131,7 @@ export interface StartConversionMessage {
   /** Localhost-only corrected-core MKV direct-destination qualification. */
   correctedDirectMkv?: true;
   correctedDirectMkvInputWindow?: true;
+  correctedDirectMkvBorrowedWrites?: true;
   /** Coordinator-owned static code only; never caller-provided user data. */
   vpxCompiledCore?: VpxCompiledCore;
   /** Coordinator-owned immutable MPEG-2 code pair, never caller media/state. */

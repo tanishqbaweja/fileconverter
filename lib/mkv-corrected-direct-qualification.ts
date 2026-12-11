@@ -1,6 +1,7 @@
 // Explicit private route variation. The affected public profile stays withheld.
 export const CORRECTED_DIRECT_MKV_QUERY = "mkv-direct";
 export const CORRECTED_DIRECT_MKV_WINDOW_QUERY_VALUE = "windowed";
+export const CORRECTED_DIRECT_MKV_BORROW_QUERY_VALUE = "borrowed-writes";
 export const CORRECTED_DIRECT_MKV_PROFILE = "mkv-to-mp4";
 export const CORRECTED_DIRECT_MKV_CORE = Object.freeze({
   module: "/engines/remux-qualification/mkv-header-41c4a075.mjs",
@@ -25,5 +26,12 @@ export function requireCorrectedDirectMkvInputWindow(requested: unknown, correct
   if (requested === undefined) return false;
   if (requested !== true || !correctedDirectQualification)
     throw new Error("The MKV input window is restricted to the corrected localhost qualification.");
+  return true;
+}
+
+export function requireCorrectedDirectMkvBorrowedWrites(requested: unknown, correctedDirectQualification: boolean, windowed: boolean): boolean {
+  if (requested === undefined) return false;
+  if (requested !== true || !correctedDirectQualification || windowed)
+    throw new Error("Borrowed writes require the corrected localhost MKV qualification with the original input reader.");
   return true;
 }
