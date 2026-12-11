@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "scope": "Exact hosted private dual-link build only. No conversion, renderer memory measurement, speed claim or public acceptance.",
+  "failedPreparation": {
+    "runId": "48720565467",
+    "jobId": "149765669983",
+    "head": "497042e13a021382b81a31966a4ec80bb0a283a1",
+    "status": "completed",
+    "conclusion": "failure",
+    "error": "ERR_UNKNOWN_FILE_EXTENSION: .ts dependency imported by the nested helper under Node.js v22.16.0",
+    "failedBeforeCandidateLink": true,
+    "ownedCleanupPassed": true,
+    "artifactCount": 0
+  },
+  "verifiedBuild": {
+    "runId": "48721850960",
+    "jobId": "149769903986",
+    "workflowId": 449376907,
+    "head": "dcc56fe7c6f4c921a2cfef963fec6926931696f6",
+    "status": "completed",
+    "conclusion": "success",
+    "workflowNodeAfterSdkPathChange": "v24.7.0",
+    "emscripten": "6.0.4",
+    "ownedCleanupPassed": true,
+    "sameNativeSourcesAndLibraryConfiguration": true,
+    "asyncifyControlArtifactsVerifiedByteForByte": 10,
+    "entrypointParameterTypes": [127],
+    "entrypointResultTypes": [127],
+    "sharedImportedMemory": { "initialPages": 384, "maximumPages": 1024 },
+    "asyncifyWasmBytes": 2402953,
+    "jspiWasmBytes": 1943341,
+    "jspiWasmSha256": "ec1dcc0f2a010cb2821d9ec4b1063bcaf6b6684c9a28790edd4e6244b853a924",
+    "asyncifyLoaderBytes": 39795,
+    "jspiLoaderBytes": 36998,
+    "jspiLoaderSha256": "f554ba92f978f3054e17576c8ff0c6e42250217b188b5a641142e2a96af876ec",
+    "artifact": {
+      "id": 16491975044,
+      "bytes": 585103,
+      "sha256": "85f174587280c06fc0c08ea830d5192f028325d35b99cadfda814022c1a63edc"
+    }
+  },
+  "noDocker": true,
+  "mediaInputs": 0,
+  "browserRunDuringBuild": false,
+  "memoryAcceptance": false,
+  "speedGainProven": false,
+  "publicAcceptance": false
+}

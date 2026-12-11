@@ -1,5 +1,20 @@
 # Tested conversion ledger
 
+2026-12-11 UTC **corrected MKV JSPI compiled and passed small Brave**.
+Run 48721850960 verified pinned Node after the SDK PATH switch, all ten
+exact Asyncify control artifacts, changed JSPI glue/Wasm and unchanged
+declared memory and ABI. 19.1% smaller Wasm, not a RAM/speed result.
+Real normal-service headless Brave on `dcc56fe7`: three independently
+validated, byte-identical 11,894,121 B MP4s; 7,995,819 B observed before
+cancel; real injected write rejection and both recoveries. All source
+readers released; 210.645 MiB above blank, 56.887 MiB cleanup, 318/0 valid/
+unavailable active samples. 13 focused checks include full archive replay.
+Hosted cleanup passed. No forbidden requests; 40 observed PIDs and all
+new local fixture/output/profile/archive scratch gone, no forced browser
+stop; `test.mkv` byte-exact. No matched speed, scale or promotion claim.
+[Build receipt](evidence/2026-12-11-mkv-jspi-native-build.json) ·
+[Browser receipt](evidence/2026-12-11T05-45-46-665Z-mkv-hevc-header-core-production-static-small.json).
+
 2026-12-11 UTC **first private JSPI dual build failed before candidate link**.
 Run 48720565467 on `497042e1` reached its helper under SDK Node 22.16.0;
 the log reports `ERR_UNKNOWN_FILE_EXTENSION` for a repository `.ts`

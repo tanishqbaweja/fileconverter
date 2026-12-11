@@ -1,5 +1,17 @@
 # Remaining work audit
 
+2026-12-11 UTC M-03 / P-06 / P-08 / T-07 **private MKV JSPI passes small
+Brave gate**. Hosted 48721850960 on `dcc56fe7` reproduced all ten control
+artifacts and linked the candidate with unchanged declared memory/ABI;
+Wasm 2,402,953→1,943,341 B, not a runtime saving. Actual production page
+and worker served authenticated private JSPI: three exact valid MP4s,
+real-payload cancellation, write rejection and both recoveries. 210.645 MiB
+full tree, 56.887 MiB cleanup, 318 valid active samples, zero unavailable.
+All owned data and 40 observed processes gone without forced browser stop;
+original unchanged. Scope is the small gate. Matched sustained A/B, near-10
+GB scaling, native picker and release eligibility remain open.
+[Receipt](evidence/2026-12-11T05-45-46-665Z-mkv-hevc-header-core-production-static-small.json).
+
 2026-12-11 UTC M-03 / P-06 / P-08 **correct the first JSPI native build
 failure**. Hosted 48720565467 failed before candidate linking when the
 nested helper used SDK Node 22.16.0 and could not load a TypeScript

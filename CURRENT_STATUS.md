@@ -4,6 +4,34 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Private MKV JSPI passed the small Brave gate
+
+[Hosted run 48721850960](https://github.com/tanishqbaweja/fileconverter/actions/runs/48721850960)
+on `dcc56fe7` verified workflow Node 24.7.0 after the SDK PATH change,
+matched all ten Asyncify control artifacts and linked the separate JSPI
+variant. Wasm size **2,402,953 → 1,943,341 B** (19.1% smaller) with the
+same entrypoint signature and shared imported memory declaration. That
+does not measure renderer memory or speed. Hosted cleanup passed.
+
+The authenticated private package passed the real, normal-service headless
+Brave gate. Three independently validated 11,894,121 B MP4s had identical
+SHA-256. The harness cancelled after 7,995,819 B of actual output, injected
+a first-write error, then verified both recoveries. Each of five source
+readers was released. Whole-tree **210.645 MiB** over blank and **56.887 MiB**
+cleanup over loaded idle, 318 valid active samples and none unavailable.
+All 40 observed PIDs exited without force; every new generated file, test
+profile, staged package and local artifact download was removed. No
+forbidden requests, protected original unchanged.
+
+The current converter page/worker/inspector match the earlier Asyncify
+control, but sessions and timing conditions were not matched. No memory
+reduction, speedup, large-file, manual picker or public claim. Preserve
+the prior failures; first compare identical sustained input and destination
+under matched browser/machine conditions, then justify scaling if both
+quality and memory clear.
+[Build receipt](evidence/2026-12-11-mkv-jspi-native-build.json) ·
+[Browser receipt](evidence/2026-12-11T05-45-46-665Z-mkv-hevc-header-core-production-static-small.json).
+
 ## Corrected MKV: pin the JSPI helper to the workflow Node
 
 The private direct core currently uses Asyncify for browser I/O. A prior
