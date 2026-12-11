@@ -55,7 +55,7 @@ test("corrected sustained campaign replays exact conversion memory and never rep
   }
 });
 
-test("failed JSPI cleanup points to a same-birth child and browser, not a new process or an inferred role", () => {
+test("failed JSPI cleanup growth reconciles to a same-birth renderer and browser", () => {
   const arm = report.arms[2], rows = archive(arm);
   assert.equal((arm.cleanupStable.privateBytes - arm.loaded.privateBytes) / mib, 120.40625);
   assert.equal(arm.memory.cleanupAboveIdleMiB, 120.40625);
@@ -65,11 +65,16 @@ test("failed JSPI cleanup points to a same-birth child and browser, not a new pr
   const loaded = lookup("loaded"), cleanup = lookup("cleanupStable");
   const births = procs => procs.map(p => p.creationFileTime).sort();
   assert.deepEqual(births(loaded), births(cleanup));
-  for (const [pid, type, growthBytes] of [[24792, "unknown", 67649536], [32844, "browser", 50647040]]) {
+  const census = arm.observer.birthTypeCapture;
+  assert.equal(census.primarySamplesMutated, false);
+  for (const [pid, rawType, role, growthBytes] of [[24792, "unknown", "renderer", 67649536], [32844, "browser", "browser", 50647040]]) {
     const before = loaded.find(p => p.pid === pid), after = cleanup.find(p => p.pid === pid);
     assert.equal(before.creationFileTime, after.creationFileTime);
-    assert.equal(before.type, type);
-    assert.equal(after.type, type);
+    assert.equal(before.type, rawType);
+    assert.equal(after.type, rawType);
+    const record = census.records.find(p => ["pid", "parentPid", "creationFileTime", "createdAt"].every(key => p[key] === before[key]));
+    assert.equal(record.status, "classified");
+    assert.equal(record.type, role);
     assert.equal(after.privateBytes - before.privateBytes, growthBytes);
   }
 });
