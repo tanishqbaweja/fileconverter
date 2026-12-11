@@ -1,5 +1,16 @@
 # Remaining work audit
 
+2026-12-11 UTC M-03 / P-06 / P-08 / T-07 **corrected sustained
+Asyncify/JSPI comparison rejected on cleanup**. All three 142,687,663 B
+outputs match complete independent fidelity proof on the same
+142,615,516 B input. A/B/B conversion peaks 179.117/164.223/212.797 MiB
+under 250; post-output cleanup 39.465/61.281/**120.406** MiB vs 96. Final
+A not run; no paired speed or RAM claim. Largest cleanup deltas in exact
+endpoint census: pre-existing unknown child +64.516 MiB, root +48.301 MiB.
+Do not infer process role/cause or approve a scale trial from this.
+Cleanup memory, scale, native picker and release eligibility stay open.
+[Evidence and raw archive links](evidence/2026-12-11T06-07-34-734Z-mkv-hevc-header-core-production-static-suspension-ab.json).
+
 2026-12-11 UTC M-03 / P-06 / P-08 / T-07 **first sustained
 Asyncify/JSPI comparison did not qualify**. Both initial jobs converted
 the same 142,615,516 B input to the same verified 142,687,663 B MP4.

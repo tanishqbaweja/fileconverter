@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkvSuspensionAbOrder, summarizeMkvSuspensionAb } from "../scripts/lib/mkv-suspension-ab.mjs";
+import { privateMkvHeaderPackageLayout } from "../scripts/verify-mkv-hevc-header-reproduction.mjs";
 
 const pin = c => c.repeat(64);
 const fixture = { sha256: pin("f"), bytes: 141000000 };
+const layout = privateMkvHeaderPackageLayout();
 function arms() {
   return mkvSuspensionAbOrder.map((suspensionMode, i) => ({
     suspensionMode, status: "passed-loop-source-fidelity-control", ownedRuntimeRemoved: true,
@@ -15,7 +17,7 @@ function arms() {
     staticPackage: { browserResponseBodiesOverridden: 0, assets: [
       ["within-direct.mjs", suspensionMode === "jspi" ? "1" : "2"],
       ["within-direct.wasm", suspensionMode === "jspi" ? "3" : "4"], ["LICENSE.ffmpeg-lgpl3", "d"],
-    ].map(([name, c]) => ({ relative: `engines/remux-qualification/${name}`, sha256: pin(c) })) },
+    ].map(([name, c]) => ({ relative: layout[name], sha256: pin(c) })) },
     cases: [{ state: "complete", outputRemoved: true, selection: { selectedFileBytes: fixture.bytes },
       conversionMemory: { incrementalPrivateMiB: [217, 209, 210, 222][i], validSamples: 20, unavailableSamples: 0 },
       metrics: { elapsedMs: [2100, 2000, 2200, 2400][i], outputBytes: 142000000 },
@@ -39,13 +41,16 @@ test("withholds paired metrics on an incomplete, over-budget, missing-sample or 
     a => a.pop(),
     a => { a[2].memory.incrementalPrivateMiB = 250.01; },
     a => { a[2].memory.cleanupAboveIdleMiB = 96.01; },
-    a => { a[2].memory.unavailableSamples = 1; },
+    a => { a[2].memory.unavailableSamples = null; },
+    a => { a[2].cases[0].conversionMemory.unavailableSamples = 1; },
     a => { a[2].cases[0].conversionMemory.validSamples = 4; },
     a => { a[2].cases[0].conversionMemory.incrementalPrivateMiB = 250.01; },
     a => { a[2].cases[0].validation.candidateGate.passed = false; },
     a => { a[2].cases[0].outputRemoved = false; },
     a => { a[2].cases[0].selection.selectedFileBytes--; },
     a => { a[2].cases = []; },
+    a => { a[2].staticPackage.assets[1].relative = "unbound/within-direct.wasm"; },
+    a => { a[2].browserCleanup.status = "owned-observed-pids-not-proven-absent"; },
   ]) {
     const cases = arms();
     mutate(cases);

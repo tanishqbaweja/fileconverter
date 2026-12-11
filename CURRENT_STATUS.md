@@ -4,6 +4,26 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Sustained MKV: the second JSPI session failed cleanup memory
+
+On `8f7cbc8f` the corrected headless Brave series ran A/B/B, then skipped
+the final A when B failed. All three 142,687,663-byte MP4s matched the first
+independently structure/packet/clock/full-decode-verified output. The
+measured conversion-window peaks were **179.117 / 164.223 / 212.797 MiB**
+over the respective stable blanks; elapsed was **6.618 / 5.672 / 8.462 s**.
+No paired speed or memory benefit was established. Cleanup was **39.465 /
+61.281 / 120.406 MiB** above idle: the final value exceeds the unchanged
+96 MiB limit. The loaded and cleanup endpoint samples have identical
+process births; an unclassified Brave child grew 64.516 MiB and the
+browser root grew 48.301 MiB. This is localization, not a role/allocator
+or JSPI causation claim. All three outputs, owned scratch and owned births
+were removed; one reused PID was reconciled by birth, not treated as
+the owned browser process. Protected original remained byte-exact.
+Keep JSPI private and do not advance to 5.35 GB or repeat this unchanged
+series. First bind the cleanup growth to process roles and input/output
+resource lifetime using a distinct diagnostic, with all services counted.
+[Evidence](evidence/2026-12-11T06-07-34-734Z-mkv-hevc-header-core-production-static-suspension-ab.json).
+
 ## First sustained MKV comparison exposed a harness error
 
 On `f383a74f`, the first Asyncify and JSPI conversions both completed on

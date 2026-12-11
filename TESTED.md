@@ -1,5 +1,26 @@
 # Tested conversion ledger
 
+2026-12-11 UTC **corrected sustained MKV series stopped at the JSPI
+cleanup limit**. `8f7cbc8f`, normal-service fresh headless Brave sessions
+A/B/B on the exact 142,615,516 B fixture; all 142,687,663 B MP4s have SHA
+`0bdeb092bc39da25ad379a2783d82da7bdc352e3f873cd4528fc1d8e4dada0c0`.
+First output independently passed packet/clock/structure/full decoded
+video and PCM; repeats matched every byte. Conversion 6.618/5.672/8.462 s;
+whole-tree peaks 179.117/164.223/212.797 MiB, conversion samples
+63/53/79 valid and zero unavailable, broader monitoring recorded 1/0/2
+unavailable. Zero app staging; ≤256 KiB reads, ≤1 MiB writes/queue,
+one pending operation, 24 MiB Wasm. Cleanup was 39.465/61.281/120.406 MiB;
+the last exceeded 96. Raw archive replay binds the largest changes
+between loaded and cleanup endpoint samples to same-birth child 24792
+(unclassified, +64.516 MiB) and root 32844 (+48.301 MiB); causal role
+unknown. Two JSPI browsers exited gracefully; Asyncify needed a root
+fallback attempt and reconciled a reused PID without killing the reused
+process. No forbidden requests; all owned scratch and outputs removed,
+original unchanged. Summary now reads exact public-name-independent
+private asset paths and recognizes verified birth reconciliation; this
+does not change the failed run. No paired gain, large pass or release.
+[Evidence](evidence/2026-12-11T06-07-34-734Z-mkv-hevc-header-core-production-static-suspension-ab.json).
+
 2026-12-11 UTC **sustained private MKV A/B pilot failed its job schedule**.
 On `f383a74f` both real normal-service Brave conversions completed on the
 same 142,615,516 B input and yielded the verified 142,687,663 B MP4

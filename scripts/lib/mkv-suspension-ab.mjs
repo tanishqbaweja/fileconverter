@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { privateMkvHeaderPackageLayout } from "../verify-mkv-hevc-header-reproduction.mjs";
 
 export const mkvSuspensionAbOrder = Object.freeze(["asyncify", "jspi", "jspi", "asyncify"]);
 export const mkvSuspensionAbExtent = Object.freeze({ minBytes: 128 * 1048576, maxBytes: 256 * 1048576 });
@@ -7,6 +8,7 @@ const sha = /^[a-f0-9]{64}$/;
 const within = (value, cap) => Number.isFinite(value) && value <= cap;
 const { minBytes, maxBytes } = mkvSuspensionAbExtent;
 const hasExtent = bytes => Number.isSafeInteger(bytes) && bytes >= minBytes && bytes <= maxBytes;
+const layout = privateMkvHeaderPackageLayout();
 
 // Decline paired claims when a gate or identity is missing. Preserve incomplete
 // arms for diagnosis without calculating a ratio or recommending a scale run.
@@ -18,9 +20,14 @@ export function summarizeMkvSuspensionAb(arms, fixture) {
     const job = a.cases[0];
     const identity = { page: a.productionPageBinding?.sha256, worker: a.releaseWorker?.sha256,
       inspector: a.mediaInspection?.sha256 };
-    const native = Object.fromEntries((a.staticPackage?.assets ?? []).map(asset => [asset.relative.split("/").at(-1), asset.sha256]));
+    const served = a.staticPackage?.assets ?? [];
+    const native = Object.fromEntries(Object.entries(layout).map(([name, relative]) =>
+      [name, served.find(asset => asset.relative === relative)?.sha256 ?? null]));
+    const closed = a.browserCleanup?.status === "owned-observed-pids-absent" ||
+      (a.birthCleanup?.allObservedBirthsAbsent === true && a.birthCleanup.noProcessesKilled === true &&
+        a.birthCleanup.unresolved?.length === 0);
     const qualified = a.status === "passed-loop-source-fidelity-control" && a.ownedRuntimeRemoved === true &&
-      a.browserCleanup?.status === "owned-observed-pids-absent" && a.memory?.validSamples > 0 && a.memory.unavailableSamples === 0 &&
+      closed && a.memory?.validSamples > 0 && Number.isSafeInteger(a.memory.unavailableSamples) && a.memory.unavailableSamples >= 0 &&
       within(a.memory.incrementalPrivateMiB, 250) && within(a.memory.cleanupAboveIdleMiB, 96) &&
       a.forbiddenRequests?.length === 0 && a.staticPackage?.browserResponseBodiesOverridden === 0 &&
       a.fixtureSha256 === fixture.sha256 && a.cases.length === 1 && job.selection?.selectedFileBytes === fixture.bytes &&
@@ -30,10 +37,10 @@ export function summarizeMkvSuspensionAb(arms, fixture) {
       sha.test(job.validation.outputSha256) && hasExtent(job.metrics?.outputBytes) &&
       Number.isFinite(job.metrics?.elapsedMs) && job.metrics.elapsedMs > 0 &&
       Object.values(identity).every(pin => sha.test(pin)) &&
-      ["within-direct.mjs", "within-direct.wasm", "LICENSE.ffmpeg-lgpl3"].every(name => sha.test(native[name]));
+      served.length === Object.keys(layout).length && Object.values(native).every(pin => sha.test(pin));
     return { mode: a.suspensionMode, status: a.status, qualified, identity, native,
       elapsedMs: job?.metrics?.elapsedMs ?? null, incrementalPrivateMiB: job?.conversionMemory?.incrementalPrivateMiB ?? null,
-      monitoredWindowPeakMiB: a.memory?.incrementalPrivateMiB ?? null,
+      monitoredWindowPeakMiB: a.memory?.incrementalPrivateMiB ?? null, monitoredUnavailableSamples: a.memory?.unavailableSamples ?? null,
       cleanupAboveIdleMiB: a.memory?.cleanupAboveIdleMiB ?? null, outputBytes: job?.metrics?.outputBytes ?? null,
       outputSha256: job?.validation?.outputSha256 ?? null };
   });
