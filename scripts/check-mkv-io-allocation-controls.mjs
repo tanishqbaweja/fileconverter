@@ -14,6 +14,8 @@ import { chromium } from "playwright";
 import { startClassifiedChromiumMemoryMonitor } from "./lib/birth-type-capture.mjs";
 import { stableWindow } from "./lib/chromium-private-memory.mjs";
 import { cleanupOwnedEdgeChromium } from "./lib/graceful-owned-chromium-cleanup.mjs";
+import { queryObservedPidCensus } from "./lib/owned-chromium-cleanup.mjs";
+import { reconcileChromiumBirths } from "./lib/reconcile-chromium-births.mjs";
 import { queryReliableProcessIdentity } from "./lib/reliable-owned-identity.mjs";
 import { createOwnedRuntimeScratch } from "./lib/owned-runtime-scratch.mjs";
 import { inspectStressHostMemory } from "./lib/host-memory-preflight.mjs";
@@ -24,18 +26,23 @@ import { bindLargeDocumentOutputValidationBacking, assertOpfsOutputValidationBac
 import { encodeBoundedValidationChunk } from "./lib/bounded-validation-chunk.mjs";
 import { reconcileNativeBirthRole } from "./lib/native-birth-role.mjs";
 import { sameChromiumBirth } from "./lib/replay-chromium-burst-role.mjs";
+import { describeIoFinalization } from "./lib/mkv-io-finalization-phases.mjs";
 import { IO_BATCH_BYTES, IO_BATCH_INTERVAL_MS, IO_FIXTURE_BYTES, IO_OUTPUT_NAME, IO_READ_BYTES, IO_WRITE_BYTES,
   newIoPatternBuffer, tagIoPatternBlock } from "./lib/mkv-io-control-pattern.mjs";
 
-assert.equal(process.platform, "win32"); assert.equal(process.argv.length, 2);
+assert.equal(process.platform, "win32");
+const finalizationDiagnostic = process.argv[2] === "--finalization";
+assert.equal(process.argv.length, finalizationDiagnostic ? 3 : 2);
 const root = path.resolve(import.meta.dirname, ".."), pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const sha = bytes => createHash("sha256").update(bytes).digest("hex"), mib = 1048576;
 const digest = async file => {
   const h = createHash("sha256"); for await (const part of createReadStream(file, { highWaterMark: 65536 })) h.update(part); return h.digest("hex");
 };
-const scope = "Paced read-only, write-only and copy controls in normal installed Brave, with the real bounded direct writer. No converter UI, Wasm, media, conversion, native picker, or acceptance/throughput claim.";
+const scope = finalizationDiagnostic
+  ? "Matched synthetic writes with the production direct writer in fresh normal-service Brave sessions: commit versus abort, with separate pre-finalization, post-finalization, validation and unlink observations. No selected input, media engine, conversion, speed or acceptance."
+  : "Paced read-only, write-only and copy controls in normal installed Brave, with the real bounded direct writer. No converter UI, Wasm, media, conversion, native picker, or acceptance/throughput claim.";
 const stamp = new Date().toISOString().replaceAll(/[:.]/g, "-");
-const prefix = `evidence/${stamp}-mkv-io-allocation-controls`;
+const prefix = `evidence/${stamp}-mkv-io-${finalizationDiagnostic ? "finalization-controls" : "allocation-controls"}`;
 const report = { schemaVersion: 1, scope, status: "running", unchangedLimitMiB: 250, cleanupLimitMiB: 96, sourcePins: {}, arms: [], failures: [] };
 let runtime, server;
 
@@ -54,6 +61,15 @@ async function fixture(file) {
   } finally { await handle.close(); }
 }
 
+function expectedSyntheticSha256() {
+  const hash = createHash("sha256"), buffer = newIoPatternBuffer();
+  for (let offset = 0; offset < IO_FIXTURE_BYTES; offset += buffer.byteLength) {
+    tagIoPatternBlock(buffer, offset);
+    hash.update(buffer);
+  }
+  return hash.digest("hex");
+}
+
 async function armRun(mode, base, file) {
   const owned = await createOwnedRuntimeScratch(`mkv-io-${mode}-`);
   const arm = { mode, network: { static: 0, refused: 0 }, state: "running" }; report.arms.push(arm);
@@ -65,10 +81,11 @@ async function armRun(mode, base, file) {
     assert.ok(samples.length + batch.samples.length <= 1600);
     for (const sample of batch.samples) samples.push(sample);
     if (!activeStart || stopRequested) return;
-    const breach = batch.samples.find(s => s.privateBytes !== null && Date.parse(s.timestamp) >= activeStart && s.privateBytes - arm.blank.privateBytes > 250 * mib);
+    const breach = batch.samples.find(s => s.privateBytes !== null && Date.parse(s.timestamp) >= activeStart &&
+      (arm.gateEnded === undefined || Date.parse(s.timestamp) <= arm.gateEnded) && s.privateBytes - arm.blank.privateBytes > 250 * mib);
     if (breach) {
       stopRequested = true; arm.budgetStopSample = breach.sequence;
-      await page.evaluate(() => window.controlWorker.postMessage({ type: "cancel" }));
+      await page.evaluate(() => window.controlWorker?.postMessage({ type: "cancel" }));
     }
   })().finally(() => { pumping = null; });
   async function settle() {
@@ -82,6 +99,10 @@ async function armRun(mode, base, file) {
     throw new Error("Stable complete-tree control sample unavailable");
   }
   try {
+    if (finalizationDiagnostic) {
+      arm.host = await inspectStressHostMemory();
+      assert.equal(arm.host.safeToStart, true);
+    }
     const launch = ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "about:blank"];
     await writeFile(path.join(owned.directory, "launch.json"), JSON.stringify({ browser: report.browser.launcher.path, launch }), { flag: "wx" });
     child = spawn(report.browser.launcher.path, launch, { cwd: root, env: owned.env, windowsHide: true, stdio: "ignore" });
@@ -106,9 +127,14 @@ async function armRun(mode, base, file) {
     });
     await context.addInitScript(`window.__WITHIN_AUDIO_VALIDATION_CHUNK__=(${encodeBoundedValidationChunk.toString()});`);
     assert.equal((await page.goto(`${base}/`)).status(), 200);
-    const { productionInputElementUsed, ...selection } = await selectOwnedLocalBrowserFile(page, file, runtime.directory);
-    assert.ok(productionInputElementUsed && selection.selectedFileBytes === IO_FIXTURE_BYTES);
-    arm.selection = { ...selection, diagnosticInputElementUsed: true };
+    if (finalizationDiagnostic) {
+      assert.equal(await page.getByTestId("file-input").evaluate(input => input.files.length), 0);
+      arm.noInputSelected = true;
+    } else {
+      const { productionInputElementUsed, ...selection } = await selectOwnedLocalBrowserFile(page, file, runtime.directory);
+      assert.ok(productionInputElementUsed && selection.selectedFileBytes === IO_FIXTURE_BYTES);
+      arm.selection = { ...selection, diagnosticInputElementUsed: true };
+    }
     await page.evaluate(async () => {
       const worker = new Worker("/worker.js", { type: "module" }); window.controlWorker = worker;
       await new Promise((resolve, reject) => { worker.onmessage = event => event.data.ready ? resolve() : reject(new Error("Control worker did not identify ready")); worker.onerror = reject; });
@@ -116,7 +142,27 @@ async function armRun(mode, base, file) {
     arm.loaded = await settle();
     timer = setInterval(() => void drain().catch(error => { monitorError ??= error; }), 350);
     activeStart = Date.now(); arm.hostStart = activeStart;
-    const returned = await page.evaluate(async mode => {
+    let returned;
+    if (finalizationDiagnostic) {
+      const available = await page.evaluate(finalization => new Promise(resolvePrepared => {
+        const worker = window.controlWorker;
+        window.controlResult = new Promise(resolveTerminal => {
+          const finish = data => { clearTimeout(timeout); resolvePrepared(data); resolveTerminal(data); };
+          const timeout = setTimeout(() => finish({ error: "Timed out awaiting bounded writer" }), 55000);
+          worker.onmessage = ({ data }) => data.prepared ? resolvePrepared(data) : finish(data);
+          worker.onerror = () => finish({ error: "Bounded writer errored" });
+          worker.postMessage({ mode: "write", finalization });
+        });
+      }), mode);
+      assert.equal(available.error, undefined);
+      arm.prepared = available.prepared; assert.equal(arm.prepared.writtenBytes, IO_FIXTURE_BYTES);
+      arm.preFinalization = await settle();
+      assert.ifError(monitorError); assert.equal(Boolean(stopRequested), false);
+      returned = await page.evaluate(async () => {
+        window.controlWorker.postMessage({ type: "finalize" });
+        return await window.controlResult;
+      });
+    } else returned = await page.evaluate(async mode => {
       const worker = window.controlWorker;
       return await new Promise((resolve, reject) => {
         const timeout = setTimeout(() => { worker.terminate(); reject(new Error("Bounded I/O control window exceeded")); }, 24000);
@@ -125,15 +171,15 @@ async function armRun(mode, base, file) {
         worker.postMessage({ mode, file: document.querySelector("#input").files[0] });
       });
     }, mode);
-    activeStart = null;
+    if (!finalizationDiagnostic) activeStart = null;
     await drain(); assert.ifError(monitorError); assert.equal(returned.error, undefined);
     arm.io = returned.value;
-    assert.ok(arm.io.start >= arm.hostStart && arm.io.end - arm.io.start >= 7900 && arm.io.end - arm.io.start <= 24000);
-    assert.equal(arm.io.diskReadBytes, mode === "write" ? 0 : IO_FIXTURE_BYTES);
+    assert.ok(arm.io.start >= arm.hostStart && arm.io.end - arm.io.start >= 7900 && arm.io.end - arm.io.start <= (finalizationDiagnostic ? 55000 : 24000));
+    assert.equal(arm.io.diskReadBytes, finalizationDiagnostic || mode === "write" ? 0 : IO_FIXTURE_BYTES);
     assert.equal(arm.io.diskWrittenBytes, mode === "read" ? 0 : IO_FIXTURE_BYTES);
-    assert.equal(arm.io.tagChecks, mode === "write" ? 0 : IO_FIXTURE_BYTES / IO_READ_BYTES);
+    assert.equal(arm.io.tagChecks, finalizationDiagnostic || mode === "write" ? 0 : IO_FIXTURE_BYTES / IO_READ_BYTES);
     assert.equal(arm.io.writeCalls, mode === "read" ? 0 : IO_FIXTURE_BYTES / IO_WRITE_BYTES);
-    assert.equal(arm.io.committed, mode !== "read");
+    assert.equal(arm.io.committed, mode !== "read" && mode !== "abort");
     assert.ok(arm.io.maxReadBytes <= IO_READ_BYTES && arm.io.maxWriteBytes <= IO_WRITE_BYTES);
     const valid = samples.filter(s => Date.parse(s.timestamp) >= arm.io.start && Date.parse(s.timestamp) <= arm.io.end);
     const observed = valid.filter(s => s.privateBytes !== null);
@@ -143,27 +189,54 @@ async function armRun(mode, base, file) {
     arm.memory = { incrementalPrivateMiB: (peak.privateBytes - arm.blank.privateBytes) / mib,
       overLoadedIdleMiB: (peak.privateBytes - arm.loaded.privateBytes) / mib, peak, valid: observed.length, unavailable: valid.length - observed.length };
     assert.ok(!stopRequested && arm.memory.incrementalPrivateMiB <= 250);
+    if (finalizationDiagnostic) {
+      await page.evaluate(() => { window.controlWorker.terminate(); window.controlWorker = null; window.controlResult = null; });
+      arm.postFinalization = await settle();
+      assert.ifError(monitorError); assert.equal(Boolean(stopRequested), false);
+      arm.validationWindow = { started: Date.now(), ended: null };
+    }
     if (arm.io.committed) {
       const binding = await bindLargeDocumentOutputValidationBacking(page, profile, IO_OUTPUT_NAME, IO_FIXTURE_BYTES);
       arm.physicalOutput = { bytes: binding.proof.logicalBytes, sha256: await digest(binding.file), independentlyReadAllBytes: true };
       assert.equal(arm.physicalOutput.sha256, report.fixture.sha256);
       await assertOpfsOutputValidationBackingUnchanged(binding);
     }
+    if (finalizationDiagnostic) {
+      if (mode === "abort") {
+        arm.abortedPublishedBytes = await page.evaluate(async name => {
+          const dir = await navigator.storage.getDirectory();
+          return (await (await dir.getFileHandle(name)).getFile()).size;
+        }, IO_OUTPUT_NAME);
+        assert.equal(arm.abortedPublishedBytes, 0, "Aborted writer must leave no published bytes");
+      }
+      arm.validationWindow.ended = Date.now();
+      arm.postValidation = await settle();
+      assert.ifError(monitorError); assert.equal(Boolean(stopRequested), false);
+      arm.unlinkWindow = { started: Date.now(), ended: null };
+    }
     arm.deleted = await page.evaluate(async name => {
-      window.controlWorker.terminate(); window.controlWorker = null;
+      window.controlWorker?.terminate(); window.controlWorker = null;
       const dir = await navigator.storage.getDirectory(); const entries = [];
       for await (const [entry] of dir.entries()) { if (entries.length >= 2) throw new Error("Unexpected I/O control entries"); entries.push(entry); }
       if (entries.length) { if (entries[0] !== name || entries.length !== 1) throw new Error("Unexpected OPFS allocation"); await dir.removeEntry(name); }
       for await (const entry of dir.keys()) if (entry === name) throw new Error("Output still exists");
       return entries.length;
     }, IO_OUTPUT_NAME);
+    if (finalizationDiagnostic) arm.unlinkWindow.ended = Date.now();
     assert.equal(arm.deleted, mode === "read" ? 0 : 1);
     arm.cleanup = await settle(); arm.cleanupDriftMiB = (arm.cleanup.privateBytes - arm.loaded.privateBytes) / mib;
+    if (finalizationDiagnostic) {
+      arm.gateEnded = Date.parse(arm.cleanup.lastTimestamp);
+      await drain(); activeStart = null;
+      assert.ifError(monitorError); assert.equal(Boolean(stopRequested), false);
+      arm.finalizationEvidence = describeIoFinalization(arm, samples);
+      assert.ok(arm.finalizationEvidence.fullWindowPeakMiB <= 250);
+    }
     assert.ok(arm.cleanupDriftMiB <= 96); assert.equal(arm.network.refused, 0);
     arm.state = "completed-io-control";
   } finally {
     clearInterval(timer); activeStart = null;
-    let failure;
+    let failure, ownedBrowserStopped = false;
     try { if (monitor) { try { await drain(); } finally { await monitor.close(); arm.observer = monitor.ownershipSummary(); } } }
     catch (error) { failure = error; }
     try {
@@ -175,10 +248,18 @@ async function armRun(mode, base, file) {
             let deadline; try { await Promise.race([session.send("Browser.close"), new Promise((_, reject) => { deadline = setTimeout(() => reject(new Error("Browser.close deadline")), 2500); })]); }
             finally { clearTimeout(deadline); }
           } : undefined, disconnect: async () => { await cdp?.close(); } });
-        assert.equal(arm.browserCleanup.status, "owned-observed-pids-absent");
+        if (arm.browserCleanup.status !== "owned-observed-pids-absent") {
+          const { observedPids } = arm.browserCleanup;
+          arm.birthCleanup = reconcileChromiumBirths({ identity, observedPids, samples, current: await queryObservedPidCensus(observedPids) });
+          assert.equal(arm.birthCleanup.allObservedBirthsAbsent, true);
+        }
       } else assert.ok(!child || child.exitCode !== null);
+      ownedBrowserStopped = true;
     } catch (error) { failure ??= error; }
-    try { await owned.close(); await assert.rejects(access(owned.directory), { code: "ENOENT" }); arm.ownedRemoved = true; }
+    try {
+      assert.ok(ownedBrowserStopped, "Keep owned profile while browser ownership is unresolved");
+      await owned.close(); await assert.rejects(access(owned.directory), { code: "ENOENT" }); arm.ownedRemoved = true;
+    }
     catch (error) { failure ??= error; }
     const raw = Buffer.from(JSON.stringify(samples)), archive = gzipSync(raw), archiveFile = `${prefix}-${mode}-native.json.gz`;
     await writeFile(path.join(root, archiveFile), archive, { flag: "wx" });
@@ -203,12 +284,16 @@ try {
   report.executedHead = (await promisify(execFile)("git", ["rev-parse", "HEAD"], { cwd: root, env: runtime.env, windowsHide: true })).stdout.trim();
   const paths = ["scripts/check-mkv-io-allocation-controls.mjs", "scripts/lib/mkv-io-control-pattern.mjs", "scripts/lib/mkv-io-control.worker.ts",
     "workers/mkv-corrected-direct-output.ts", "workers/random-access-destination.ts", "scripts/lib/birth-type-capture.mjs", "scripts/lib/select-owned-local-browser-file.mjs"];
+  if (finalizationDiagnostic) paths.push("scripts/lib/mkv-io-finalization-phases.mjs", "scripts/lib/reconcile-chromium-births.mjs");
   for (const name of paths) report.sourcePins[name] = sha(await readFile(path.join(root, name)));
   const { outputFiles } = await build({ absWorkingDir: root, entryPoints: [paths[2]], bundle: true, platform: "browser", format: "esm", write: false, logLevel: "silent" });
   assert.equal(outputFiles.length, 1); const body = outputFiles[0].contents; assert.ok(body.byteLength < 32768);
   report.workerSha256 = sha(body);
-  const file = path.join(runtime.directory, "diagnostic-input.bin"); await fixture(file);
-  report.fixture = { bytes: IO_FIXTURE_BYTES, sha256: await digest(file), batchBytes: IO_BATCH_BYTES, batchIntervalMs: IO_BATCH_INTERVAL_MS, syntheticNonMedia: true };
+  const file = finalizationDiagnostic ? undefined : path.join(runtime.directory, "diagnostic-input.bin");
+  if (file) await fixture(file);
+  report.fixture = { bytes: IO_FIXTURE_BYTES, sha256: file ? await digest(file) : expectedSyntheticSha256(),
+    batchBytes: IO_BATCH_BYTES, batchIntervalMs: IO_BATCH_INTERVAL_MS, syntheticNonMedia: true,
+    ...(finalizationDiagnostic ? { inputMaterialized: false } : {}) };
   server = createServer((request, response) => {
     const headers = { "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Embedder-Policy": "require-corp",
       "Content-Security-Policy": "default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'none'", "Cache-Control": "no-store" };
@@ -219,10 +304,10 @@ try {
   });
   await new Promise((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", resolve); });
   const base = `http://127.0.0.1:${server.address().port}`;
-  for (const mode of ["read", "write", "copy"]) await armRun(mode, base, file);
-  assert.equal(await digest(file), report.fixture.sha256);
+  for (const mode of finalizationDiagnostic ? ["commit", "abort"] : ["read", "write", "copy"]) await armRun(mode, base, file);
+  if (file) assert.equal(await digest(file), report.fixture.sha256);
   assertTimedTextBrowserPinsEqual("brave", report.browser, await inspectTimedTextBrowserPin("brave"));
-  report.status = "completed-io-controls-not-conversion-acceptance";
+  report.status = finalizationDiagnostic ? "completed-finalization-controls-not-conversion-acceptance" : "completed-io-controls-not-conversion-acceptance";
 } catch (error) { report.status = "failed-io-control"; report.failures.push(String(error.stack ?? error).slice(0, 5000)); process.exitCode = 1; }
 finally {
   const cleanup = async action => { try { await action(); } catch (error) { report.status = "failed-io-control"; report.failures.push(String(error).slice(0, 5000)); process.exitCode = 1; } };

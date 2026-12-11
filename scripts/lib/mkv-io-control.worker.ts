@@ -5,22 +5,41 @@ import { IO_BATCH_BYTES, IO_BATCH_INTERVAL_MS, IO_FIXTURE_BYTES, IO_OUTPUT_NAME,
 
 const scope = globalThis as unknown as DedicatedWorkerGlobalScope;
 let used = false, cancelled = false;
+let releaseFinalization: (() => void) | undefined;
 const ensure = (value: unknown, message: string) => { if (!value) throw new Error(message); };
 const active = () => { if (cancelled) throw new Error("I/O control stopped by unchanged memory guard"); };
 
-async function probe(mode: "read" | "write" | "copy", file: File) {
-  ensure(["read", "write", "copy"].includes(mode) && file instanceof File && file.size === IO_FIXTURE_BYTES, "Invalid I/O control bounds");
+type Finalization = "commit" | "abort";
+
+async function waitForFinalization(writtenBytes: number) {
+  let deadline: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      releaseFinalization = resolve;
+      deadline = setTimeout(() => reject(new Error("Finalization observation timed out")), 35000);
+      scope.postMessage({ prepared: { at: Date.now(), writtenBytes } });
+    });
+  } finally {
+    clearTimeout(deadline);
+    releaseFinalization = undefined;
+  }
+}
+
+async function probe(mode: "read" | "write" | "copy", file: File | undefined, finalization?: Finalization) {
+  if (finalization === undefined) {
+    ensure(["read", "write", "copy"].includes(mode) && file instanceof File && file.size === IO_FIXTURE_BYTES, "Invalid I/O control bounds");
+  } else ensure(mode === "write" && file === undefined && ["commit", "abort"].includes(finalization), "Invalid isolated finalization control");
   const reads = mode !== "write", writes = mode !== "read";
   let reader: ReadableStreamBYOBReader | undefined;
   let sink: Awaited<ReturnType<typeof openCorrectedDirectMkvOutput>> | undefined;
   let directory: FileSystemDirectoryHandle | undefined;
-  let committed = false;
+  let committed = false, abortedWithPlaceholder = false;
   let buffer: Uint8Array<ArrayBuffer> | undefined = reads ? new Uint8Array(IO_READ_BYTES) : undefined;
   const block = reads ? new Uint8Array(IO_WRITE_BYTES) : newIoPatternBuffer();
   const start = Date.now(), t = performance.now();
   const counts = { readCalls: 0, maxReadBytes: 0, writeCalls: 0, maxWriteBytes: 0, diskReadBytes: 0, diskWrittenBytes: 0, tagChecks: 0 };
   try {
-    if (reads) reader = file.slice(0).stream().getReader({ mode: "byob" });
+    if (reads && file) reader = file.slice(0).stream().getReader({ mode: "byob" });
     if (writes) {
       directory = await navigator.storage.getDirectory();
       sink = await openCorrectedDirectMkvOutput(await directory.getFileHandle(IO_OUTPUT_NAME, { create: true }));
@@ -60,19 +79,32 @@ async function probe(mode: "read" | "write" | "copy", file: File) {
       }
     }
     active();
-    if (sink) { await sink.close(); committed = true; }
-    return { start, end: Date.now(), ...counts, committed };
+    let finalizationWindow;
+    if (sink) {
+      if (finalization) await waitForFinalization(counts.diskWrittenBytes);
+      active();
+      const started = Date.now();
+      if (finalization === "abort") { await sink.abort(); abortedWithPlaceholder = true; }
+      else { await sink.close(); committed = true; }
+      if (finalization) finalizationWindow = { operation: finalization, started, ended: Date.now() };
+    }
+    return { start, end: Date.now(), ...counts, committed, ...(finalizationWindow ? { finalizationWindow } : {}) };
   } finally {
-    await Promise.allSettled([reader?.cancel(), !committed ? sink?.abort() : undefined]);
-    if (!committed && directory) await directory.removeEntry(IO_OUTPUT_NAME);
+    await Promise.allSettled([reader?.cancel(), !committed && !abortedWithPlaceholder ? sink?.abort() : undefined]);
+    if (!committed && !abortedWithPlaceholder && directory) await directory.removeEntry(IO_OUTPUT_NAME);
   }
 }
 
 scope.onmessage = event => {
-  if (event.data?.type === "cancel") { cancelled = true; return; }
+  if (event.data?.type === "cancel") { cancelled = true; releaseFinalization?.(); return; }
+  if (event.data?.type === "finalize") {
+    if (!releaseFinalization) { scope.postMessage({ error: "Finalization not ready" }); return; }
+    releaseFinalization();
+    return;
+  }
   if (used) { scope.postMessage({ error: "I/O control is single-use" }); return; }
   used = true;
-  void probe(event.data.mode, event.data.file).then(value => scope.postMessage({ value }),
+  void probe(event.data.mode, event.data.file, event.data.finalization).then(value => scope.postMessage({ value }),
     error => scope.postMessage({ error: String(error).slice(0, 400) }));
 };
 scope.postMessage({ ready: true });
