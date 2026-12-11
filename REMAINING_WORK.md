@@ -1,5 +1,14 @@
 # Remaining work audit
 
+2026-12-11 UTC N-05 / A-08 / A-09 **isolated SVG blur invariance
+verified on a limited reference set**. Same prior PNG/alpha; integer
+translations and both reflections exact, including integer translation
+of a fractional source. Half-pixel interpolation is not exact even
+before filtering, and does not explain the separate integer source
+mismatch. No renderer change or release gate. Keep exact alpha and
+full-tree caps; avoid positional fixes based on a step response alone.
+[Evidence](evidence/2026-12-11T06-49-04-586Z-svg-blur-phase-reference.json).
+
 2026-12-11 UTC M-03 / P-06 / P-08 / T-07 **reject 8 MiB physical source
 windows as an optimization**. Same native JSPI, production app and
 writer, 142,615,516 B input, four verified identical MP4s. The 8 MiB

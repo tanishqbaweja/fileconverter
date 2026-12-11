@@ -1,0 +1,595 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-11T06:49:04.586Z",
+  "status": "completed-svg-blur-phase-reference-not-conversion-acceptance",
+  "sourcePins": {
+    "scripts/check-svg-blur-phase-reference.mjs": "d3c70ab65e5f77b8c2c6b5a61e80c2149d60684793b905d3859af1cd4fd75883",
+    "scripts/lib/svg-isolated-component-reference.mjs": "affc96c42d12c80abf41d45f2cf0d7a3ecee60fa417b4df01fc25088c44c7d32",
+    "scripts/lib/svg-blur-phase-control.mjs": "27752fd875e426d11e86ba44248e2886ef840b19721d90efbcab2e69e8e6ab01",
+    "scripts/lib/svg-shadow-kernel-control.mjs": "be8f73e7823ace46d19a01a9a2ccfef9222c0e164432c05ddd9d9076253467b8",
+    "scripts/lib/installed-chrome-pin.mjs": "c77ae880f2c088fa1dfbc5e4711588149f58cbc242340021b72a19dfe7b0218a",
+    "evidence/2026-12-10T21-02-31-699Z-svg-blur-kernel-reference.json": "bbc04a04d9615374bdf637ec6c54e3c358193c50df23611eefbddd6940d4ee0c"
+  },
+  "failures": [],
+  "scope": "Exact alpha comparisons for integer shifts, axis reflection, and half-pixel placement in isolated Canvas2D references. Synthetic fixtures only; not converter, performance, or release qualification.",
+  "headed": false,
+  "browserServicesDisabled": false,
+  "oldConverterReplayed": false,
+  "productionConversionTested": false,
+  "publicPromotion": false,
+  "host": {
+    "acquiredAt": "2026-12-11T06:49:06.1023055Z",
+    "freePhysicalBytes": 11864100864,
+    "freeVirtualBytes": 17194831872,
+    "requiredPhysicalBytes": 2147483648,
+    "requiredVirtualBytes": 2147483648,
+    "safeToStart": true,
+    "primaryConversionLimitMiB": 250,
+    "primaryMemoryFormulaChanged": false,
+    "noProcessesKilled": true
+  },
+  "executedHead": "c2c940de2e19b54f01ed11da2b8f0631d244b67a",
+  "browser": {
+    "version": "158.0.8127.108",
+    "launcher": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "bytes": 4264600,
+      "sha256": "b0e30c8a3b531dee8f5688da8dac56c8d3beef311d45ad4f304830f47dfc6ce7",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "10696049116493972",
+        "birthtimeNs": "1796357250832059900",
+        "mtimeNs": "1796097416505225000"
+      }
+    },
+    "library": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\158.0.8127.108\\chrome.dll",
+      "bytes": 315749528,
+      "sha256": "b28afe12b30bc13f4b19ec63d37b3110e764221a7a231d0bee7c2f741b8c5e18",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "26177172835194658",
+        "birthtimeNs": "1796357250842818700",
+        "mtimeNs": "1796097425678550000"
+      }
+    }
+  },
+  "control": {
+    "startedAt": "2026-12-11T06:49:08.196Z",
+    "teardownCompletedAt": "2026-12-11T06:49:27.171Z",
+    "blockedRequests": 0,
+    "profileRemovedBeforeConsumer": true,
+    "observedBrowserTreeAbsentBeforeConsumer": true,
+    "cleanup": {
+      "status": "owned-observed-pids-absent",
+      "identity": {
+        "pid": 15576,
+        "parentPid": 29060,
+        "createdAt": "2026-12-11T06:49:08.1986830Z"
+      },
+      "observedPids": [
+        15576,
+        3436,
+        20060,
+        14356,
+        32680,
+        33252,
+        31332,
+        8108,
+        15888,
+        26072,
+        6352,
+        25892,
+        30296,
+        33148,
+        31580
+      ],
+      "observations": [
+        {
+          "acquiredAt": "2026-12-11T06:49:25.868Z",
+          "current": [],
+          "unavailable": null
+        }
+      ],
+      "commandErrors": [],
+      "rootKillAttempted": false,
+      "rootIdentityMatched": false,
+      "individualChildKills": false,
+      "pidReuseTreatedConservatively": true,
+      "maximumCensusQueries": 4,
+      "gracefulClose": {
+        "rootIdentityMatched": true,
+        "requestAttempted": true,
+        "maximumCensusQueries": 4,
+        "observations": [
+          {
+            "acquiredAt": "2026-12-11T06:49:23.726Z",
+            "current": [],
+            "unavailable": null
+          }
+        ],
+        "allObservedPidsAbsent": true
+      }
+    },
+    "proofs": [
+      {
+        "name": "phase-base",
+        "sourceBytes": 515,
+        "sourceSha256": "c1b161042ec405e683b51c4d893f27ff1628ff6bf5a46b91c2535c9bcd09ed4b",
+        "pngBytes": 18848,
+        "pngSha256": "f3c037e04ade35d754f31049d22f33392649fb183c0cef3a18631c79b66ffb86"
+      },
+      {
+        "name": "phase-x1",
+        "sourceBytes": 515,
+        "sourceSha256": "49024ba17ae00caee7c83eb6ff59a53382638012b5b4b16e594dd6486c1c1bea",
+        "pngBytes": 18830,
+        "pngSha256": "97f6b5e63c324f70946215e1f3e74c89708ed97610b027e4d8fb726b244c4da4"
+      },
+      {
+        "name": "phase-y1",
+        "sourceBytes": 515,
+        "sourceSha256": "6f5da9f2026fd0331025105e6ee3844e2588a3906a2f6f4e90394eb1d8e2ddbd",
+        "pngBytes": 18840,
+        "pngSha256": "42ec725e9e073a3809062d6b01b91d8f197cf8b612a1abdf7031963eb3030984"
+      },
+      {
+        "name": "phase-xy7",
+        "sourceBytes": 515,
+        "sourceSha256": "df1e9ccd6215651c78a92ba2469f176a0f0f3d64012c86a7615af0f3f7a2e1d0",
+        "pngBytes": 18843,
+        "pngSha256": "15086885740dd296bcee85271abf390923e11dd4e267c96de4ebcf1a71f6d4e0"
+      },
+      {
+        "name": "phase-mirror-x",
+        "sourceBytes": 516,
+        "sourceSha256": "3ea5369337367bd134ea7db6691f6357ac0bf87b196e4d42c169e092cd5a0f94",
+        "pngBytes": 18856,
+        "pngSha256": "2838c19f63b02f73d7f93c85740b9796254cf09b89d5719e162fff2cce9a5b43"
+      },
+      {
+        "name": "phase-mirror-y",
+        "sourceBytes": 516,
+        "sourceSha256": "61833d09d3a5e9236135cd876de0fb2d44231f3e09243fdb2b7dc6da29b99f2c",
+        "pngBytes": 18874,
+        "pngSha256": "615c24b7ca12ed5869d7423a0ae22a77262b89c7bc6e5ed081ea2fa7c4d8971c"
+      },
+      {
+        "name": "phase-half",
+        "sourceBytes": 527,
+        "sourceSha256": "551ef1962c8165af38ddc579c2118b0d3ac393e50df96b5d967a2667d51ead10",
+        "pngBytes": 18785,
+        "pngSha256": "73c79bf0b0918182a88f278f80353e81b24f4f437ec72019b37508a82fd46595"
+      },
+      {
+        "name": "phase-half-plus-one",
+        "sourceBytes": 527,
+        "sourceSha256": "d59ced485312c3bf09ea6fefe92c40690792359cd9bf6b8c7c86981f79f247be",
+        "pngBytes": 18771,
+        "pngSha256": "29454e905e1a94b5a3802720c3c3ec68cd51b2793cd1a53059a9a1f111bec7e6"
+      },
+      {
+        "name": "raw-base",
+        "sourceBytes": 492,
+        "sourceSha256": "e536ac05ffbd7845b42a84d07577463239389fc0f327f238643b833b17a49237",
+        "pngBytes": 12328,
+        "pngSha256": "4912bdc7fb8ad754ef552a530ba9c829ed6809c2c8b533991c7988c726952bdc"
+      },
+      {
+        "name": "raw-half",
+        "sourceBytes": 504,
+        "sourceSha256": "291af2ad3e92ca12ca53bf79cbe2e7a6d4865c30543564c65f29a691c4923a91",
+        "pngBytes": 12623,
+        "pngSha256": "5a1f52f199679fe877e3d7abfedb8787ea9d83264e41097a58bd6e37523f0eae"
+      }
+    ],
+    "probes": [
+      {
+        "name": "phase-base",
+        "alphaSha256": "a463555594752ce888d684fce2659ef3b538b452554edb5d90e6e72a391fa642"
+      },
+      {
+        "name": "phase-x1",
+        "alphaSha256": "2a529be7cf3cf4e490e5462402d69e11c35c227622447edf74a0b32fb1096be3"
+      },
+      {
+        "name": "phase-y1",
+        "alphaSha256": "4ea0a3edca8c0c22079ab62dd5aab41d6f915e6edafeb904718b1f792eb25610"
+      },
+      {
+        "name": "phase-xy7",
+        "alphaSha256": "30b6267aabf267bf6952843803b0743efb314483a9e552324abe6f675c872b7b"
+      },
+      {
+        "name": "phase-mirror-x",
+        "alphaSha256": "b0d26fe90e37853d250185fb0f725fccd9b22a5436d3bfde37837a25707bf4bd"
+      },
+      {
+        "name": "phase-mirror-y",
+        "alphaSha256": "d1efad4f08ee59ad750126d0a36211c0a8c3063be4fc9b860b56654788948ecd"
+      },
+      {
+        "name": "phase-half",
+        "alphaSha256": "03b0b9666a8d89d338b0bbe7a9c559350ffbef0a5d865b366ad0d967e8aef636"
+      },
+      {
+        "name": "phase-half-plus-one",
+        "alphaSha256": "d01a05e40d66a72ca8c0791b9b2ad41f8114946ef764fdc42a3755f209191d5c"
+      },
+      {
+        "name": "raw-base",
+        "alphaSha256": "1c02236c96860e7bb04dc12bcad930d6c5518b2457b654793da1ca6152eed949"
+      },
+      {
+        "name": "raw-half",
+        "alphaSha256": "91a64815bc45daaaa10efdd5c1df4747299f4c55d5c2d6361172cfe492d797a1"
+      }
+    ],
+    "comparisons": [
+      {
+        "name": "integer-x-plus-one",
+        "comparedPixels": 517860,
+        "mismatches": 0,
+        "maximumError": 0,
+        "sumAbsoluteError": 0,
+        "maximumAt": null,
+        "omittedNonzero": 0,
+        "errorHistogram": [
+          517860
+        ]
+      },
+      {
+        "name": "integer-y-plus-one",
+        "comparedPixels": 517440,
+        "mismatches": 0,
+        "maximumError": 0,
+        "sumAbsoluteError": 0,
+        "maximumAt": null,
+        "omittedNonzero": 0,
+        "errorHistogram": [
+          517440
+        ]
+      },
+      {
+        "name": "integer-xy-plus-seven",
+        "comparedPixels": 507949,
+        "mismatches": 0,
+        "maximumError": 0,
+        "sumAbsoluteError": 0,
+        "maximumAt": null,
+        "omittedNonzero": 0,
+        "errorHistogram": [
+          507949
+        ]
+      },
+      {
+        "name": "reflect-x",
+        "comparedPixels": 518400,
+        "mismatches": 0,
+        "maximumError": 0,
+        "sumAbsoluteError": 0,
+        "maximumAt": null,
+        "omittedNonzero": 0,
+        "errorHistogram": [
+          518400
+        ]
+      },
+      {
+        "name": "reflect-y",
+        "comparedPixels": 518400,
+        "mismatches": 0,
+        "maximumError": 0,
+        "sumAbsoluteError": 0,
+        "maximumAt": null,
+        "omittedNonzero": 0,
+        "errorHistogram": [
+          518400
+        ]
+      },
+      {
+        "name": "half-phase-plus-one",
+        "comparedPixels": 516901,
+        "mismatches": 0,
+        "maximumError": 0,
+        "sumAbsoluteError": 0,
+        "maximumAt": null,
+        "omittedNonzero": 0,
+        "errorHistogram": [
+          516901
+        ]
+      },
+      {
+        "name": "half-phase-from-blurred-integer-neighbors",
+        "comparedPixels": 516901,
+        "mismatches": 19965,
+        "maximumError": 5,
+        "sumAbsoluteError": 27485,
+        "maximumAt": {
+          "x": 80,
+          "y": 96,
+          "toX": 80,
+          "toY": 96,
+          "observed": 112,
+          "predicted": 117
+        },
+        "omittedNonzero": 0,
+        "errorHistogram": [
+          496936,
+          15484,
+          1774,
+          2385,
+          312,
+          10
+        ]
+      },
+      {
+        "name": "unfiltered-half-from-integer-neighbors",
+        "comparedPixels": 516901,
+        "mismatches": 60,
+        "maximumError": 64,
+        "sumAbsoluteError": 816,
+        "maximumAt": {
+          "x": 76,
+          "y": 90,
+          "toX": 76,
+          "toY": 90,
+          "observed": 128,
+          "predicted": 64
+        },
+        "omittedNonzero": 0,
+        "errorHistogram": [
+          516841,
+          48,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          12
+        ]
+      }
+    ],
+    "representativeSteps": {
+      "integerX": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        3,
+        4,
+        7,
+        10,
+        14,
+        19,
+        26,
+        35,
+        45,
+        56,
+        70,
+        84,
+        100,
+        117,
+        133,
+        150,
+        167,
+        181,
+        195,
+        208,
+        218,
+        227,
+        234,
+        239,
+        244,
+        247,
+        249,
+        251,
+        253,
+        253,
+        254,
+        255,
+        255,
+        255,
+        255
+      ],
+      "integerY": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        2,
+        3,
+        5,
+        6,
+        10,
+        14,
+        20,
+        27,
+        36,
+        45,
+        58,
+        72,
+        86,
+        102,
+        119,
+        136,
+        152,
+        169,
+        183,
+        197,
+        210,
+        219,
+        228,
+        235,
+        241,
+        245,
+        249,
+        250,
+        252,
+        253,
+        254,
+        254,
+        255,
+        255,
+        255,
+        255
+      ],
+      "halfX": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        3,
+        4,
+        6,
+        9,
+        13,
+        18,
+        24,
+        32,
+        42,
+        53,
+        66,
+        80,
+        95,
+        111,
+        128,
+        146,
+        161,
+        177,
+        191,
+        203,
+        214,
+        224,
+        231,
+        238,
+        243,
+        246,
+        249,
+        251,
+        252,
+        253,
+        254,
+        254,
+        255,
+        255,
+        255
+      ],
+      "halfY": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        2,
+        4,
+        6,
+        9,
+        12,
+        17,
+        24,
+        31,
+        41,
+        52,
+        65,
+        79,
+        94,
+        111,
+        128,
+        144,
+        161,
+        176,
+        190,
+        203,
+        214,
+        224,
+        231,
+        237,
+        243,
+        246,
+        249,
+        251,
+        253,
+        253,
+        254,
+        255,
+        255,
+        255,
+        255
+      ]
+    },
+    "generalKernelProven": false,
+    "productionAcceptance": false,
+    "prior": {
+      "file": "evidence/2026-12-10T21-02-31-699Z-svg-blur-kernel-reference.json",
+      "priorBrowserVersion": "158.0.8127.108",
+      "exactSource": true,
+      "exactAlpha": true,
+      "exactPng": true
+    }
+  },
+  "temporaryReferencesRemoved": true,
+  "finishedAt": "2026-12-11T06:49:29.889Z"
+}

@@ -4,6 +4,26 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## SVG blur survives integer shifts and reflection; half-pixel coverage differs
+
+The isolated reference on `c2c940de` reproduced the earlier sigma-6
+Chrome 158 PNG and decoded alpha exactly. With the same filter, one
+pixel in X, one in Y, seven in both, reflection about either axis,
+and a whole-pixel move of the half-offset shape all matched exactly
+over their aligned extents (no clipped nonzero alpha). Averaging the
+integer blurred output to predict the half-pixel reference differed at
+**19,965** pixels, max **5**. The corresponding unfiltered geometry
+already differed from area interpolation at **60** pixels, max **64**;
+one expected-64 corner was actually 128. This separates geometric
+coverage from blur behavior without claiming one explains the other.
+Do not add an origin/direction correction or fit a new kernel to this
+single reference. The remaining integer-edge mismatch needs a distinct
+known-opacity/shape control or a supported renderer change; retain
+the previous exact-alpha and 250 MiB failures. No production converter
+or owed memory/fidelity gate ran. All ten reference PNGs and the
+owned headless profile were removed.
+[Reference and exact comparison](evidence/2026-12-11T06-49-04-586Z-svg-blur-phase-reference.json).
+
 ## The 8 MiB MKV reader is not an optimization
 
 Four fresh normal Brave JSPI sessions on `ec25b8ee` ran tail/window/window/tail

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { compareSvgBlurPhases, svgBlurPhaseVariants, svgPhaseAlpha } from "../scripts/lib/svg-blur-phase-control.mjs";
 import { blurProbeSize, svgBlurKernelProbeVariants } from "../scripts/lib/svg-shadow-kernel-control.mjs";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 
 const { width, height } = blurProbeSize, count = width * height;
 
@@ -66,4 +69,37 @@ test("exact comparisons recover shift, reflection and half-pixel responses witho
   assert.equal(reflected.maximumError, 12);
   planes.get("phase-x1")[0] = 10;
   assert.throws(() => compareSvgBlurPhases(planes), /cropped comparison boundary/);
+});
+
+test("real Chrome blur keeps integer translation and reflection but does not equal half-pixel interpolation", async () => {
+  const bytes = await readFile(new URL("../evidence/2026-12-11T06-49-04-586Z-svg-blur-phase-reference.json", import.meta.url));
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), "e28f24fe04588255c181600bd7ac1cf7228bca061491c2ed0d403cecd18504d5");
+  const r = JSON.parse(bytes), control = r.control;
+  assert.equal(r.executedHead, "c2c940de2e19b54f01ed11da2b8f0631d244b67a");
+  assert.equal(r.status, "completed-svg-blur-phase-reference-not-conversion-acceptance");
+  for (const [file, hash] of Object.entries(r.sourcePins)) readArchivedGitSource(r.executedHead, file, hash);
+  assert.ok(control.prior.exactSource && control.prior.exactAlpha && control.prior.exactPng);
+  const known = svgBlurPhaseVariants();
+  assert.deepEqual(control.proofs.map(p => [p.name, p.sourceSha256, p.sourceBytes]),
+    known.map(v => [v.name, v.sha256, v.bytes]));
+  assert.equal(new Set(control.probes.map(p => p.alphaSha256)).size, 10);
+  const summary = control.comparisons.map(row => {
+    assert.equal(row.omittedNonzero, 0);
+    assert.equal(row.errorHistogram.reduce((sum, n) => sum + n, 0), row.comparedPixels);
+    assert.equal(row.errorHistogram.reduce((sum, n, error) => sum + n * error, 0), row.sumAbsoluteError);
+    assert.equal(row.comparedPixels - row.errorHistogram[0], row.mismatches);
+    return [row.name, row.mismatches, row.maximumError];
+  });
+  assert.deepEqual(summary, [
+    ["integer-x-plus-one", 0, 0], ["integer-y-plus-one", 0, 0], ["integer-xy-plus-seven", 0, 0],
+    ["reflect-x", 0, 0], ["reflect-y", 0, 0], ["half-phase-plus-one", 0, 0],
+    ["half-phase-from-blurred-integer-neighbors", 19965, 5], ["unfiltered-half-from-integer-neighbors", 60, 64],
+  ]);
+  assert.deepEqual(control.comparisons.at(-1).maximumAt, { x: 76, y: 90, toX: 76, toY: 90, observed: 128, predicted: 64 });
+  assert.equal(control.cleanup.status, "owned-observed-pids-absent");
+  assert.equal(control.cleanup.rootKillAttempted, false);
+  assert.equal(control.blockedRequests, 0);
+  assert.equal(r.temporaryReferencesRemoved, true);
+  assert.equal(r.productionConversionTested, false);
+  assert.equal(r.publicPromotion, false);
 });

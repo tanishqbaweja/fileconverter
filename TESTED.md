@@ -1,5 +1,19 @@
 # Tested conversion ledger
 
+2026-12-11 UTC **isolated SVG blur phase and reflection controls**.
+`c2c940de`, normal-service headless installed Chrome 158.0.8127.108,
+ten fixed 960×540 references; prior sigma-6 source, PNG and alpha hashes
+exact. X+1, Y+1, XY+7, reflection X/Y and integer shift of the
+half-pixel shape: zero alpha mismatches across 507,949–518,400 aligned
+pixels each, no omitted nonzero coverage. Bilinear half-pixel reference
+prediction misses 19,965/516,901 after blur (max 5); unfiltered area
+prediction misses 60/516,901 (max 64, observed 128 vs expected 64 at
+one corner). No inference of the installed engine's internal
+algorithm, cause, converter fidelity change, memory or promotion.
+Profile exited before PNG consumer, no network or force, ten temporary
+PNGs removed, no protected-source access or Docker.
+[Report](evidence/2026-12-11T06-49-04-586Z-svg-blur-phase-reference.json).
+
 2026-12-11 UTC **8 MiB physical BYOB windows rejected on matched
 sustained JSPI run**. Headless Brave normal services, same source
 142,615,516 B, identical production page/worker/inspector/JSPI/writer.
