@@ -1,5 +1,11 @@
 # Tested conversion ledger
 
+2026-12-11 UTC **prepared private corrected MKV dual-link native build**.
+Ten focused checks cover the existing exact artifact contracts and the
+reversible suspension-only linker derivation, including refusal of changed
+parents. Candidate has a separate hosted run and scratch output path. No
+runtime change, browser run, media upload or quality/memory/speed claim.
+
 2026-12-10 UTC **private MKV explicitly releases its input reader**.
 Exact `59645812`, real production headless Brave with normal services.
 Three independently validated 11,894,121 B identical MP4s, cancellation

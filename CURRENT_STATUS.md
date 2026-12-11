@@ -4,6 +4,21 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Corrected MKV: a suspension-only native candidate is ready to build
+
+The private direct core currently uses Asyncify for browser I/O. A prior
+matched private VPX experiment supports measuring JSPI, but its memory
+result does not transfer to MKV. The new hosted recipe compiles the exact
+corrected native sources once and links the original and JSPI variants from
+those libraries. The comparison refuses a changed control artifact,
+entrypoint signature, memory declaration or source configuration. Only
+the private linker flags for suspension (and its scratch path) differ.
+
+No public or private browser runtime is switched by the build job. No test
+media is sent and no Docker is used. Browser correctness, memory, repeat
+and speed gates still need actual matched evidence before considering
+this candidate. [Workflow](.github/workflows/mkv-jspi-candidate.yml).
+
 ## Private MKV reader now releases before destination finalization
 
 On exact `59645812`, installed normal-service headless Brave observed one

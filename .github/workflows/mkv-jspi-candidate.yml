@@ -1,0 +1,74 @@
+name: Build private corrected MKV JSPI candidate
+
+on:
+  push:
+    branches: [media-options]
+    paths:
+      - ".github/workflows/mkv-jspi-candidate.yml"
+      - "scripts/build-mkv-jspi-candidate.mjs"
+      - "scripts/lib/mkv-jspi-build-recipe.mjs"
+      - "tests/mkv-jspi-build-recipe.test.mjs"
+
+permissions:
+  contents: read
+
+jobs:
+  corrected-mkv-jspi:
+    if: github.ref == 'refs/heads/media-options'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      WITHIN_MKV_EXACT_AAC: '1'
+      WITHIN_MKV_H264_VFR: '1'
+      WITHIN_MKV_H264_PROBE_DECODER: '1'
+      WITHIN_MKV_H264_STARTUP: '1'
+      WITHIN_MKV_HEVC_KNOWN_DTS: '1'
+      WITHIN_MKV_HEVC_HEADER_PARSER: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.7.0
+      - name: Own repository-local runtime scratch
+        run: node scripts/ci-owned-runtime.mjs prepare
+      - name: Verify exact suspension-only derivation
+        run: node --test tests/mkv-jspi-build-recipe.test.mjs tests/mkv-hevc-header-reproduction.test.mjs
+      - name: Install build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends autoconf automake ca-certificates curl libtool make patch pkg-config xz-utils
+      - name: Activate exact non-Docker Emscripten SDK
+        run: |
+          sdk="$TMPDIR/emsdk"
+          test ! -e "$sdk" && test ! -L "$sdk"
+          git clone --filter=blob:none --no-checkout https://github.com/emscripten-core/emsdk.git "$sdk"
+          git -C "$sdk" checkout 224ec5f9f2f72f09f9ce0e26d66bae7dbd8b692f
+          test "$(git -C "$sdk" rev-parse HEAD)" = 224ec5f9f2f72f09f9ce0e26d66bae7dbd8b692f
+          "$sdk/emsdk" install 6.0.4
+          "$sdk/emsdk" activate 6.0.4
+      - name: Link both variants from one native build
+        id: verify
+        shell: bash
+        run: |
+          source "$TMPDIR/emsdk/emsdk_env.sh"
+          node scripts/build-mkv-jspi-candidate.mjs
+          node scripts/build-mkv-jspi-candidate.mjs --verify
+          git diff --exit-code HEAD -- public lib/capability-registry.ts
+      - name: Retain private code and build receipt only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: corrected-mkv-jspi-${{ github.run_id }}
+          path: |
+            ${{ steps.verify.outputs.package }}/within-direct.mjs
+            ${{ steps.verify.outputs.package }}/within-direct.wasm
+            ${{ steps.verify.outputs.package }}/LICENSE.ffmpeg-lgpl3
+            ${{ steps.verify.outputs.package }}/mkv-jspi-receipt.json
+          if-no-files-found: error
+          retention-days: 1
+      - name: Remove owned SDK, compiled files and candidate package
+        if: always()
+        env:
+          NODE_DISABLE_COMPILE_CACHE: 1
+        run: node scripts/ci-owned-runtime.mjs cleanup

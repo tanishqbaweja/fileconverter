@@ -1,5 +1,14 @@
 # Remaining work audit
 
+2026-12-11 UTC M-03 / P-06 / P-08 **prepare a distinct native suspension
+candidate**. Same exact corrected wrapper, FFmpeg sources and library
+configuration compile once; default and private JSPI links share them.
+Exact ten-artifact control, unchanged declared memory and equivalent
+entrypoint ABI required, with only build-code artifact upload. Ten focused
+recipe/rebuild checks pass. This is a build prerequisite, not an accepted
+conversion, memory saving or speedup. Keep current published assets and
+the earlier normal-service failures unchanged.
+
 2026-12-10 UTC M-03 / P-06 / T-07 **private corrected MKV input teardown
 fixed and verified in Brave**. The worker awaits cancellation and releases
 its BYOB lock on seek, EOF, terminal success, cancellation and sink error;
