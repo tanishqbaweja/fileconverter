@@ -11,6 +11,9 @@ browser PIDs gone without forced stop; no forbidden traffic; owned files
 and profiles removed; `test.mkv` size/SHA unchanged. Fully contained raw
 sample puts original peak in job 5's native call, not a cleanup phase.
 No headroom, throughput, 5.35 GB, native picker or public acceptance.
+32 focused tests, TypeScript, production build and candidate-code lint
+passed. Separate offline replay-script lint produced no result and was
+stopped after its deadline; those scripts passed syntax and replay checks.
 [Receipt](evidence/2026-12-10T21-59-12-579Z-mkv-hevc-header-core-production-static-small.json)
 · [Replay](evidence/2026-12-10T21-59-12-579Z-mkv-hevc-header-core-production-static-small-input-lifecycle-replay.json).
 
