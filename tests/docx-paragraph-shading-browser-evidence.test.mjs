@@ -23,6 +23,9 @@ test("DOCX paragraph backgrounds preserve exact block and run scope in physical 
   assert.equal(pilot.status, "failed-not-acceptance");
   assert.equal(pilot.browserCleanup, undefined);
   assert.match(pilot.failures[0], /Missing independent validator mutation anchor/);
+  const stoppedSamples = await read(pilot.nativeArchive.file);
+  assert.equal(sha(stoppedSamples), pilot.nativeArchive.sha256);
+  assert.deepEqual(JSON.parse(gunzipSync(stoppedSamples, { maxOutputLength: 128 })), []);
   assert.deepEqual(r.cases.map(c => c.kind), ["complete", "complete", "complete", "payload-cancel", "write-error", "complete"]);
   for (const c of r.cases.filter(c => c.kind === "complete")) {
     assert.equal(c.outputBytes, 295896);
