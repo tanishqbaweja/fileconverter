@@ -33,8 +33,8 @@ export function docxColorOracleCases(reference, { checkAlignment = false, checkV
   const rightStyle = checkParagraphShading ? "text-align:right;background-color:#e1edff" : "text-align:right";
   const centerStyle = checkParagraphShading ? "text-align:center;background-color:#95b3d7" : "text-align:center";
   if (checkAlignment) cases.push(
-    changed("lost-inherited-alignment", `${rightStyle}"><span style="color:#225544"`, `${rightStyle.replace("right", "left")}"><span style="color:#225544"`),
-    changed("wrong-rtl-trailing-edge", 'text-align:left"><span style="color:#4f81bd"', 'text-align:right"><span style="color:#4f81bd"'),
+    changed("lost-inherited-alignment", `${rightStyle}"><span style="color:#225544`, `${rightStyle.replace("right", "left")}"><span style="color:#225544`),
+    changed("wrong-rtl-trailing-edge", 'text-align:left"><span style="color:#4f81bd', 'text-align:right"><span style="color:#4f81bd'),
     changed("wrong-heading-alignment", "white-space:pre-wrap;text-align:justify", "white-space:pre-wrap;text-align:center"),
     changed("reordered-post-payload-rtl-text", "שלום 123 English", "English 123 שלום"),
     changed("direction-override-injection", `<p style="${centerStyle}">`, `<p dir="rtl" style="${centerStyle}">`),
