@@ -8,7 +8,7 @@ import { createMpeg2CompiledCoreSlot } from "../../lib/mpeg2-compiled-core";
 import { MPEG2_JOB_PROFILE } from "../../lib/mpeg2-stage-policy";
 import { acquireOpfsActivity, batchUsesOpfs, describeOpfsSweep, sweepOpfsTemporaryStorage, usesStagedOutput } from "../../lib/opfs-activity";
 import { isTimedTextPickerQualification, isTimedTextQualification, timedTextTrackChoices, TIMED_TEXT_QUALIFICATION_INPUTS } from "../../lib/timed-text-qualification";
-import { CORRECTED_DIRECT_MKV_PROFILE, CORRECTED_DIRECT_MKV_QUERY } from "../../lib/mkv-corrected-direct-qualification";
+import { CORRECTED_DIRECT_MKV_PROFILE, CORRECTED_DIRECT_MKV_QUERY, CORRECTED_DIRECT_MKV_WINDOW_QUERY_VALUE } from "../../lib/mkv-corrected-direct-qualification";
 import { runMpeg2QualificationJob, validateMpeg2QualificationRequest, type Mpeg2QualificationResult } from "../../lib/mpeg2-qualification-job";
 import { isVpxDecoderProfile } from "../../lib/vpx-decoder-policy";
 import { runVpxQualificationJob, validateVpxQualificationRequest } from "../../lib/vpx-qualification-job";
@@ -138,6 +138,7 @@ interface ActiveBatch {
   videoOptions?: VideoConversionOptions;
   timedTextTrackId?: number;
   correctedDirectMkv?: true;
+  correctedDirectMkvInputWindow?: true;
   runId: string;
   index: number;
   opfsNames: string[];
@@ -498,8 +499,9 @@ export function ConverterApp() {
   const testDirectoryMode =
     testMode &&
     new URLSearchParams(window.location.search).get("directory") === "1";
-  const testCorrectedDirectMkv = testDirectoryMode &&
-    new URLSearchParams(window.location.search).get(CORRECTED_DIRECT_MKV_QUERY) === "1";
+  const requestedDirectMkv = testDirectoryMode ? new URLSearchParams(window.location.search).get(CORRECTED_DIRECT_MKV_QUERY) : null;
+  const testWindowedDirectMkv = requestedDirectMkv === CORRECTED_DIRECT_MKV_WINDOW_QUERY_VALUE;
+  const testCorrectedDirectMkv = testDirectoryMode && (requestedDirectMkv === "1" || testWindowedDirectMkv);
   const testCleanupMode =
     testMode &&
     new URLSearchParams(window.location.search).get("cleanup") === "1";
@@ -723,6 +725,7 @@ export function ConverterApp() {
         videoOptions: batch.videoOptions,
         ...(batch.timedTextTrackId !== undefined ? { timedTextTrackId: batch.timedTextTrackId } : {}),
         ...(batch.correctedDirectMkv ? { correctedDirectMkv: true } : {}),
+        ...(batch.correctedDirectMkvInputWindow ? { correctedDirectMkvInputWindow: true } : {}),
         cancellationBuffer,
         testFault: batch.testFault,
       };
@@ -1301,6 +1304,7 @@ export function ConverterApp() {
         : undefined,
       ...(selectedTimedTextTrackId !== undefined ? { timedTextTrackId: selectedTimedTextTrackId } : {}),
       ...(testCorrectedDirectMkv && selectedProfile.id === CORRECTED_DIRECT_MKV_PROFILE ? { correctedDirectMkv: true } : {}),
+      ...(testWindowedDirectMkv && selectedProfile.id === CORRECTED_DIRECT_MKV_PROFILE ? { correctedDirectMkvInputWindow: true } : {}),
       outputNames: batchOutputNames(files, selectedProfile),
       destinationHandle,
       destinationDirectoryHandle: testDirectoryMode || (testMode && selectedProfile.id === MPEG2_JOB_PROFILE)

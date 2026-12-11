@@ -20,7 +20,7 @@ import {
 } from "../lib/media-conversion-options";
 import { MPEG2_JOB_PROFILE, estimateMpeg2StageBytes } from "../lib/mpeg2-stage-policy";
 import { isTimedTextQualification, requirePrivateTimedTextSelection } from "../lib/timed-text-qualification";
-import { requireCorrectedDirectMkvQualification } from "../lib/mkv-corrected-direct-qualification";
+import { requireCorrectedDirectMkvInputWindow, requireCorrectedDirectMkvQualification } from "../lib/mkv-corrected-direct-qualification";
 import { isVpxDecoderProfile, validateVpxVideoOptions, assertVpxSource, estimateVpxStageBytes } from "../lib/vpx-decoder-policy";
 import type { VpxDecoderCore } from "./vpx-core-loader";
 import type { StagedCopyHandoff } from "../lib/staged-copy-protocol";
@@ -3972,6 +3972,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
       ? requirePrivateTimedTextSelection(workerScope.location.hostname, message.timedTextTrackId, message.destination.mode)
       : undefined;
     const correctedDirectMkv = requireCorrectedDirectMkvQualification(message.correctedDirectMkv, workerScope.location.hostname, profileId, message.destination.mode);
+    const correctedDirectMkvInputWindow = requireCorrectedDirectMkvInputWindow(message.correctedDirectMkvInputWindow, correctedDirectMkv);
     let vpxDecoderCore: VpxDecoderCore | undefined;
     let mpeg2SplitCore: Mpeg2SplitCore | undefined;
     let requiredScratchBytes: number | undefined;
@@ -5026,6 +5027,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
         audioOptions,
         videoOptions,
         correctedDirectMkv,
+        correctedDirectMkvInputWindow,
         lowMemoryVideoCore:
           profileId === "hevc-to-webm",
         singleThreadVideoCore: profileId === "hevc-to-webm-vp9",

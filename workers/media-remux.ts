@@ -19,6 +19,7 @@ import { requiresPersistentVorbisInput } from "../lib/audio-input-policy";
 import { createMediaTimelineObserver } from "../lib/media-progress";
 import { CORRECTED_DIRECT_MKV_CORE, CORRECTED_DIRECT_MKV_PROFILE, CORRECTED_DIRECT_MKV_WRITE_BYTES } from "../lib/mkv-corrected-direct-qualification";
 import { releaseMkvInputReader } from "./mkv-input-reader-lifecycle";
+import { createMkvWindowedInput } from "./mkv-windowed-input";
 import type { WebCodecsVp9Core } from "./webcodecs-vp9-core";
 
 const REMUX_MODULE_URL = "/engines/remux/within-remux.mjs";
@@ -113,6 +114,7 @@ export interface MediaRemuxOptions {
   forceAsynchronousInput?: boolean;
   aiffSpecialistCore?: boolean;
   correctedDirectMkv?: boolean;
+  correctedDirectMkvInputWindow?: boolean;
   jobId: string;
   metrics: ConversionMetrics;
   startedAt: number;
@@ -155,6 +157,7 @@ export async function runMediaRemux({
   forceAsynchronousInput = false,
   aiffSpecialistCore = false,
   correctedDirectMkv = false,
+  correctedDirectMkvInputWindow = false,
   jobId,
   metrics,
   startedAt,
@@ -303,6 +306,11 @@ export async function runMediaRemux({
     opened: 0, released: 0, releaseFailures: 0, nativeReadyAt: null, nativeSettledAt: null, inputFinalizedAt: null,
   } : undefined;
   if (mkvInputLifecycle) metrics.mkvInputLifecycle = mkvInputLifecycle;
+  if (correctedDirectMkvInputWindow && !mkvInputLifecycle)
+    throw new Error("Windowed MKV source requires corrected direct qualification.");
+  const windowedInput = correctedDirectMkvInputWindow && mkvInputLifecycle
+    ? createMkvWindowedInput(file, () => assertActive(), mkvInputLifecycle) : undefined;
+  if (windowedInput) metrics.mkvInputWindow = windowedInput.stats;
   const finishMkvInputReader = async (reason: string | null): Promise<void> => {
     const reader = inputReader;
     inputReader = null;
@@ -321,7 +329,7 @@ export async function runMediaRemux({
     if (audioInputTransport) { audioInputTransport.explicitBufferAllocations++; audioInputTransport.explicitAllocatedBufferBytes += MAX_AVIO_CHUNK; }
     return new Uint8Array(MAX_AVIO_CHUNK);
   };
-  let inputBuffer = allocateInputBuffer();
+  let inputBuffer = windowedInput ? undefined : allocateInputBuffer();
   const synchronousFileReader =
     typeof FileReaderSync === "function" ? new FileReaderSync() : null;
   // Large MKV remuxes use one persistent BYOB stream. Repeated synchronous
@@ -365,7 +373,7 @@ export async function runMediaRemux({
     remuxProfile === 1 && maximumOutputWriteBytes > MAX_AVIO_CHUNK;
   if (correctedDirectMkv && (profileId !== CORRECTED_DIRECT_MKV_PROFILE || !useDirectRemuxCore ||
       maximumOutputWriteBytes !== CORRECTED_DIRECT_MKV_WRITE_BYTES || writable.requiresOwnedWriteBuffer || writable.writeSync ||
-      mpeg2SplitCore || webCodecsVp9Core || vpxDecoderCore || aiffSpecialistCore)) {
+      mpeg2SplitCore || webCodecsVp9Core || vpxDecoderCore || aiffSpecialistCore || (windowedInput && synchronousInputReader))) {
     throw new Error("Corrected direct MKV cannot fall back to the published muxer or use another destination or codec core.");
   }
   const coalescedOutput =
@@ -494,6 +502,11 @@ export async function runMediaRemux({
       }
       const end = Math.min(file.size, offset + destination.byteLength);
       if (end <= offset) return 0;
+      if (windowedInput) {
+        const bytes = await windowedInput.read(offset, destination);
+        recordRead(bytes);
+        return bytes;
+      }
       if (audioInputTransport) {
         if (audioInputTransport.inFlight !== 0) throw new Error("Bounded audio input cannot have overlapping reads.");
         audioInputTransport.inFlight = 1; audioInputTransport.peakInFlight = 1; audioInputTransport.readCalls++;
@@ -510,7 +523,7 @@ export async function runMediaRemux({
         if (mkvInputLifecycle) mkvInputLifecycle.opened++;
         inputReaderPosition = offset;
       }
-      if (inputBuffer.byteLength < destination.byteLength) {
+      if (!inputBuffer || inputBuffer.byteLength < destination.byteLength) {
         inputBuffer = allocateInputBuffer();
       }
       const { done, value } = await inputReader.read(
@@ -833,7 +846,8 @@ export async function runMediaRemux({
       // Stop browser-side source work before destination close/abort and
       // worker replacement, even if native exits early or the sink rejects.
       try {
-        await finishMkvInputReader("MKV conversion finished");
+        if (windowedInput) await windowedInput.close();
+        else await finishMkvInputReader("MKV conversion finished");
         if (mkvInputLifecycle.releaseFailures !== 0) throw new Error("An earlier MKV source reader did not release");
       }
       catch (error) {

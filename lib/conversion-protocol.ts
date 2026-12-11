@@ -28,6 +28,8 @@ export interface ConversionMetrics {
   /** Local private MKV ownership milestones, not evidence of garbage collection or OS memory. */
   mkvInputLifecycle?: { opened: number; released: number; releaseFailures: number;
     nativeReadyAt: number | null; nativeSettledAt: number | null; inputFinalizedAt: number | null };
+  mkvInputWindow?: { limitBytes: number; maximumBlobSpanBytes: number; boundaryReopens: number; seekReopens: number;
+    readCalls: number; maximumReadBytes: number };
   wasmMemoryBytes?: number;
   peakWasmMemoryBytes?: number;
   /** Actual resvg linear-buffer observations. An unobservable maximum is never inferred from a manifest. */
@@ -120,6 +122,7 @@ export interface StartConversionMessage {
   timedTextTrackId?: number;
   /** Localhost-only corrected-core MKV direct-destination qualification. */
   correctedDirectMkv?: true;
+  correctedDirectMkvInputWindow?: true;
   /** Coordinator-owned static code only; never caller-provided user data. */
   vpxCompiledCore?: VpxCompiledCore;
   /** Coordinator-owned immutable MPEG-2 code pair, never caller media/state. */

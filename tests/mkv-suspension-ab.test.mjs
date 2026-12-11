@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkvSuspensionAbOrder, summarizeMkvSuspensionAb } from "../scripts/lib/mkv-suspension-ab.mjs";
+import { mkvInputWindowAbOrder, mkvSuspensionAbOrder, summarizeMkvInputWindowAb, summarizeMkvSuspensionAb } from "../scripts/lib/mkv-suspension-ab.mjs";
 import { privateMkvHeaderPackageLayout } from "../scripts/verify-mkv-hevc-header-reproduction.mjs";
 
 const pin = c => c.repeat(64);
@@ -72,4 +72,28 @@ test("rejects a changed output, production build, native repeat or order", () =>
     mutate(cases);
     assert.throws(() => summarizeMkvSuspensionAb(cases, fixture));
   }
+});
+
+test("window experiment binds both arms to the same native code and exact content oracle", () => {
+  const cases = arms();
+  for (const [index, a] of cases.entries()) {
+    a.suspensionMode = "jspi";
+    a.staticPackage.assets = structuredClone(cases[1].staticPackage.assets);
+    a.inputWindowMode = mkvInputWindowAbOrder[index];
+    if (a.inputWindowMode === "window") a.cases[0].metrics.mkvInputWindow = {
+      limitBytes: 8388608, maximumBlobSpanBytes: 8388608, maximumReadBytes: 262144, boundaryReopens: 12, readCalls: 99,
+    };
+  }
+  const oracle = { outputSha256: pin("e"), outputBytes: 142000000 };
+  const result = summarizeMkvInputWindowAb(cases, fixture, oracle);
+  assert.equal(result.comparable, true);
+  assert.equal(result.candidateCleanupLowerInBothPairs, false);
+  assert.equal(result.publicAcceptance, false);
+  assert.throws(() => summarizeMkvInputWindowAb(cases, fixture, { ...oracle, outputBytes: 142000001 }));
+  const unbounded = structuredClone(cases);
+  unbounded[1].cases[0].metrics.mkvInputWindow.maximumBlobSpanBytes++;
+  assert.equal(summarizeMkvInputWindowAb(unbounded, fixture, oracle).comparable, false);
+  cases[1].staticPackage.assets[1].sha256 = pin("9");
+  cases[2].staticPackage.assets[1].sha256 = pin("9");
+  assert.throws(() => summarizeMkvInputWindowAb(cases, fixture, oracle), /same native code/);
 });
