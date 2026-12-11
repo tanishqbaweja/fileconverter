@@ -107,7 +107,8 @@ async function observeLeadingInspector(file, extension, version, hasArtwork) {
     }
     assert.ok(frames.some(row => row.id === "TIT2"));
     assert.equal(frames.some(row => row.id === "APIC" && row.length >= 84034), hasArtwork);
-    const inspected = await inspectMediaSource({ size, slice(start, end) {
+    const inspected = await inspectMediaSource({ size, slice(start = 0, end = size) {
+      end = Math.min(end, size);
       reads.push([start, end]);
       return { async arrayBuffer() { const bytes = await at(start, end - start); return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength); } };
     } }, extension);
