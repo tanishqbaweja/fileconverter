@@ -8,6 +8,7 @@ import { summarizeProtectedWindow } from "../scripts/lib/mkv-protected-repeat-co
 
 const root = new URL("../", import.meta.url);
 const file = "evidence/2026-12-11T06-07-34-734Z-mkv-hevc-header-core-production-static-suspension-ab.json";
+const cleanupFile = "evidence/2026-12-11T06-20-00-344Z-mkv-hevc-header-core-production-static-suspension-cleanup.json";
 const read = relative => readFileSync(new URL(relative, root));
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
 const report = JSON.parse(read(file));
@@ -76,5 +77,51 @@ test("failed JSPI cleanup growth reconciles to a same-birth renderer and browser
     assert.equal(record.status, "classified");
     assert.equal(record.type, role);
     assert.equal(after.privateBytes - before.privateBytes, growthBytes);
+  }
+});
+
+test("post-gate Brave cleanup trace separates the retained renderer, browser and GPU without rebasing acceptance", () => {
+  const bytes = read(cleanupFile);
+  assert.equal(sha(bytes), "ad81d4939be3b45d04c33e5a394f3d6a5e25117b9b4078a9c94b3762cb6a30ff");
+  const r = JSON.parse(bytes), [arm] = r.arms, [job] = arm.cases, trace = arm.cleanupTrace;
+  assert.equal(r.status, "completed-private-brave-cleanup-diagnostic-not-acceptance");
+  assert.equal(r.publicAcceptance, false);
+  assert.equal(r.fixture.sha256, report.fixture.sha256);
+  assert.deepEqual(r.originalAfter, r.originalBefore);
+  assert.ok(r.fixtureRuntimeRemoved && r.toolDownloadRemoved && arm.ownedRuntimeRemoved && job.outputRemoved);
+  assert.deepEqual(arm.forbiddenRequests, []);
+  assert.equal(arm.browserCleanup.status, "owned-observed-pids-absent");
+  assert.equal(arm.browserCleanup.rootKillAttempted, false);
+  assert.equal(job.validation.outputSha256, report.arms[0].cases[0].validation.outputSha256);
+  assert.equal(trace.diagnosticOnly, true);
+  assert.equal(trace.nativeAcceptanceCutoffUnchanged, arm.memory.end);
+  assert.equal(trace.initialAboveLoadedIdleMiB, 76.5625);
+  assert.equal(trace.initialAboveLoadedIdleMiB, arm.memory.cleanupAboveIdleMiB);
+  assert.deepEqual(trace.entries.map(e => [e.phase, e.aboveLoadedIdleMiB]), [
+    ["idle-hold", 92.0078125], ["remove-selection", 83.9921875], ["navigate-away", 54.55078125],
+  ]);
+  const [conversion, idle] = arm.inputLifecycleTrace.workers;
+  assert.ok(conversion.closedAt < trace.nativeAcceptanceCutoffUnchanged && idle.appearedAt > conversion.closedAt);
+  assert.ok(idle.closedAt >= trace.entries[2].started && idle.closedAt <= trace.entries[2].finished);
+  const rows = archive(arm), { start, end } = job.conversionMemory;
+  assert.deepEqual(summarizeProtectedWindow(rows, { start, end }, arm.blank.privateBytes), job.conversionMemory);
+  const endpoints = [arm.loaded, arm.cleanupStable, ...trace.entries.map(e => e.stable)].map(stable => {
+    const row = rows.find(r => r.timestamp === stable.lastTimestamp);
+    assert.equal(row.processes.reduce((total, p) => total + p.privateBytes, 0), row.privateBytes);
+    return row.processes;
+  });
+  for (const [pid, role, removeDelta, navigationDelta] of [
+    [24856, "renderer", -10.89453125, -7.27734375],
+    [24836, "browser", 0.0625, -4.1484375],
+    [31376, "gpu-process", 2.61328125, -35.08984375],
+  ]) {
+    const matches = endpoints.map(processes => processes.find(p => p.pid === pid));
+    assert.equal(new Set(matches.map(p => p.creationFileTime)).size, 1);
+    const record = arm.observer.birthTypeCapture.records.find(p =>
+      ["pid", "parentPid", "createdAt", "creationFileTime"].every(key => p[key] === matches[0][key]));
+    assert.equal(record.status, "classified");
+    assert.equal(record.type, role);
+    assert.equal((matches[3].privateBytes - matches[2].privateBytes) / mib, removeDelta);
+    assert.equal((matches[4].privateBytes - matches[3].privateBytes) / mib, navigationDelta);
   }
 });

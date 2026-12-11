@@ -1,13 +1,26 @@
 # Remaining work audit
 
+2026-12-11 UTC M-03 / P-06 / P-08 / T-07 **separate sustained JSPI
+cleanup trace identifies different owners of retained memory**. Retained
+prior role census confirms the +64.516 MiB birth was a renderer; the root
+contributed +48.301 MiB. A distinct single private normal-service headless
+Brave trace on `2f684754` saved the exact verified MP4 and retired the
+conversion worker before normal cleanup. Active 133.566 MiB, normal
+cleanup 76.563 MiB; prior failure not reproduced. After the unchanged
+gate, Remove reduced renderer memory but barely changed the browser
+root; navigation primarily reduced GPU-process memory. Sequential
+diagnosis only; not a workaround, scale gate, release, or paired speed
+result. Isolate browser-root lifetime at commit/removal next.
+[Trace](evidence/2026-12-11T06-20-00-344Z-mkv-hevc-header-core-production-static-suspension-cleanup.json).
+
 2026-12-11 UTC M-03 / P-06 / P-08 / T-07 **corrected sustained
 Asyncify/JSPI comparison rejected on cleanup**. All three 142,687,663 B
 outputs match complete independent fidelity proof on the same
 142,615,516 B input. A/B/B conversion peaks 179.117/164.223/212.797 MiB
 under 250; post-output cleanup 39.465/61.281/**120.406** MiB vs 96. Final
 A not run; no paired speed or RAM claim. Largest cleanup deltas in exact
-endpoint census: pre-existing unknown child +64.516 MiB, root +48.301 MiB.
-Do not infer process role/cause or approve a scale trial from this.
+endpoint census: pre-existing renderer (birth reconciled) +64.516 MiB,
+root +48.301 MiB. Allocator/cause unknown; no scale trial approved.
 Cleanup memory, scale, native picker and release eligibility stay open.
 [Evidence and raw archive links](evidence/2026-12-11T06-07-34-734Z-mkv-hevc-header-core-production-static-suspension-ab.json).
 

@@ -1,5 +1,23 @@
 # Tested conversion ledger
 
+2026-12-11 UTC **normal cleanup and post-gate source/navigation trace**.
+One headless normal-service Brave JSPI run on `2f684754` saved the exact
+validated 142,687,663 B MP4, verified by full SHA against the independent
+packet/clock/structure/full-decode oracle on the same source and code.
+Conversion 1.169 s; 133.566 MiB active, 12 valid/0 unavailable; broader
+138.945 MiB, 90/1 valid/unavailable. Normal cleanup 76.563 MiB (96 cap),
+not a reproduction of the 120.406 MiB failure. Old conversion worker
+exited before the checkpoint; idle replacement exited on navigation.
+With the original gate frozen, idle hold / normal Remove / about:blank
+showed 92.008 / 83.992 / 54.551 MiB above loaded idle. Remove reduced the
+same renderer by 10.895 MiB while same browser root changed by +0.063 MiB.
+Navigation saw the same GPU process drop 35.090 MiB; same renderer and
+browser root still present. Historical replay independently matches the
+previous 64.516 MiB growth to a renderer birth. No causal, repeat,
+large-file, speed or promotion claim. No forbidden traffic or forced
+stop; all browser births and generated data gone, original byte-exact.
+[Trace and raw archive](evidence/2026-12-11T06-20-00-344Z-mkv-hevc-header-core-production-static-suspension-cleanup.json).
+
 2026-12-11 UTC **corrected sustained MKV series stopped at the JSPI
 cleanup limit**. `8f7cbc8f`, normal-service fresh headless Brave sessions
 A/B/B on the exact 142,615,516 B fixture; all 142,687,663 B MP4s have SHA
@@ -12,8 +30,8 @@ unavailable. Zero app staging; ≤256 KiB reads, ≤1 MiB writes/queue,
 one pending operation, 24 MiB Wasm. Cleanup was 39.465/61.281/120.406 MiB;
 the last exceeded 96. Raw archive replay binds the largest changes
 between loaded and cleanup endpoint samples to same-birth child 24792
-(unclassified, +64.516 MiB) and root 32844 (+48.301 MiB); causal role
-unknown. Two JSPI browsers exited gracefully; Asyncify needed a root
+(renderer via separate birth census, +64.516 MiB) and root 32844
+(+48.301 MiB); allocator unknown. Two JSPI browsers exited gracefully; Asyncify needed a root
 fallback attempt and reconciled a reused PID without killing the reused
 process. No forbidden requests; all owned scratch and outputs removed,
 original unchanged. Summary now reads exact public-name-independent

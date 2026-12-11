@@ -4,6 +4,27 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## MKV cleanup: source removal did not release the browser-root memory
+
+Joining the previously retained role census to both raw endpoints by PID
+and birth identifies the **+64.516 MiB** child in the failed JSPI run as a
+renderer, not a newly born process. The browser root gained **48.301 MiB**.
+
+A distinct single headless Brave trace on `2f684754` produced the exact
+same 142,687,663-byte MP4. The conversion worker exited before cleanup.
+The active peak was **133.566 MiB** and normal cleanup **76.563 MiB**: this
+did **not** reproduce the previous 120.406 MiB failure. After the original
+gate was frozen, retention above loaded idle was **92.008 MiB** during an
+idle hold, **83.992 MiB** after normal Remove, and **54.551 MiB** after
+navigating away. The same renderer dropped 10.895 MiB after Remove while
+the browser root barely changed; the largest drop after navigation was
+the already-running GPU process (35.090 MiB). These are sequential
+observations, not causation. Navigation is not a proposed workflow or
+an accepted cleanup fix. No large rerun or speed claim. Next, isolate
+the browser-root growth around backing-file commit/removal and sample
+post-close phases without a JSPI/production-route retest or service changes.
+[Trace and raw archive](evidence/2026-12-11T06-20-00-344Z-mkv-hevc-header-core-production-static-suspension-cleanup.json).
+
 ## Sustained MKV: the second JSPI session failed cleanup memory
 
 On `8f7cbc8f` the corrected headless Brave series ran A/B/B, then skipped
@@ -14,9 +35,9 @@ over the respective stable blanks; elapsed was **6.618 / 5.672 / 8.462 s**.
 No paired speed or memory benefit was established. Cleanup was **39.465 /
 61.281 / 120.406 MiB** above idle: the final value exceeds the unchanged
 96 MiB limit. The loaded and cleanup endpoint samples have identical
-process births; an unclassified Brave child grew 64.516 MiB and the
-browser root grew 48.301 MiB. This is localization, not a role/allocator
-or JSPI causation claim. All three outputs, owned scratch and owned births
+process births; a Brave renderer (matched separately by birth) grew
+64.516 MiB and the browser root grew 48.301 MiB. This is role localization,
+not an allocator or JSPI causation claim. All three outputs, owned scratch and owned births
 were removed; one reused PID was reconciled by birth, not treated as
 the owned browser process. Protected original remained byte-exact.
 Keep JSPI private and do not advance to 5.35 GB or repeat this unchanged
