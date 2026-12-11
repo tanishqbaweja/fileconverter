@@ -706,7 +706,8 @@ test("source inspection displays genuine audio and multi-stream video families f
   await expect(sourceInspection).toContainText("48,000 Hz");
   await expect(sourceInspection).toContainText("Mono");
   await expect(sourceInspection).toContainText("Vorbis identification");
-  await expect(sourceInspection).toContainText("12,893 bytes (max 68,122)");
+  await expect(sourceInspection).toContainText("Ogg text comments declared (values not shown)");
+  await expect(sourceInspection).toContainText("9,036 bytes (max 72,123)");
 
   await page.locator('[data-testid="file-input"]').setInputFiles(opusFixturePath);
   await expect(sourceInspection).toContainText("Opus");
@@ -714,7 +715,8 @@ test("source inspection displays genuine audio and multi-stream video families f
   await expect(sourceInspection).toContainText("48,000 Hz");
   await expect(sourceInspection).toContainText("Mono");
   await expect(sourceInspection).toContainText("OpusHead");
-  await expect(sourceInspection).toContainText("67,631 bytes (max 68,122)");
+  await expect(sourceInspection).toContainText("Ogg text comments declared (values not shown)");
+  await expect(sourceInspection).toContainText("67,726 bytes (max 72,123)");
   await expect(status).toContainText("average Ogg file bitrate");
 
   await page.locator('[data-testid="file-input"]').setInputFiles(amrFixturePath);

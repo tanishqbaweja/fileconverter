@@ -11,6 +11,7 @@ import {
   MAX_ISO_BMFF_INSPECTION_BYTES,
   MAX_MATROSKA_INSPECTION_BYTES,
   MAX_MPEG_TS_INSPECTION_BYTES,
+  MAX_OGG_INSPECTION_BYTES,
   MAX_OGV_INSPECTION_BYTES,
   MAX_MP3_INSPECTION_BYTES,
 } from "../lib/media-source-inspection.ts";
@@ -263,8 +264,8 @@ test("bounded Ogg inspection distinguishes genuine Vorbis and Opus", async () =>
   assert.equal(vorbis.bitrateBps, 96_000);
   assert.equal(vorbis.sampleRateHz, 48_000);
   assert.equal(vorbis.channelLayout, "Mono");
-  assert.deepEqual(vorbis.metadataSignals, ["Vorbis identification"]);
-  assert.equal(vorbis.inspectedBytes, 12_893);
+  assert.deepEqual(vorbis.metadataSignals, ["Vorbis identification", "Ogg text comments declared (values not shown)"]);
+  assert.equal(vorbis.inspectedBytes, 9_036);
 
   const opusSource = await trackedFixture("opus");
   const opus = await inspectMediaSource(opusSource, "opus");
@@ -275,9 +276,22 @@ test("bounded Ogg inspection distinguishes genuine Vorbis and Opus", async () =>
   assert.equal(opus.bitrateBps, 155_362);
   assert.equal(opus.sampleRateHz, 48_000);
   assert.equal(opus.channelLayout, "Mono");
-  assert.deepEqual(opus.metadataSignals, ["OpusHead"]);
-  assert.equal(opus.inspectedBytes, 67_631);
+  assert.deepEqual(opus.metadataSignals, ["OpusHead", "Ogg text comments declared (values not shown)"]);
+  assert.equal(opus.inspectedBytes, 67_726);
   assert.ok(opusSource.reads.every(([start, end]) => end - start <= 66 * 1_024));
+});
+
+test("demuxed Vorbis/Opus attached pictures are declared without exposing any values", async () => {
+  for (const [name, format, codec, bytes] of [["vorbis", "ogg", "Vorbis", 9681], ["opus", "opus", "Opus", 67991]]) {
+    const source = await trackedNamedFixture(`audio-source-${name}-artwork.${format}`);
+    const r = await inspectMediaSource(source, format);
+    assert.equal(r.codec, codec);
+    assert.deepEqual(r.metadataSignals.slice(1), ["Ogg text comments declared (values not shown)", "Ogg picture tag declared (not decoded)"]);
+    assert.equal(r.inspectedBytes, bytes);
+    assert.equal(r.maximumInspectionBytes, MAX_OGG_INSPECTION_BYTES);
+    assert.ok(!JSON.stringify(r).includes("Within artwork title"));
+    assert.ok(source.reads.every(([start, end]) => start > 0 || end < source.size));
+  }
 });
 
 test("bounded AMR inspection reports raw NB and 3GP-contained WB honestly", async () => {

@@ -1,3 +1,5 @@
+import { inspectOggCommentDeclarations, MAX_OGG_COMMENT_READ_BYTES } from "./ogg-comment-inspection.ts";
+
 export const MAX_WAV_INSPECTION_BYTES = 256 * 1024;
 const MAX_ID3_FRAMES = 64;
 const MAX_ID3_FRAME_HEADER_BYTES = MAX_ID3_FRAMES * 10;
@@ -7,7 +9,7 @@ export const MAX_AIFF_INSPECTION_BYTES = 256 * 1024;
 export const MAX_AAC_INSPECTION_BYTES = 10 + 32 * 7 + MAX_ID3_FRAME_HEADER_BYTES;
 const MAX_OGG_TAIL_BYTES = 66 * 1024;
 export const MAX_OGG_INSPECTION_BYTES =
-  27 + 255 + 256 + MAX_OGG_TAIL_BYTES;
+  27 + 255 + 256 + MAX_OGG_TAIL_BYTES + MAX_OGG_COMMENT_READ_BYTES;
 const MAX_AMR_FRAME_WINDOW_BYTES = 8 * 1024;
 export const MAX_AMR_INSPECTION_BYTES = 9 + MAX_AMR_FRAME_WINDOW_BYTES;
 export const MAX_ISO_BMFF_INSPECTION_BYTES = 64 * 1024;
@@ -863,6 +865,8 @@ async function inspectAac(file: Blob): Promise<AudioSourceInspection> {
 interface OggPageHeader {
   granule: number | null;
   serial: number;
+  flags: number;
+  sequence: number;
   segmentBytes: Uint8Array;
   bodyOffset: number;
 }
@@ -888,6 +892,8 @@ async function readFirstOggPage(
     page: {
       granule: safeUint64(fixed, 6),
       serial: fixed.getUint32(14, true),
+      flags: fixed.getUint8(5),
+      sequence: fixed.getUint32(18, true),
       segmentBytes,
       bodyOffset: 27 + segmentCount,
     },
@@ -907,9 +913,10 @@ function firstOggPacketLength(segments: Uint8Array): number | null {
 async function lastOggGranule(
   file: Blob,
   serial: number,
+  earliestOffset = 0,
 ): Promise<{ granule: number | null; inspectedBytes: number }> {
-  const length = Math.min(file.size, MAX_OGG_TAIL_BYTES);
-  const start = file.size - length;
+  const start = Math.max(earliestOffset, file.size - MAX_OGG_TAIL_BYTES);
+  if (file.size - start < 27) return { granule: null, inspectedBytes: 0 };
   const bytes = new Uint8Array(await file.slice(start).arrayBuffer());
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   for (let index = bytes.byteLength - 27; index >= 0; index -= 1) {
@@ -954,24 +961,19 @@ async function inspectOgg(file: Blob): Promise<AudioSourceInspection> {
     packetBytes.byteOffset,
     packetBytes.byteLength,
   );
-  const last = await lastOggGranule(file, first.page.serial);
   const metadataSignals: string[] = [];
   const notes: string[] = [];
-  let codec: string;
+  let codec: "Opus" | "Vorbis";
   let channels: number;
   let sampleRateHz: number;
-  let durationSeconds: number | null;
+  let preSkip = 0;
   let bitrateBps: number | null = null;
 
   if (ascii(packet, 0, 8) === "OpusHead" && packet.byteLength >= 19) {
     codec = "Opus";
     channels = packet.getUint8(9);
     sampleRateHz = 48_000;
-    const preSkip = packet.getUint16(10, true);
-    durationSeconds =
-      last.granule !== null
-        ? finitePositive((last.granule - preSkip) / sampleRateHz)
-        : null;
+    preSkip = packet.getUint16(10, true);
     metadataSignals.push("OpusHead");
   } else if (
     packet.byteLength >= 30 &&
@@ -982,10 +984,6 @@ async function inspectOgg(file: Blob): Promise<AudioSourceInspection> {
     channels = packet.getUint8(11);
     sampleRateHz = packet.getUint32(12, true);
     const nominalBitrate = packet.getInt32(20, true);
-    durationSeconds =
-      last.granule !== null
-        ? finitePositive(last.granule / sampleRateHz)
-        : null;
     bitrateBps = finitePositive(nominalBitrate);
     metadataSignals.push("Vorbis identification");
   } else {
@@ -994,6 +992,18 @@ async function inspectOgg(file: Blob): Promise<AudioSourceInspection> {
   if (!channels || !sampleRateHz) {
     throw new Error("The Ogg audio identification packet is incomplete.");
   }
+  const firstPagePayload = first.page.segmentBytes.reduce((sum, segment) => sum + segment, 0);
+  const firstPageEnd = first.page.bodyOffset + firstPagePayload;
+  const comments = await inspectOggCommentDeclarations(file, codec, {
+    end: firstPageEnd, serial: first.page.serial, sequence: first.page.sequence, flags: first.page.flags,
+    isolatedIdentification: packetLength === firstPagePayload && first.page.segmentBytes.at(-1) !== 255 &&
+      first.page.segmentBytes.subarray(0, -1).every(segment => segment === 255),
+  });
+  if (comments.text) metadataSignals.push("Ogg text comments declared (values not shown)");
+  if (comments.artwork) metadataSignals.push("Ogg picture tag declared (not decoded)");
+  if (comments.note) notes.push(comments.note);
+  const last = await lastOggGranule(file, first.page.serial, comments.commentEndPage ?? firstPageEnd);
+  const durationSeconds = last.granule !== null ? finitePositive((last.granule - preSkip) / sampleRateHz) : null;
   if (!durationSeconds) {
     notes.push("The final Ogg granule was not available inside the bounded tail scan.");
   }
@@ -1014,7 +1024,7 @@ async function inspectOgg(file: Blob): Promise<AudioSourceInspection> {
     metadataSignals,
     notes,
     inspectedBytes:
-      first.inspectedBytes + packetBytes.byteLength + last.inspectedBytes,
+      first.inspectedBytes + packetBytes.byteLength + comments.inspectedBytes + last.inspectedBytes,
     maximumInspectionBytes: MAX_OGG_INSPECTION_BYTES,
   };
 }
