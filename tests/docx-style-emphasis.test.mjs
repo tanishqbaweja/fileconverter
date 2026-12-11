@@ -191,11 +191,14 @@ test("unsupported shading omits the background safely without inheriting a wrong
   const pattern = shade("pct20", 'w:color="FF0000" w:fill="FFFF00"');
   const foreign = '<other:shd xmlns:other="urn:foreign" other:fill="445566"/>';
   const r = await convert(paragraph(run("Known", shade("clear", 'w:fill="ABCDEF" w:themeFill="accent6"')) +
-    run("Not a CSS declaration", bad) + run("Not a solid fill", pattern) + run("Foreign", foreign), "P"), styles);
+    run("Not a CSS declaration", bad) + run("Not a solid fill", pattern) + run("Foreign", foreign) +
+    run("Unresolved foreground", '<w:color w:val="auto" w:themeColor="accent6"/>'), "P"), styles);
   assert.match(r.html, /<span style="background-color:#abcdef">Known<\/span>Not a CSS declarationNot a solid fill<span style="background-color:#123456">Foreign<\/span>/);
   assert.doesNotMatch(r.html, /bad\.invalid|background-image|#ffff00/);
   assert.equal(r.warnings.filter(w => w.startsWith("Some patterned or malformed DOCX run shading")).length, 1);
   assert.equal(r.warnings.filter(w => w.startsWith("A DOCX shading theme color could not be resolved")).length, 1);
+  assert.ok(r.warnings.slice(-8).some(w => w.includes("Legacy horizontal merges")));
+  assert.ok(r.warnings.slice(-8).some(w => w.includes("Exact Word font metrics") && w.includes("Highlighting takes precedence")));
   await assert.rejects(convert(paragraph(run("duplicated", shade("nil") + shade("nil"))), styles), /repeats its shading/);
   await assert.rejects(convert(paragraph(run("styled"), "D"), style("D", "paragraph", shade("nil") + shade("nil"))), /repeats run shading/);
 });

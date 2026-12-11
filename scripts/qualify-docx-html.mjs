@@ -570,6 +570,9 @@ try {
         if (runShadingControl) {
           assert.equal(validated.shadingSegments, DOCX_COLOR_CASES);
           assert.equal(validated.allRunShadingAndHighlightPrecedenceVerified, true);
+          caseRow.warningDisclosure = state.warnings;
+          assert.ok(state.warnings.some(message => message.includes("Highlighting takes precedence over supported solid run shading") &&
+            message.includes("Exact Word font metrics") && message.includes("leading and trailing edges")));
           assert.equal(state.warnings.filter(message => message.startsWith("Some patterned or malformed DOCX run shading")).length, 1);
           assert.equal(state.warnings.filter(message => message.startsWith("A DOCX shading theme color could not be resolved")).length, 1);
         }
