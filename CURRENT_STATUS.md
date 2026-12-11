@@ -4,6 +4,20 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## First sustained MKV comparison exposed a harness error
+
+On `f383a74f`, the first Asyncify and JSPI conversions both completed on
+the same 142,615,516-byte HEVC/AAC input. Their independently verified
+142,687,663-byte MP4s matched byte-for-byte. The harness then incorrectly
+entered an older intercepted-Wasm cancellation branch that cannot run on
+this static route. Neither arm qualified and the reverse-order pair was
+skipped. No speed, comparative memory, or scale decision. Both browser
+runtimes and all owned generated data were removed; `test.mkv` was exact.
+The corrected harness schedules exactly one success job per fresh arm and
+reports matching conversion-only memory intervals without dropping the
+broader full-tree stop and cleanup gates.
+[Failed-run receipt](evidence/2026-12-11T05-58-12-856Z-mkv-hevc-header-core-production-static-suspension-ab.json).
+
 ## Private MKV JSPI passed the small Brave gate
 
 [Hosted run 48721850960](https://github.com/tanishqbaweja/fileconverter/actions/runs/48721850960)

@@ -25,12 +25,15 @@ export function summarizeMkvSuspensionAb(arms, fixture) {
       a.forbiddenRequests?.length === 0 && a.staticPackage?.browserResponseBodiesOverridden === 0 &&
       a.fixtureSha256 === fixture.sha256 && a.cases.length === 1 && job.selection?.selectedFileBytes === fixture.bytes &&
       job.state === "complete" && job.outputRemoved === true && job.validation?.candidateGate?.passed === true &&
+      job.conversionMemory?.validSamples >= 5 && job.conversionMemory.unavailableSamples === 0 &&
+      within(job.conversionMemory.incrementalPrivateMiB, 250) &&
       sha.test(job.validation.outputSha256) && hasExtent(job.metrics?.outputBytes) &&
       Number.isFinite(job.metrics?.elapsedMs) && job.metrics.elapsedMs > 0 &&
       Object.values(identity).every(pin => sha.test(pin)) &&
       ["within-direct.mjs", "within-direct.wasm", "LICENSE.ffmpeg-lgpl3"].every(name => sha.test(native[name]));
     return { mode: a.suspensionMode, status: a.status, qualified, identity, native,
-      elapsedMs: job?.metrics?.elapsedMs ?? null, incrementalPrivateMiB: a.memory?.incrementalPrivateMiB ?? null,
+      elapsedMs: job?.metrics?.elapsedMs ?? null, incrementalPrivateMiB: job?.conversionMemory?.incrementalPrivateMiB ?? null,
+      monitoredWindowPeakMiB: a.memory?.incrementalPrivateMiB ?? null,
       cleanupAboveIdleMiB: a.memory?.cleanupAboveIdleMiB ?? null, outputBytes: job?.metrics?.outputBytes ?? null,
       outputSha256: job?.validation?.outputSha256 ?? null };
   });

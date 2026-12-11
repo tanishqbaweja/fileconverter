@@ -878,6 +878,8 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
     timer = setInterval(() => void drain().catch(fail), 500);
     async function job(fault = false, cancel = false) {
       assert.ok(!largeRun || (!fault && !cancel), "Large acceptance jobs do not use the small adverse cases");
+      if (headerProductionStaticSuspensionAb) assert.ok(!fault && !cancel && result.cases.length === 0,
+        "Each matched suspension arm allows exactly one success-path job");
       const selected = headerProductionDirectSmall && cancel ? baseline.cancellationFixture.file : fixture;
       const row = { fault, selection: await guard(protectedMode ? selectExactLocalOriginal(page, selected) : selectOwnedLocalBrowserFile(page, selected, fixtureRuntime.directory)) };
       if (inspectStaticMedia) {
@@ -1195,11 +1197,17 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       await open(); await job();
     } else if (compareDestinations) {
       if (result.cases[0].validation.candidateGate.passed) { await open(true); await job(true); await open(); await job(); }
-    } else if (!largeRun && (mode === "reuse" || (candidate && result.cases[0].validation.candidateGate.passed))) {
+    } else if (!largeRun && !headerProductionStaticSuspensionAb && (mode === "reuse" || (candidate && result.cases[0].validation.candidateGate.passed))) {
       if (exactAacCandidate) { await open(); await job(false, true); }
       await open(true); await job(true); await open(); await job();
     }
     result.cleanupStable = await guard(stable(drain, samples)); until = Date.now(); await drain();
+    if (headerProductionStaticSuspensionAb) {
+      // Keep the broader stop/cleanup gate AND compare only the same click
+      // to terminal window, excluding the first run's longer native validation.
+      const [row] = result.cases, window = row.inputLifecycleWindow;
+      row.conversionMemory = summarizeProtectedWindow(samples, { start: window.clickStartedAt, end: window.terminalObservedAt }, result.blank.privateBytes);
+    }
     if (headerProductionStaticRetention) {
       assert.equal((await retention.capture("stable-cleanup", true)).error, null);
       await captureListenerCalls("stableCleanup");

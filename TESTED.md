@@ -1,5 +1,18 @@
 # Tested conversion ledger
 
+2026-12-11 UTC **sustained private MKV A/B pilot failed its job schedule**.
+On `f383a74f` both real normal-service Brave conversions completed on the
+same 142,615,516 B input and yielded the verified 142,687,663 B MP4
+SHA-256 `0bdeb092bc39da25ad379a2783d82da7bdc352e3f873cd4528fc1d8e4dada0c0`.
+The harness wrongly fell through to the old startup-cancellation branch,
+which expects a held Wasm response but this mode only serves static files.
+Both arms failed and the B/A pair did not run. The broad monitored-window
+peaks and individual elapsed times are retained, not a matched finding.
+Both outputs, profiles, fixture and candidate archive were removed;
+`test.mkv` size and SHA matched before/after. Corrected success-only arm
+and precise comparable memory window prepared. No Docker or promotion.
+[Failed-run receipt](evidence/2026-12-11T05-58-12-856Z-mkv-hevc-header-core-production-static-suspension-ab.json).
+
 2026-12-11 UTC **corrected MKV JSPI compiled and passed small Brave**.
 Run 48721850960 verified pinned Node after the SDK PATH switch, all ten
 exact Asyncify control artifacts, changed JSPI glue/Wasm and unchanged

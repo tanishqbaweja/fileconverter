@@ -17,6 +17,7 @@ function arms() {
       ["within-direct.wasm", suspensionMode === "jspi" ? "3" : "4"], ["LICENSE.ffmpeg-lgpl3", "d"],
     ].map(([name, c]) => ({ relative: `engines/remux-qualification/${name}`, sha256: pin(c) })) },
     cases: [{ state: "complete", outputRemoved: true, selection: { selectedFileBytes: fixture.bytes },
+      conversionMemory: { incrementalPrivateMiB: [217, 209, 210, 222][i], validSamples: 20, unavailableSamples: 0 },
       metrics: { elapsedMs: [2100, 2000, 2200, 2400][i], outputBytes: 142000000 },
       validation: { outputSha256: pin("e"), candidateGate: { passed: true }, completeDecodedVideoAndPcmEqual: i === 0 } }],
   }));
@@ -27,8 +28,9 @@ test("reports both counterbalanced pairs without promoting or ordering a scale r
   assert.equal(result.comparable, true);
   assert.equal(result.candidateFasterByAtLeast5PercentInBothPairs, false);
   assert.equal(result.candidateLowerMemoryInBothPairs, true);
-  assert.deepEqual(result.pairs.map(p => p.incrementalPrivateDeltaMiB), [-9, -13]);
-  assert.equal(result.candidateWorstPeakMiB, 212);
+  assert.deepEqual(result.pairs.map(p => p.incrementalPrivateDeltaMiB), [-8, -12]);
+  assert.equal(result.candidateWorstPeakMiB, 210);
+  assert.equal(result.observations[2].monitoredWindowPeakMiB, 212);
   assert.equal(result.publicAcceptance, false);
 });
 
@@ -38,6 +40,8 @@ test("withholds paired metrics on an incomplete, over-budget, missing-sample or 
     a => { a[2].memory.incrementalPrivateMiB = 250.01; },
     a => { a[2].memory.cleanupAboveIdleMiB = 96.01; },
     a => { a[2].memory.unavailableSamples = 1; },
+    a => { a[2].cases[0].conversionMemory.validSamples = 4; },
+    a => { a[2].cases[0].conversionMemory.incrementalPrivateMiB = 250.01; },
     a => { a[2].cases[0].validation.candidateGate.passed = false; },
     a => { a[2].cases[0].outputRemoved = false; },
     a => { a[2].cases[0].selection.selectedFileBytes--; },

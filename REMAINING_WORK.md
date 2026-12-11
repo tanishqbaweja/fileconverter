@@ -1,5 +1,15 @@
 # Remaining work audit
 
+2026-12-11 UTC M-03 / P-06 / P-08 / T-07 **first sustained
+Asyncify/JSPI comparison did not qualify**. Both initial jobs converted
+the same 142,615,516 B input to the same verified 142,687,663 B MP4.
+A legacy startup-cancellation branch then incorrectly ran in each static
+arm. Both arms failed the harness; no reverse-order pair, speed or peak
+comparison. The corrected arm is explicitly success-only and separately
+reports click-to-terminal samples while retaining whole-tree stop/cleanup.
+No route publication or 5.35 GB restart; scale remains open.
+[Failed-run receipt](evidence/2026-12-11T05-58-12-856Z-mkv-hevc-header-core-production-static-suspension-ab.json).
+
 2026-12-11 UTC M-03 / P-06 / P-08 / T-07 **private MKV JSPI passes small
 Brave gate**. Hosted 48721850960 on `dcc56fe7` reproduced all ten control
 artifacts and linked the candidate with unchanged declared memory/ABI;
