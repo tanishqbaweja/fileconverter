@@ -1,0 +1,45 @@
+{
+  "source": "evidence/2026-12-11T19-24-02-699Z-docx-html-qualification.json",
+  "sourceSHA": "4ff001b0189c1d4b4bde8cba27d1f01389ee623df9ac1d7b1c4c2fce0642b513",
+  "observedPids": 48,
+  "gracefulCloseRequested": false,
+  "noForcedStop": true,
+  "ownedScratchRemoved": true,
+  "observations": [
+    {
+      "current": [
+        {
+          "pid": 35040,
+          "parentPid": 33064,
+          "createdAt": "2026-12-11T19:26:23.7438340Z"
+        },
+        {
+          "pid": 15244,
+          "parentPid": 26528,
+          "createdAt": "2026-12-11T19:27:28.9919110Z"
+        }
+      ],
+      "allObservedBirthsAbsent": true,
+      "observedPidCount": 48,
+      "reused": [
+        {
+          "pid": 35040,
+          "currentBirth": "2026-12-11T19:26:23.743834Z",
+          "observedBirths": [
+            "2026-12-11T19:24:31.355179Z"
+          ]
+        },
+        {
+          "pid": 15244,
+          "currentBirth": "2026-12-11T19:27:28.991911Z",
+          "observedBirths": [
+            "2026-12-11T19:24:38.407842Z"
+          ]
+        }
+      ],
+      "unresolved": [],
+      "noProcessesKilled": true
+    }
+  ],
+  "originalFailedStatusUnchanged": true
+}

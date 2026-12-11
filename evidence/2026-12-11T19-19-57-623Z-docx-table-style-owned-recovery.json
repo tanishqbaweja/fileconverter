@@ -1,0 +1,188 @@
+{
+  "source": "evidence/2026-12-11T19-12-56-566Z-docx-html-qualification.json",
+  "sourceSHA": "1d7d16116a4dc0a6320f3018e6bdb92adf77637fcca21591a7ff2f232fc9692f",
+  "observedPids": 37,
+  "gracefulCloseRequested": false,
+  "noForcedStop": true,
+  "ownedScratchRemoved": false,
+  "observations": [
+    {
+      "current": [
+        {
+          "pid": 32948,
+          "parentPid": 21964,
+          "createdAt": "2026-12-11T19:13:40.4110340Z"
+        },
+        {
+          "pid": 23704,
+          "parentPid": 32948,
+          "createdAt": "2026-12-11T19:13:41.0392660Z"
+        }
+      ],
+      "allObservedBirthsAbsent": false,
+      "observedPidCount": 37,
+      "reused": [],
+      "unresolved": [
+        {
+          "pid": 32948,
+          "currentBirth": "2026-12-11T19:13:40.411034Z",
+          "observedBirths": [
+            "2026-12-11T19:13:40.411034Z"
+          ]
+        },
+        {
+          "pid": 23704,
+          "currentBirth": "2026-12-11T19:13:41.039266Z",
+          "observedBirths": [
+            "2026-12-11T19:13:41.039266Z"
+          ]
+        }
+      ],
+      "noProcessesKilled": true
+    },
+    {
+      "current": [
+        {
+          "pid": 32948,
+          "parentPid": 21964,
+          "createdAt": "2026-12-11T19:13:40.4110340Z"
+        },
+        {
+          "pid": 23704,
+          "parentPid": 32948,
+          "createdAt": "2026-12-11T19:13:41.0392660Z"
+        }
+      ],
+      "allObservedBirthsAbsent": false,
+      "observedPidCount": 37,
+      "reused": [],
+      "unresolved": [
+        {
+          "pid": 32948,
+          "currentBirth": "2026-12-11T19:13:40.411034Z",
+          "observedBirths": [
+            "2026-12-11T19:13:40.411034Z"
+          ]
+        },
+        {
+          "pid": 23704,
+          "currentBirth": "2026-12-11T19:13:41.039266Z",
+          "observedBirths": [
+            "2026-12-11T19:13:41.039266Z"
+          ]
+        }
+      ],
+      "noProcessesKilled": true
+    },
+    {
+      "current": [
+        {
+          "pid": 32948,
+          "parentPid": 21964,
+          "createdAt": "2026-12-11T19:13:40.4110340Z"
+        },
+        {
+          "pid": 23704,
+          "parentPid": 32948,
+          "createdAt": "2026-12-11T19:13:41.0392660Z"
+        }
+      ],
+      "allObservedBirthsAbsent": false,
+      "observedPidCount": 37,
+      "reused": [],
+      "unresolved": [
+        {
+          "pid": 32948,
+          "currentBirth": "2026-12-11T19:13:40.411034Z",
+          "observedBirths": [
+            "2026-12-11T19:13:40.411034Z"
+          ]
+        },
+        {
+          "pid": 23704,
+          "currentBirth": "2026-12-11T19:13:41.039266Z",
+          "observedBirths": [
+            "2026-12-11T19:13:41.039266Z"
+          ]
+        }
+      ],
+      "noProcessesKilled": true
+    },
+    {
+      "current": [
+        {
+          "pid": 32948,
+          "parentPid": 21964,
+          "createdAt": "2026-12-11T19:13:40.4110340Z"
+        },
+        {
+          "pid": 23704,
+          "parentPid": 32948,
+          "createdAt": "2026-12-11T19:13:41.0392660Z"
+        }
+      ],
+      "allObservedBirthsAbsent": false,
+      "observedPidCount": 37,
+      "reused": [],
+      "unresolved": [
+        {
+          "pid": 32948,
+          "currentBirth": "2026-12-11T19:13:40.411034Z",
+          "observedBirths": [
+            "2026-12-11T19:13:40.411034Z"
+          ]
+        },
+        {
+          "pid": 23704,
+          "currentBirth": "2026-12-11T19:13:41.039266Z",
+          "observedBirths": [
+            "2026-12-11T19:13:41.039266Z"
+          ]
+        }
+      ],
+      "noProcessesKilled": true
+    },
+    {
+      "current": [
+        {
+          "pid": 32948,
+          "parentPid": 21964,
+          "createdAt": "2026-12-11T19:13:40.4110340Z"
+        },
+        {
+          "pid": 23704,
+          "parentPid": 32948,
+          "createdAt": "2026-12-11T19:13:41.0392660Z"
+        }
+      ],
+      "allObservedBirthsAbsent": false,
+      "observedPidCount": 37,
+      "reused": [],
+      "unresolved": [
+        {
+          "pid": 32948,
+          "currentBirth": "2026-12-11T19:13:40.411034Z",
+          "observedBirths": [
+            "2026-12-11T19:13:40.411034Z"
+          ]
+        },
+        {
+          "pid": 23704,
+          "currentBirth": "2026-12-11T19:13:41.039266Z",
+          "observedBirths": [
+            "2026-12-11T19:13:41.039266Z"
+          ]
+        }
+      ],
+      "noProcessesKilled": true
+    }
+  ],
+  "originalFailedStatusUnchanged": true,
+  "closeError": [
+    {
+      "name": "Error",
+      "message": "browserType.connectOverCDP: connect ECONNREFUSED 127.0.0.1:54716\nCall log:\n\u001b[2m  - <ws preparing> retrieving websocket url from http://127.0.0.1:54716\u001b[22m\n",
+      "code": null
+    }
+  ]
+}

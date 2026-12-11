@@ -1,0 +1,19 @@
+{
+  "source": "evidence/2026-12-11T19-12-56-566Z-docx-html-qualification.json",
+  "sourceSHA": "1d7d16116a4dc0a6320f3018e6bdb92adf77637fcca21591a7ff2f232fc9692f",
+  "observedPids": 37,
+  "gracefulCloseRequested": false,
+  "noForcedStop": true,
+  "ownedScratchRemoved": true,
+  "observations": [
+    {
+      "current": [],
+      "allObservedBirthsAbsent": true,
+      "observedPidCount": 37,
+      "reused": [],
+      "unresolved": [],
+      "noProcessesKilled": true
+    }
+  ],
+  "originalFailedStatusUnchanged": true
+}

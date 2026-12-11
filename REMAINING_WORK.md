@@ -1,5 +1,21 @@
 # Remaining work audit
 
+2026-12-11 UTC N-08 **solid DOCX table-style shading implemented, browser
+qualification still open**. The private engine resolves default/named
+styles, inherited bands, edge rows/columns and corners with bounded state and
+keeps direct overrides. Explicit condition masks, exact table geometry and
+patterned shading are still out of scope. Two headless attempts failed before
+navigation at the unchanged blank baseline, with zero conversions. The retry
+had 272 valid samples and the absolute clean process tree ranged from
+271.027 to 514.672 MiB. Both runs' exact scratch was removed after all
+owned births were proven absent. No rendered-color, performance, or public
+claim. Reuse the existing fixture and oracle only when the unchanged baseline
+can settle in a normal-service headless environment; do not repeat this launch
+unchanged. [First run](evidence/2026-12-11T19-12-56-566Z-docx-html-qualification.json) ·
+[Retry](evidence/2026-12-11T19-24-02-699Z-docx-html-qualification.json) ·
+[First cleanup](evidence/2026-12-11T19-23-25-041Z-docx-table-style-owned-recovery.json) ·
+[Retry cleanup](evidence/2026-12-11T19-27-34-076Z-docx-table-style-owned-recovery.json).
+
 2026-12-11 UTC U-08 / M-08 **MP3 and ADTS leading ID3 source disclosure
 verified**. First plain ID3v2.3/v2.4 tags disclose common text and artwork
 declarations with a maximum of 64 header reads and no frame payloads.

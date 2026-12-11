@@ -1,4 +1,4 @@
-// Exact, narrowly scoped follow-up for one recorded failed headless run.
+// Exact, narrowly scoped follow-up for the two recorded failed headless runs.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { lstat, readFile, realpath, rm, writeFile } from "node:fs/promises";
@@ -12,10 +12,12 @@ import { queryReliableProcessIdentity } from "./lib/reliable-owned-identity.mjs"
 import { reconcileChromiumBirths } from "./lib/reconcile-chromium-births.mjs";
 
 assert.equal(process.platform, "win32");
-assert.equal(process.argv.length, 2);
+assert.ok(process.argv.length === 2 || (process.argv.length === 3 && process.argv[2] === "--retry"));
 const root = path.resolve(import.meta.dirname, "..");
-const source = "evidence/2026-12-11T19-12-56-566Z-docx-html-qualification.json";
-const sourceSHA = "1d7d16116a4dc0a6320f3018e6bdb92adf77637fcca21591a7ff2f232fc9692f";
+const [stamp, sourceSHA, scratch, inode, born] = process.argv[2] === "--retry"
+  ? ["19-24-02-699Z", "4ff001b0189c1d4b4bde8cba27d1f01389ee623df9ac1d7b1c4c2fce0642b513", "cy6Mo9", "1125899908625095", "2026-12-11T19:24:23.354Z"]
+  : ["19-12-56-566Z", "1d7d16116a4dc0a6320f3018e6bdb92adf77637fcca21591a7ff2f232fc9692f", "4IMkny", "3096224745599132", "2026-12-11T19:13:32.808Z"];
+const source = `evidence/2026-12-11T${stamp}-docx-html-qualification.json`;
 const sha = value => createHash("sha256").update(value).digest("hex");
 const bytes = await readFile(path.join(root, source));
 assert.equal(sha(bytes), sourceSHA);
@@ -31,7 +33,7 @@ assert.equal(sha(raw), r.nativeArchive.decodedSha256);
 const samples = JSON.parse(raw);
 const { identity, observedPids } = r.browserCleanup;
 assert.deepEqual(identity, r.browserLaunchIdentity);
-const work = path.join(root, "work"), directory = path.join(work, "docx-html-qualification-4IMkny");
+const work = path.join(root, "work"), directory = path.join(work, `docx-html-qualification-${scratch}`);
 assert.equal(await realpath(directory), directory);
 assert.equal(path.dirname(directory), await realpath(work));
 assert.equal(r.launchArguments.find(arg => arg.startsWith("--user-data-dir=")), "--user-data-dir=" + path.join(directory, "profile"));
@@ -39,8 +41,8 @@ const verifyScratch = async () => {
   const info = await lstat(directory, { bigint: true });
   assert.ok(info.isDirectory() && !info.isSymbolicLink());
   assert.equal(String(info.dev), "1887170595");
-  assert.equal(String(info.ino), "3096224745599132");
-  assert.equal(info.birthtime.toISOString(), "2026-12-11T19:13:32.808Z");
+  assert.equal(String(info.ino), inode);
+  assert.equal(info.birthtime.toISOString(), born);
   assert.equal(await realpath(directory), directory);
 };
 await verifyScratch();

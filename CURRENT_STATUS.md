@@ -1,8 +1,29 @@
 # Current project checkpoint
 
-Updated 2026-12-11 (local). Read this first after resuming; then follow the cited receipts.
+Updated 2026-12-12 (local). Read this first after resuming; then follow the cited receipts.
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
+
+## DOCX table-style shading implemented; two browser runs stopped before conversion
+
+Private DOCX-to-HTML now resolves solid named/default table styles, inheritance,
+bands, and corner precedence. A fixed CSS rule applies final-row colors without
+buffering the table. Explicit cell clears, direct overrides, and nested tables
+remain distinct. Explicit condition masks and geometry/pattern fidelity are not
+implemented. Both headless runs stopped at the unchanged 30 s/five-sample/
+8 s/2% clean blank baseline, with zero app requests or conversions. The raw
+blank process trees varied from 303.473 to 431.184 MiB and 271.027 to
+514.672 MiB respectively, with no missing samples. These are absolute blank
+totals, not conversion increments. The retry skipped app-only storage cleanup
+on `about:blank` and requested graceful closure; the startup instability and
+slow child teardown remained. Both exact scratch directories were later
+removed after proving all observed births gone and leaving recycled PIDs alone.
+Do not repeat this launch unchanged without evidence of a stable default-service
+blank control on a headless host. Saved CSS colors remain unverified.
+[First run](evidence/2026-12-11T19-12-56-566Z-docx-html-qualification.json) ·
+[Retry](evidence/2026-12-11T19-24-02-699Z-docx-html-qualification.json) ·
+[First cleanup](evidence/2026-12-11T19-23-25-041Z-docx-table-style-owned-recovery.json) ·
+[Retry cleanup](evidence/2026-12-11T19-27-34-076Z-docx-table-style-owned-recovery.json).
 
 ## MP3 and ADTS AAC report leading ID3 declarations
 

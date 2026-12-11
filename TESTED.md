@@ -1,5 +1,31 @@
 # Tested conversion ledger
 
+2026-12-11 UTC **DOCX table-style retry: clean Chrome unstable again**.
+`72bfc12c` changed only teardown. Zero app requests and zero conversions.
+272 valid native samples, 11–28 concurrent processes, 48 observed PIDs,
+and 271.027–514.672 MiB absolute private memory before app navigation.
+App-origin cleanup was skipped on the blank page and an owned graceful close
+was issued; child teardown outlasted the initial cleanup window. A follow-up
+census proved all original births absent (two recycled PIDs left alone); only
+that run's owned scratch was removed. Protected source unchanged. Do not replay
+an unchanged launch; neither blank journal is a conversion measurement.
+[Retry](evidence/2026-12-11T19-24-02-699Z-docx-html-qualification.json) ·
+[Owned cleanup](evidence/2026-12-11T19-27-34-076Z-docx-table-style-owned-recovery.json).
+
+2026-12-11 UTC **private DOCX table-style pilot: no conversion**. On
+`b4135378`, 69 focused tests, lint, TypeScript, and the production build passed.
+The native fixture and independent output oracle passed their pre-browser
+reference plus 17 rejection controls. The headless run stopped at the
+unchanged 30 s/five samples/8 s/2% blank stability requirement, before any
+app request or saved output. The initial teardown tried app-origin storage on
+`about:blank`; later recovery verified all 37 observed Chromium births absent
+and removed the exact owned scratch without another stop request. Protected
+`test.mkv` size and hash matched. No computed output colors, speed, new memory
+acceptance, promotion, or manual picker claim.
+[Pilot](evidence/2026-12-11T19-12-56-566Z-docx-html-qualification.json) ·
+[Held cleanup](evidence/2026-12-11T19-19-57-623Z-docx-table-style-owned-recovery.json) ·
+[Owned cleanup](evidence/2026-12-11T19-23-25-041Z-docx-table-style-owned-recovery.json).
+
 2026-12-11 UTC **leading MP3/ADTS ID3 declarations in production**.
 Pilot `b2b6f18e` stopped before browser launch because the test mirror of
 `Blob.slice` lacked an omitted-end default; zero browser requests, owned

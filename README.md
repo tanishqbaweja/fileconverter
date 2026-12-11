@@ -63,8 +63,17 @@ recreating Word's exact paragraph extent. Direct table backgrounds apply to
 HTML cells, with row exceptions and cell overrides. Nested tables resolve
 their own properties. Vertically merged cells keep the anchor cell's color;
 conflicting continuation colors are disclosed, not rendered as separate bands.
-Exact Word table extents, conditional table styles, patterned/automatic shading,
-and list-marker backgrounds are omitted. No original CSS is emitted.
+The private implementation also resolves default and named table-style inheritance,
+including supported row/column banding, edge rows/columns and corner colors
+selected by the table's look settings. It follows
+[Word's conditional precedence](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-oi29500/14452bbe-be4d-4dbb-90e6-3d23ae9361bc);
+last-column effects require a declared grid. Generated static CSS applies the
+last-row color without buffering the table. Explicit per-row/cell conditional
+masks, exact Word table extents, patterned/automatic shading, list-marker
+backgrounds and other table-style effects are omitted. No original CSS is emitted.
+Computed browser colors for inherited table styles still await qualification;
+the [latest attempt](evidence/2026-12-11T19-24-02-699Z-docx-html-qualification.json)
+stopped at the clean-browser baseline before opening the converter.
 The [private shading and recovery test](evidence/2026-12-11T10-43-14-425Z-docx-html-qualification.json)
 validated all 14 formatting segments in four real headless Chrome saves.
 The [combined paragraph and run shading test](evidence/2026-12-11T10-52-35-127Z-docx-html-qualification.json)
