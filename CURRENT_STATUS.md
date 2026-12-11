@@ -4,6 +4,36 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Borrowed MKV writes: no repeatable speed or peak-memory gain
+
+On `6aa2df3e`, four fresh normal-service Brave trials ordered
+copy/borrow/borrow/copy used one 142,615,516 B input and the same unshared
+JSPI core, page, worker, destination contract and reader. All four
+142,687,663 B MP4s matched the independent full-content oracle and were
+deleted; each borrow transferred every byte without the app-owned copy.
+Candidate time went **2.486→2.584 s** (+3.9%) and **4.842→2.022 s**
+(−58.2%). Whole-tree conversion peaks went **+0.461 / −31.637 MiB**.
+Cleanup was lower in both pairs (−14.707 / −3.465 MiB), but that does not
+establish a repeatable speed or peak-memory benefit. Cache state was
+not controlled. All arms stayed under the unchanged 250/96 MiB gates.
+
+Keep the copying writer as default. Do not repeat this exact experiment
+or advance borrowed writes to 5.35 GB solely on these results. No scale
+or release claim; the large-file failed gates remain open.
+[Comparison and native archives](evidence/2026-12-11T18-46-13-139Z-mkv-unshared-borrow-write-ab.json).
+
+## Private borrowed MKV writer: exact small recovery
+
+On `6aa2df3e` with authenticated unshared JSPI and normal-service headless
+Brave, the small borrowed writer produced three exact 11,894,121 B MP4s.
+All bytes went through borrowed views without the app-owned copy. Full
+packet/decoded-content checks, cancellation after 10,907,600 B, injected
+write rejection and both recoveries passed. Whole tree **216.281 MiB**;
+cleanup **72.926 MiB**. All owned data removed, 27 observed births gone
+(one PID was reused and left untouched), original unchanged. This does not
+establish OS zero-copy, memory savings, speed, large scale or release.
+[Recovery proof](evidence/2026-12-11T18-43-25-902Z-mkv-unshared-borrow-small.json).
+
 ## Private MKV native candidate: unshared JSPI
 
 Existing direct MKV Wasm uses shared memory even with no codec helper pool.
@@ -31,11 +61,9 @@ cleanup **67.914 MiB** over loaded idle. All owned scratch and 30 observed
 browser processes cleared; the protected source was unchanged.
 [Browser and build evidence](evidence/2026-12-11T11-27-06-345Z-mkv-hevc-header-core-production-static-small.json).
 
-Next qualify the borrow-only writer change against this unshared copying
-control in matched order, without increasing buffer, backpressure or
-memory limits. The small result gives no matched speed or memory change,
-native picker, large-file acceptance or public promotion. Do not rerun
-this unchanged control solely to recreate evidence.
+The matched experiment is recorded above. The small result gives no
+matched speed or memory change, native picker, large-file acceptance or
+public promotion. Do not rerun this unchanged control solely to recreate evidence.
 
 ## Private DOCX-to-HTML preserves solid direct table backgrounds
 

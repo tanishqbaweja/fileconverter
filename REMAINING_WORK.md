@@ -1,5 +1,23 @@
 # Remaining work audit
 
+2026-12-11 UTC M-03 / P-06 / P-08 / T-07 **borrowed writer not adopted**.
+Exact four-arm 142 MB copy/borrow/borrow/copy comparison yielded the same
+fully validated bytes and removed one app-owned copy in both candidate arms.
+Candidate cleanup improved by 14.707 / 3.465 MiB; conversion peaks moved
++0.461 / −31.637 MiB and times +3.9% / −58.2%. No repeated peak or speed
+win. Keep copying as the default; do not repeat this exact A/B or use it to
+reopen large/public qualification. The private candidate remains reproducible.
+[Evidence](evidence/2026-12-11T18-46-13-139Z-mkv-unshared-borrow-write-ab.json).
+
+2026-12-11 UTC M-03 / P-06 / P-08 / T-07 **borrowed-write small gate
+passed**. Actual private unshared Wasm passes a bounded view to the async
+writer while the native call is suspended. It rejects shared buffers and
+does not change one-write backpressure, admission, or whole-tree limits.
+Exact output/cancel/write-error recovery and cleanup verified at
+216.281 MiB. No savings or speed conclusion from this small run; use
+the matched sustained experiment before reconsidering the default.
+[Evidence](evidence/2026-12-11T18-43-25-902Z-mkv-unshared-borrow-small.json).
+
 2026-12-11 UTC M-03 / P-06 / P-08 **unshared Wasm candidate build recipe**.
 Separately recompile the same FFmpeg copy-only components and H.264 probe
 without pthread support, rather than relink shared objects. Require exact

@@ -1,5 +1,38 @@
 # Tested conversion ledger
 
+2026-12-11 UTC **matched unshared MKV writer A/B: no reproducible speed
+or peak-memory win**. `6aa2df3e`; same pinned 142,615,516 B source,
+normal-service Brave, production app/inspector/worker, private unshared
+JSPI and direct handle. Copy/borrow/borrow/copy saved identical 142,687,663 B
+MP4s, exact SHA-256 `0bdeb092bc39da25ad379a2783d82da7bdc352e3f873cd4528fc1d8e4dada0c0`,
+linked to the retained independent complete packet/decoded-content oracle
+by exact output bytes. 142,687,663 B copied in each control and zero app
+copy in both borrowed jobs. All reads <=256 KiB, writes <=1 MiB and one
+pending operation. Worker elapsed **2.486/2.584/2.022/4.842 s** in
+execution order; complete-tree peaks **162.020/162.480/143.602/175.238
+MiB**. Cleanup above loaded idle **52.547/37.840/50.656/54.121 MiB**.
+Exact reversal pairs show mixed time/peak, lower cleanup both. No OS-cache
+intervention or OS-zero-copy claim. All 1,717 native rows archived, all
+112 conversion-window samples valid; no forbidden requests or forced stop,
+owned output/fixture/profile/package/server removed and protected source
+unchanged. Keep default copying; no unchanged replay, scaling or promotion.
+[Comparison](evidence/2026-12-11T18-46-13-139Z-mkv-unshared-borrow-write-ab.json).
+
+2026-12-11 UTC **borrowed unshared MKV writer passes small adverse control**.
+Same native artifact and normal-service Brave 159.1.101.63, headless;
+`6aa2df3e` uses a private flag only. Three 11,894,121 B outputs,
+all `19adadcc74ba2a2acde01de262303ba2dcc43035de371999160c115eb7d750e9`,
+independent complete packet/decoded-video/PCM equality. Each passed the
+entire output to the existing file API from native views: zero bytes copied
+to an app-owned slot. Payload cancel after 10,907,600 B and real attempted
+3,727 B fault followed by exact recovery; one pending operation. Native
+whole-tree **216.281 MiB**, 297 valid and zero unavailable active samples,
+cleanup **72.926 MiB**. One reused PID reconciled without targeting it;
+27 recorded births, all generated media/profiles, package and server gone.
+Original hash unchanged. Scoped tests, typecheck, lint and build passed.
+No speed or memory-savings comparison, scaling, native picker, or promotion.
+[Evidence](evidence/2026-12-11T18-43-25-902Z-mkv-unshared-borrow-small.json).
+
 2026-12-11 UTC **unshared JSPI passes private MKV small gate with copying
 writer unchanged**. Hosted `48770883256` verified all ten control artifacts,
 component flags, actual 24–64 MiB unshared Wasm, unchanged entry signature,
