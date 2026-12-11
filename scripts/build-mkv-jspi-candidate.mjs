@@ -48,11 +48,15 @@ async function prepareLink(build, out) {
 async function compile() {
   const runtime = await createOwnedRuntimeScratch("mkv-jspi-builder-");
   try {
+    // reproduce-nondocker.sh intentionally puts the SDK Node on PATH for
+    // Emscripten. The repository build helper must keep the workflow Node.
+    const workflowNode = await realpath(process.execPath);
+    assert.ok(path.isAbsolute(workflowNode));
     const original = await bounded(path.join(root, "media/ffmpeg"), "build-mkv-edit-list-candidate.mjs", 65536);
     const builder = deriveMkvJspiHostedBuilder(original.toString("utf8"));
     const file = path.join(runtime.directory, "builder.mjs"); await writeFile(file, builder.generated, { flag: "wx" });
     const child = spawn(process.execPath, [file, "--verify-hevc-header-reproduction"], { cwd: root, windowsHide: true,
-      env: { ...runtime.env, WITHIN_MKV_JSPI_LINK_HELPER: import.meta.filename }, stdio: "inherit" });
+      env: { ...runtime.env, WITHIN_MKV_JSPI_NODE: workflowNode, WITHIN_MKV_JSPI_LINK_HELPER: import.meta.filename }, stdio: "inherit" });
     await new Promise((resolve, reject) => {
       child.once("error", reject);
       child.once("close", (code, signal) => code === 0 ? resolve() : reject(new Error(`Dual native linker exited ${code}/${signal}`)));
@@ -104,7 +108,15 @@ async function verify({ ci, job }) {
   console.log(JSON.stringify(receipt));
 }
 
+assert.equal(process.version, "v24.7.0", "The JSPI build helper needs the exact workflow Node, not the SDK PATH alias");
 const args = process.argv.slice(2), owner = await verifyOwner(process.env);
+if (args[0] === "--verify-node-pin" || args[0] === "--prepare-link") {
+  assert.equal(await realpath(process.execPath), process.env.WITHIN_MKV_JSPI_NODE);
+}
 if (args[0] === "--prepare-link") { assert.equal(args.length, 3); await prepareLink(args[1], args[2]); }
+else if (args[0] === "--verify-node-pin") {
+  assert.equal(args.length, 1);
+  console.log(JSON.stringify({ status: "workflow-node-verified-after-sdk-path-change", node: process.version }));
+}
 else if (args[0] === "--verify") { assert.equal(args.length, 1); await verify(owner); }
 else { assert.deepEqual(args, []); await compile(); }

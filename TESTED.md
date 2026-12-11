@@ -1,12 +1,20 @@
 # Tested conversion ledger
 
+2026-12-11 UTC **first private JSPI dual build failed before candidate link**.
+Run 48720565467 on `497042e1` reached its helper under SDK Node 22.16.0;
+the log reports `ERR_UNKNOWN_FILE_EXTENSION` for a repository `.ts`
+dependency. Workflow Node itself was 24.7.0. Post-step owned cleanup
+passed and GitHub reports no artifacts. Repaired the nested command to
+use the exact workflow Node executable; preflight runs before any native
+compile. Nine focused contract tests passed. No browser or benchmark data.
+
 2026-12-11 UTC **prepared private corrected MKV dual-link native build**.
 Ten focused checks cover the existing exact artifact contracts and the
 reversible suspension-only linker derivation, including refusal of changed
 parents. Candidate has a separate hosted run and scratch output path. No
 runtime change, browser run, media upload or quality/memory/speed claim.
 The private handoff added two focused control tests. Hosted run
-`48720565467` on `497042e1` is live in its link step at last observation;
+`48720565467` on `497042e1` was live in its link step at this checkpoint;
 source verification and pinned non-Docker SDK steps passed. Handoff
 `cd8d76ee` keeps this run bound and rejects another branch, a changed
 archive, or an expired artifact. Do not start a duplicate hosted build.

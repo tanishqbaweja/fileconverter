@@ -9,12 +9,23 @@ const here = name => readFile(new URL(`../${name}`, import.meta.url), "utf8");
 test("dual native recipe preserves the exact Asyncify link and shares its already built library and wrapper", async () => {
   const base = deriveMkvEditListBuildRecipe(await here("media/ffmpeg/reproduce-nondocker.sh"), { exactAac: true }).generated;
   const dual = deriveMkvDualLinkRecipe(base);
-  const extra = '  node "${WITHIN_MKV_JSPI_LINK_HELPER:?}" --prepare-link "${BUILD_ROOT}" "${OUTPUT_ROOT}"\n' +
+  const extra = '  "${WITHIN_MKV_JSPI_NODE:?}" "${WITHIN_MKV_JSPI_LINK_HELPER:?}" --prepare-link "${BUILD_ROOT}" "${OUTPUT_ROOT}"\n' +
     '  WITHIN_BUILD_CORE_FILTER=within-direct ./build-remux-jspi.sh\n';
+  const preflight = '"${WITHIN_MKV_JSPI_NODE:?}" "${WITHIN_MKV_JSPI_LINK_HELPER:?}" --verify-node-pin\n';
   assert.equal(dual.generated.split(extra).length, 2);
-  assert.equal(dual.generated.replace(extra, ""), base);
+  assert.equal(dual.generated.split(preflight).length, 2);
+  assert.equal(dual.generated.replace(extra, "").replace(preflight, ""), base);
+  assert.ok(dual.generated.indexOf(preflight) > dual.generated.indexOf('  export PATH="$(dirname "${EMSDK_NODE}"):${PATH}"'));
+  assert.ok(dual.generated.indexOf(preflight) < dual.generated.indexOf('assert_work_path "${BUILD_ROOT}"'));
   assert.ok(dual.generated.indexOf(extra) > dual.generated.indexOf('  cp -- "${BUILD_ROOT}/ffmpeg/COPYING.LGPLv3"'));
   assert.throws(() => deriveMkvDualLinkRecipe(base + "\n"));
+});
+
+test("the nested build helper is bound to the workflow Node after Emscripten changes PATH", async () => {
+  const driver = await here("scripts/build-mkv-jspi-candidate.mjs");
+  assert.match(driver, /const workflowNode = await realpath\(process\.execPath\)/);
+  assert.match(driver, /WITHIN_MKV_JSPI_NODE: workflowNode/);
+  assert.match(driver, /assert.equal\(process\.version, "v24\.7\.0"/);
 });
 
 test("only browser suspension and candidate output directory change, not ABI, threads, I/O, or memory settings", async () => {

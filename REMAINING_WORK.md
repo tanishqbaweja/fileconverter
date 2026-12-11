@@ -1,5 +1,13 @@
 # Remaining work audit
 
+2026-12-11 UTC M-03 / P-06 / P-08 **correct the first JSPI native build
+failure**. Hosted 48720565467 failed before candidate linking when the
+nested helper used SDK Node 22.16.0 and could not load a TypeScript
+dependency. Cleanup succeeded and zero code/media artifacts were uploaded.
+Candidate helper now uses the pinned absolute workflow Node 24.7.0 and
+verifies the same executable immediately after the SDK changes `PATH`.
+Nine relevant tests passed; no linker, output or acceptance policy change.
+
 2026-12-11 UTC M-03 / P-06 / P-08 **prepare a distinct native suspension
 candidate**. Same exact corrected wrapper, FFmpeg sources and library
 configuration compile once; default and private JSPI links share them.

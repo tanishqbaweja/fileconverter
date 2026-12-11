@@ -30,9 +30,13 @@ export function deriveMkvJspiLink(source) {
 export function deriveMkvDualLinkRecipe(asyncifyRecipe) {
   assert.equal(sha(asyncifyRecipe), MKV_JSPI_PARENT_RECIPE);
   const boundary = '  cp -- "${BUILD_ROOT}/ffmpeg/COPYING.LGPLv3" "${OUTPUT_ROOT}/LICENSE.ffmpeg-lgpl3"\n';
-  return guardedReplace(asyncifyRecipe, [[boundary, boundary +
-    '  node "${WITHIN_MKV_JSPI_LINK_HELPER:?}" --prepare-link "${BUILD_ROOT}" "${OUTPUT_ROOT}"\n' +
-    '  WITHIN_BUILD_CORE_FILTER=within-direct ./build-remux-jspi.sh\n']]);
+  const sdkPathBoundary = '  export PATH="$(dirname "${EMSDK_NODE}"):${PATH}"\nfi\n';
+  const helper = '"${WITHIN_MKV_JSPI_NODE:?}" "${WITHIN_MKV_JSPI_LINK_HELPER:?}"';
+  return guardedReplace(asyncifyRecipe, [
+    [sdkPathBoundary, sdkPathBoundary + `${helper} --verify-node-pin\n`],
+    [boundary, boundary + `  ${helper} --prepare-link "\${BUILD_ROOT}" "\${OUTPUT_ROOT}"\n` +
+      '  WITHIN_BUILD_CORE_FILTER=within-direct ./build-remux-jspi.sh\n'],
+  ]);
 }
 
 export function deriveMkvJspiHostedBuilder(source) {

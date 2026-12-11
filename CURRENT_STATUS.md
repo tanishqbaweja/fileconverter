@@ -4,7 +4,7 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
-## Corrected MKV: a suspension-only native candidate is ready to build
+## Corrected MKV: pin the JSPI helper to the workflow Node
 
 The private direct core currently uses Asyncify for browser I/O. A prior
 matched private VPX experiment supports measuring JSPI, but its memory
@@ -20,12 +20,16 @@ and speed gates still need actual matched evidence before considering
 this candidate. [Workflow](.github/workflows/mkv-jspi-candidate.yml).
 
 Hosted [run 48720565467](https://github.com/tanishqbaweja/fileconverter/actions/runs/48720565467)
-on `497042e1` passed source checks and SDK setup, and was still linking
-both variants at the last observation. Do not redispatch while it is live.
+on `497042e1` failed after the control link and before the JSPI link. The
+helper inherited the SDK Node 22.16.0 on `PATH` and could not import a
+repository `.ts` dependency. Owned cleanup passed and GitHub lists zero
+artifacts. The repair passes the workflow Node 24.7.0 by absolute path
+and checks it after the SDK changes `PATH` but before compiling.
 `cd8d76ee` prepares the private Brave handoff: exact successful job, bounded
 and SHA-pinned archive, checked ABI/declared memory, real static delivery
 with no response rewriting, then the existing quality/cancel/fault gates.
-13 relevant focused checks and affected lint passed. No browser run yet.
+Nine focused guard and regression checks passed after the repair.
+No candidate artifact or browser evidence from the first run.
 
 ## Private MKV reader now releases before destination finalization
 
