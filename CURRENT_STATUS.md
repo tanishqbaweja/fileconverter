@@ -4,6 +4,28 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Private DOCX-to-HTML preserves solid Word run shading
+
+Direct and inherited solid run shading now uses validated RGB or the
+bounded package theme. Highlighting wins; an explicit highlight clear
+reveals the applicable shading, and a shading clear does not leak
+the inherited background. Patterns, automatic shading, and paragraph,
+table and list-marker backgrounds remain out.
+
+The first `29d34b33` browser output passed all 14 content checks, but
+the new warnings displaced an older limitation from the eight-warning
+UI history. Related disclosures are now grouped without increasing the
+cap. On `30f2a14c` headless Chrome 159 saved four byte-identical
+295,617 B HTML files from a 38,187 B DOCX; the same hash as the pilot.
+All 14 segments independently validated; 17 altered outputs rejected.
+Real-payload cancel, injected write error and recovery passed. Peak
+complete tree **89.027 MiB** above blank; worst completed-job cleanup
+**32.656 MiB** above idle. All generated files and profiles removed,
+protected original unchanged. No new scaling, manual picker, layout
+or public qualification.
+[Initial failure](evidence/2026-12-11T10-39-31-374Z-docx-html-qualification.json) ·
+[Corrected browser gate](evidence/2026-12-11T10-43-14-425Z-docx-html-qualification.json).
+
 ## Known-opacity SVG input still rules out simple split blur passes
 
 Installed Chrome updated to **159.0.8154.58**; these are internally matched

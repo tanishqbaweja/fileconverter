@@ -1,5 +1,16 @@
 # Remaining work audit
 
+2026-12-11 UTC N-08 **direct/inherited solid DOCX run shading
+verified privately**, including internal theme/RGB fallback, fixed
+highlight precedence, clear overrides and pattern non-approximation.
+Grouped disclosures fit the unchanged warning cap. Four exact
+browser HTML outputs, 14 independently verified segments, real
+cancellation/fault recovery, 89.027 MiB whole tree and 32.656 MiB
+worst cleanup. Paragraph/table/list-marker backgrounds, patterned
+shading and broad layout/route qualification remain open. No public
+promotion or scaling claim.
+[Browser evidence](evidence/2026-12-11T10-43-14-425Z-docx-html-qualification.json).
+
 2026-12-11 UTC N-05 **exact-opacity SVG controls reject split-pass
 shortcuts**. Chrome 159, exact unfiltered alpha at 255/128/64/17, yet
 direct and split blur orders and single-axis product differ.

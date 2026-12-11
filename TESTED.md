@@ -1,5 +1,23 @@
 # Tested conversion ledger
 
+2026-12-11 UTC **private DOCX solid run shading and disclosure**.
+Pilot `29d34b33` passed physical HTML validation on one output but
+failed when the bounded UI warning list lost an existing disclosure.
+`30f2a14c` grouped related notices with the same cap: normal-service
+Chrome 159, four identical 295,617 B HTML outputs, including recovery.
+All SHA-256 `e36abc32b631fae6377412da88166d87a411f065afc8d8ab3bcffde05f3e6ac2`,
+same as pilot. Independent streaming HTML parser verified every one
+of 14 segments and rejected 17 altered controls. Payload cancel
+after 2,424,832 B, real write fault, no leftovers. 427 valid active
+tree samples, none unavailable, 89.027 MiB over blank and 32.656 MiB
+maximum completed-job cleanup above idle. Bounded 64 KiB writes,
+one pending operation, zero denied traffic; exact `test.mkv` SHA
+preserved. Runtime, outputs and server removed; 41 observed PIDs
+absent, with owned-root fallback after a matching identity. Build
+and focused checks passed. No public, scale, layout, or speed claim.
+[Pilot](evidence/2026-12-11T10-39-31-374Z-docx-html-qualification.json) ·
+[Corrected gate](evidence/2026-12-11T10-43-14-425Z-docx-html-qualification.json).
+
 2026-12-11 UTC **known-opacity SVG SourceAlpha and split orders**.
 `a5256f55` headless installed Chrome 159.0.8154.58, different browser
 code from the previous 158 comparison, all six arms same current

@@ -60,6 +60,8 @@ uses the same inheritance chain and the bounded package theme/RGB resolver.
 Highlighting overrides shading; clearing highlighting exposes the applicable
 shading. Patterned and automatic shading, paragraph/table backgrounds, and
 list-marker backgrounds are omitted. No original CSS is emitted.
+The [private shading and recovery test](evidence/2026-12-11T10-43-14-425Z-docx-html-qualification.json)
+validated all 14 formatting segments in four real headless Chrome saves.
 The private converter preserves [Word run alignment](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.verticaltextalignment?view=openxml-3.0.1)
 as semantic HTML superscript/subscript. It resolves document defaults, named
 paragraph and character styles, and direct values; an explicit baseline resets
