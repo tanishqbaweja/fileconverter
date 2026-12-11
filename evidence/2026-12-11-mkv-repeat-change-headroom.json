@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 1,
+  "scope": "Offline planning: four failed normal-service production direct remux repeat traces, same exact 5.35 GB generated media; not a matched benchmark, fix, or qualification",
+  "acceptanceMetricChanged": false,
+  "archivedSamplesMutated": false,
+  "processesExcludedFromAcceptance": false,
+  "browserLaunched": false,
+  "rendererEnvelope": "Hypothetically remove all positive per-sample growth above the last recorded loaded-idle value only for exact-birth renderers present at that endpoint. Keep all unknowns, newly born renderers, services, and other components. Continue to use the original blank for the unchanged measured result. The envelope is not implementable savings and must never be used to pass a test.",
+  "uniformCutEnvelope": "Illustrative hypothetical constant cut equal to the reported Wasm allocation at failed-job stop. Not proof of allocation throughout the window or a claim that Wasm memory can be removed.",
+  "sourceBytes": 5347972392,
+  "sourceSha256": "5583bb8ed097334b08952765ef915c3e8062dd1290c561d4d62e58571389b9a7",
+  "traces": [
+    {
+      "browser": "chrome",
+      "receipt": {
+        "file": "evidence/2026-11-22T07-49-47-193Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json",
+        "sha256": "f06bcbf41fecf4a45561df91a8510d160cd18d5fe69f6c75705232fa086badbe"
+      },
+      "archive": {
+        "file": "evidence/2026-11-22T07-49-47-193Z-mkv-hevc-header-core-production-static-scale-5gb-repeats-production-direct-session1-native.json.gz",
+        "bytes": 103588,
+        "sha256": "6ba4887313d1baacf32e42eb360196bb98fa2a92b729080746354d4978cb27a1",
+        "decodedSha256": "6452185e20a33680494aed5caa8a6c456fb299d5950ba266aaae3e37dfc03806"
+      },
+      "failedJob": 3,
+      "window": {
+        "start": 1795333967472,
+        "end": 1795333979916
+      },
+      "limitBytes": 262144000,
+      "originalBlankBytes": 321724416,
+      "loadedAt": "2026-11-22T07:50:37.5066337Z",
+      "idleRendererCount": 7,
+      "validSamples": 113,
+      "unavailableSamples": 0,
+      "overLimitSamples": 1,
+      "recordedPeak": {
+        "sequence": 1491,
+        "timestamp": "2026-11-22T07:52:58.5997611Z",
+        "actualIncrementBytes": 262963200,
+        "knownIdleRendererGrowthBytes": 220454912,
+        "hypotheticalResidualBytes": 42508288
+      },
+      "recordedPeakOverLimitBytes": 819200,
+      "imaginedUniformCut": {
+        "bytes": 25165824,
+        "remainingPeakOverLimitBytes": 0
+      },
+      "hypotheticalIdleRendererOnly": {
+        "peak": {
+          "sequence": 1418,
+          "timestamp": "2026-11-22T07:52:50.6157610Z",
+          "actualIncrementBytes": 194043904,
+          "knownIdleRendererGrowthBytes": 139825152,
+          "hypotheticalResidualBytes": 54218752
+        },
+        "overLimitSamples": 0,
+        "highestRequiredPermille": 4
+      }
+    },
+    {
+      "browser": "chrome",
+      "receipt": {
+        "file": "evidence/2026-12-08T00-21-23-811Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json",
+        "sha256": "c63c0f68095830d18b9fc9f891c4848a1c4d963197d6a9a7c05aaabd7206b6c4"
+      },
+      "archive": {
+        "file": "evidence/2026-12-08T00-21-23-811Z-mkv-hevc-header-core-production-static-scale-5gb-repeats-production-direct-session1-native.json.gz",
+        "bytes": 116225,
+        "sha256": "7c466c86bf67815b7e5f4af054e92944c48e35873217375503633457a5f23fe0",
+        "decodedSha256": "c3d84955960ba920ab3b0da62ac8deadf756ea627b4452c7cc33ca3d35c581e9"
+      },
+      "failedJob": 2,
+      "window": {
+        "start": 1796689517111,
+        "end": 1796689524401
+      },
+      "limitBytes": 262144000,
+      "originalBlankBytes": 362209280,
+      "loadedAt": "2026-12-08T00:22:45.4856191Z",
+      "idleRendererCount": 7,
+      "validSamples": 65,
+      "unavailableSamples": 1,
+      "overLimitSamples": 10,
+      "recordedPeak": {
+        "sequence": 1661,
+        "timestamp": "2026-12-08T00:25:22.7553795Z",
+        "actualIncrementBytes": 360075264,
+        "knownIdleRendererGrowthBytes": 67756032,
+        "hypotheticalResidualBytes": 292319232
+      },
+      "recordedPeakOverLimitBytes": 97931264,
+      "imaginedUniformCut": {
+        "bytes": 25165824,
+        "remainingPeakOverLimitBytes": 72765440
+      },
+      "hypotheticalIdleRendererOnly": {
+        "peak": {
+          "sequence": 1665,
+          "timestamp": "2026-12-08T00:25:23.1911790Z",
+          "actualIncrementBytes": 352444416,
+          "knownIdleRendererGrowthBytes": 20279296,
+          "hypotheticalResidualBytes": 332165120
+        },
+        "overLimitSamples": 9,
+        "highestRequiredPermille": 4453
+      }
+    },
+    {
+      "browser": "edge",
+      "receipt": {
+        "file": "evidence/2026-12-10T06-22-54-926Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json",
+        "sha256": "9e2e539059349905fe7454e90b24adfb5afe42e2993c64d7ed9ee4aad48fb6ee"
+      },
+      "archive": {
+        "file": "evidence/2026-12-10T06-22-54-926Z-mkv-hevc-header-core-production-static-scale-5gb-repeats-production-direct-session1-native.json.gz",
+        "bytes": 121242,
+        "sha256": "fdec31ae79f63ae0a1f3bef20a774ec6bdd0a14ebeba9b63d4d47c5625533f19",
+        "decodedSha256": "be9479a4928ba3fdecc22da56252181a38ea2474994c57273ce99d93624559a2"
+      },
+      "failedJob": 1,
+      "window": {
+        "start": 1796883936082,
+        "end": 1796884096923
+      },
+      "limitBytes": 262144000,
+      "originalBlankBytes": 417193984,
+      "loadedAt": "2026-12-10T06:25:35.4330378Z",
+      "idleRendererCount": 2,
+      "validSamples": 1337,
+      "unavailableSamples": 3,
+      "overLimitSamples": 19,
+      "recordedPeak": {
+        "sequence": 1491,
+        "timestamp": "2026-12-10T06:28:15.6980548Z",
+        "actualIncrementBytes": 317759488,
+        "knownIdleRendererGrowthBytes": 124276736,
+        "hypotheticalResidualBytes": 193482752
+      },
+      "recordedPeakOverLimitBytes": 55615488,
+      "imaginedUniformCut": {
+        "bytes": 25165824,
+        "remainingPeakOverLimitBytes": 30449664
+      },
+      "hypotheticalIdleRendererOnly": {
+        "peak": {
+          "sequence": 1501,
+          "timestamp": "2026-12-10T06:28:16.8026917Z",
+          "actualIncrementBytes": 278376448,
+          "knownIdleRendererGrowthBytes": 83832832,
+          "hypotheticalResidualBytes": 194543616
+        },
+        "overLimitSamples": 0,
+        "highestRequiredPermille": 448
+      }
+    },
+    {
+      "browser": "brave",
+      "receipt": {
+        "file": "evidence/2026-12-10T21-22-11-971Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json",
+        "sha256": "d823a256abc0ac3142a76d00b2cdcf642b7b0ce1ebc01add5dc81b57f214c001"
+      },
+      "archive": {
+        "file": "evidence/2026-12-10T21-22-11-971Z-mkv-hevc-header-core-production-static-scale-5gb-repeats-production-direct-session1-native.json.gz",
+        "bytes": 67031,
+        "sha256": "2c6dbadb878999d4b81b1503a6cf3f4a48f3ea4644a5405690d8058993618b04",
+        "decodedSha256": "edff7ae4b69e9eed90991d1cb7e456a6c887eb2d0248ed807db21cd8279112f2"
+      },
+      "failedJob": 1,
+      "window": {
+        "start": 1796937827135,
+        "end": 1796937924071
+      },
+      "limitBytes": 262144000,
+      "originalBlankBytes": 221806592,
+      "loadedAt": "2026-12-10T21:23:47.0018821Z",
+      "idleRendererCount": 2,
+      "validSamples": 889,
+      "unavailableSamples": 0,
+      "overLimitSamples": 3,
+      "recordedPeak": {
+        "sequence": 1080,
+        "timestamp": "2026-12-10T21:25:22.0395739Z",
+        "actualIncrementBytes": 322433024,
+        "knownIdleRendererGrowthBytes": 120000512,
+        "hypotheticalResidualBytes": 202432512
+      },
+      "recordedPeakOverLimitBytes": 60289024,
+      "imaginedUniformCut": {
+        "bytes": 25165824,
+        "remainingPeakOverLimitBytes": 35123200
+      },
+      "hypotheticalIdleRendererOnly": {
+        "peak": {
+          "sequence": 1080,
+          "timestamp": "2026-12-10T21:25:22.0395739Z",
+          "actualIncrementBytes": 322433024,
+          "knownIdleRendererGrowthBytes": 120000512,
+          "hypotheticalResidualBytes": 202432512
+        },
+        "overLimitSamples": 0,
+        "highestRequiredPermille": 503
+      }
+    }
+  ]
+}

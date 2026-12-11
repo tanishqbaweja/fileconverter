@@ -1,5 +1,17 @@
 # Tested conversion ledger
 
+2026-12-11 UTC **5.35 GB MKV memory headroom replay (offline only)**.
+Four byte-authenticated normal-service failures on a single exact fixture,
+2,404 valid and four unavailable samples within the failed job windows.
+Original whole-tree increments 250.781/343.395/303.039/307.496 MiB; no
+reclassification as a pass. A uniform 24 MiB reduction would not cover the
+last three. Crediting only positive memory growth from loaded-idle renderers
+proven by exact birth leaves the December Chrome maximum at 316.777 MiB,
+nine samples over budget; it would take at least 44.8%/50.3% of this growth
+to cover each observed Edge/Brave breach with other memory unchanged. Results
+are planning bounds, not measured savings. No conversion, browser, outputs,
+speed test, or protected input access. [Replay](evidence/2026-12-11-mkv-repeat-change-headroom.json).
+
 2026-12-11 UTC **DOCX table-style retry: clean Chrome unstable again**.
 `72bfc12c` changed only teardown. Zero app requests and zero conversions.
 272 valid native samples, 11–28 concurrent processes, 48 observed PIDs,

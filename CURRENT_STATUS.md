@@ -4,6 +4,26 @@ Updated 2026-12-12 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## MKV: quantify the minimum memory change before another full run
+
+Offline replay authenticated four normal-service headless failures on the same
+exact 5.35 GB fixture. Each failed job retained its original blank and whole-tree
+peak. A hypothetical uniform 24 MiB saving (the recorded terminal Wasm size,
+not a realizable saving) still leaves December Chrome, Edge and Brave
+**69.395 / 29.039 / 33.496 MiB** over the unchanged limit.
+
+As a separate planning bound, even eliminating all positive growth of renderers
+already present and birth-verified at loaded idle leaves **316.777 MiB** in
+December Chrome, with nine known samples still failing. The residual maximum is
+not at the original peak. Unknown/new processes, browser services and all other
+memory stay in the calculation. Edge and Brave would need savings equivalent
+to at least **44.8% / 50.3%** of that observed renderer growth across their
+violating samples, if nothing else changed. No implementation or new run has
+achieved those reductions. Keep the route withheld. Do not reserve another large
+run for a Wasm-only tweak or a cross-browser intervention confined to these
+renderers; first measure a distinct candidate against the corresponding target
+on a bounded control. [Reproducible replay](evidence/2026-12-11-mkv-repeat-change-headroom.json).
+
 ## DOCX table-style shading implemented; two browser runs stopped before conversion
 
 Private DOCX-to-HTML now resolves solid named/default table styles, inheritance,

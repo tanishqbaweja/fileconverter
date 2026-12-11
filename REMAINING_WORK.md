@@ -1,5 +1,18 @@
 # Remaining work audit
 
+2026-12-11 UTC P-06 / M-03 / T-07 **minimum memory savings replayed; the
+normal-service large MKV route stays withheld**. Four authenticated failed
+windows on the exact 5.35 GB fixture. Giving a hypothetical constant 24 MiB
+cut still leaves 69.395/29.039/33.496 MiB over budget on December
+Chrome/Edge/Brave. Perfect removal of positive growth only in already-running,
+birth-verified renderers would still leave December Chrome 66.777 MiB over
+at its worst residual sample. Edge/Brave need 44.8%/50.3% of that growth
+removed at all violating times, assuming other contributions unchanged. This
+is a candidate-screening bound only; all raw peaks, unknowns and service bytes
+still count. No new large run or public acceptance. Select a materially
+different measured candidate against these targets, not another buffer or
+unchanged repeat. [Replay](evidence/2026-12-11-mkv-repeat-change-headroom.json).
+
 2026-12-11 UTC N-08 **solid DOCX table-style shading implemented, browser
 qualification still open**. The private engine resolves default/named
 styles, inherited bands, edge rows/columns and corners with bounded state and
