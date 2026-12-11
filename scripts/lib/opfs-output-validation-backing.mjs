@@ -29,6 +29,9 @@ export function bindLargeDocumentOutputValidationBacking(page, profileDirectory,
 export function bindProtectedMkvOutputValidationBacking(page, profileDirectory, entryName, expectedBytes) {
   return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 4 * 1024 ** 3, "test.mp4");
 }
+export function bindSustainedMkvOutputValidationBacking(page, profileDirectory, entryName, expectedBytes) {
+  return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 256 * 1048576, "within-test-scaled-hevc.mp4");
+}
 // Explicit scaling qualification scope, not a change to any released profile
 // or the original-only 4GiB contract. Reads remain three <=4KiB probes; actual
 // >4GiB conversion support is unverified until a real browser test passes.

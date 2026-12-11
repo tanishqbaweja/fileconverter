@@ -1,4 +1,4 @@
-// Private normal-service browser A/B; this small control is not a speed benchmark.
+// Private normal-service browser qualification and bounded diagnostics.
 import "./lib/hidden-unit-subprocesses.mjs";
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
@@ -29,7 +29,7 @@ import { isCompatibilityStaticPath } from "./lib/installed-compatibility-plan.mj
 import { classifyPrivateRequest } from "./lib/private-browser-request.mjs";
 import { selectOwnedLocalBrowserFile } from "./lib/select-owned-local-browser-file.mjs";
 import { encodeBoundedValidationChunk } from "./lib/bounded-validation-chunk.mjs";
-import { bindOpfsOutputValidationBacking, bindLargeAudioOutputValidationBacking, bindProtectedMkvOutputValidationBacking, bindScalingMkvOutputValidationBacking, assertOpfsOutputValidationBackingUnchanged } from "./lib/opfs-output-validation-backing.mjs";
+import { bindOpfsOutputValidationBacking, bindLargeAudioOutputValidationBacking, bindProtectedMkvOutputValidationBacking, bindScalingMkvOutputValidationBacking, bindSustainedMkvOutputValidationBacking, assertOpfsOutputValidationBackingUnchanged } from "./lib/opfs-output-validation-backing.mjs";
 import { cancelBrowserConversionBeforeCleanup } from "./lib/cancel-browser-conversion-before-cleanup.mjs";
 import { compareSmallMkvPacketClocks } from "./lib/mkv-direct-packet-clocks.mjs";
 import { readMkvMp4TimelineBoxes } from "./lib/mkv-mp4-timeline-boxes.mjs";
@@ -49,7 +49,7 @@ import { h264ProbeWrapperSha256 } from "../media/ffmpeg/mkv-h264-probe-decoder-c
 import { h264StartupWrapperSha256 } from "../media/ffmpeg/mkv-h264-startup-candidate.mjs";
 import { assertMkvStartupCore, readStartupComplexReference, startupComplexReference,
   readStartupSmallRegressions, startupSmallRegressions, readStartupProtectedReference, protectedCompleteVideoReference } from "./lib/mkv-startup-core-reference.mjs";
-import { createSmallMkvScalingLoop } from "./lib/mkv-scaling-fixture.mjs";
+import { createSmallMkvScalingLoop, createSustainedMkvSuspensionLoop } from "./lib/mkv-scaling-fixture.mjs";
 import { compareMkvGapAwareVideoPackets } from "./lib/mkv-gap-aware-video-fidelity.mjs";
 import { hevcKnownDtsWrapperSha256 } from "../media/ffmpeg/mkv-hevc-known-dts-candidate.mjs";
 import { headerParserH264Regression, assertHevcHeaderParserCore, readHevcHeaderLoopReference, hevcHeaderLoopReference, assertStartupDtsDisclosure } from "./lib/mkv-hevc-header-core-reference.mjs";
@@ -73,6 +73,7 @@ import { createChromiumBurstRoleWitness } from "./lib/chromium-burst-role-witnes
 import { readBuiltMkvConverterPage, stagePrivateMkvStaticPackage, verifyPrivateMkvStaticAssets, verifyServedMkvConverterPage } from "./lib/mkv-static-package.mjs";
 import { installPageListenerCensus } from "./lib/page-listener-census.mjs";
 import { loadMkvJspiBuildArtifact } from "./lib/mkv-jspi-build-artifact.mjs";
+import { mkvSuspensionAbExtent, mkvSuspensionAbOrder, summarizeMkvSuspensionAb } from "./lib/mkv-suspension-ab.mjs";
 
 assert.equal(process.platform, "win32");
 const stagedDiagnostic = process.argv[2] === "--staged-clock-diagnostic";
@@ -94,10 +95,13 @@ const headerProtectedRepeats = headerProtectedRetention || headerStagedOriginalR
 const headerProtected = headerProtectedRepeats || process.argv[2] === "--hevc-header-parser-protected";
 const headerProductionStaticSmall = process.argv[2] === "--hevc-header-parser-production-static-small-cache";
 const headerProductionStaticRepeats = process.argv[2] === "--hevc-header-parser-production-static-scale-5gb-repeats-cache";
+const headerProductionStaticSuspensionAb = process.argv[2] === "--hevc-header-parser-production-static-suspension-ab-cache";
+const inspectStaticMedia = headerProductionStaticSmall || headerProductionStaticSuspensionAb;
 if (edgeQualification) assert.ok(headerProductionStaticSmall || headerProductionStaticRepeats, "Only small and exact 5.35 GB served-static repeat modes are supported in Edge");
-if (braveQualification) assert.ok(headerProductionStaticSmall || headerProductionStaticRepeats, "Only small and exact 5.35 GB served-static repeat modes are supported in Brave");
+if (braveQualification) assert.ok(inspectStaticMedia || headerProductionStaticRepeats, "Unsupported served-static Brave mode");
 if (traceInputLifecycle) assert.ok(braveQualification && headerProductionStaticSmall, "The input lifecycle trace is a bounded Brave small diagnostic only");
-if (jspiArtifact) assert.ok(braveQualification && headerProductionStaticSmall, "JSPI starts with a private small Brave proof, not scale or release");
+if (jspiArtifact) assert.ok(braveQualification && inspectStaticMedia, "JSPI is restricted to private small and sustained Brave diagnostics");
+if (headerProductionStaticSuspensionAb) assert.ok(braveQualification && jspiArtifact, "The matched diagnostic requires installed Brave and an exact hosted JSPI build");
 const boundSmallRecovery = edgeQualification ? currentEdgeMkvProductionRecovery : braveQualification ? currentBraveMkvProductionRecovery : currentMkvProductionRecovery;
 const inspectQualificationBrowser = edgeQualification ? async () => {
   const timeoutMs = headerProductionStaticRepeats ? 15000 : 5000, start = Date.now();
@@ -115,7 +119,7 @@ const assertQualificationBrowserPinsEqual = alternativeBrowser
   ? (before, after) => assertTimedTextBrowserPinsEqual(alternativeBrowser, before, after) : assertInstalledChromePinsEqual;
 const headerProductionStaticListenerCensus = process.argv[2] === "--hevc-header-parser-production-static-scale-5gb-listener-census-cache";
 const headerProductionStaticRetention = headerProductionStaticListenerCensus || process.argv[2] === "--hevc-header-parser-production-static-scale-5gb-renderer-diagnostic-cache";
-const headerProductionStatic = headerProductionStaticSmall || headerProductionStaticRepeats || headerProductionStaticRetention;
+const headerProductionStatic = inspectStaticMedia || headerProductionStaticRepeats || headerProductionStaticRetention;
 const largeScalingRepeats = headerProductionStaticRepeats || process.argv[2] === "--hevc-header-parser-scale-5gb-repeats";
 const headerProductionDirectReadAb = process.argv[2] === "--hevc-header-parser-production-direct-scale-5gb-read-ab-cache";
 const headerProductionDirectNear10GbIoProfile = process.argv[2] === "--hevc-header-parser-production-direct-scale-near10gb-io-profile-cache";
@@ -126,12 +130,12 @@ const near10GbScaling = headerProductionDirectNear10Gb || process.argv[2] === "-
 const headerStagedCachedCore = headerStagedOriginalRepeats || process.argv[2] === "--hevc-header-parser-production-staged-cache";
 const headerStagedIntegration = headerStagedCachedCore || process.argv[2] === "--hevc-header-parser-production-staged";
 const headerProductionDirectSmall = headerProductionStaticSmall || process.argv[2] === "--hevc-header-parser-production-direct-cache";
-const headerProductionDirect = headerProductionDirectSmall || headerProductionDirectOriginal || headerProductionDirectScaling;
+const headerProductionDirect = headerProductionDirectSmall || headerProductionDirectOriginal || headerProductionDirectScaling || headerProductionStaticSuspensionAb;
 const largeScaling = near10GbScaling || largeScalingRepeats || headerProductionDirectScaling || process.argv[2] === "--hevc-header-parser-scale-5gb";
 const scalingCase = near10GbScaling ? MKV_SCALE_NEAR10GB : MKV_SCALE_5GB;
 const hevcHeaderParser = headerProductionDirect || headerStagedIntegration || largeScaling || headerProtected || !!headerH264Regression || process.argv[2] === "--hevc-header-parser-loop-source-control";
 const hevcKnownDts = hevcHeaderParser || process.argv[2] === "--hevc-known-dts-loop-source-control";
-const scalingLoopControl = headerProductionDirectSmall || (headerStagedIntegration && !headerStagedOriginalRepeats) || largeScaling || ["--hevc-header-parser-loop-source-control", "--hevc-known-dts-loop-source-control", "--h264-startup-loop-source-control"].includes(process.argv[2]);
+const scalingLoopControl = headerProductionDirectSmall || headerProductionStaticSuspensionAb || (headerStagedIntegration && !headerStagedOriginalRepeats) || largeScaling || ["--hevc-header-parser-loop-source-control", "--hevc-known-dts-loop-source-control", "--h264-startup-loop-source-control"].includes(process.argv[2]);
 const startupProtectedRepeats = process.argv[2] === "--h264-startup-protected-repeats";
 const startupProtected = startupProtectedRepeats || process.argv[2] === "--h264-startup-protected";
 const probeHevcControl = startupHevcControl || process.argv[2] === "--h264-probe-decoder-hevc-control";
@@ -277,12 +281,13 @@ if (jspiArtifact) {
   report.diagnosticOnly = true;
   report.scope += " Uses the authenticated JSPI linker candidate instead of the retained Asyncify content-oracle core, only at the private localhost URLs. Not a matched speed or memory-delta claim.";
 }
+if (headerProductionStaticSuspensionAb) report.scope = "Counterbalanced Asyncify/JSPI test on one 128–256 MiB HEVC/AAC input in fresh normal-service Brave sessions. Unmodified production page, worker and destination adapter; only private static native assets differ. Not scale, headed or release acceptance.";
 const hashFile = async file => {
   const hash = createHash("sha256");
   for await (const bytes of createReadStream(file, { highWaterMark: 262144 })) hash.update(bytes);
   return hash.digest("hex");
 };
-const prefix = `evidence/${stamp}-mkv-${headerProductionStatic ? `hevc-header-core-production-static-${headerProductionStaticSmall ? "small" : headerProductionStaticRetention ? "scale-5gb-renderer-diagnostic" : "scale-5gb-repeats"}` : headerProductionDirect ? `hevc-header-core-production-direct-${headerProductionDirectOriginal ? "original-repeats" : headerProductionDirectScaling ? `scale-${near10GbScaling ? "near10gb" : "5gb"}${headerProductionDirectReadAb ? "-read-ab" : headerProductionDirectIoProfile ? "-io-profile" : ""}` : "small"}` : headerStagedOriginalRepeats ? "hevc-header-core-production-staged-original-repeats" : headerStagedIntegration ? "hevc-header-core-production-staged" : near10GbScaling ? "hevc-header-core-scale-near10gb" : largeScaling ? `hevc-header-core-scale-5gb${largeScalingRepeats ? "-repeats" : ""}` : headerProtected ? `hevc-header-core-protected${headerProtectedRetention ? "-retention-diagnostic" : headerProtectedRepeats ? "-repeats" : ""}` : headerH264Regression ? `hevc-header-core-${headerH264Regression}` : hevcHeaderParser ? "hevc-header-parser-loop-source-control" : hevcKnownDts ? "hevc-known-dts-loop-source-control" : scalingLoopControl ? "startup-core-loop-source-control" : startupProtectedRepeats ? "startup-core-protected-repeats" : startupProtected ? "startup-core-protected" : startupHevcControl ? "startup-core-hevc-control" : startupSimpleControl ? "startup-core-no-b-control" : fixedHevcBaseline ? "fixed-input-hevc-baseline" : probeHevcControl ? "probe-decoder-hevc-control" : positiveStartCandidate ? "startup-dts-positive" : startupCandidate ? "startup-dts-bframes" : bframeControl ? "probe-decoder-bframes" : complexTimeline ? "exact-aac-complex" : protectedFullDecode ? "exact-aac-protected-full-decode" : protectedRepeats ? "exact-aac-protected-repeats" : protectedMode ? "exact-aac-protected" : sustained ? "exact-aac-sustained" : compareDestinations ? "exact-aac-destination-control" : exactAacCandidate ? "edit-list-aac-candidate" : editListCandidate ? "edit-list-candidate" : stagedDiagnostic ? "staged-clock" : "direct-reuse"}`;
+const prefix = headerProductionStaticSuspensionAb ? `evidence/${stamp}-mkv-hevc-header-core-production-static-suspension-ab` : `evidence/${stamp}-mkv-${headerProductionStatic ? `hevc-header-core-production-static-${headerProductionStaticSmall ? "small" : headerProductionStaticRetention ? "scale-5gb-renderer-diagnostic" : "scale-5gb-repeats"}` : headerProductionDirect ? `hevc-header-core-production-direct-${headerProductionDirectOriginal ? "original-repeats" : headerProductionDirectScaling ? `scale-${near10GbScaling ? "near10gb" : "5gb"}${headerProductionDirectReadAb ? "-read-ab" : headerProductionDirectIoProfile ? "-io-profile" : ""}` : "small"}` : headerStagedOriginalRepeats ? "hevc-header-core-production-staged-original-repeats" : headerStagedIntegration ? "hevc-header-core-production-staged" : near10GbScaling ? "hevc-header-core-scale-near10gb" : largeScaling ? `hevc-header-core-scale-5gb${largeScalingRepeats ? "-repeats" : ""}` : headerProtected ? `hevc-header-core-protected${headerProtectedRetention ? "-retention-diagnostic" : headerProtectedRepeats ? "-repeats" : ""}` : headerH264Regression ? `hevc-header-core-${headerH264Regression}` : hevcHeaderParser ? "hevc-header-parser-loop-source-control" : hevcKnownDts ? "hevc-known-dts-loop-source-control" : scalingLoopControl ? "startup-core-loop-source-control" : startupProtectedRepeats ? "startup-core-protected-repeats" : startupProtected ? "startup-core-protected" : startupHevcControl ? "startup-core-hevc-control" : startupSimpleControl ? "startup-core-no-b-control" : fixedHevcBaseline ? "fixed-input-hevc-baseline" : probeHevcControl ? "probe-decoder-hevc-control" : positiveStartCandidate ? "startup-dts-positive" : startupCandidate ? "startup-dts-bframes" : bframeControl ? "probe-decoder-bframes" : complexTimeline ? "exact-aac-complex" : protectedFullDecode ? "exact-aac-protected-full-decode" : protectedRepeats ? "exact-aac-protected-repeats" : protectedMode ? "exact-aac-protected" : sustained ? "exact-aac-sustained" : compareDestinations ? "exact-aac-destination-control" : exactAacCandidate ? "edit-list-aac-candidate" : editListCandidate ? "edit-list-candidate" : stagedDiagnostic ? "staged-clock" : "direct-reuse"}`;
 const ffmpeg = "C:/ffmpeg/bin/ffmpeg.exe", ffprobe = "C:/ffmpeg/bin/ffprobe.exe";
 const runNative = (file, args, env, timeout = 90000) => execute(file, args, { cwd: root, env, windowsHide: true, timeout, maxBuffer: 2097152 });
 const probe = async (file, env) => JSON.parse((await runNative(ffprobe, ["-v", "error", "-count_packets", "-show_streams", "-show_format", "-of", "json", file], env, near10GbScaling ? 180000 : 90000)).stdout);
@@ -309,7 +314,7 @@ const decodedPcm = async (file, env) => {
   assert.match(result, /^0,a,SHA256=[a-f0-9]{64}$/i);
   return result;
 };
-const disk = await statfs(root), diskRequired = largeScaling ? scalingCase.requiredDiskBytes : (protectedMode ? 8192 : sustained ? 2048 : 512) * mib;
+const disk = await statfs(root), diskRequired = largeScaling ? scalingCase.requiredDiskBytes : (protectedMode ? 8192 : sustained || headerProductionStaticSuspensionAb ? 2048 : 512) * mib;
 assert.ok(disk.bavail * disk.bsize >= diskRequired, "Insufficient repository disk scratch for the selected case");
 if (sustained || largeRun) report.diskPreflight = { availableBytes: disk.bavail * disk.bsize, requiredBytes: diskRequired };
 const protectedPath = path.join(root, "test.mkv");
@@ -489,9 +494,13 @@ async function validateLoopSourceOutput(fixture, output, baseline, env, row) {
   }
   v.video = await (hevcKnownDts ? compareMkvGapAwareVideoPackets : compareMkvVideoPackets)(probeMkvVideoPackets(fixture, 0, { cwd: root, env }),
     probeMkvVideoPackets(output, 0, { cwd: root, env }), { sourceIndex: 0, outputIndex: 0, sourceReorderDepth: baseline.probe.streams[0].has_b_frames });
-  assert.equal(v.video.packets, largeScaling ? scalingCase.expectedVideoPackets : 576);
+  assert.equal(v.video.packets, largeScaling ? scalingCase.expectedVideoPackets : baseline.expectedVideoPackets ?? 576);
   v.aac = await compareMkvSustainedAac(probeMkvSustainedAac(fixture, { cwd: root, env }), probeMkvSustainedAac(output, { cwd: root, env }));
   assert.equal(v.aac.initialSkipSamples, 1024);
+  if (headerProductionStaticSuspensionAb) {
+    assert.match(v.outputProbe.format.format_name, /mp4/);
+    assert.equal(v.aac.packets, Number(baseline.probe.streams[1].nb_read_packets));
+  }
   if (largeScaling) {
     assert.equal(v.aac.packets, Number(baseline.probe.streams[1].nb_read_packets));
     const codec = async file => JSON.parse((await runNative(ffprobe, ["-v", "error", "-show_streams", "-show_data_hash", "sha256", "-show_entries",
@@ -523,14 +532,14 @@ async function validateLoopSourceOutput(fixture, output, baseline, env, row) {
   if (hevcKnownDts) {
     const decode = async file => (await runNative(ffmpeg, ["-v", "error", "-xerror", "-threads", "1", "-noautorotate", "-i", file,
       "-map", "0:v:0", "-map", "0:a:0", "-c:v", "rawvideo", "-pix_fmt", "yuv420p", "-fps_mode", "passthrough",
-      "-c:a", "pcm_s16le", "-f", "streamhash", "-hash", "sha256", "-"], env)).stdout.trim();
+      "-c:a", "pcm_s16le", "-f", "streamhash", "-hash", "sha256", "-"], env, headerProductionStaticSuspensionAb ? 180000 : 90000)).stdout.trim();
     v.sourceDecodedHashes = baseline.decodedHashes ??= await decode(fixture);
     v.outputDecodedHashes = await decode(output);
     assert.match(v.sourceDecodedHashes, /^0,v,SHA256=[a-f0-9]{64}\r?\n1,a,SHA256=[a-f0-9]{64}$/);
     assert.equal(v.outputDecodedHashes, v.sourceDecodedHashes, "Complete decoded video or PCM changed");
     v.completeDecodedVideoAndPcmEqual = true;
   }
-  await runNative(ffmpeg, ["-v", "error", "-xerror", "-threads", "1", "-i", output, "-map", "0:v:0", "-map", "0:a:0", "-f", "null", "-"], env);
+  await runNative(ffmpeg, ["-v", "error", "-xerror", "-threads", "1", "-i", output, "-map", "0:v:0", "-map", "0:a:0", "-f", "null", "-"], env, headerProductionStaticSuspensionAb ? 180000 : 90000);
   v.fullDecode = true; v.candidateGate = { passed: true };
 }
 const assets = new Set();
@@ -597,6 +606,12 @@ const port = async () => {
 async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
   const candidate = Boolean(baseline.candidate), staged = mode === "staged" || mode === "edit-list";
   const result = { mode, status: "running", requests: 0, workerResponses: 0, directEngineRequests: { module: 0, wasm: 0 }, forbiddenRequests: [], cases: [], failures: [] };
+  if (headerProductionStaticSuspensionAb) {
+    result.suspensionMode = baseline.jspiExperiment ? "jspi" : "asyncify";
+    result.fixtureSha256 = await hashFile(fixture);
+    assert.equal(result.fixtureSha256, report.fixture.sha256);
+    console.log(JSON.stringify({ status: "starting-sustained-arm", suspension: result.suspensionMode, arm: report.arms.length + 1 }));
+  }
   if (headerProductionDirectReadAb) {
     result.byobMode = baseline.byobMode;
     result.ioProfileModule = baseline.ioProfileModule.proof;
@@ -625,7 +640,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
     if (losslessJournal) await losslessJournal.appendBatch({ ...batch, samples: batch.samples.map(s => ({ ...s,
       phase: activeAt === undefined ? "baseline" : duringConversion(Date.parse(s.timestamp)) ? "conversion" : scalingValidation ? "independent-validation" : "cleanup" })) });
     const view = scalingView ? scalingView.select(batch, { validation: scalingValidation, duringConversion }) : batch.samples;
-    assert.ok(samples.length + view.length <= (largeScaling ? 20000 : protectedFullDecode || headerProtected ? 20000 : protectedMode ? 9000 : 3000), "Finite native journal"); samples.push(...view);
+    assert.ok(samples.length + view.length <= (largeScaling ? 20000 : protectedFullDecode || headerProtected ? 20000 : protectedMode ? 9000 : headerProductionStaticSuspensionAb ? 7500 : 3000), "Finite native journal"); samples.push(...view);
     // Start a diagnostic query without awaiting it. Budget failure still
     // triggers the same cancellation on the same native batch.
     try { burstRoleWitness?.observe(batch.samples, time => duringConversion(time)); }
@@ -671,9 +686,9 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       }
       if (headerProductionStatic) {
         assert.deepEqual(packageLayout.qualifiedBuild, { head: baseline.candidate.proof.head, runId: baseline.candidate.proof.runId });
-        if (jspiArtifact) assert.deepEqual(packageLayout.experimentalBuild, baseline.jspiExperiment.proof.job);
+        if (baseline.jspiExperiment) assert.deepEqual(packageLayout.experimentalBuild, baseline.jspiExperiment.proof.job);
         result.staticPackage = { snapshot: packageLayout.snapshot, assets: await verifyPrivateMkvStaticAssets(server.baseURL, packageLayout),
-          browserResponseBodiesOverridden: 0, ...(jspiArtifact ? { experimentalBuild: packageLayout.experimentalBuild } : {}) };
+          browserResponseBodiesOverridden: 0, ...(baseline.jspiExperiment ? { experimentalBuild: packageLayout.experimentalBuild } : {}) };
       } else if (headerProductionDirect) directHeaders = await directQualificationHeaders(server.baseURL, result.releaseWorker.asset);
     }
     const profile = path.join(runtime.directory, "profile");
@@ -710,7 +725,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
         result.burstRoleWitnessUnavailable = true;
       }
     }
-    if (headerProductionStaticSmall) {
+    if (inspectStaticMedia) {
       const inspectors = [...assets].filter(name => /^\/assets\/media-source-inspection\.worker-[\w-]+\.js$/.test(name));
       assert.equal(inspectors.length, 1, "Expected one compiled media inspection worker");
       const [asset] = inspectors;
@@ -865,7 +880,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       assert.ok(!largeRun || (!fault && !cancel), "Large acceptance jobs do not use the small adverse cases");
       const selected = headerProductionDirectSmall && cancel ? baseline.cancellationFixture.file : fixture;
       const row = { fault, selection: await guard(protectedMode ? selectExactLocalOriginal(page, selected) : selectOwnedLocalBrowserFile(page, selected, fixtureRuntime.directory)) };
-      if (headerProductionStaticSmall) {
+      if (inspectStaticMedia) {
         await guard(page.getByTestId("media-inspection-status").getByText(/These stream facts came from bounded local header reads/).waitFor({ state: "attached", timeout: 10000 }));
         row.mediaInspectionRendered = true;
       }
@@ -875,7 +890,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       if (retention) assert.equal((await retention.capture(`job-${result.cases.length}-before`)).error, null);
       await guard(page.locator('[data-testid="format-select"]').selectOption(profileId));
       await captureListenerCalls("beforeStart");
-      if (traceInputLifecycle) row.inputLifecycleWindow = { clickStartedAt: Date.now(), terminalObservedAt: null, outputRemovedAt: null };
+      if (traceInputLifecycle || headerProductionStaticSuspensionAb) row.inputLifecycleWindow = { clickStartedAt: Date.now(), terminalObservedAt: null, outputRemovedAt: null };
       if (cancel && (sustained || headerProductionDirectSmall)) {
         await guard(page.locator('[data-testid="convert-button"]').click());
         const minimumBytes = headerProductionDirectSmall ? 65536 : 2 * mib;
@@ -931,11 +946,11 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
           row.rendererCheckpointActive = checkpoint.error === null && checkpoint.state?.jobState === "running";
         }
       }
-      await guard(page.waitForFunction(() => ["complete", "error", "cancelled"].includes(window.__WITHIN_TEST__?.getState().jobState), undefined, { timeout: largeRun ? 180000 : 45000 }));
+      await guard(page.waitForFunction(() => ["complete", "error", "cancelled"].includes(window.__WITHIN_TEST__?.getState().jobState), undefined, { timeout: largeRun || headerProductionStaticSuspensionAb ? 180000 : 45000 }));
       if (largeRun) { protectedTerminal = Date.now(); row.conversionWindow.end = protectedTerminal; }
-      if (traceInputLifecycle) row.inputLifecycleWindow.terminalObservedAt = Date.now();
+      if (traceInputLifecycle || headerProductionStaticSuspensionAb) row.inputLifecycleWindow.terminalObservedAt = Date.now();
       const state = await page.evaluate(() => window.__WITHIN_TEST__.getState()); row.state = state.jobState; row.metrics = state.metrics;
-      if (traceInputLifecycle) {
+      if (traceInputLifecycle || headerProductionStaticSuspensionAb) {
         const life = row.metrics?.mkvInputLifecycle;
         assert.ok(life && life.opened > 0 && life.released === life.opened && life.releaseFailures === 0, "Every opened worker BYOB reader must release");
         const times = [row.inputLifecycleWindow.clickStartedAt, life.nativeReadyAt, life.nativeSettledAt, life.inputFinalizedAt, row.inputLifecycleWindow.terminalObservedAt];
@@ -979,13 +994,19 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
         if (near10GbScaling) assertNear10GbExtent(row.metrics.outputBytes);
         else if (largeScaling) assertLargeScalingExtent(row.metrics.outputBytes);
         else if (protectedMode) assert.ok(row.metrics.outputBytes >= mkvProtectedCopy.minOutputBytes && row.metrics.outputBytes <= mkvProtectedCopy.maxOutputBytes);
-        else if (sustained) assert.ok(row.metrics.outputBytes >= minSustainedBytes && row.metrics.outputBytes <= maxSustainedBytes);
+        else if (sustained || headerProductionStaticSuspensionAb) assert.ok(row.metrics.outputBytes >= minSustainedBytes && row.metrics.outputBytes <= maxSustainedBytes);
         else assert.ok(row.metrics.outputBytes > (complexTimeline ? 400000 : 2 * mib) && row.metrics.outputBytes <= (scalingLoopControl ? 16 : 8) * mib);
-        const bind = scalingLoopControl ? bindScalingMkvOutputValidationBacking : protectedMode ? bindProtectedMkvOutputValidationBacking : sustained ? bindLargeAudioOutputValidationBacking : bindOpfsOutputValidationBacking;
+        const bind = headerProductionStaticSuspensionAb ? bindSustainedMkvOutputValidationBacking : scalingLoopControl ? bindScalingMkvOutputValidationBacking : protectedMode ? bindProtectedMkvOutputValidationBacking : sustained ? bindLargeAudioOutputValidationBacking : bindOpfsOutputValidationBacking;
         const binding = await bind(page, profile, name, row.metrics.outputBytes); row.binding = binding.proof;
         if (scalingLoopControl) {
           scalingValidation = largeScaling;
-          try { await validateLoopSourceOutput(fixture, binding.file, baseline, env, row); }
+          try {
+            if (headerProductionStaticSuspensionAb && baseline.sustainedReference) {
+              const outputSha256 = await hashFile(binding.file);
+              assert.deepEqual({ outputSha256, outputBytes: row.metrics.outputBytes }, baseline.sustainedReference);
+              row.validation = { outputSha256, independentValidation: "Complete file hash equals the independently packet/clock/structure/decode-validated output from this session series", candidateGate: { passed: true } };
+            } else await validateLoopSourceOutput(fixture, binding.file, baseline, env, row);
+          }
           finally { scalingValidation = false; }
           if (largeScaling) row.validation.startupDisclosure = assertStartupDtsDisclosure(state.warnings, true);
           await assertOpfsOutputValidationBackingUnchanged(binding); await remove(name);
@@ -1145,7 +1166,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
         assert.equal(row.metrics.peakPendingOperations, 1); assert.equal(row.metrics.pendingOperations, 0);
       }
       assert.deepEqual(await entries(), []); row.outputRemoved = true;
-      if (traceInputLifecycle) row.inputLifecycleWindow.outputRemovedAt = Date.now();
+      if (traceInputLifecycle || headerProductionStaticSuspensionAb) row.inputLifecycleWindow.outputRemovedAt = Date.now();
       if (repeatJobs) {
         await drain();
         row.memory = summarizeProtectedWindow(samples, row.conversionWindow, result.blank.privateBytes);
@@ -1186,7 +1207,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       if (headerProductionStaticListenerCensus) assert.equal(result.listenerRegistrationCensus.activeAfter1GiB?.jobState, "running", "No active listener census; diagnostic incomplete");
     }
     if (headerProductionDirectIoProfile) assert.ok(result.cases[0].ioProfile, "Diagnostic did not produce valid timing; content and cleanup checks ran separately");
-    if (headerProductionStaticSmall) {
+    if (inspectStaticMedia) {
       assert.equal(result.mediaInspection.created, result.cases.length, "One dedicated media inspector per selection");
       assert.equal(result.mediaInspection.closed, result.mediaInspection.created, "All source inspectors must retire while the page is live");
     }
@@ -1201,14 +1222,14 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
     if (candidate) {
       assert.deepEqual(result.engineResponses, result.directEngineRequests);
       if (headerProductionDirectOriginal) assert.deepEqual(result.engineResponses, { module: protectedJobs, wasm: protectedJobs });
-      if (headerProductionDirectScaling || headerProductionStaticSmall) {
+      if (headerProductionDirectScaling || inspectStaticMedia) {
         const runs = headerProductionStaticSmall ? 5 : headerProductionStaticRepeats ? protectedJobs : 1;
         assert.deepEqual(result.engineResponses, { module: runs, wasm: runs });
       }
-      assert.equal(result.cases.length, repeatJobs ? protectedJobs : largeRun ? 1 : sustained || headerProductionDirect ? 5 : exactAacCandidate && !compareDestinations ? 4 : 3, "Candidate failed initial timing/trim/PCM/edit-list gate; do not replay");
+      assert.equal(result.cases.length, repeatJobs ? protectedJobs : largeRun || headerProductionStaticSuspensionAb ? 1 : sustained || headerProductionDirect ? 5 : exactAacCandidate && !compareDestinations ? 4 : 3, "Candidate failed initial timing/trim/PCM/edit-list gate; do not replay");
       const successes = result.cases.filter(row => !row.fault && !row.cancel);
       assert.ok(successes.every(row => row.validation.candidateGate.passed));
-      if (exactAacCandidate && !largeRun) assert.equal(successes[0].validation.outputSha256, successes[1].validation.outputSha256, "Recovery changed a deterministic output");
+      if (exactAacCandidate && !largeRun && !headerProductionStaticSuspensionAb) assert.equal(successes[0].validation.outputSha256, successes[1].validation.outputSha256, "Recovery changed a deterministic output");
       result.status = scalingLoopControl ? "passed-loop-source-fidelity-control" : fixedHevcBaseline ? "passed-fixed-input-hevc-baseline" : probeHevcControl ? "passed-probe-decoder-hevc-regression" : complexTimeline ? "passed-complex-exact-aac-direct-reuse" : protectedFullDecode ? "passed-protected-complete-video-decode" : protectedRepeats ? "passed-protected-repeat-session" : protectedMode ? "passed-first-protected-exact-aac-direct-reuse" : sustained ? "passed-sustained-exact-aac-destination-arm" : compareDestinations ? "passed-small-exact-aac-destination-arm" : "passed-unpublished-small-staged-clock-control";
     } else result.status = staged ? "completed-staged-timeline-diagnostic-not-acceptance" : "passed-private-small-direct-control";
   } catch (error) {
@@ -1317,7 +1338,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
     if (result.status !== "failed-not-acceptance" && (!result.memory || result.memory.incrementalPrivateMiB > 250 ||
         result.memory.cleanupAboveIdleMiB === null || result.memory.cleanupAboveIdleMiB > 96)) fail(new Error("Unchanged native peak/cleanup gate failed"));
     if (errorSeen) { result.status = "failed-not-acceptance"; result.failures.push(String(errorSeen).slice(0, 2048)); }
-    const archiveMode = headerProductionDirectReadAb ? `${mode}-${report.arms.indexOf(result) + 1}-${result.byobMode}`
+    const archiveMode = headerProductionStaticSuspensionAb ? `${report.arms.indexOf(result) + 1}-${result.suspensionMode}` : headerProductionDirectReadAb ? `${mode}-${report.arms.indexOf(result) + 1}-${result.byobMode}`
       : repeatJobs ? `${mode}-session${report.arms.indexOf(result) + 1}` : mode;
     const raw = Buffer.from(JSON.stringify(samples)), packed = gzipSync(raw), file = `${prefix}-${archiveMode}-native.json.gz`;
     await writeFile(path.join(root, file), packed, { flag: "wx" }); result.archive = { file, bytes: packed.length, sha256: sha(packed), decodedSha256: sha(raw) };
@@ -1366,6 +1387,7 @@ try {
     "scripts/lib/production-worker-binding.mjs", "scripts/lib/mkv-hevc-header-core-reference.mjs", hevcHeaderLoopReference.file);
   if (traceInputLifecycle) sourceFiles.push("lib/conversion-protocol.ts", "workers/mkv-input-reader-lifecycle.ts");
   if (jspiArtifact) sourceFiles.push("scripts/lib/mkv-jspi-build-artifact.mjs", "scripts/lib/mkv-jspi-build-recipe.mjs", "scripts/build-mkv-jspi-candidate.mjs");
+  if (scalingLoopControl) sourceFiles.push("scripts/lib/mkv-suspension-ab.mjs");
   if (alternativeBrowser) sourceFiles.push("scripts/lib/timed-text-browser-pins.mjs", "scripts/lib/timed-text-browser-control.mjs",
     "scripts/lib/installed-chrome-pin.mjs", "scripts/lib/installed-compatibility-plan.mjs",
     "scripts/lib/graceful-owned-chromium-cleanup.mjs", "scripts/lib/owned-chromium-cleanup.mjs",
@@ -1585,6 +1607,36 @@ try {
       assert.equal(report.readAb.result.comparable, true, "A/B incomplete; not optimization evidence");
       report.status = "completed-production-direct-5gb-read-ab-not-acceptance";
     } else report.status = headerProductionStaticRetention ? "completed-production-static-5gb-renderer-diagnostic-not-acceptance" : headerProductionStaticRepeats ? "passed-production-static-5gb-repeats-not-public-acceptance" : headerProductionDirectIoProfile ? "completed-production-direct-near10gb-io-attribution-not-acceptance" : headerProductionDirectScaling ? "passed-unmodified-production-direct-scaling-not-repeats-or-public-acceptance" : near10GbScaling ? "passed-first-real-near10gb-scaling-not-repeats-or-public-acceptance" : largeScalingRepeats ? "passed-real-5gb-scaling-repeats-not-public-acceptance" : "passed-first-real-5gb-scaling-not-repeats-or-public-acceptance";
+  } else if (headerProductionStaticSuspensionAb) {
+    assert.ok(jspiExperiment);
+    assertHevcHeaderParserCore(candidate.proof);
+    const created = await createSustainedMkvSuspensionLoop(fixtureRuntime);
+    const baseline = { browser: await inspectQualificationBrowser(), probe: await probe(created.file, fixtureRuntime.env),
+      packetHashes: await packets(created.file, fixtureRuntime.env), expectedVideoPackets: created.expectedVideoPackets, candidate };
+    assert.equal(Number(baseline.probe.streams[0].nb_read_packets), created.expectedVideoPackets);
+    const { file, ...fixture } = created;
+    report.fixture = { ...fixture, sha256: await hashFile(file), sourceProbe: baseline.probe, sourcePacketHashes: baseline.packetHashes };
+    report.suspensionAb = { order: mkvSuspensionAbOrder, extent: mkvSuspensionAbExtent, freshBrowserSessions: true,
+      samePhysicalInputAcrossArms: true, destinationContract: "one fresh browser-owned real destination handle on the repository test volume per arm",
+      nativePickerExercised: false, osCachesDropped: false };
+    for (const [index, suspension] of mkvSuspensionAbOrder.entries()) {
+      baseline.jspiExperiment = suspension === "jspi" ? jspiExperiment : undefined;
+      await arm("production-direct", file, fixtureRuntime, baseline);
+      const current = report.arms.at(-1);
+      assert.equal(current.ownedRuntimeRemoved, true);
+      if (current.status === "passed-loop-source-fidelity-control" && !baseline.sustainedReference) {
+        const [job] = current.cases;
+        baseline.sustainedReference = { outputSha256: job.validation.outputSha256, outputBytes: job.metrics.outputBytes };
+      }
+      // Try each distinct engine once even if one fails. Never repeat a
+      // failed first pair or go on if a second-pair gate fails.
+      if (index >= 1 && report.arms.some(a => a.status !== "passed-loop-source-fidelity-control")) break;
+    }
+    assert.equal(await hashFile(file), report.fixture.sha256);
+    assertQualificationBrowserPinsEqual(await inspectQualificationBrowser(), baseline.browser);
+    report.suspensionAb.result = summarizeMkvSuspensionAb(report.arms, report.fixture);
+    assert.equal(report.suspensionAb.result.comparable, true, "Matched series incomplete; not speed, memory-delta or scale evidence");
+    report.status = "completed-private-brave-suspension-ab-not-scale-or-public-acceptance";
   } else if (scalingLoopControl) {
     const created = await createSmallMkvScalingLoop(fixtureRuntime);
     const baseline = { browser: await inspectQualificationBrowser(), probe: await probe(created.file, fixtureRuntime.env),
