@@ -4,6 +4,25 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## MKV writer finalization alone did not reproduce the browser-root growth
+
+The same production writer handled identical **256 MiB** synthetic writes
+in two fresh normal-service headless Brave sessions, with no selected
+source or media engine. The committed output matched the independent
+whole-file SHA-256; abort left zero published bytes. From the stable
+pre-finalization to post-finalization endpoints, the same browser root
+changed by **+0.004 MiB** on commit and **+7.621 MiB** on abort. Unlink
+changed it by **−0.285 / −0.035 MiB**. Whole-tree peaks across the complete
+control windows were **80.625 / 67.055 MiB**; cleanup was **−3.285 /
+18.918 MiB** above the respective loaded idles. This rules out this
+write-only workload as a reproduction, not an input/output interaction
+or transient shorter than native sampling. No promotion or speed claim.
+Next compare an explicitly bounded physical source-stream extent with
+the current tail-to-EOF BYOB source (same per-read bounds and writer).
+Reject any content/speed regression or absent cleanup improvement; avoid
+another output-only test or an unchanged multi-gigabyte rerun.
+[Writer-control evidence](evidence/2026-12-11T06-29-31-284Z-mkv-io-finalization-controls.json).
+
 ## MKV cleanup: source removal did not release the browser-root memory
 
 Joining the previously retained role census to both raw endpoints by PID

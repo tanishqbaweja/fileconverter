@@ -1,5 +1,16 @@
 # Remaining work audit
 
+2026-12-11 UTC M-03 / P-06 / P-08 / T-07 **the writer-only control
+did not reproduce browser-root retention**. Same production writer
+and paced 256 MiB synthetic bytes, normal Brave, separate commit and
+abort arms; exact committed output hash; abort published zero bytes.
+Whole-tree peaks 80.625/67.055 MiB; cleanup −3.285/18.918 MiB above
+each loaded idle. Birth-matched root delta across finalization
++0.004/+7.621 MiB and across unlink −0.285/−0.035 MiB. No media or
+source, no transport interaction conclusion, no release. Move to
+a distinct source extent candidate; cleanup and scale remain open.
+[Evidence](evidence/2026-12-11T06-29-31-284Z-mkv-io-finalization-controls.json).
+
 2026-12-11 UTC M-03 / P-06 / P-08 / T-07 **separate sustained JSPI
 cleanup trace identifies different owners of retained memory**. Retained
 prior role census confirms the +64.516 MiB birth was a renderer; the root

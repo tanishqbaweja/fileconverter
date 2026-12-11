@@ -1,5 +1,20 @@
 # Tested conversion ledger
 
+2026-12-11 UTC **normal Brave production writer commit/abort controls**.
+`82b71972`, no source file selected or generated, no media engine.
+Two fresh headless normal-service sessions wrote the same deterministic
+268,435,456 B in 256 backpressured 1 MiB writes. Committed output full
+SHA-256 `681267c06f0bc7042b7fd33a635f31618cac8050c67f66afd03456620587bda5`;
+abort left zero published bytes. Whole control window peaks
+80.625/67.055 MiB (387/453 valid; zero unavailable); cleanup
+−3.285/18.918 MiB over loaded idle. Same-birth browser root
+delta pre→post finalization +0.004/+7.621 MiB and post-validation→unlink
+−0.285/−0.035 MiB. Separate windows: result does not exclude short
+transients or combinations with reads/native work. Zero refused
+requests, both entries removed, both browser trees and scratch removed
+with no forced exit. `test.mkv` not opened. No speed or release claim.
+[Report and raw memory archives](evidence/2026-12-11T06-29-31-284Z-mkv-io-finalization-controls.json).
+
 2026-12-11 UTC **normal cleanup and post-gate source/navigation trace**.
 One headless normal-service Brave JSPI run on `2f684754` saved the exact
 validated 142,687,663 B MP4, verified by full SHA against the independent
