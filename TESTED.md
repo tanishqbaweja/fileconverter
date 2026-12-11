@@ -1,5 +1,22 @@
 # Tested conversion ledger
 
+2026-12-11 UTC **8 MiB physical BYOB windows rejected on matched
+sustained JSPI run**. Headless Brave normal services, same source
+142,615,516 B, identical production page/worker/inspector/JSPI/writer.
+Tail/window/window/tail produced exact 142,687,663 B MP4 SHA
+`0bdeb092bc39da25ad379a2783d82da7bdc352e3f873cd4528fc1d8e4dada0c0`
+against the full independent content oracle. Peaks 157.125/179.039/
+151.438/134.406 MiB over blank, 40/15/11/10 valid and 0 unavailable
+conversion samples; cleanup 62.387/50.574/44.945/44.984 MiB over idle.
+Conversion 4.196/1.556/1.133/1.077 s. Candidate 17 physical-boundary
+reopens, 18/18 readers released in each arm, 585/587 reads, maximum
+256 KiB, one pending operation, 24 MiB Wasm. Peak increased in both
+pairings; no consistent speed gain. No forbidden requests or forced
+stop; generated files, profiles and owned births removed; protected
+file unchanged. Local build, TypeScript, scoped lint and related unit
+tests passed. No large, manual-picker or public claim.
+[Report and four archives](evidence/2026-12-11T06-39-30-341Z-mkv-hevc-header-core-production-static-suspension-input-window-ab.json).
+
 2026-12-11 UTC **normal Brave production writer commit/abort controls**.
 `82b71972`, no source file selected or generated, no media engine.
 Two fresh headless normal-service sessions wrote the same deterministic

@@ -1,5 +1,16 @@
 # Remaining work audit
 
+2026-12-11 UTC M-03 / P-06 / P-08 / T-07 **reject 8 MiB physical source
+windows as an optimization**. Same native JSPI, production app and
+writer, 142,615,516 B input, four verified identical MP4s. The 8 MiB
+variant raised whole-tree peak by **21.914/17.031 MiB** in both pairings.
+Cleanup improved by 11.813 MiB once and 0.039 MiB in reverse; time
+4.196→1.556 s then 1.077→1.133 s. No paired gain, 5.35 GB replay or
+public eligibility. Do not repeat this candidate unchanged; continue
+another audited release blocker while a distinct MKV improvement is
+identified.
+[Evidence](evidence/2026-12-11T06-39-30-341Z-mkv-hevc-header-core-production-static-suspension-input-window-ab.json).
+
 2026-12-11 UTC M-03 / P-06 / P-08 / T-07 **the writer-only control
 did not reproduce browser-root retention**. Same production writer
 and paced 256 MiB synthetic bytes, normal Brave, separate commit and

@@ -4,6 +4,24 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## The 8 MiB MKV reader is not an optimization
+
+Four fresh normal Brave JSPI sessions on `ec25b8ee` ran tail/window/window/tail
+on the exact 142,615,516-byte source and verified the identical
+142,687,663-byte MP4 against the earlier full content oracle. Both window
+runs exercised 17 boundary reopens and released all 18 readers. The
+window increased whole-tree conversion peaks in **both** orders:
+**+21.914 / +17.031 MiB**. Cleanup was **−11.813 / −0.039 MiB** relative
+to tail, and timings went in opposite directions: **4.196→1.556 s** and
+**1.077→1.133 s**. All runs passed the diagnostic caps; that is not a
+repeatable speed win or enough large-file headroom. Do not adopt the
+windowed reader, retest it unchanged, or advance it to 5.35 GB.
+The code stays behind a localhost-only qualification flag; the default
+and public routes are unchanged. Keep the large-MKV row open and resume
+a separate audited release blocker unless a distinct native/renderer
+change is backed by evidence.
+[Comparison and raw archives](evidence/2026-12-11T06-39-30-341Z-mkv-hevc-header-core-production-static-suspension-input-window-ab.json).
+
 ## MKV writer finalization alone did not reproduce the browser-root growth
 
 The same production writer handled identical **256 MiB** synthetic writes
