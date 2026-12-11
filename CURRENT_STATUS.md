@@ -19,6 +19,11 @@ retaining candidate code. No media is sent to CI. The output-copy experiment
 is not enabled: first obtain a verified build, then check exact independent
 browser output with the unchanged writer before comparing the borrowed-write
 candidate. Do not bypass full-tree memory, adverse recovery or scale gates.
+The exact source `e9daa04b145633457f8a1746f1ce224c52932e85` is on GitHub.
+[Hosted run 48770883256](https://github.com/tanishqbaweja/fileconverter/actions/runs/48770883256)
+was confirmed in progress at dispatch on 2026-12-11 UTC. Check this same
+run for the terminal compiler/verifier/cleanup result; don't dispatch a
+duplicate or infer a successful build. Code artifacts expire after one day.
 
 ## Private DOCX-to-HTML preserves solid direct table backgrounds
 
