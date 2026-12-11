@@ -1,0 +1,2365 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-11T10:52:35.127Z",
+  "status": "passed-private-docx-paragraph-shading-and-recovery-not-scaling-or-promotion",
+  "cases": [
+    {
+      "kind": "complete",
+      "outputBytes": 295896,
+      "metrics": {
+        "inputBytes": 38354,
+        "outputBytes": 295896,
+        "queuedBytes": 0,
+        "peakQueuedBytes": 65536,
+        "pendingOperations": 0,
+        "peakPendingOperations": 1,
+        "maxReadChunkBytes": 38354,
+        "maxWriteChunkBytes": 65536,
+        "elapsedMs": 119.2850000038743,
+        "wasmMemoryBytes": 0,
+        "peakWasmMemoryBytes": 0,
+        "wasmMemories": {},
+        "sharedArrayBufferBytes": 0,
+        "activeWorkerCount": 1,
+        "imageWorkingBytes": 0
+      },
+      "binding": {
+        "scope": "read-only-independent-validation-of-finished-browser-OPFS-output",
+        "physicalFile": "work/docx-html-qualification-UGp27l/profile/Default/File System/000/t/00/00000001",
+        "logicalBytes": 295896,
+        "physicalIdentity": {
+          "dev": "1887170595",
+          "ino": "2251799814938234",
+          "size": "295896",
+          "birthtimeNs": "1796986404112774900",
+          "mtimeNs": "1796986404228083300"
+        },
+        "samples": [
+          {
+            "offset": 0,
+            "bytes": 4096,
+            "sha256": "e366ff7204da7e231042fed783b17bf03483ee0b175726ab75255505ec34b286"
+          },
+          {
+            "offset": 145900,
+            "bytes": 4096,
+            "sha256": "5b202fc2cd36bb9dfaf8a22d0e13f98f05ae4274487e648a84a01efb95bec2f4"
+          },
+          {
+            "offset": 291800,
+            "bytes": 4096,
+            "sha256": "b44d22e59a2746f170fefc0cf072ad61c50eb2f60f32f20f1e9c38721fd6094b"
+          }
+        ],
+        "totalBrowserSampleBytes": 12288,
+        "maximumBrowserSampleBytes": 4096,
+        "bindingMode": "three-fixed-sampled-ranges",
+        "allOutputBytesCompared": false,
+        "maximumHostProbeBufferBytes": 4096,
+        "inspectedEntries": 19,
+        "sizeCandidates": 1,
+        "uniqueLogicalEntry": true,
+        "uniquePhysicalMatch": true,
+        "convertedCopyCreated": false,
+        "nativeConversionUsed": false,
+        "fullContentAndFidelityValidationStillRequired": true
+      },
+      "destinationObservation": {
+        "mode": "handle",
+        "actualFileHandle": true,
+        "sourceBytes": 38354,
+        "jobId": "9f598bac-03b1-4003-b5ec-ceb07635b788"
+      },
+      "validated": {
+        "bytes": 295896,
+        "sha256": "e8419b0ac20ebdd20f6b8035be97e77810c83d9e5c6d24517197b8ae2887bd71",
+        "semanticCases": 14,
+        "allRunTextColorAndEmphasisVerified": true,
+        "independentHardcodedOracle": true,
+        "alignmentCases": 6,
+        "allParagraphAlignmentAndStructureVerified": true,
+        "shadingSegments": 14,
+        "allRunShadingAndHighlightPrecedenceVerified": true,
+        "paragraphShadingCases": 6,
+        "paragraphAndRunShadingScopesVerified": true
+      },
+      "warningDisclosure": [
+        "DOCX HTML preserves main-document paragraphs, table rows/cells, horizontal grid spans, and standard vertical merges with empty continuation cells. Omitted edge grid positions use empty HTML cells. Direct bold/italic/underline/strike, tabs, line breaks, Unicode and accepted tracked insertions are preserved. Tracked deletions and moved-from text are excluded. Named styles preserve supported outlines, emphasis and text colors with direct overrides. Text colors use bounded RGB and theme mapping; automatic color uses the browser text color. Underline patterns/colors are normalized to a single underline. Legacy horizontal merges, table-style effects, complex-script properties, fonts, borders, page layout, fields, images/drawings, headers/footers, notes/comments and document properties are not reproduced. Field display text is retained when present; headings reflow in static HTML.",
+        "Direct and inherited Word text highlighting retains its fixed palette and explicit clears. Highlighting takes precedence over supported solid run shading. Solid paragraph shading is applied to HTML paragraph and heading blocks; exact Word paragraph extents are not reproduced. Patterned and automatic shading, table shading, and list-marker backgrounds are not reproduced. Direct and inherited superscript/subscript use semantic HTML; explicit baseline resets are retained. Exact Word font metrics and custom raised/lowered text positions are not reproduced. Supported DOCX paragraph alignment follows document defaults, paragraph styles and direct overrides, including right-to-left leading and trailing edges. This does not recreate Word's bidirectional run ordering, list tab geometry or exact justification spacing.",
+        "Explicit DOCX HTTP/HTTPS/mailto hyperlinks and local bookmark positions are preserved without fetching targets; unsafe/relative/package links retain display text but are inactive. Frame targets, browsing history, document-location hints and field-code links are not reproduced; nested hyperlinks are rejected. Relationships are capped at1MiB/4096entries/1024links and bookmarks at4096names. Supported DOCX decimal, repeated-letter, Roman and Unicode-bullet list labels, instance continuation, level restarts and inherited paragraph-style numbering are preserved in streamed HTML lists. Explicit marker emphasis and RGB/theme color apply to the marker only. Marker fonts, original tab stops and indent geometry are normalized; picture/legacy markers, linked numbering styles and other numbering systems are rejected when used.",
+        "DOCX outline metadata read 168 style definitions from a referenced internal package part.",
+        "Some patterned or malformed DOCX shading was omitted instead of approximated.",
+        "A DOCX text theme color could not be resolved; using the saved RGB value or the browser text color. No external parts were loaded.",
+        "A DOCX shading theme color could not be resolved; using the saved RGB value or omitting the shading. No external parts were loaded.",
+        "Some DOCX paragraph spacing and alignment modes have no equivalent here. Those paragraphs use leading-edge alignment."
+      ],
+      "smallRunMemory": {
+        "peak": {
+          "sequence": 322,
+          "timestamp": "2026-12-11T10:53:24.1254134Z",
+          "completedAt": "2026-12-11T10:53:24.1372475Z",
+          "sampleError": null,
+          "nativeElapsedMs": 12.0647,
+          "privateBytes": 402321408,
+          "rssBytes": 786173952,
+          "processes": [
+            {
+              "pid": 6860,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.6970100Z",
+              "creationFileTime": "134414599676970100",
+              "executableName": "chrome.exe",
+              "privateBytes": 19496960,
+              "rssBytes": 40153088,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 8336,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:52.6100888Z",
+              "creationFileTime": "134414599726100888",
+              "executableName": "chrome.exe",
+              "privateBytes": 22327296,
+              "rssBytes": 46174208,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 10164,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.1987311Z",
+              "creationFileTime": "134414599671987311",
+              "executableName": "chrome.exe",
+              "privateBytes": 24641536,
+              "rssBytes": 66011136,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 11560,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.6978719Z",
+              "creationFileTime": "134414599676978719",
+              "executableName": "chrome.exe",
+              "privateBytes": 20283392,
+              "rssBytes": 42422272,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 11948,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.1211848Z",
+              "creationFileTime": "134414599671211848",
+              "executableName": "chrome.exe",
+              "privateBytes": 8208384,
+              "rssBytes": 18370560,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 13528,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.5494184Z",
+              "creationFileTime": "134414599675494184",
+              "executableName": "chrome.exe",
+              "privateBytes": 19521536,
+              "rssBytes": 40054784,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 24252,
+              "parentPid": 32664,
+              "createdAt": "2026-12-11T10:52:46.9589433Z",
+              "creationFileTime": "134414599669589433",
+              "executableName": "chrome.exe",
+              "privateBytes": 68694016,
+              "rssBytes": 180113408,
+              "type": "browser",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 26636,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:52.2528896Z",
+              "creationFileTime": "134414599722528896",
+              "executableName": "chrome.exe",
+              "privateBytes": 57946112,
+              "rssBytes": 113467392,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 27088,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:53:12.6532929Z",
+              "creationFileTime": "134414599926532929",
+              "executableName": "chrome.exe",
+              "privateBytes": 14606336,
+              "rssBytes": 30576640,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 30312,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:46.9832790Z",
+              "creationFileTime": "134414599669832790",
+              "executableName": "chrome.exe",
+              "privateBytes": 2707456,
+              "rssBytes": 10629120,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 31248,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.1007737Z",
+              "creationFileTime": "134414599671007737",
+              "executableName": "chrome.exe",
+              "privateBytes": 14864384,
+              "rssBytes": 41844736,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 35496,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.0909403Z",
+              "creationFileTime": "134414599670909403",
+              "executableName": "chrome.exe",
+              "privateBytes": 129024000,
+              "rssBytes": 156356608,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            }
+          ]
+        },
+        "validSamples": 78,
+        "unavailableSamples": 0,
+        "incrementalPrivateMiB": 38.984375,
+        "conversionOnlyPrivateMiB": 35.4296875,
+        "cleanupDeltaFromLoadedMiB": 31.01953125,
+        "cleanupStable": {
+          "stable": true,
+          "privateBytes": 397697024,
+          "spreadBytes": 4759552,
+          "rssBytes": 788987904,
+          "firstTimestamp": "2026-12-11T10:53:28.4941742Z",
+          "lastTimestamp": "2026-12-11T10:53:32.5328208Z",
+          "sampleCount": 9,
+          "minimumElapsedMs": 8000
+        },
+        "cleanupRecoveryLimitMiB": 96,
+        "windowStart": "2026-12-11T10:53:24.076Z",
+        "windowEnd": "2026-12-11T10:53:32.626Z"
+      },
+      "onlineSampleCounts": {
+        "validSamples": 78,
+        "unavailableSamples": 0
+      }
+    },
+    {
+      "kind": "complete",
+      "outputBytes": 295896,
+      "metrics": {
+        "inputBytes": 38354,
+        "outputBytes": 295896,
+        "queuedBytes": 0,
+        "peakQueuedBytes": 65536,
+        "pendingOperations": 0,
+        "peakPendingOperations": 1,
+        "maxReadChunkBytes": 38354,
+        "maxWriteChunkBytes": 65536,
+        "elapsedMs": 113.60999999940395,
+        "wasmMemoryBytes": 0,
+        "peakWasmMemoryBytes": 0,
+        "wasmMemories": {},
+        "sharedArrayBufferBytes": 0,
+        "activeWorkerCount": 1,
+        "imageWorkingBytes": 0
+      },
+      "binding": {
+        "scope": "read-only-independent-validation-of-finished-browser-OPFS-output",
+        "physicalFile": "work/docx-html-qualification-UGp27l/profile/Default/File System/000/t/00/00000003",
+        "logicalBytes": 295896,
+        "physicalIdentity": {
+          "dev": "1887170595",
+          "ino": "3940649675202174",
+          "size": "295896",
+          "birthtimeNs": "1796986412643471100",
+          "mtimeNs": "1796986412753282700"
+        },
+        "samples": [
+          {
+            "offset": 0,
+            "bytes": 4096,
+            "sha256": "e366ff7204da7e231042fed783b17bf03483ee0b175726ab75255505ec34b286"
+          },
+          {
+            "offset": 145900,
+            "bytes": 4096,
+            "sha256": "5b202fc2cd36bb9dfaf8a22d0e13f98f05ae4274487e648a84a01efb95bec2f4"
+          },
+          {
+            "offset": 291800,
+            "bytes": 4096,
+            "sha256": "b44d22e59a2746f170fefc0cf072ad61c50eb2f60f32f20f1e9c38721fd6094b"
+          }
+        ],
+        "totalBrowserSampleBytes": 12288,
+        "maximumBrowserSampleBytes": 4096,
+        "bindingMode": "three-fixed-sampled-ranges",
+        "allOutputBytesCompared": false,
+        "maximumHostProbeBufferBytes": 4096,
+        "inspectedEntries": 19,
+        "sizeCandidates": 1,
+        "uniqueLogicalEntry": true,
+        "uniquePhysicalMatch": true,
+        "convertedCopyCreated": false,
+        "nativeConversionUsed": false,
+        "fullContentAndFidelityValidationStillRequired": true
+      },
+      "destinationObservation": {
+        "mode": "handle",
+        "actualFileHandle": true,
+        "sourceBytes": 38354,
+        "jobId": "9a8ba5e7-afb2-4b21-af9f-cf5f8553e9e6"
+      },
+      "validated": {
+        "bytes": 295896,
+        "sha256": "e8419b0ac20ebdd20f6b8035be97e77810c83d9e5c6d24517197b8ae2887bd71",
+        "semanticCases": 14,
+        "allRunTextColorAndEmphasisVerified": true,
+        "independentHardcodedOracle": true,
+        "alignmentCases": 6,
+        "allParagraphAlignmentAndStructureVerified": true,
+        "shadingSegments": 14,
+        "allRunShadingAndHighlightPrecedenceVerified": true,
+        "paragraphShadingCases": 6,
+        "paragraphAndRunShadingScopesVerified": true
+      },
+      "warningDisclosure": [
+        "DOCX HTML preserves main-document paragraphs, table rows/cells, horizontal grid spans, and standard vertical merges with empty continuation cells. Omitted edge grid positions use empty HTML cells. Direct bold/italic/underline/strike, tabs, line breaks, Unicode and accepted tracked insertions are preserved. Tracked deletions and moved-from text are excluded. Named styles preserve supported outlines, emphasis and text colors with direct overrides. Text colors use bounded RGB and theme mapping; automatic color uses the browser text color. Underline patterns/colors are normalized to a single underline. Legacy horizontal merges, table-style effects, complex-script properties, fonts, borders, page layout, fields, images/drawings, headers/footers, notes/comments and document properties are not reproduced. Field display text is retained when present; headings reflow in static HTML.",
+        "Direct and inherited Word text highlighting retains its fixed palette and explicit clears. Highlighting takes precedence over supported solid run shading. Solid paragraph shading is applied to HTML paragraph and heading blocks; exact Word paragraph extents are not reproduced. Patterned and automatic shading, table shading, and list-marker backgrounds are not reproduced. Direct and inherited superscript/subscript use semantic HTML; explicit baseline resets are retained. Exact Word font metrics and custom raised/lowered text positions are not reproduced. Supported DOCX paragraph alignment follows document defaults, paragraph styles and direct overrides, including right-to-left leading and trailing edges. This does not recreate Word's bidirectional run ordering, list tab geometry or exact justification spacing.",
+        "Explicit DOCX HTTP/HTTPS/mailto hyperlinks and local bookmark positions are preserved without fetching targets; unsafe/relative/package links retain display text but are inactive. Frame targets, browsing history, document-location hints and field-code links are not reproduced; nested hyperlinks are rejected. Relationships are capped at1MiB/4096entries/1024links and bookmarks at4096names. Supported DOCX decimal, repeated-letter, Roman and Unicode-bullet list labels, instance continuation, level restarts and inherited paragraph-style numbering are preserved in streamed HTML lists. Explicit marker emphasis and RGB/theme color apply to the marker only. Marker fonts, original tab stops and indent geometry are normalized; picture/legacy markers, linked numbering styles and other numbering systems are rejected when used.",
+        "DOCX outline metadata read 168 style definitions from a referenced internal package part.",
+        "Some patterned or malformed DOCX shading was omitted instead of approximated.",
+        "A DOCX text theme color could not be resolved; using the saved RGB value or the browser text color. No external parts were loaded.",
+        "A DOCX shading theme color could not be resolved; using the saved RGB value or omitting the shading. No external parts were loaded.",
+        "Some DOCX paragraph spacing and alignment modes have no equivalent here. Those paragraphs use leading-edge alignment."
+      ],
+      "smallRunMemory": {
+        "peak": {
+          "sequence": 404,
+          "timestamp": "2026-12-11T10:53:33.0782309Z",
+          "completedAt": "2026-12-11T10:53:33.0879741Z",
+          "sampleError": null,
+          "nativeElapsedMs": 9.5904,
+          "privateBytes": 412250112,
+          "rssBytes": 804564992,
+          "processes": [
+            {
+              "pid": 6860,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.6970100Z",
+              "creationFileTime": "134414599676970100",
+              "executableName": "chrome.exe",
+              "privateBytes": 19496960,
+              "rssBytes": 40153088,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 8336,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:52.6100888Z",
+              "creationFileTime": "134414599726100888",
+              "executableName": "chrome.exe",
+              "privateBytes": 22327296,
+              "rssBytes": 46174208,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 10164,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.1987311Z",
+              "creationFileTime": "134414599671987311",
+              "executableName": "chrome.exe",
+              "privateBytes": 24645632,
+              "rssBytes": 66023424,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 11560,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.6978719Z",
+              "creationFileTime": "134414599676978719",
+              "executableName": "chrome.exe",
+              "privateBytes": 20283392,
+              "rssBytes": 42422272,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 11948,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.1211848Z",
+              "creationFileTime": "134414599671211848",
+              "executableName": "chrome.exe",
+              "privateBytes": 8208384,
+              "rssBytes": 18370560,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 13528,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.5494184Z",
+              "creationFileTime": "134414599675494184",
+              "executableName": "chrome.exe",
+              "privateBytes": 19521536,
+              "rssBytes": 40054784,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 24252,
+              "parentPid": 32664,
+              "createdAt": "2026-12-11T10:52:46.9589433Z",
+              "creationFileTime": "134414599669589433",
+              "executableName": "chrome.exe",
+              "privateBytes": 66248704,
+              "rssBytes": 178855936,
+              "type": "browser",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 26636,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:52.2528896Z",
+              "creationFileTime": "134414599722528896",
+              "executableName": "chrome.exe",
+              "privateBytes": 61915136,
+              "rssBytes": 124076032,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 27088,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:53:12.6532929Z",
+              "creationFileTime": "134414599926532929",
+              "executableName": "chrome.exe",
+              "privateBytes": 14606336,
+              "rssBytes": 30580736,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 30312,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:46.9832790Z",
+              "creationFileTime": "134414599669832790",
+              "executableName": "chrome.exe",
+              "privateBytes": 2707456,
+              "rssBytes": 10629120,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 31248,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.1007737Z",
+              "creationFileTime": "134414599671007737",
+              "executableName": "chrome.exe",
+              "privateBytes": 14761984,
+              "rssBytes": 41836544,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 35496,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.0909403Z",
+              "creationFileTime": "134414599670909403",
+              "executableName": "chrome.exe",
+              "privateBytes": 137527296,
+              "rssBytes": 165388288,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            }
+          ]
+        },
+        "validSamples": 97,
+        "unavailableSamples": 0,
+        "incrementalPrivateMiB": 48.453125,
+        "conversionOnlyPrivateMiB": 44.8984375,
+        "cleanupDeltaFromLoadedMiB": 31.8671875,
+        "cleanupStable": {
+          "stable": true,
+          "privateBytes": 398585856,
+          "spreadBytes": 2994176,
+          "rssBytes": 790638592,
+          "firstTimestamp": "2026-12-11T10:53:39.0761086Z",
+          "lastTimestamp": "2026-12-11T10:53:43.1296247Z",
+          "sampleCount": 11,
+          "minimumElapsedMs": 8000
+        },
+        "cleanupRecoveryLimitMiB": 96,
+        "windowStart": "2026-12-11T10:53:32.627Z",
+        "windowEnd": "2026-12-11T10:53:43.147Z"
+      },
+      "onlineSampleCounts": {
+        "validSamples": 97,
+        "unavailableSamples": 0
+      }
+    },
+    {
+      "kind": "complete",
+      "outputBytes": 295896,
+      "metrics": {
+        "inputBytes": 38354,
+        "outputBytes": 295896,
+        "queuedBytes": 0,
+        "peakQueuedBytes": 65536,
+        "pendingOperations": 0,
+        "peakPendingOperations": 1,
+        "maxReadChunkBytes": 38354,
+        "maxWriteChunkBytes": 65536,
+        "elapsedMs": 120.25,
+        "wasmMemoryBytes": 0,
+        "peakWasmMemoryBytes": 0,
+        "wasmMemories": {},
+        "sharedArrayBufferBytes": 0,
+        "activeWorkerCount": 1,
+        "imageWorkingBytes": 0
+      },
+      "binding": {
+        "scope": "read-only-independent-validation-of-finished-browser-OPFS-output",
+        "physicalFile": "work/docx-html-qualification-UGp27l/profile/Default/File System/000/t/00/00000005",
+        "logicalBytes": 295896,
+        "physicalIdentity": {
+          "dev": "1887170595",
+          "ino": "3096224745070211",
+          "size": "295896",
+          "birthtimeNs": "1796986423162196600",
+          "mtimeNs": "1796986423278888200"
+        },
+        "samples": [
+          {
+            "offset": 0,
+            "bytes": 4096,
+            "sha256": "e366ff7204da7e231042fed783b17bf03483ee0b175726ab75255505ec34b286"
+          },
+          {
+            "offset": 145900,
+            "bytes": 4096,
+            "sha256": "5b202fc2cd36bb9dfaf8a22d0e13f98f05ae4274487e648a84a01efb95bec2f4"
+          },
+          {
+            "offset": 291800,
+            "bytes": 4096,
+            "sha256": "b44d22e59a2746f170fefc0cf072ad61c50eb2f60f32f20f1e9c38721fd6094b"
+          }
+        ],
+        "totalBrowserSampleBytes": 12288,
+        "maximumBrowserSampleBytes": 4096,
+        "bindingMode": "three-fixed-sampled-ranges",
+        "allOutputBytesCompared": false,
+        "maximumHostProbeBufferBytes": 4096,
+        "inspectedEntries": 19,
+        "sizeCandidates": 1,
+        "uniqueLogicalEntry": true,
+        "uniquePhysicalMatch": true,
+        "convertedCopyCreated": false,
+        "nativeConversionUsed": false,
+        "fullContentAndFidelityValidationStillRequired": true
+      },
+      "destinationObservation": {
+        "mode": "handle",
+        "actualFileHandle": true,
+        "sourceBytes": 38354,
+        "jobId": "8d8d8163-5042-4e73-a7bf-a056ee4a465c"
+      },
+      "validated": {
+        "bytes": 295896,
+        "sha256": "e8419b0ac20ebdd20f6b8035be97e77810c83d9e5c6d24517197b8ae2887bd71",
+        "semanticCases": 14,
+        "allRunTextColorAndEmphasisVerified": true,
+        "independentHardcodedOracle": true,
+        "alignmentCases": 6,
+        "allParagraphAlignmentAndStructureVerified": true,
+        "shadingSegments": 14,
+        "allRunShadingAndHighlightPrecedenceVerified": true,
+        "paragraphShadingCases": 6,
+        "paragraphAndRunShadingScopesVerified": true
+      },
+      "warningDisclosure": [
+        "DOCX HTML preserves main-document paragraphs, table rows/cells, horizontal grid spans, and standard vertical merges with empty continuation cells. Omitted edge grid positions use empty HTML cells. Direct bold/italic/underline/strike, tabs, line breaks, Unicode and accepted tracked insertions are preserved. Tracked deletions and moved-from text are excluded. Named styles preserve supported outlines, emphasis and text colors with direct overrides. Text colors use bounded RGB and theme mapping; automatic color uses the browser text color. Underline patterns/colors are normalized to a single underline. Legacy horizontal merges, table-style effects, complex-script properties, fonts, borders, page layout, fields, images/drawings, headers/footers, notes/comments and document properties are not reproduced. Field display text is retained when present; headings reflow in static HTML.",
+        "Direct and inherited Word text highlighting retains its fixed palette and explicit clears. Highlighting takes precedence over supported solid run shading. Solid paragraph shading is applied to HTML paragraph and heading blocks; exact Word paragraph extents are not reproduced. Patterned and automatic shading, table shading, and list-marker backgrounds are not reproduced. Direct and inherited superscript/subscript use semantic HTML; explicit baseline resets are retained. Exact Word font metrics and custom raised/lowered text positions are not reproduced. Supported DOCX paragraph alignment follows document defaults, paragraph styles and direct overrides, including right-to-left leading and trailing edges. This does not recreate Word's bidirectional run ordering, list tab geometry or exact justification spacing.",
+        "Explicit DOCX HTTP/HTTPS/mailto hyperlinks and local bookmark positions are preserved without fetching targets; unsafe/relative/package links retain display text but are inactive. Frame targets, browsing history, document-location hints and field-code links are not reproduced; nested hyperlinks are rejected. Relationships are capped at1MiB/4096entries/1024links and bookmarks at4096names. Supported DOCX decimal, repeated-letter, Roman and Unicode-bullet list labels, instance continuation, level restarts and inherited paragraph-style numbering are preserved in streamed HTML lists. Explicit marker emphasis and RGB/theme color apply to the marker only. Marker fonts, original tab stops and indent geometry are normalized; picture/legacy markers, linked numbering styles and other numbering systems are rejected when used.",
+        "DOCX outline metadata read 168 style definitions from a referenced internal package part.",
+        "Some patterned or malformed DOCX shading was omitted instead of approximated.",
+        "A DOCX text theme color could not be resolved; using the saved RGB value or the browser text color. No external parts were loaded.",
+        "A DOCX shading theme color could not be resolved; using the saved RGB value or omitting the shading. No external parts were loaded.",
+        "Some DOCX paragraph spacing and alignment modes have no equivalent here. Those paragraphs use leading-edge alignment."
+      ],
+      "smallRunMemory": {
+        "peak": {
+          "sequence": 497,
+          "timestamp": "2026-12-11T10:53:43.2370843Z",
+          "completedAt": "2026-12-11T10:53:43.2481048Z",
+          "sampleError": null,
+          "nativeElapsedMs": 10.852500000000001,
+          "privateBytes": 425332736,
+          "rssBytes": 810897408,
+          "processes": [
+            {
+              "pid": 6860,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.6970100Z",
+              "creationFileTime": "134414599676970100",
+              "executableName": "chrome.exe",
+              "privateBytes": 19496960,
+              "rssBytes": 40153088,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 8336,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:52.6100888Z",
+              "creationFileTime": "134414599726100888",
+              "executableName": "chrome.exe",
+              "privateBytes": 22327296,
+              "rssBytes": 46174208,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 10164,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.1987311Z",
+              "creationFileTime": "134414599671987311",
+              "executableName": "chrome.exe",
+              "privateBytes": 24645632,
+              "rssBytes": 65884160,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 11560,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.6978719Z",
+              "creationFileTime": "134414599676978719",
+              "executableName": "chrome.exe",
+              "privateBytes": 20283392,
+              "rssBytes": 42422272,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 11948,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.1211848Z",
+              "creationFileTime": "134414599671211848",
+              "executableName": "chrome.exe",
+              "privateBytes": 8208384,
+              "rssBytes": 18370560,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 13528,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.5494184Z",
+              "creationFileTime": "134414599675494184",
+              "executableName": "chrome.exe",
+              "privateBytes": 19521536,
+              "rssBytes": 40054784,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 24252,
+              "parentPid": 32664,
+              "createdAt": "2026-12-11T10:52:46.9589433Z",
+              "creationFileTime": "134414599669589433",
+              "executableName": "chrome.exe",
+              "privateBytes": 66281472,
+              "rssBytes": 178888704,
+              "type": "browser",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 26636,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:52.2528896Z",
+              "creationFileTime": "134414599722528896",
+              "executableName": "chrome.exe",
+              "privateBytes": 72396800,
+              "rssBytes": 128110592,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 27088,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:53:12.6532929Z",
+              "creationFileTime": "134414599926532929",
+              "executableName": "chrome.exe",
+              "privateBytes": 14606336,
+              "rssBytes": 30580736,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 30312,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:46.9832790Z",
+              "creationFileTime": "134414599669832790",
+              "executableName": "chrome.exe",
+              "privateBytes": 2707456,
+              "rssBytes": 10629120,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 31248,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.1007737Z",
+              "creationFileTime": "134414599671007737",
+              "executableName": "chrome.exe",
+              "privateBytes": 14761984,
+              "rssBytes": 41840640,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 35496,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.0909403Z",
+              "creationFileTime": "134414599670909403",
+              "executableName": "chrome.exe",
+              "privateBytes": 140095488,
+              "rssBytes": 167788544,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            }
+          ]
+        },
+        "validSamples": 143,
+        "unavailableSamples": 0,
+        "incrementalPrivateMiB": 60.9296875,
+        "conversionOnlyPrivateMiB": 57.375,
+        "cleanupDeltaFromLoadedMiB": 11.9765625,
+        "cleanupStable": {
+          "stable": true,
+          "privateBytes": 377729024,
+          "spreadBytes": 1458176,
+          "rssBytes": 773427200,
+          "firstTimestamp": "2026-12-11T10:53:54.6925938Z",
+          "lastTimestamp": "2026-12-11T10:53:58.7425594Z",
+          "sampleCount": 16,
+          "minimumElapsedMs": 8000
+        },
+        "cleanupRecoveryLimitMiB": 96,
+        "windowStart": "2026-12-11T10:53:43.147Z",
+        "windowEnd": "2026-12-11T10:53:58.759Z"
+      },
+      "onlineSampleCounts": {
+        "validSamples": 143,
+        "unavailableSamples": 0
+      }
+    },
+    {
+      "kind": "payload-cancel",
+      "armedMetrics": {
+        "inputBytes": 2950079,
+        "outputBytes": 2031616,
+        "queuedBytes": 0,
+        "peakQueuedBytes": 65536,
+        "pendingOperations": 0,
+        "peakPendingOperations": 1,
+        "maxReadChunkBytes": 262144,
+        "maxWriteChunkBytes": 65536,
+        "elapsedMs": 129.76500000059605,
+        "wasmMemoryBytes": 0,
+        "peakWasmMemoryBytes": 0,
+        "wasmMemories": {},
+        "sharedArrayBufferBytes": 0,
+        "activeWorkerCount": 1,
+        "imageWorkingBytes": 0
+      },
+      "metrics": {
+        "inputBytes": 3212223,
+        "outputBytes": 2162688,
+        "queuedBytes": 0,
+        "peakQueuedBytes": 65536,
+        "pendingOperations": 0,
+        "peakPendingOperations": 1,
+        "maxReadChunkBytes": 262144,
+        "maxWriteChunkBytes": 65536,
+        "elapsedMs": 137.17999999970198,
+        "wasmMemoryBytes": 0,
+        "peakWasmMemoryBytes": 0,
+        "wasmMemories": {},
+        "sharedArrayBufferBytes": 0,
+        "activeWorkerCount": 1,
+        "imageWorkingBytes": 0
+      },
+      "leftovers": [],
+      "destinationObservation": {
+        "mode": "handle",
+        "actualFileHandle": true,
+        "sourceBytes": 9001184,
+        "jobId": "3326a871-370c-4439-93e8-bf0a694bb216"
+      }
+    },
+    {
+      "kind": "write-error",
+      "message": "The destination rejected a bounded write.",
+      "leftovers": [],
+      "metrics": {
+        "inputBytes": 38354,
+        "outputBytes": 0,
+        "queuedBytes": 0,
+        "peakQueuedBytes": 65536,
+        "pendingOperations": 0,
+        "peakPendingOperations": 1,
+        "maxReadChunkBytes": 38354,
+        "maxWriteChunkBytes": 65536,
+        "elapsedMs": 122,
+        "wasmMemoryBytes": 0,
+        "peakWasmMemoryBytes": 0,
+        "wasmMemories": {},
+        "sharedArrayBufferBytes": 0,
+        "activeWorkerCount": 1,
+        "imageWorkingBytes": 0
+      },
+      "destinationObservation": {
+        "mode": "handle",
+        "actualFileHandle": true,
+        "sourceBytes": 38354,
+        "jobId": "bbb4e76b-b930-4229-a324-3f2de3758640"
+      }
+    },
+    {
+      "kind": "complete",
+      "outputBytes": 295896,
+      "metrics": {
+        "inputBytes": 38354,
+        "outputBytes": 295896,
+        "queuedBytes": 0,
+        "peakQueuedBytes": 65536,
+        "pendingOperations": 0,
+        "peakPendingOperations": 1,
+        "maxReadChunkBytes": 38354,
+        "maxWriteChunkBytes": 65536,
+        "elapsedMs": 122.79500000178814,
+        "wasmMemoryBytes": 0,
+        "peakWasmMemoryBytes": 0,
+        "wasmMemories": {},
+        "sharedArrayBufferBytes": 0,
+        "activeWorkerCount": 1,
+        "imageWorkingBytes": 0
+      },
+      "binding": {
+        "scope": "read-only-independent-validation-of-finished-browser-OPFS-output",
+        "physicalFile": "work/docx-html-qualification-UGp27l/profile/Default/File System/000/t/00/00000011",
+        "logicalBytes": 295896,
+        "physicalIdentity": {
+          "dev": "1887170595",
+          "ino": "1970324838227837",
+          "size": "295896",
+          "birthtimeNs": "1796986439761967200",
+          "mtimeNs": "1796986439881085500"
+        },
+        "samples": [
+          {
+            "offset": 0,
+            "bytes": 4096,
+            "sha256": "e366ff7204da7e231042fed783b17bf03483ee0b175726ab75255505ec34b286"
+          },
+          {
+            "offset": 145900,
+            "bytes": 4096,
+            "sha256": "5b202fc2cd36bb9dfaf8a22d0e13f98f05ae4274487e648a84a01efb95bec2f4"
+          },
+          {
+            "offset": 291800,
+            "bytes": 4096,
+            "sha256": "b44d22e59a2746f170fefc0cf072ad61c50eb2f60f32f20f1e9c38721fd6094b"
+          }
+        ],
+        "totalBrowserSampleBytes": 12288,
+        "maximumBrowserSampleBytes": 4096,
+        "bindingMode": "three-fixed-sampled-ranges",
+        "allOutputBytesCompared": false,
+        "maximumHostProbeBufferBytes": 4096,
+        "inspectedEntries": 19,
+        "sizeCandidates": 1,
+        "uniqueLogicalEntry": true,
+        "uniquePhysicalMatch": true,
+        "convertedCopyCreated": false,
+        "nativeConversionUsed": false,
+        "fullContentAndFidelityValidationStillRequired": true
+      },
+      "destinationObservation": {
+        "mode": "handle",
+        "actualFileHandle": true,
+        "sourceBytes": 38354,
+        "jobId": "b47cb4f0-fbaa-459f-93e2-4c27cc9c1fd9"
+      },
+      "validated": {
+        "bytes": 295896,
+        "sha256": "e8419b0ac20ebdd20f6b8035be97e77810c83d9e5c6d24517197b8ae2887bd71",
+        "semanticCases": 14,
+        "allRunTextColorAndEmphasisVerified": true,
+        "independentHardcodedOracle": true,
+        "alignmentCases": 6,
+        "allParagraphAlignmentAndStructureVerified": true,
+        "shadingSegments": 14,
+        "allRunShadingAndHighlightPrecedenceVerified": true,
+        "paragraphShadingCases": 6,
+        "paragraphAndRunShadingScopesVerified": true
+      },
+      "warningDisclosure": [
+        "DOCX HTML preserves main-document paragraphs, table rows/cells, horizontal grid spans, and standard vertical merges with empty continuation cells. Omitted edge grid positions use empty HTML cells. Direct bold/italic/underline/strike, tabs, line breaks, Unicode and accepted tracked insertions are preserved. Tracked deletions and moved-from text are excluded. Named styles preserve supported outlines, emphasis and text colors with direct overrides. Text colors use bounded RGB and theme mapping; automatic color uses the browser text color. Underline patterns/colors are normalized to a single underline. Legacy horizontal merges, table-style effects, complex-script properties, fonts, borders, page layout, fields, images/drawings, headers/footers, notes/comments and document properties are not reproduced. Field display text is retained when present; headings reflow in static HTML.",
+        "Direct and inherited Word text highlighting retains its fixed palette and explicit clears. Highlighting takes precedence over supported solid run shading. Solid paragraph shading is applied to HTML paragraph and heading blocks; exact Word paragraph extents are not reproduced. Patterned and automatic shading, table shading, and list-marker backgrounds are not reproduced. Direct and inherited superscript/subscript use semantic HTML; explicit baseline resets are retained. Exact Word font metrics and custom raised/lowered text positions are not reproduced. Supported DOCX paragraph alignment follows document defaults, paragraph styles and direct overrides, including right-to-left leading and trailing edges. This does not recreate Word's bidirectional run ordering, list tab geometry or exact justification spacing.",
+        "Explicit DOCX HTTP/HTTPS/mailto hyperlinks and local bookmark positions are preserved without fetching targets; unsafe/relative/package links retain display text but are inactive. Frame targets, browsing history, document-location hints and field-code links are not reproduced; nested hyperlinks are rejected. Relationships are capped at1MiB/4096entries/1024links and bookmarks at4096names. Supported DOCX decimal, repeated-letter, Roman and Unicode-bullet list labels, instance continuation, level restarts and inherited paragraph-style numbering are preserved in streamed HTML lists. Explicit marker emphasis and RGB/theme color apply to the marker only. Marker fonts, original tab stops and indent geometry are normalized; picture/legacy markers, linked numbering styles and other numbering systems are rejected when used.",
+        "DOCX outline metadata read 168 style definitions from a referenced internal package part.",
+        "Some patterned or malformed DOCX shading was omitted instead of approximated.",
+        "A DOCX text theme color could not be resolved; using the saved RGB value or the browser text color. No external parts were loaded.",
+        "A DOCX shading theme color could not be resolved; using the saved RGB value or omitting the shading. No external parts were loaded.",
+        "Some DOCX paragraph spacing and alignment modes have no equivalent here. Those paragraphs use leading-edge alignment."
+      ],
+      "smallRunMemory": {
+        "peak": {
+          "sequence": 652,
+          "timestamp": "2026-12-11T10:54:00.1665768Z",
+          "completedAt": "2026-12-11T10:54:00.1781602Z",
+          "sampleError": null,
+          "nativeElapsedMs": 11.4806,
+          "privateBytes": 452603904,
+          "rssBytes": 858771456,
+          "processes": [
+            {
+              "pid": 6860,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.6970100Z",
+              "creationFileTime": "134414599676970100",
+              "executableName": "chrome.exe",
+              "privateBytes": 19496960,
+              "rssBytes": 40161280,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 8336,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:52.6100888Z",
+              "creationFileTime": "134414599726100888",
+              "executableName": "chrome.exe",
+              "privateBytes": 22327296,
+              "rssBytes": 46182400,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 10164,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.1987311Z",
+              "creationFileTime": "134414599671987311",
+              "executableName": "chrome.exe",
+              "privateBytes": 25018368,
+              "rssBytes": 66064384,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 11072,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:54:00.0596179Z",
+              "creationFileTime": "134414600400596179",
+              "executableName": "chrome.exe",
+              "privateBytes": 12500992,
+              "rssBytes": 20729856,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 11560,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.6978719Z",
+              "creationFileTime": "134414599676978719",
+              "executableName": "chrome.exe",
+              "privateBytes": 20283392,
+              "rssBytes": 42446848,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 11948,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.1211848Z",
+              "creationFileTime": "134414599671211848",
+              "executableName": "chrome.exe",
+              "privateBytes": 8151040,
+              "rssBytes": 18440192,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 13528,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.5494184Z",
+              "creationFileTime": "134414599675494184",
+              "executableName": "chrome.exe",
+              "privateBytes": 19521536,
+              "rssBytes": 40062976,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 14776,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:53:59.4784577Z",
+              "creationFileTime": "134414600394784577",
+              "executableName": "chrome.exe",
+              "privateBytes": 14974976,
+              "rssBytes": 30896128,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 24252,
+              "parentPid": 32664,
+              "createdAt": "2026-12-11T10:52:46.9589433Z",
+              "creationFileTime": "134414599669589433",
+              "executableName": "chrome.exe",
+              "privateBytes": 67141632,
+              "rssBytes": 180891648,
+              "type": "browser",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 26636,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:52.2528896Z",
+              "creationFileTime": "134414599722528896",
+              "executableName": "chrome.exe",
+              "privateBytes": 79642624,
+              "rssBytes": 144859136,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 30312,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:46.9832790Z",
+              "creationFileTime": "134414599669832790",
+              "executableName": "chrome.exe",
+              "privateBytes": 2707456,
+              "rssBytes": 10629120,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 31248,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.1007737Z",
+              "creationFileTime": "134414599671007737",
+              "executableName": "chrome.exe",
+              "privateBytes": 14872576,
+              "rssBytes": 42110976,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 35496,
+              "parentPid": 24252,
+              "createdAt": "2026-12-11T10:52:47.0909403Z",
+              "creationFileTime": "134414599670909403",
+              "executableName": "chrome.exe",
+              "privateBytes": 145965056,
+              "rssBytes": 175296512,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            }
+          ]
+        },
+        "validSamples": 96,
+        "unavailableSamples": 0,
+        "incrementalPrivateMiB": 86.9375,
+        "conversionOnlyPrivateMiB": 83.3828125,
+        "cleanupDeltaFromLoadedMiB": 38.8046875,
+        "cleanupStable": {
+          "stable": true,
+          "privateBytes": 405860352,
+          "spreadBytes": 4620288,
+          "rssBytes": 802938880,
+          "firstTimestamp": "2026-12-11T10:54:06.1760684Z",
+          "lastTimestamp": "2026-12-11T10:54:10.2020588Z",
+          "sampleCount": 11,
+          "minimumElapsedMs": 8000
+        },
+        "cleanupRecoveryLimitMiB": 96,
+        "windowStart": "2026-12-11T10:53:59.748Z",
+        "windowEnd": "2026-12-11T10:54:10.281Z"
+      },
+      "onlineSampleCounts": {
+        "validSamples": 96,
+        "unavailableSamples": 0
+      }
+    }
+  ],
+  "sourcePins": {
+    "scripts/qualify-docx-html.mjs": "56f8a6dc00427bf48398e9a9075bf2798e4db9fb6e4c232f8af451d0534f3d3b",
+    "workers/docx-html-conversion.ts": "c0265190f0850baa5e50f5634c6c34ad4a7e449534aba4bf167b0ca540a6ea03",
+    "workers/docx-conversion.ts": "e64d554d7bb2f762bcf33b75c90dd22ea492419c5374db79a4a3745ec61bce4a",
+    "workers/conversion.worker.ts": "6e2f1ad4264fe0a8645d799aa412d3e674586f1f241638a1692d35a68a66b5b1",
+    "lib/capability-registry.ts": "3f102de7125c309e672aba0ea55a8d04275ea478020513b3d42dde6e1589919d",
+    "package-lock.json": "cebcd0caf95382203084b900aecb06dbd5fb10bc8743ddb202a7a137582f603e",
+    "scripts/lib/birth-aware-chromium-memory.mjs": "33dc6709599dac4908c66f739b394fd2faa9fe7816261c497f4d8fe5ff29764d",
+    "scripts/lib/birth-type-capture.mjs": "fb76463e1e90d87ffb8a2d13b3cb6b7a53db3ffffdff2aab4c1b954f7655a398",
+    "scripts/lib/select-owned-local-browser-file.mjs": "24c8db43c82868c1131c0742f60197c618e0224292c8fe4f785b41f105c21755",
+    "scripts/lib/docx-html-scaling-control.mjs": "d8623f6170ae7f3b88f2b8c3a16ce7b5fe7866793778c7ba3837d804c851bf36",
+    "scripts/lib/docx-html-scaling-fixtures.py": "490570cd9223c6f77c802b314d78444a1e6b0421d2a1bf4d73a3734b35ba0349",
+    "scripts/lib/opfs-output-validation-backing.mjs": "20371f0f78da223c866f12672f64b5236ebe5a672af77d0b21e4c17f41d09ced",
+    "scripts/lib/cdp-realm-memory.mjs": "dacac72ad581a52fa46cdcec4fae3cf97e52f065c8594c4341ef6940be9e41bd",
+    "scripts/lib/browser-payload-cancellation.mjs": "63a90c78efac05f7eda4cc90af5d6eb5daf4ec5a9ba374ddd1fcab41ce89e9ab",
+    "scripts/lib/docx-direct-control.mjs": "76daac79a630a7f45e71a6a8129e8d05b40f18d56313a355885a4b98865dc862",
+    "app/converter/ConverterApp.tsx": "39cd7ea69ddc4beb35522ed95e14b4fd54dc6ed7ca65ad1213e626fd1c1ee1c7",
+    "workers/random-access-destination.ts": "2c0237b81d171abb92b9d7ca8a2187daa2404167865547f035354cd2d23371c3",
+    "workers/direct-file-writer.worker.ts": "eec4fcdf83857695708308fe750572caa56a4a72eb06bb01cb77bb52018a5895",
+    "workers/direct-writer-protocol.ts": "4ca103db370944f162660749984e872e3d3abc18ee349d5f1231316386e8bf47",
+    "workers/docx-outline.ts": "8d58bade89a99262dc18591698b902b3f3bb25ceb56d37dbdf9741edb8b8ca3e",
+    "workers/docx-numbering.ts": "0c010bc754c6c24a18e916c6cb6fa4e1d37bf16ec3d4367d3691d893d5b99a6b",
+    "workers/docx-hyperlinks.ts": "d5af41bd59c5e119f8f6fb3346588555da0f6f17a85f8f6b5332b1d3ca762e41",
+    "scripts/lib/docx-outline-fixtures.py": "a9b63541e3e943fc78aee41434a263e0ef6d9256b0609212efcd5657ff26d9b2",
+    "scripts/lib/docx-emphasis-fixtures.py": "35433186ebf6aa51cf0d41f5947b54384e2215aac83170cc8916ee7e59b33225",
+    "scripts/lib/bounded-error-details.mjs": "6a2af6cf5c61d680db1e5b8099b0f2cd0797573a8395071c831b97ea44554eab",
+    "scripts/lib/docx-cleanup-diagnostic.mjs": "50a6556d9c33955f0a909655093e2a018519a32b0835de1ef6e3b5c31f4b6dd4",
+    "scripts/lib/bounded-dom-counters.mjs": "c56c81f64adb753c96d2189b0283c52a8b7e2b824fa66992d958a98c3fb34b45",
+    "scripts/lib/live-memory-infra.mjs": "8178653cbf6b8aaf4d631b52fcb626b3acce0dfc62a30c8c848d887521af08e0",
+    "scripts/lib/memory-infra-attribution.mjs": "057d8308f612ba56620003d1e6f8393ef907372663b92c476ab1a3e62d02902d",
+    "scripts/lib/owned-chromium-cleanup.mjs": "1cfc3af050aed6d55bce8c4d40ef68eb374e507da6925dc741a54421efbdb0f8",
+    "workers/docx-colors.ts": "984bbc815aa545470e304be73c4fe4e5871550cff00f4661e152d36c2fbc4001",
+    "scripts/lib/docx-color-oracle-controls.mjs": "612e74d71168d03f7584121203b89929b7c83cfdac4bbf9b6762a94ecf7849e3",
+    "scripts/lib/docx-color-fixtures.py": "396cb437875a7bb8e6a30e1eab1a21a631efea8375dbdfceba3e12eebc7d6c5e",
+    "scripts/lib/reconcile-chromium-births.mjs": "7666f5149412a65849544a90135ba915e372e75084c976a082f5c21f750f3056"
+  },
+  "failures": [],
+  "scope": "Private DOCX HTML solid paragraph and heading backgrounds alongside independent run shading, semantic alignment and clear overrides; exact validated output, repeats and adverse recovery, not scaling, native picker or public qualification",
+  "headed": false,
+  "browserServicesDisabled": false,
+  "nativeConversionUsed": false,
+  "publicPromotion": false,
+  "stressAcceptance": false,
+  "nativePickerVerified": false,
+  "largeFileScalingVerified": false,
+  "speedImprovementProven": false,
+  "memoryFormula": "(peak complete spawned Chrome process-tree private bytes during full control window - earliest stable same clean blank Chrome private bytes) / 1048576",
+  "traceMode": {
+    "screenshots": true,
+    "domSnapshots": false,
+    "networkBodies": false
+  },
+  "requestCount": 35,
+  "forbiddenRequests": [],
+  "destinationAdapter": "Existing production directory=1 adapter supplies real FileSystemFileHandle from owned browser OPFS; engine/writer/bridge unchanged",
+  "destinationMode": "handle",
+  "nativeExternalDestinationVerified": false,
+  "directHandleWriterControlVerified": false,
+  "directWriterImplementation": "async-file-stream",
+  "systemDiskPreflight": {
+    "freeBytes": 2255093760,
+    "minimumBytes": 536870912
+  },
+  "hostMemory": {
+    "acquiredAt": "2026-12-11T10:52:36.4619408Z",
+    "freePhysicalBytes": 11442085888,
+    "freeVirtualBytes": 20375945216,
+    "requiredPhysicalBytes": 2147483648,
+    "requiredVirtualBytes": 2147483648,
+    "safeToStart": true,
+    "primaryConversionLimitMiB": 250,
+    "primaryMemoryFormulaChanged": false,
+    "noProcessesKilled": true
+  },
+  "diskFreeBytes": 1785234296832,
+  "python": "Python 3.12.14",
+  "protectedOriginalBefore": {
+    "bytes": 2958573265,
+    "sha256": "31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34"
+  },
+  "browserBefore": {
+    "version": "159.0.8154.58",
+    "launcher": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "bytes": 4801176,
+      "sha256": "499a1c0291c6004de454ead9c39992379702d163beb3d3611cd1c2ee06a2a2b7",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "8725724279213531",
+        "birthtimeNs": "1796972860314423100",
+        "mtimeNs": "1796186519637464000"
+      }
+    },
+    "library": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\159.0.8154.58\\chrome.dll",
+      "bytes": 319090328,
+      "sha256": "4c5f893a1e1e095d0b9e841adbdbc6c89348eb67d6ecfe4950c9d9e9a63ff59a",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "22799473114748095",
+        "birthtimeNs": "1796972860325937200",
+        "mtimeNs": "1796186529092557000"
+      }
+    }
+  },
+  "executedHead": "54488a82ce991d57697fe69a5bd5430d23d0ee99",
+  "validatorControls": [
+    {
+      "name": "positive",
+      "expectedAccepted": true,
+      "exitCode": 0
+    },
+    {
+      "name": "changed-unicode-text",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "lost-emphasis",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "partial-emphasis",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "wrong-theme-rgb",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "lost-auto-reset",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "wrong-tint",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "swapped-color-placement",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "lost-post-payload-text",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "active-markup",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "css-injection",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "lost-inherited-alignment",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "wrong-rtl-trailing-edge",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "wrong-heading-alignment",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "reordered-post-payload-rtl-text",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "direction-override-injection",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "lost-inherited-paragraph-shading",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "heading-shading-flattened-to-fill",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "paragraph-clear-leaked",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "paragraph-pattern-flattened",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "unsafe-paragraph-shading",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "lost-default-shading",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "pattern-foreground-replaced-by-fill",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "highlight-incorrectly-covered-by-shading",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "clear-highlight-suppressed-shading",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "pattern-incorrectly-flattened",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "nil-shading-leaked",
+      "expectedAccepted": false,
+      "exitCode": 1
+    },
+    {
+      "name": "arbitrary-shading-css",
+      "expectedAccepted": false,
+      "exitCode": 1
+    }
+  ],
+  "tableFixture": {
+    "generator": "python-docx",
+    "version": "1.2.0",
+    "semanticCases": 14,
+    "anchorContentBytes": 224000,
+    "referencedThemeAndSettings": true,
+    "fixedZipTimestamps": true,
+    "zipCrcAndWordReopenVerified": true,
+    "expectedAlignedParagraphs": 6,
+    "expectedShadingSegments": 14,
+    "expectedParagraphShadingCases": 6
+  },
+  "sourceValidation": [
+    {
+      "kind": "structure",
+      "zipCrcVerified": true,
+      "packageNamespacesAndMainRelationshipVerified": true,
+      "wordXmlWellFormed": true,
+      "paragraphs": 6,
+      "sourceValidator": "independent Python zipfile, bounded package metadata ElementTree and streaming Expat; not complete OOXML XSD/layout validation"
+    },
+    {
+      "kind": "cancellation",
+      "zipCrcVerified": true,
+      "packageNamespacesAndMainRelationshipVerified": true,
+      "wordXmlWellFormed": true,
+      "paragraphs": 1,
+      "sourceValidator": "independent Python zipfile, bounded package metadata ElementTree and streaming Expat; not complete OOXML XSD/layout validation"
+    }
+  ],
+  "invalidPackageControlRejected": true,
+  "fixture": {
+    "bytes": 38354,
+    "sha256": "df6337dc0f27c2284c588ee0696febef4fb11c767b0331b9b65b0777370b7178",
+    "cancelBytes": 9001184
+  },
+  "serverLaunchIdentity": {
+    "pid": 4396,
+    "parentPid": 32664,
+    "createdAt": "2026-12-11T10:52:45.0198610Z"
+  },
+  "launchArguments": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--user-data-dir=H:\\Github Repositories\\fileconverter\\work\\docx-html-qualification-UGp27l\\profile",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "about:blank"
+  ],
+  "browserLaunchIdentity": {
+    "pid": 24252,
+    "parentPid": 32664,
+    "createdAt": "2026-12-11T10:52:46.9589430Z"
+  },
+  "blankBaseline": {
+    "stable": true,
+    "privateBytes": 361443328,
+    "spreadBytes": 315392,
+    "rssBytes": 758673408,
+    "firstTimestamp": "2026-12-11T10:53:08.4099149Z",
+    "lastTimestamp": "2026-12-11T10:53:12.5551611Z",
+    "sampleCount": 24,
+    "minimumElapsedMs": 8000
+  },
+  "loadedIdle": {
+    "stable": true,
+    "privateBytes": 365170688,
+    "spreadBytes": 446464,
+    "rssBytes": 747454464,
+    "firstTimestamp": "2026-12-11T10:53:19.8680671Z",
+    "lastTimestamp": "2026-12-11T10:53:23.9065835Z",
+    "sampleCount": 12,
+    "minimumElapsedMs": 8000
+  },
+  "inputSelections": [
+    {
+      "method": "DOM.setFileInputFiles",
+      "selectedLocalPathCount": 1,
+      "selectedFileBytes": 38354,
+      "contentPayloadsSent": 0,
+      "nodeFileContentsRead": false,
+      "productionInputElementUsed": true,
+      "fileMetadataUnchanged": true
+    },
+    {
+      "method": "DOM.setFileInputFiles",
+      "selectedLocalPathCount": 1,
+      "selectedFileBytes": 9001184,
+      "contentPayloadsSent": 0,
+      "nodeFileContentsRead": false,
+      "productionInputElementUsed": true,
+      "fileMetadataUnchanged": true
+    },
+    {
+      "method": "DOM.setFileInputFiles",
+      "selectedLocalPathCount": 1,
+      "selectedFileBytes": 38354,
+      "contentPayloadsSent": 0,
+      "nodeFileContentsRead": false,
+      "productionInputElementUsed": true,
+      "fileMetadataUnchanged": true
+    },
+    {
+      "method": "DOM.setFileInputFiles",
+      "selectedLocalPathCount": 1,
+      "selectedFileBytes": 38354,
+      "contentPayloadsSent": 0,
+      "nodeFileContentsRead": false,
+      "productionInputElementUsed": true,
+      "fileMetadataUnchanged": true
+    }
+  ],
+  "destinationObservations": [
+    {
+      "mode": "handle",
+      "actualFileHandle": true,
+      "sourceBytes": 38354,
+      "jobId": "9f598bac-03b1-4003-b5ec-ceb07635b788"
+    },
+    {
+      "mode": "handle",
+      "actualFileHandle": true,
+      "sourceBytes": 38354,
+      "jobId": "9a8ba5e7-afb2-4b21-af9f-cf5f8553e9e6"
+    },
+    {
+      "mode": "handle",
+      "actualFileHandle": true,
+      "sourceBytes": 38354,
+      "jobId": "8d8d8163-5042-4e73-a7bf-a056ee4a465c"
+    },
+    {
+      "mode": "handle",
+      "actualFileHandle": true,
+      "sourceBytes": 9001184,
+      "jobId": "3326a871-370c-4439-93e8-bf0a694bb216"
+    },
+    {
+      "mode": "handle",
+      "actualFileHandle": true,
+      "sourceBytes": 38354,
+      "jobId": "bbb4e76b-b930-4229-a324-3f2de3758640"
+    },
+    {
+      "mode": "handle",
+      "actualFileHandle": true,
+      "sourceBytes": 38354,
+      "jobId": "b47cb4f0-fbaa-459f-93e2-4c27cc9c1fd9"
+    }
+  ],
+  "cancellationTrigger": "in-page-real-output-observation-then-production-cancel-button",
+  "nativeObserverOwnership": {
+    "generatedSourceSha256": "26bb39b72e37aa93f7a46be54e884754d7a1e57512e828a94f0c09cd8e9e516f",
+    "baselineSha256": "4854ca5f6a5b50eedf1c2c8f37d4dc5c9494376a225bae224f577b4c18e00a82",
+    "helperSha256": "d7c9900dba5fa4f225a56dca5c8513d9daa7a576e178b8c4da8cf5b03bfae06d",
+    "fallbackBirthQueries": 0,
+    "proofs": [
+      {
+        "pid": 3896,
+        "parentPid": 13820,
+        "earliestFileTime": "134414102320100320",
+        "latestFileTime": "134414102320100320",
+        "boundaryFileTime": "134414599861813491",
+        "source": "GetProcessTimes",
+        "reason": "predates-current-parent",
+        "observations": 123
+      }
+    ],
+    "memoryFormulaChanged": false,
+    "processNameOrSandboxExclusions": false,
+    "birthTypeCapture": {
+      "records": [
+        {
+          "pid": 6860,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:47.6970100Z",
+          "creationFileTime": "134414599676970100",
+          "status": "classified",
+          "attempts": 1,
+          "type": "renderer",
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 10164,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:47.1987311Z",
+          "creationFileTime": "134414599671987311",
+          "status": "classified",
+          "attempts": 1,
+          "type": "renderer",
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 11560,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:47.6978719Z",
+          "creationFileTime": "134414599676978719",
+          "status": "classified",
+          "attempts": 1,
+          "type": "renderer",
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 11808,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:47.2430993Z",
+          "creationFileTime": "134414599672430993",
+          "status": "classified",
+          "attempts": 1,
+          "type": "renderer",
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 11948,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:47.1211848Z",
+          "creationFileTime": "134414599671211848",
+          "status": "classified",
+          "attempts": 1,
+          "type": "utility",
+          "utilitySubtype": "storage.mojom.StorageService",
+          "sandboxType": "service",
+          "error": null
+        },
+        {
+          "pid": 13528,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:47.5494184Z",
+          "creationFileTime": "134414599675494184",
+          "status": "classified",
+          "attempts": 1,
+          "type": "renderer",
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 15588,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:47.2383133Z",
+          "creationFileTime": "134414599672383133",
+          "status": "classified",
+          "attempts": 1,
+          "type": "renderer",
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 24252,
+          "parentPid": 32664,
+          "createdAt": "2026-12-11T10:52:46.9589433Z",
+          "creationFileTime": "134414599669589433",
+          "status": "classified",
+          "attempts": 1,
+          "type": "browser",
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 30312,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:46.9832790Z",
+          "creationFileTime": "134414599669832790",
+          "status": "type-unavailable",
+          "attempts": 1,
+          "type": null,
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 31248,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:47.1007737Z",
+          "creationFileTime": "134414599671007737",
+          "status": "classified",
+          "attempts": 1,
+          "type": "utility",
+          "utilitySubtype": "network.mojom.NetworkService",
+          "sandboxType": "none",
+          "error": null
+        },
+        {
+          "pid": 35496,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:47.0909403Z",
+          "creationFileTime": "134414599670909403",
+          "status": "classified",
+          "attempts": 1,
+          "type": "gpu-process",
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 24148,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:51.4450853Z",
+          "creationFileTime": "134414599714450853",
+          "status": "not-in-matching-census",
+          "attempts": 1,
+          "type": null,
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 28260,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:51.4071915Z",
+          "creationFileTime": "134414599714071915",
+          "status": "not-in-matching-census",
+          "attempts": 1,
+          "type": null,
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 28744,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:51.4086033Z",
+          "creationFileTime": "134414599714086033",
+          "status": "not-in-matching-census",
+          "attempts": 1,
+          "type": null,
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 36272,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:51.3946202Z",
+          "creationFileTime": "134414599713946202",
+          "status": "not-in-matching-census",
+          "attempts": 1,
+          "type": null,
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 36676,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:51.4514243Z",
+          "creationFileTime": "134414599714514243",
+          "status": "not-in-matching-census",
+          "attempts": 1,
+          "type": null,
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 15592,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:51.6028384Z",
+          "creationFileTime": "134414599716028384",
+          "status": "not-in-matching-census",
+          "attempts": 1,
+          "type": null,
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 35788,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:51.5177021Z",
+          "creationFileTime": "134414599715177021",
+          "status": "not-in-matching-census",
+          "attempts": 1,
+          "type": null,
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 36260,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:51.6028126Z",
+          "creationFileTime": "134414599716028126",
+          "status": "not-in-matching-census",
+          "attempts": 1,
+          "type": null,
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 3936,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:51.6199711Z",
+          "creationFileTime": "134414599716199711",
+          "status": "not-in-matching-census",
+          "attempts": 1,
+          "type": null,
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 33148,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:51.7411018Z",
+          "creationFileTime": "134414599717411018",
+          "status": "not-in-matching-census",
+          "attempts": 1,
+          "type": null,
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 32172,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:51.8625569Z",
+          "creationFileTime": "134414599718625569",
+          "status": "not-in-matching-census",
+          "attempts": 1,
+          "type": null,
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 15888,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:51.9443243Z",
+          "creationFileTime": "134414599719443243",
+          "status": "not-in-matching-census",
+          "attempts": 1,
+          "type": null,
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 20372,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:51.9444131Z",
+          "creationFileTime": "134414599719444131",
+          "status": "not-in-matching-census",
+          "attempts": 1,
+          "type": null,
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 22880,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:51.9449969Z",
+          "creationFileTime": "134414599719449969",
+          "status": "not-in-matching-census",
+          "attempts": 1,
+          "type": null,
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 31112,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:52.0147342Z",
+          "creationFileTime": "134414599720147342",
+          "status": "not-in-matching-census",
+          "attempts": 1,
+          "type": null,
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 19552,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:52.2529951Z",
+          "creationFileTime": "134414599722529951",
+          "status": "classified",
+          "attempts": 1,
+          "type": "renderer",
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 26636,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:52.2528896Z",
+          "creationFileTime": "134414599722528896",
+          "status": "classified",
+          "attempts": 1,
+          "type": "renderer",
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 8336,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:52.6100888Z",
+          "creationFileTime": "134414599726100888",
+          "status": "classified",
+          "attempts": 1,
+          "type": "renderer",
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 26000,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:53:02.3123764Z",
+          "creationFileTime": "134414599823123764",
+          "status": "not-in-matching-census",
+          "attempts": 1,
+          "type": null,
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 2448,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:53:06.1624797Z",
+          "creationFileTime": "134414599861624797",
+          "status": "type-unavailable",
+          "attempts": 1,
+          "type": null,
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 7624,
+          "parentPid": 2448,
+          "createdAt": "2026-12-11T10:53:06.2019274Z",
+          "creationFileTime": "134414599862019274",
+          "status": "type-unavailable",
+          "attempts": 1,
+          "type": null,
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 13820,
+          "parentPid": 2448,
+          "createdAt": "2026-12-11T10:53:06.1813491Z",
+          "creationFileTime": "134414599861813491",
+          "status": "type-unavailable",
+          "attempts": 1,
+          "type": null,
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 28968,
+          "parentPid": 7624,
+          "createdAt": "2026-12-11T10:53:06.2187599Z",
+          "creationFileTime": "134414599862187599",
+          "status": "type-unavailable",
+          "attempts": 1,
+          "type": null,
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 27088,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:53:12.6532929Z",
+          "creationFileTime": "134414599926532929",
+          "status": "classified",
+          "attempts": 1,
+          "type": "renderer",
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 27572,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:53:51.6331548Z",
+          "creationFileTime": "134414600316331548",
+          "status": "not-in-matching-census",
+          "attempts": 1,
+          "type": null,
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 7100,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:53:58.9645324Z",
+          "creationFileTime": "134414600389645324",
+          "status": "not-in-matching-census",
+          "attempts": 1,
+          "type": null,
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 14776,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:53:59.4784577Z",
+          "creationFileTime": "134414600394784577",
+          "status": "classified",
+          "attempts": 1,
+          "type": "renderer",
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        },
+        {
+          "pid": 11072,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:54:00.0596179Z",
+          "creationFileTime": "134414600400596179",
+          "status": "not-yet-queried",
+          "attempts": 0,
+          "type": null,
+          "utilitySubtype": null,
+          "sandboxType": null,
+          "error": null
+        }
+      ],
+      "queries": 9,
+      "maximumQueries": 16,
+      "maximumIdentities": 512,
+      "maximumPending": 1,
+      "queuedRequests": 0,
+      "queryTimeoutMs": 5000,
+      "classificationPrecisionNanoseconds": 1000,
+      "globalError": null,
+      "acceptanceMetric": false,
+      "memoryFormulaChanged": false,
+      "processesExcluded": false,
+      "primarySamplesMutated": false
+    }
+  },
+  "memory": {
+    "peak": {
+      "sequence": 652,
+      "timestamp": "2026-12-11T10:54:00.1665768Z",
+      "completedAt": "2026-12-11T10:54:00.1781602Z",
+      "sampleError": null,
+      "nativeElapsedMs": 11.4806,
+      "privateBytes": 452603904,
+      "rssBytes": 858771456,
+      "processes": [
+        {
+          "pid": 6860,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:47.6970100Z",
+          "creationFileTime": "134414599676970100",
+          "executableName": "chrome.exe",
+          "privateBytes": 19496960,
+          "rssBytes": 40161280,
+          "type": "unknown",
+          "utilitySubtype": null,
+          "sandboxType": null
+        },
+        {
+          "pid": 8336,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:52.6100888Z",
+          "creationFileTime": "134414599726100888",
+          "executableName": "chrome.exe",
+          "privateBytes": 22327296,
+          "rssBytes": 46182400,
+          "type": "unknown",
+          "utilitySubtype": null,
+          "sandboxType": null
+        },
+        {
+          "pid": 10164,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:47.1987311Z",
+          "creationFileTime": "134414599671987311",
+          "executableName": "chrome.exe",
+          "privateBytes": 25018368,
+          "rssBytes": 66064384,
+          "type": "unknown",
+          "utilitySubtype": null,
+          "sandboxType": null
+        },
+        {
+          "pid": 11072,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:54:00.0596179Z",
+          "creationFileTime": "134414600400596179",
+          "executableName": "chrome.exe",
+          "privateBytes": 12500992,
+          "rssBytes": 20729856,
+          "type": "unknown",
+          "utilitySubtype": null,
+          "sandboxType": null
+        },
+        {
+          "pid": 11560,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:47.6978719Z",
+          "creationFileTime": "134414599676978719",
+          "executableName": "chrome.exe",
+          "privateBytes": 20283392,
+          "rssBytes": 42446848,
+          "type": "unknown",
+          "utilitySubtype": null,
+          "sandboxType": null
+        },
+        {
+          "pid": 11948,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:47.1211848Z",
+          "creationFileTime": "134414599671211848",
+          "executableName": "chrome.exe",
+          "privateBytes": 8151040,
+          "rssBytes": 18440192,
+          "type": "unknown",
+          "utilitySubtype": null,
+          "sandboxType": null
+        },
+        {
+          "pid": 13528,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:47.5494184Z",
+          "creationFileTime": "134414599675494184",
+          "executableName": "chrome.exe",
+          "privateBytes": 19521536,
+          "rssBytes": 40062976,
+          "type": "unknown",
+          "utilitySubtype": null,
+          "sandboxType": null
+        },
+        {
+          "pid": 14776,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:53:59.4784577Z",
+          "creationFileTime": "134414600394784577",
+          "executableName": "chrome.exe",
+          "privateBytes": 14974976,
+          "rssBytes": 30896128,
+          "type": "unknown",
+          "utilitySubtype": null,
+          "sandboxType": null
+        },
+        {
+          "pid": 24252,
+          "parentPid": 32664,
+          "createdAt": "2026-12-11T10:52:46.9589433Z",
+          "creationFileTime": "134414599669589433",
+          "executableName": "chrome.exe",
+          "privateBytes": 67141632,
+          "rssBytes": 180891648,
+          "type": "browser",
+          "utilitySubtype": null,
+          "sandboxType": null
+        },
+        {
+          "pid": 26636,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:52.2528896Z",
+          "creationFileTime": "134414599722528896",
+          "executableName": "chrome.exe",
+          "privateBytes": 79642624,
+          "rssBytes": 144859136,
+          "type": "unknown",
+          "utilitySubtype": null,
+          "sandboxType": null
+        },
+        {
+          "pid": 30312,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:46.9832790Z",
+          "creationFileTime": "134414599669832790",
+          "executableName": "chrome.exe",
+          "privateBytes": 2707456,
+          "rssBytes": 10629120,
+          "type": "unknown",
+          "utilitySubtype": null,
+          "sandboxType": null
+        },
+        {
+          "pid": 31248,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:47.1007737Z",
+          "creationFileTime": "134414599671007737",
+          "executableName": "chrome.exe",
+          "privateBytes": 14872576,
+          "rssBytes": 42110976,
+          "type": "unknown",
+          "utilitySubtype": null,
+          "sandboxType": null
+        },
+        {
+          "pid": 35496,
+          "parentPid": 24252,
+          "createdAt": "2026-12-11T10:52:47.0909403Z",
+          "creationFileTime": "134414599670909403",
+          "executableName": "chrome.exe",
+          "privateBytes": 145965056,
+          "rssBytes": 175296512,
+          "type": "unknown",
+          "utilitySubtype": null,
+          "sandboxType": null
+        }
+      ]
+    },
+    "validSamples": 424,
+    "unavailableSamples": 0,
+    "incrementalPrivateMiB": 86.9375,
+    "limitMiB": 250,
+    "windowStart": "2026-12-11T10:53:24.001Z",
+    "windowEnd": "2026-12-11T10:54:10.284Z",
+    "scope": "sampled-complete-tree-small-control-not-stress-acceptance"
+  },
+  "smallDirectHandleWriterVerified": true,
+  "jobCleanup": {
+    "scope": "no-running-conversion",
+    "cancellationRequested": false,
+    "terminalState": "complete"
+  },
+  "serverCleanup": {
+    "identity": {
+      "pid": 4396,
+      "parentPid": 32664,
+      "createdAt": "2026-12-11T10:52:45.0198610Z"
+    },
+    "ownedRootAbsent": true,
+    "pidReused": false
+  },
+  "browserCleanup": {
+    "status": "owned-observed-pids-absent",
+    "identity": {
+      "pid": 24252,
+      "parentPid": 32664,
+      "createdAt": "2026-12-11T10:52:46.9589430Z"
+    },
+    "observedPids": [
+      6860,
+      10164,
+      11560,
+      11808,
+      11948,
+      13528,
+      15588,
+      24252,
+      30312,
+      31248,
+      35496,
+      24148,
+      28260,
+      28744,
+      36272,
+      36676,
+      15592,
+      35788,
+      36260,
+      3936,
+      33148,
+      32172,
+      15888,
+      20372,
+      22880,
+      31112,
+      19552,
+      26636,
+      8336,
+      26000,
+      2448,
+      7624,
+      13820,
+      28968,
+      27088,
+      27572,
+      7100,
+      14776,
+      11072
+    ],
+    "observations": [
+      {
+        "acquiredAt": "2026-12-11T10:54:11.879Z",
+        "current": [],
+        "unavailable": null
+      }
+    ],
+    "commandErrors": [],
+    "rootKillAttempted": true,
+    "rootIdentityMatched": true,
+    "individualChildKills": false,
+    "pidReuseTreatedConservatively": true,
+    "maximumCensusQueries": 4
+  },
+  "ownedRuntimeRemoved": true,
+  "browserAfter": {
+    "version": "159.0.8154.58",
+    "launcher": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "bytes": 4801176,
+      "sha256": "499a1c0291c6004de454ead9c39992379702d163beb3d3611cd1c2ee06a2a2b7",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "8725724279213531",
+        "birthtimeNs": "1796972860314423100",
+        "mtimeNs": "1796186519637464000"
+      }
+    },
+    "library": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\159.0.8154.58\\chrome.dll",
+      "bytes": 319090328,
+      "sha256": "4c5f893a1e1e095d0b9e841adbdbc6c89348eb67d6ecfe4950c9d9e9a63ff59a",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "22799473114748095",
+        "birthtimeNs": "1796972860325937200",
+        "mtimeNs": "1796186529092557000"
+      }
+    }
+  },
+  "protectedOriginalAfter": {
+    "bytes": 2958573265,
+    "sha256": "31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34"
+  },
+  "nativeArchive": {
+    "file": "evidence/2026-12-11T10-52-35-127Z-docx-html-native-samples.json.gz",
+    "bytes": 41652,
+    "sha256": "9777af7e76a8609f059bc8c31b99042cd8d05253c31784c1cc95c952e6b234c7",
+    "decodedBytes": 2518118,
+    "decodedSha256": "892c014883fb9eed8331ac1b2fbfe0fa68840542126fc46e2a275cdb0691d9a9"
+  },
+  "finishedAt": "2026-12-11T10:54:18.170Z"
+}

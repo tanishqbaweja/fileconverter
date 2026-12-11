@@ -4,6 +4,27 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Private DOCX-to-HTML preserves paragraph and heading backgrounds
+
+Solid paragraph shading now stays on the HTML paragraph or heading
+block, combined with semantic heading and alignment properties.
+Defaults, paragraph styles, theme/RGB and explicit clears are
+supported; inline shading and highlighting remain independent.
+Patterned/automatic shading, Word's exact paragraph extents, table
+backgrounds and list-marker backgrounds are not claimed.
+
+The first run stopped before browser launch when a negative-test
+mutation still expected a span without an inline background. The
+corrected current headless Chrome 159 run saved four byte-identical
+295,896 B HTML files from the 38,354 B DOCX, verifying six block
+and 14 inline cases each, with 27 tampered outputs rejected. Real
+cancel, injected write failure, recovery, and the eight-warning cap
+passed. Whole-tree peak **86.938 MiB** and worst cleanup **38.805 MiB**.
+All generated files/profiles removed, protected original unchanged.
+The route remains private; no scale, native picker, or speed claim.
+[Preflight stop](evidence/2026-12-11T10-50-42-120Z-docx-html-qualification.json) ·
+[Browser evidence](evidence/2026-12-11T10-52-35-127Z-docx-html-qualification.json).
+
 ## Private DOCX-to-HTML preserves solid Word run shading
 
 Direct and inherited solid run shading now uses validated RGB or the

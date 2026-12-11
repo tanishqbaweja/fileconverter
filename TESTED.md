@@ -1,5 +1,19 @@
 # Tested conversion ledger
 
+2026-12-11 UTC **private paragraph/heading plus run shading**. A first
+preflight failed its outdated mutation anchor before launching a browser.
+Corrected `54488a82`, headless normal-service Chrome 159.0.8154.58:
+38,354 B Word fixture, four 295,896 B HTML outputs, exact SHA-256
+`e8419b0ac20ebdd20f6b8035be97e77810c83d9e5c6d24517197b8ae2887bd71`.
+Independent parser verified six paragraph block cases plus 14 run cases
+and rejected all 27 mutations. Cancel after 2,031,616 B and injected
+write rejection leave no output; recovery exact. Warning cap eight,
+no lost legacy caveat. Peak 86.938 MiB, 424 valid/zero missing, cleanup
+maximum 38.805 MiB; no forbidden requests. Owner-checked root fallback,
+39 observed PIDs absent, generated files/profile/server gone, protected
+original unchanged. No broad Word-layout, speed, scale or promotion claim.
+[Evidence](evidence/2026-12-11T10-52-35-127Z-docx-html-qualification.json).
+
 2026-12-11 UTC **private DOCX solid run shading and disclosure**.
 Pilot `29d34b33` passed physical HTML validation on one output but
 failed when the bounded UI warning list lost an existing disclosure.

@@ -1,5 +1,13 @@
 # Remaining work audit
 
+2026-12-11 UTC N-08 **solid paragraph and heading backgrounds verified
+privately**. Independent checker confirms six exact block color/alignment
+and 14 inline cases in four identical HTML saves, plus cancellation and
+write-failure recovery. Headless normal Chrome complete tree 86.938 MiB,
+worst cleanup 38.805 MiB. Paragraph extents, patterned/automatic backgrounds,
+table and list-marker shading, broader fidelity and public qualification
+remain open. [Evidence](evidence/2026-12-11T10-52-35-127Z-docx-html-qualification.json).
+
 2026-12-11 UTC N-08 **direct/inherited solid DOCX run shading
 verified privately**, including internal theme/RGB fallback, fixed
 highlight precedence, clear overrides and pattern non-approximation.
