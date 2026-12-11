@@ -1,9 +1,10 @@
 export const MAX_WAV_INSPECTION_BYTES = 256 * 1024;
-export const MAX_MP3_INSPECTION_BYTES = 10 + 4_096 + 128;
+const MAX_ID3_FRAMES = 64;
+const MAX_ID3_FRAME_HEADER_BYTES = MAX_ID3_FRAMES * 10;
+export const MAX_MP3_INSPECTION_BYTES = 10 + 4_096 + 128 + MAX_ID3_FRAME_HEADER_BYTES;
 export const MAX_FLAC_INSPECTION_BYTES = 256 * 1024;
 export const MAX_AIFF_INSPECTION_BYTES = 256 * 1024;
-const MAX_AIFF_ID3_FRAMES = 64;
-export const MAX_AAC_INSPECTION_BYTES = 10 + 32 * 7;
+export const MAX_AAC_INSPECTION_BYTES = 10 + 32 * 7 + MAX_ID3_FRAME_HEADER_BYTES;
 const MAX_OGG_TAIL_BYTES = 66 * 1024;
 export const MAX_OGG_INSPECTION_BYTES =
   27 + 255 + 256 + MAX_OGG_TAIL_BYTES;
@@ -270,18 +271,6 @@ const MPEG2_LAYER3_BITRATES = [
 ] as const;
 const MPEG1_SAMPLE_RATES = [44_100, 48_000, 32_000] as const;
 
-function synchsafeSize(bytes: Uint8Array): number | null {
-  if (bytes.length < 10 || bytes.slice(6, 10).some((value) => value > 0x7f)) {
-    return null;
-  }
-  return (
-    (bytes[6] << 21) |
-    (bytes[7] << 14) |
-    (bytes[8] << 7) |
-    bytes[9]
-  );
-}
-
 interface Mp3FrameHeader {
   offset: number;
   version: "MPEG-1" | "MPEG-2" | "MPEG-2.5";
@@ -374,23 +363,9 @@ function mp3FrameCount(
 }
 
 async function inspectMp3(file: Blob): Promise<AudioSourceInspection> {
-  const id3Header = new Uint8Array(await file.slice(0, 10).arrayBuffer());
-  let inspectedBytes = id3Header.byteLength;
-  let audioOffset = 0;
-  const metadataSignals: string[] = [];
-  const notes: string[] = [];
-  if (
-    id3Header.byteLength === 10 &&
-    String.fromCharCode(...id3Header.slice(0, 3)) === "ID3"
-  ) {
-    const tagBytes = synchsafeSize(id3Header);
-    if (tagBytes === null) throw new Error("The MP3 ID3v2 size is malformed.");
-    audioOffset = 10 + tagBytes + ((id3Header[5] & 0x10) !== 0 ? 10 : 0);
-    if (audioOffset >= file.size) {
-      throw new Error("The MP3 ID3v2 tag extends beyond the selected file.");
-    }
-    metadataSignals.push(`ID3v2.${id3Header[3]} tag`);
-  }
+  const leading = await inspectLeadingAudioId3(file, "MP3");
+  const { audioOffset, metadataSignals, notes } = leading;
+  let inspectedBytes = leading.inspectedBytes;
 
   const frameBytes = new Uint8Array(
     await file.slice(audioOffset, audioOffset + 4_096).arrayBuffer(),
@@ -602,7 +577,7 @@ function aiffCodec(container: string, compression: string | null): string {
   )[compression ?? ""] ?? `AIFC codec ${compression ?? "unknown"}`;
 }
 
-const AIFF_ID3_TEXT_FRAMES = new Set(["TIT2", "TPE1", "TPE2", "TALB", "TRCK", "TPOS", "TDRC", "TYER", "TCON", "COMM", "TCOP", "TCOM", "TXXX"]);
+const ID3_TEXT_FRAMES = new Set(["TIT2", "TPE1", "TPE2", "TALB", "TRCK", "TPOS", "TDRC", "TYER", "TCON", "COMM", "TCOP", "TCOM", "TXXX"]);
 
 function id3SynchsafeAt(view: DataView, offset: number): number | null {
   let size = 0;
@@ -615,20 +590,21 @@ function id3SynchsafeAt(view: DataView, offset: number): number | null {
 }
 
 /** Read declaration headers only. Do not decode tags, artwork, or audio. */
-async function inspectAiffId3Declarations(read: (offset: number, bytes: number) => Promise<DataView>, start: number, length: number) {
-  const unsupported = { text: false, artwork: false, note: "AIFF ID3 frame details were not inspected: expected a plain ID3v2.3 or ID3v2.4 header." };
-  const malformed = { text: false, artwork: false, note: "AIFF ID3 frame sizes are malformed; no frame types were inferred." };
+async function inspectId3Declarations(read: (offset: number, bytes: number) => Promise<DataView>, start: number, length: number,
+  label: "AIFF" | "MP3" | "AAC", knownHeader?: DataView) {
+  const unsupported = { text: false, artwork: false, note: `${label} ID3 frame details were not inspected: expected a plain ID3v2.3 or ID3v2.4 header.` };
+  const malformed = { text: false, artwork: false, note: `${label} ID3 frame sizes are malformed; no frame types were inferred.` };
   if (length < 10) return unsupported;
-  const header = await read(start, 10), version = header.getUint8(3);
+  const header = knownHeader ?? await read(start, 10), version = header.getUint8(3);
   // Transformed layouts (including unsynchronisation and extended headers)
-  // intentionally keep only the enclosing AIFF ID3 chunk signal.
+  // intentionally keep only the enclosing ID3 tag/chunk signal.
   if (ascii(header, 0, 3) !== "ID3" || (version !== 3 && version !== 4) || header.getUint8(4) !== 0 || header.getUint8(5) !== 0)
     return unsupported;
   const tagBytes = id3SynchsafeAt(header, 6);
   if (tagBytes === null || tagBytes > length - 10) return malformed;
   const limit = start + 10 + tagBytes;
   let offset = start + 10, frames = 0, text = false, artwork = false, skippedFlags = false;
-  while (offset + 10 <= limit && frames < MAX_AIFF_ID3_FRAMES) {
+  while (offset + 10 <= limit && frames < MAX_ID3_FRAMES) {
     const frame = await read(offset, 10), id = ascii(frame, 0, 4);
     if (id === "\0\0\0\0") {
       if (frame.getUint32(4) !== 0 || frame.getUint16(8) !== 0) return malformed;
@@ -638,16 +614,45 @@ async function inspectAiffId3Declarations(read: (offset: number, bytes: number) 
     if (!/^[A-Z0-9]{4}$/.test(id) || size === null || size === 0 || size > limit - offset - 10) return malformed;
     const allowedStatusBits = version === 3 ? 0xe0 : 0x70;
     if ((frame.getUint8(8) & ~allowedStatusBits) === 0 && frame.getUint8(9) === 0) {
-      text ||= AIFF_ID3_TEXT_FRAMES.has(id);
+      text ||= ID3_TEXT_FRAMES.has(id);
       artwork ||= id === "APIC" && size >= 6;
     } else skippedFlags = true;
     frames++;
     offset += 10 + size;
   }
-  const note = frames === MAX_AIFF_ID3_FRAMES && offset + 10 <= limit
-    ? "AIFF ID3 inspection stopped at 64 frame headers; additional metadata may be present."
-    : skippedFlags ? "AIFF ID3 frames with unsupported flags were not classified." : null;
+  const note = frames === MAX_ID3_FRAMES && offset + 10 <= limit
+    ? `${label} ID3 inspection stopped at 64 frame headers; additional metadata may be present.`
+    : skippedFlags ? `${label} ID3 frames with unsupported flags were not classified.` : null;
   return { text, artwork, note };
+}
+
+function appendId3Declarations(details: Awaited<ReturnType<typeof inspectId3Declarations>>, signals: string[], notes: string[]) {
+  if (details.text) signals.push("ID3 text frames (values not read)");
+  if (details.artwork) signals.push("ID3 artwork frame (not decoded)");
+  if (details.note) notes.push(details.note);
+}
+
+async function inspectLeadingAudioId3(file: Blob, label: "MP3" | "AAC") {
+  let inspectedBytes = 0;
+  const read = async (offset: number, count: number) => {
+    const view = new DataView(await file.slice(offset, offset + count).arrayBuffer());
+    inspectedBytes += view.byteLength;
+    return view;
+  };
+  const header = await read(0, 10);
+  let audioOffset = 0;
+  const metadataSignals: string[] = [], notes: string[] = [];
+  if (header.byteLength === 10 && ascii(header, 0, 3) === "ID3") {
+    const tagBytes = id3SynchsafeAt(header, 6);
+    if (tagBytes === null) throw new Error(`The ${label} ID3v2 size is malformed.`);
+    const version = header.getUint8(3);
+    const footerBytes = version === 4 && (header.getUint8(5) & 0x10) !== 0 ? 10 : 0;
+    audioOffset = 10 + tagBytes + footerBytes;
+    if (audioOffset >= file.size) throw new Error(`The ${label} ID3v2 tag extends beyond the selected file.`);
+    metadataSignals.push(`ID3v2.${version} tag`);
+    appendId3Declarations(await inspectId3Declarations(read, 0, 10 + tagBytes, label, header), metadataSignals, notes);
+  }
+  return { inspectedBytes, audioOffset, metadataSignals, notes };
 }
 
 async function inspectAiff(file: Blob): Promise<AudioSourceInspection> {
@@ -718,10 +723,7 @@ async function inspectAiff(file: Blob): Promise<AudioSourceInspection> {
       if (!inspectedId3) {
         inspectedId3 = true;
         metadataSignals.push("ID3 tag");
-        const details = await inspectAiffId3Declarations(read, dataOffset, length);
-        if (details.text) metadataSignals.push("ID3 text frames (values not read)");
-        if (details.artwork) metadataSignals.push("ID3 artwork frame (not decoded)");
-        if (details.note) notes.push(details.note);
+        appendId3Declarations(await inspectId3Declarations(read, dataOffset, length, "AIFF"), metadataSignals, notes);
       } else if (!multipleId3Noted) {
         multipleId3Noted = true; notes.push("Additional AIFF ID3 chunks were not inspected for frame details.");
       }
@@ -798,19 +800,9 @@ function parseAdtsHeader(view: DataView): AdtsHeader | null {
 }
 
 async function inspectAac(file: Blob): Promise<AudioSourceInspection> {
-  const firstBytes = new Uint8Array(await file.slice(0, 10).arrayBuffer());
-  let inspectedBytes = firstBytes.byteLength;
-  let audioOffset = 0;
-  const metadataSignals: string[] = [];
-  if (
-    firstBytes.byteLength === 10 &&
-    String.fromCharCode(...firstBytes.slice(0, 3)) === "ID3"
-  ) {
-    const tagBytes = synchsafeSize(firstBytes);
-    if (tagBytes === null) throw new Error("The AAC ID3v2 size is malformed.");
-    audioOffset = 10 + tagBytes + ((firstBytes[5] & 0x10) !== 0 ? 10 : 0);
-    metadataSignals.push(`ID3v2.${firstBytes[3]} tag`);
-  }
+  const leading = await inspectLeadingAudioId3(file, "AAC");
+  const { audioOffset, metadataSignals, notes } = leading;
+  let inspectedBytes = leading.inspectedBytes;
 
   let offset = audioOffset;
   let firstHeader: AdtsHeader | null = null;
@@ -862,7 +854,7 @@ async function inspectAac(file: Blob): Promise<AudioSourceInspection> {
     channelLayout: channelLayout(firstHeader.channels),
     bitsPerSample: null,
     metadataSignals,
-    notes: ["Duration and bitrate are estimated from up to 32 bounded ADTS frame headers."],
+    notes: [...notes, "Duration and bitrate are estimated from up to 32 bounded ADTS frame headers."],
     inspectedBytes,
     maximumInspectionBytes: MAX_AAC_INSPECTION_BYTES,
   };

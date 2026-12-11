@@ -102,7 +102,8 @@ test("bounded MP3 inspection parses a genuine MPEG-1 Layer III frame", async () 
   assert.equal(result.channels, 2);
   assert.equal(result.bitrateBps, 128_000);
   assert.ok(Math.abs(result.durationSeconds - 10) < 0.001);
-  assert.equal(result.inspectedBytes, MAX_MP3_INSPECTION_BYTES);
+  assert.equal(result.inspectedBytes, 4234);
+  assert.equal(result.maximumInspectionBytes, MAX_MP3_INSPECTION_BYTES);
   assert.deepEqual(source.reads, [
     [0, 10],
     [0, 4_096],
@@ -119,7 +120,7 @@ test("MP3 inspection rejects an isolated sync word without a second frame", asyn
   );
 });
 
-test("MP3 inspection skips bounded ID3v2 data without reading the tag", async () => {
+test("MP3 inspection reads only the ID3 padding header before seeking to audio", async () => {
   const tagBytes = 8_192;
   const bytes = new Uint8Array(32_000);
   bytes.set([0x49, 0x44, 0x33, 4, 0, 0, 0, 0, 0x40, 0], 0);
@@ -131,10 +132,73 @@ test("MP3 inspection skips bounded ID3v2 data without reading the tag", async ()
   assert.deepEqual(result.metadataSignals, ["ID3v2.4 tag"]);
   assert.deepEqual(source.reads, [
     [0, 10],
+    [10, 20],
     [8_202, 12_298],
     [31_872, 32_000],
   ]);
-  assert.equal(result.inspectedBytes, MAX_MP3_INSPECTION_BYTES);
+  assert.equal(result.inspectedBytes, 4244);
+});
+
+function leadingId3(version, frames, flags = 0) {
+  const sync = (view, off, n) => {
+    for (let i = off + 3; i >= off; i--) { view[i] = n & 127; n >>>= 7; }
+  };
+  const header = Buffer.alloc(10); header.write("ID3"); header[3] = version; header[5] = flags;
+  const chunks = [header], headers = [];
+  let offset = 10;
+  for (const [id, size, formatFlags = 0, declared = size] of frames) {
+    const frame = Buffer.alloc(10); frame.write(id);
+    if (version === 3) frame.writeUInt32BE(declared, 4);
+    else sync(frame, 4, declared);
+    frame[9] = formatFlags;
+    chunks.push(frame, Buffer.alloc(size));
+    headers.push([offset, offset + 10]);
+    offset += 10 + size;
+  }
+  sync(header, 6, offset - 10);
+  if (flags === 0x10 && version === 4) {
+    const footer = Buffer.from(header); footer.write("3DI"); chunks.push(footer); offset += 10;
+  }
+  return { chunks, headers, offset };
+}
+
+test("leading MP3 and ADTS ID3 scan reports text and artwork without reading any frame payload or moving the audio start", async () => {
+  const mp3 = Buffer.alloc(9000);
+  for (const pos of [0, 417]) mp3.set([0xff, 0xfb, 0x90, 0], pos);
+  const aac = await readFile(new URL("../fixtures/media/audio-source.aac", import.meta.url));
+  for (const [format, audio] of [["mp3", mp3], ["aac", aac]]) for (const version of [3, 4]) {
+    const { chunks, headers, offset } = leadingId3(version, [["APIC", 65537], ["TALB", 127], ["PRIV", 11]]);
+    const source = trackingBlob(new Blob([...chunks, audio]));
+    const result = await inspectMediaSource(source, format);
+    assert.deepEqual(result.metadataSignals.slice(0, 3), [
+      `ID3v2.${version} tag`, "ID3 text frames (values not read)", "ID3 artwork frame (not decoded)",
+    ]);
+    assert.deepEqual(source.reads.filter(([start]) => start < offset), [[0, 10], ...headers]);
+    assert.equal(source.reads[4][0], offset);
+    assert.equal(result.inspectedBytes, source.reads.reduce((sum, [start, end]) => sum + end - start, 0));
+    assert.ok(result.inspectedBytes <= (format === "mp3" ? 4874 : 874));
+  }
+});
+
+test("leading ID3 scan reports unsupported or truncated layouts and stops at a bounded number of headers", async () => {
+  const audio = await readFile(new URL("../fixtures/media/audio-source.aac", import.meta.url));
+  const cases = [
+    [leadingId3(4, [["APIC", 30]], 0x80), 1, /plain ID3/],
+    [leadingId3(4, [["APIC", 30]], 0x10), 1, /plain ID3/],
+    [leadingId3(4, [["APIC", 30, 0x02]]), 2, /unsupported flags/],
+    [leadingId3(3, [["TIT2", 2], ["APIC", 30, 0, 999]]), 3, /malformed/],
+    [leadingId3(4, [...Array.from({ length: 64 }, () => ["PRIV", 1]), ["APIC", 30]]), 65, /64 frame headers/],
+  ];
+  for (const [{ chunks, offset }, expected, note] of cases) {
+    const source = trackingBlob(new Blob([...chunks, audio]));
+    const r = await inspectMediaSource(source, "aac");
+    assert.equal(r.metadataSignals.length, 1);
+    assert.match(r.metadataSignals[0], /^ID3v2.[34] tag$/);
+    assert.ok(r.notes.some(message => note.test(message)));
+    assert.equal(source.reads.filter(([start]) => start < offset).length, expected);
+    assert.ok(source.reads.slice(expected).every(([start, end]) => start >= offset && end - start === 7));
+    assert.equal(r.maximumInspectionBytes, 874);
+  }
 });
 
 test("bounded FLAC inspection reads STREAMINFO and metadata headers only", async () => {
