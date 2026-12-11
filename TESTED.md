@@ -1,5 +1,20 @@
 # Tested conversion ledger
 
+2026-12-11 UTC **bounded Ogg text/picture declarations in production**.
+On `5bc84326`, the existing Vorbis and Opus artwork fixtures passed native
+FFprobe text/64×64 attached PNG inspection, worker read-extent inspection,
+and headless Chrome 159.0.8154.58 source-panel comparison. Exact total reads
+9,681 / 67,991 bytes (72,123 max), neither picture value read, 13 local
+requests and zero forbidden. 34 focused checks (including receipt replay)
+covered a synthetic 90,000
+B split-page cover value skipped without reading it, an across-page length,
+wrong serial, malformed lengths/framing, and page/field caps. Scoped lint,
+TypeScript and build passed. The browser run generated no media and did not
+select `test.mkv`; the existing read-only Matroska unit probe also passed.
+Browser and server stopped and owned scratch removed. No conversion, metadata
+preservation, speed, memory acceptance or promotion.
+[Receipt](evidence/2026-12-11T23-12-19-240Z-ogg-comment-declarations.json).
+
 2026-12-11 UTC **5.35 GB MKV memory headroom replay (offline only)**.
 Four byte-authenticated normal-service failures on a single exact fixture,
 2,404 valid and four unavailable samples within the failed job windows.

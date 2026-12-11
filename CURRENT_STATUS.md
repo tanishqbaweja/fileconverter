@@ -4,6 +4,18 @@ Updated 2026-12-12 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Production source inspection recognizes Ogg Vorbis and Opus comment tags
+
+The worker now reports common text and standard picture-tag declarations
+for the first Ogg Vorbis or Opus comment packet, with an eight-page, 64-field,
+4,001-byte extra-read bound. It skips long values by offset and never decodes
+artwork. Actual headless Chrome showed exact counts **9,681 / 67,991 bytes**;
+FFprobe independently confirmed real text and attached PNG in each fixture.
+The inspector did not read either picture value, 13 local requests and zero
+forbidden requests were observed, and the scoped profile/server were removed.
+This adds source disclosure only; conversion, output metadata and release
+milestones are unchanged. [Receipt](evidence/2026-12-11T23-12-19-240Z-ogg-comment-declarations.json).
+
 ## MKV: quantify the minimum memory change before another full run
 
 Offline replay authenticated four normal-service headless failures on the same

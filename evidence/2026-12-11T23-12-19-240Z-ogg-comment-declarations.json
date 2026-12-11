@@ -1,0 +1,455 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-11T23:12:19.240Z",
+  "status": "passed-ogg-comment-declarations-in-production-source-inspector",
+  "cases": [
+    {
+      "extension": "ogg",
+      "codec": "vorbis",
+      "fixture": "fixtures/media/audio-source-vorbis-artwork.ogg",
+      "sha256": "e2675c1768a30b93175224ec149284936e9730c1d635e049df86740058e8eb21",
+      "independentlyVerifiedTitle": true,
+      "independentlyVerifiedAttachedPng": {
+        "width": 64,
+        "height": 64
+      },
+      "size": 13765,
+      "reads": [
+        [
+          0,
+          27
+        ],
+        [
+          27,
+          28
+        ],
+        [
+          28,
+          58
+        ],
+        [
+          58,
+          85
+        ],
+        [
+          85,
+          103
+        ],
+        [
+          103,
+          114
+        ],
+        [
+          120,
+          124
+        ],
+        [
+          124,
+          128
+        ],
+        [
+          128,
+          150
+        ],
+        [
+          150,
+          154
+        ],
+        [
+          154,
+          166
+        ],
+        [
+          166,
+          170
+        ],
+        [
+          170,
+          193
+        ],
+        [
+          195,
+          199
+        ],
+        [
+          199,
+          215
+        ],
+        [
+          215,
+          219
+        ],
+        [
+          219,
+          236
+        ],
+        [
+          236,
+          240
+        ],
+        [
+          240,
+          263
+        ],
+        [
+          270,
+          274
+        ],
+        [
+          274,
+          297
+        ],
+        [
+          300,
+          304
+        ],
+        [
+          304,
+          324
+        ],
+        [
+          324,
+          328
+        ],
+        [
+          328,
+          346
+        ],
+        [
+          346,
+          350
+        ],
+        [
+          350,
+          359
+        ],
+        [
+          359,
+          363
+        ],
+        [
+          363,
+          386
+        ],
+        [
+          389,
+          393
+        ],
+        [
+          393,
+          409
+        ],
+        [
+          409,
+          413
+        ],
+        [
+          413,
+          428
+        ],
+        [
+          428,
+          432
+        ],
+        [
+          432,
+          455
+        ],
+        [
+          747,
+          748
+        ],
+        [
+          4519,
+          13765
+        ]
+      ],
+      "inspected": {
+        "mediaType": "audio",
+        "container": "Ogg",
+        "codec": "Vorbis",
+        "durationSeconds": 4.010666666666666,
+        "bitrateBps": 96000,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "channelLayout": "Mono",
+        "bitsPerSample": null,
+        "metadataSignals": [
+          "Vorbis identification",
+          "Ogg text comments declared (values not shown)",
+          "Ogg picture tag declared (not decoded)"
+        ],
+        "notes": [],
+        "inspectedBytes": 9681,
+        "maximumInspectionBytes": 72123
+      },
+      "pictureValueExtent": [
+        455,
+        747
+      ],
+      "uiExactWorkerSignalsAndReadCount": true
+    },
+    {
+      "extension": "opus",
+      "codec": "opus",
+      "fixture": "fixtures/media/audio-source-opus-artwork.opus",
+      "sha256": "e5ce83fb9c86844e51ce479699c68ca5a746b8230277670a5a0814f85614c86e",
+      "independentlyVerifiedTitle": true,
+      "independentlyVerifiedAttachedPng": {
+        "width": 64,
+        "height": 64
+      },
+      "size": 77830,
+      "reads": [
+        [
+          0,
+          27
+        ],
+        [
+          27,
+          28
+        ],
+        [
+          28,
+          47
+        ],
+        [
+          47,
+          74
+        ],
+        [
+          74,
+          77
+        ],
+        [
+          77,
+          89
+        ],
+        [
+          95,
+          99
+        ],
+        [
+          99,
+          103
+        ],
+        [
+          103,
+          123
+        ],
+        [
+          123,
+          127
+        ],
+        [
+          127,
+          139
+        ],
+        [
+          139,
+          143
+        ],
+        [
+          143,
+          166
+        ],
+        [
+          168,
+          172
+        ],
+        [
+          172,
+          188
+        ],
+        [
+          188,
+          192
+        ],
+        [
+          192,
+          209
+        ],
+        [
+          209,
+          213
+        ],
+        [
+          213,
+          236
+        ],
+        [
+          243,
+          247
+        ],
+        [
+          247,
+          270
+        ],
+        [
+          273,
+          277
+        ],
+        [
+          277,
+          297
+        ],
+        [
+          297,
+          301
+        ],
+        [
+          301,
+          319
+        ],
+        [
+          319,
+          323
+        ],
+        [
+          323,
+          332
+        ],
+        [
+          332,
+          336
+        ],
+        [
+          336,
+          359
+        ],
+        [
+          362,
+          366
+        ],
+        [
+          366,
+          382
+        ],
+        [
+          382,
+          386
+        ],
+        [
+          386,
+          401
+        ],
+        [
+          401,
+          405
+        ],
+        [
+          405,
+          428
+        ],
+        [
+          10246,
+          77830
+        ]
+      ],
+      "inspected": {
+        "mediaType": "audio",
+        "container": "Ogg",
+        "codec": "Opus",
+        "durationSeconds": 4.010666666666666,
+        "bitrateBps": 155246,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "channelLayout": "Mono",
+        "bitsPerSample": null,
+        "metadataSignals": [
+          "OpusHead",
+          "Ogg text comments declared (values not shown)",
+          "Ogg picture tag declared (not decoded)"
+        ],
+        "notes": [
+          "Bitrate is the average Ogg file bitrate, including container metadata."
+        ],
+        "inspectedBytes": 67991,
+        "maximumInspectionBytes": 72123
+      },
+      "pictureValueExtent": [
+        428,
+        720
+      ],
+      "uiExactWorkerSignalsAndReadCount": true
+    }
+  ],
+  "failures": [],
+  "scope": "Real Ogg Vorbis and Opus tags and attached PNG through the production source panel; not conversion, tag preservation or memory qualification",
+  "headed": false,
+  "conversionExecuted": false,
+  "publicProfilePromoted": false,
+  "productionMemoryAcceptance": false,
+  "sourcePins": {
+    "scripts/check-aiff-id3-disclosure.mjs": "d4d677342cdca4bd92e0046c174c96ac4a568a60d177cc93a9f886729306d292",
+    "lib/media-source-inspection.ts": "d5a7a2fed768528c2ed1cde0b31631da31c5c3696df1c92f87ba903d68e180c0",
+    "workers/media-source-inspection.worker.ts": "477aafee661562950ff192e526a37dbbaedf5cc22daff775acc01ce5b14077fa",
+    "app/converter/ConverterApp.tsx": "da965a5f696492fd082b182bfcd1eca22d231082621b584ca227dcb5a6d063ec",
+    "fixtures/images/test-pattern.png": "3857160be56ad974f617fb395c0e6e677fa50655190d285fd92e277bda106267",
+    "lib/ogg-comment-inspection.ts": "3287eb7f861f0cee6dd498fbd9cad7a3f2a65224dd966413d0c4d7bf848085ee",
+    "fixtures/media/audio-source-vorbis-artwork.ogg": "e2675c1768a30b93175224ec149284936e9730c1d635e049df86740058e8eb21",
+    "fixtures/media/audio-source-opus-artwork.opus": "e5ce83fb9c86844e51ce479699c68ca5a746b8230277670a5a0814f85614c86e"
+  },
+  "network": {
+    "requests": 13,
+    "forbidden": []
+  },
+  "browser": {
+    "version": "159.0.8154.58",
+    "launcher": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "bytes": 4801176,
+      "sha256": "499a1c0291c6004de454ead9c39992379702d163beb3d3611cd1c2ee06a2a2b7",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "8725724279213531",
+        "birthtimeNs": "1796972860314423100",
+        "mtimeNs": "1796186519637464000"
+      }
+    },
+    "library": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\159.0.8154.58\\chrome.dll",
+      "bytes": 319090328,
+      "sha256": "4c5f893a1e1e095d0b9e841adbdbc6c89348eb67d6ecfe4950c9d9e9a63ff59a",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "22799473114748095",
+        "birthtimeNs": "1796972860325937200",
+        "mtimeNs": "1796186529092557000"
+      }
+    }
+  },
+  "executedHead": "5bc84326e270fcbbe378632f2753eed892ab5dad",
+  "serverCleanup": {
+    "identity": {
+      "pid": 31932,
+      "parentPid": 31216,
+      "createdAt": "2026-12-11T23:12:24.5304180Z"
+    },
+    "ownedRootAbsent": true,
+    "pidReused": false
+  },
+  "browserCleanup": {
+    "status": "owned-identity-absent",
+    "identity": {
+      "pid": 28904,
+      "parentPid": 31216,
+      "createdAt": "2026-12-11T23:12:29.2600740Z"
+    },
+    "observations": [
+      {
+        "acquiredAt": "2026-12-11T23:14:41.756Z",
+        "current": null,
+        "unavailable": null,
+        "ownedIdentityPresent": false,
+        "sameParent": null
+      }
+    ],
+    "pidReused": false,
+    "elapsedMs": 1436,
+    "noProcessesKilled": true,
+    "unavailableIsNotZero": true
+  },
+  "ownedRuntimeRemoved": true,
+  "finishedAt": "2026-12-11T23:14:41.816Z"
+}

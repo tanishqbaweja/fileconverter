@@ -667,8 +667,9 @@ test("source inspection displays genuine audio and multi-stream video families f
   await expect(sourceInspection).toContainText("48,000 Hz");
   await expect(sourceInspection).toContainText("Mono");
   await expect(sourceInspection).toContainText("ID3v2.4 tag");
+  await expect(sourceInspection).toContainText("ID3 text frames (values not read)");
   await expect(sourceInspection).toContainText("Info frame index");
-  await expect(sourceInspection).toContainText("4,234 bytes (max 4,234)");
+  await expect(sourceInspection).toContainText("4,254 bytes (max 4,874)");
   await expect(status).not.toContainText("Duration is estimated");
 
   await page.locator('[data-testid="file-input"]').setInputFiles(flacFixturePath);
@@ -697,7 +698,7 @@ test("source inspection displays genuine audio and multi-stream video families f
   await expect(sourceInspection).toContainText("268 kb/s");
   await expect(sourceInspection).toContainText("48,000 Hz");
   await expect(sourceInspection).toContainText("Stereo");
-  await expect(sourceInspection).toContainText("234 bytes (max 234)");
+  await expect(sourceInspection).toContainText("234 bytes (max 874)");
   await expect(status).toContainText("estimated from up to 32 bounded ADTS frame headers");
 
   await page.locator('[data-testid="file-input"]').setInputFiles(oggFixturePath);

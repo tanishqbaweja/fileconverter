@@ -291,6 +291,25 @@ Extended, unsynchronized and other unsupported tag layouts are not classified.
 A declaration does not establish decodability or destination preservation.
 See the [headless production UI check](evidence/2026-12-11T19-01-42-041Z-leading-audio-id3-declarations.json).
 
+## Ogg Vorbis and Opus comment declarations
+
+The source worker looks for common text fields and the
+[`METADATA_BLOCK_PICTURE` tag](https://wiki.xiph.org/index.php/VorbisComment)
+in the first Vorbis or Opus comment packet. It follows up to eight consecutive
+pages from the same logical stream and checks up to 64 field lengths and short
+prefixes. The extra scan reads at most 4,001 bytes, without buffering the
+comment packet, revealing text values, decoding pictures, or following links.
+The regular duration tail scan stays bounded and begins after the comment
+pages when their framing is recognized. Multiplexed or chained metadata,
+legacy picture fields and malformed or over-budget comment declarations are
+not classified. Source disclosure does not imply that a destination preserves
+the metadata. Packet structure follows the
+[Vorbis comment specification](https://www.xiph.org/vorbis/doc/v-comment.html)
+and [RFC 7845](https://www.rfc-editor.org/rfc/rfc7845.html#section-5.2).
+The [headless production check](evidence/2026-12-11T23-12-19-240Z-ogg-comment-declarations.json)
+independently verified both tagged files and confirmed that neither picture
+value was read by the inspector.
+
 ## Track languages in source inspection
 
 The source panel lists declared languages by inspected stream. Matroska and

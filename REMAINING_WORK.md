@@ -1,5 +1,14 @@
 # Remaining work audit
 
+2026-12-11 UTC U-08 / M-08 **Ogg Vorbis and Opus comment declarations
+verified**. The source worker follows the first same-stream comment packet
+within eight consecutive pages/64 fields and reads at most 4,001 extra bytes.
+Actual production Chrome showed the two independent text/picture disclosures
+at 9,681/67,991 total read bytes, and no overlap with either picture value.
+Long/unsafe layouts remain bounded, and artwork is never decoded. No proof of
+destination preservation, chained/multiplexed metadata, conversion speed or
+release eligibility. [Receipt](evidence/2026-12-11T23-12-19-240Z-ogg-comment-declarations.json).
+
 2026-12-11 UTC P-06 / M-03 / T-07 **minimum memory savings replayed; the
 normal-service large MKV route stays withheld**. Four authenticated failed
 windows on the exact 5.35 GB fixture. Giving a hypothetical constant 24 MiB
