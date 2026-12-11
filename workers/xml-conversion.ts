@@ -50,9 +50,9 @@ export async function runXmlToNdjson(runtime: XmlRuntime): Promise<void> {
   );
 
   const writer = createEventWriter(runtime);
-  const writeEvent = async (event: XmlEvent) => {
+  const writeEvent = (event: XmlEvent) => {
     runtime.assertActive();
-    await writer.write(`${JSON.stringify(event)}\n`);
+    return writer.write(`${JSON.stringify(event)}\n`);
   };
 
   const stack: string[] = [];
@@ -61,8 +61,9 @@ export async function runXmlToNdjson(runtime: XmlRuntime): Promise<void> {
   let declarationSeen = false;
   let declarationAllowed = true;
 
-  await writeEvent({ type: "startDocument" });
-  for await (const token of readXmlTokens(runtime)) {
+  const startWrite = writeEvent({ type: "startDocument" });
+  if (startWrite) await startWrite;
+  for await (const tokens of readXmlTokenBatches(runtime)) for (const token of tokens) {
     runtime.assertActive();
     if (token.kind === "text") {
       const normalized = normalizeXmlNewlines(token.value);
@@ -77,11 +78,12 @@ export async function runXmlToNdjson(runtime: XmlRuntime): Promise<void> {
         throw new Error("XML contains non-whitespace text outside the root element.");
       }
       if (value && stack.length) {
-        await writeEvent({
+        const write = writeEvent({
           type: "text",
           value,
           ...(token.cdata ? { cdata: true as const } : {}),
         });
+        if (write) await write;
       }
       if (value) declarationAllowed = false;
       continue;
@@ -93,7 +95,8 @@ export async function runXmlToNdjson(runtime: XmlRuntime): Promise<void> {
         throw new Error("XML comments cannot contain consecutive hyphens.");
       }
       assertXmlCharacters(value, "XML comment");
-      await writeEvent({ type: "comment", value });
+      const write = writeEvent({ type: "comment", value });
+      if (write) await write;
       declarationAllowed = false;
       continue;
     }
@@ -105,11 +108,13 @@ export async function runXmlToNdjson(runtime: XmlRuntime): Promise<void> {
           throw new Error("The XML declaration must be the first construct in the file.");
         }
         const declaration = parseXmlDeclaration(instruction.data);
-        await writeEvent({ type: "declaration", ...declaration });
+        const write = writeEvent({ type: "declaration", ...declaration });
+        if (write) await write;
         declarationSeen = true;
       } else {
         assertXmlCharacters(instruction.data, "XML processing instruction");
-        await writeEvent({ type: "processingInstruction", ...instruction });
+        const write = writeEvent({ type: "processingInstruction", ...instruction });
+        if (write) await write;
       }
       declarationAllowed = false;
       continue;
@@ -122,7 +127,8 @@ export async function runXmlToNdjson(runtime: XmlRuntime): Promise<void> {
         if (rootClosed) throw new Error("XML contains more than one root element.");
         rootSeen = true;
       }
-      await writeEvent({ type: "startElement", ...element });
+      const write = writeEvent({ type: "startElement", ...element });
+      if (write) await write;
       if (element.selfClosing) {
         if (!stack.length) rootClosed = true;
       } else {
@@ -142,7 +148,8 @@ export async function runXmlToNdjson(runtime: XmlRuntime): Promise<void> {
       );
     }
     stack.pop();
-    await writeEvent({ type: "endElement", name });
+    const write = writeEvent({ type: "endElement", name });
+    if (write) await write;
     if (!stack.length) rootClosed = true;
   }
 
@@ -150,12 +157,13 @@ export async function runXmlToNdjson(runtime: XmlRuntime): Promise<void> {
   if (stack.length) {
     throw new Error(`XML ends before <${stack.at(-1)}> is closed.`);
   }
-  await writeEvent({ type: "endDocument" });
+  const endWrite = writeEvent({ type: "endDocument" });
+  if (endWrite) await endWrite;
   await writer.flush();
   runtime.metrics.inputBytes = runtime.file.size;
 }
 
-async function* readXmlTokens(runtime: XmlRuntime): AsyncGenerator<RawToken> {
+async function* readXmlTokenBatches(runtime: XmlRuntime): AsyncGenerator<Generator<RawToken>> {
   const reader = runtime.file.stream().getReader({ mode: "byob" });
   const decoder = new TextDecoder("utf-8", { fatal: true });
   let readBuffer = new Uint8Array(IO_CHUNK_BYTES);
@@ -275,43 +283,44 @@ async function* readXmlTokens(runtime: XmlRuntime): AsyncGenerator<RawToken> {
     }
   };
 
-  for (;;) {
-    runtime.assertActive();
-    const { done, value } = await reader.read(readBuffer);
-    if (done) break;
-    let text = decoder.decode(value, { stream: true });
-    if (first) {
-      text = text.replace(/^\uFEFF/, "");
-      first = false;
-    }
-    buffer += text;
-    runtime.metrics.inputBytes = Math.min(
-      runtime.file.size,
-      runtime.metrics.inputBytes + value.byteLength,
-    );
-    runtime.metrics.maxReadChunkBytes = Math.max(
-      runtime.metrics.maxReadChunkBytes,
-      value.byteLength,
-    );
-    readBuffer =
-      value.buffer.byteLength === IO_CHUNK_BYTES
-        ? new Uint8Array(value.buffer)
-        : new Uint8Array(IO_CHUNK_BYTES);
-    runtime.progress("Parsing XML");
-    for (;;) {
-      const token = takeToken(false);
-      if (!token) break;
-      yield token;
-    }
+  // Yield a lazy synchronous cursor, not a list of tokens. The outer loop
+  // cannot read the next chunk until every required sink write is awaited.
+  function* drain(final: boolean) {
+    for (let token = takeToken(final); token; token = takeToken(final)) yield token;
   }
 
-  buffer += decoder.decode();
-  for (;;) {
-    const token = takeToken(true);
-    if (!token) break;
-    yield token;
+  let ended = false;
+  try {
+    for (;;) {
+      runtime.assertActive();
+      const { done, value } = await reader.read(readBuffer);
+      if (done) { ended = true; break; }
+      let text = decoder.decode(value, { stream: true });
+      if (first) {
+        text = text.replace(/^\uFEFF/, "");
+        first = false;
+      }
+      buffer += text;
+      runtime.metrics.inputBytes = Math.min(
+        runtime.file.size,
+        runtime.metrics.inputBytes + value.byteLength,
+      );
+      runtime.metrics.maxReadChunkBytes = Math.max(runtime.metrics.maxReadChunkBytes, value.byteLength);
+      readBuffer = value.buffer.byteLength === IO_CHUNK_BYTES
+        ? new Uint8Array(value.buffer) : new Uint8Array(IO_CHUNK_BYTES);
+      runtime.progress("Parsing XML");
+      yield drain(false);
+    }
+
+    buffer += decoder.decode();
+    yield drain(true);
+    if (buffer || cdata) throw new Error("XML input ends inside markup.");
+  } finally {
+    // A parser or sink error still releases the abandoned file reader. Do
+    // not let a secondary cancellation failure replace the primary error.
+    if (!ended) await reader.cancel().catch(() => {});
+    reader.releaseLock();
   }
-  if (buffer || cdata) throw new Error("XML input ends inside markup.");
 }
 
 function parseStartElement(value: string): {
@@ -552,19 +561,29 @@ function createEventWriter(runtime: XmlRuntime) {
   let used = 0;
   const flush = async () => {
     if (!used) return;
+    runtime.assertActive();
     await runtime.write(buffer.slice(0, used), "Writing XML events");
     used = 0;
   };
+  const encode = (value: string) => {
+    const result = encoder.encodeInto(value, buffer.subarray(used));
+    used += result.written;
+    return result.read;
+  };
+  const writeAndDrain = async (remaining: string) => {
+    for (;;) {
+      await flush();
+      if (!remaining) return;
+      const read = encode(remaining);
+      if (read === remaining.length && used < buffer.byteLength) return;
+      remaining = remaining.slice(read);
+    }
+  };
   return {
-    async write(value: string) {
-      let remaining = value;
-      while (remaining) {
-        const result = encoder.encodeInto(remaining, buffer.subarray(used));
-        used += result.written;
-        remaining = remaining.slice(result.read);
-        if (used === buffer.byteLength) await flush();
-        if (result.read === 0 && result.written === 0) await flush();
-      }
+    write(value: string) {
+      const read = encode(value);
+      if (read === value.length && used < buffer.byteLength) return;
+      return writeAndDrain(value.slice(read));
     },
     flush,
   };

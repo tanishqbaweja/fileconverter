@@ -3,7 +3,7 @@ import "./lib/hidden-unit-subprocesses.mjs";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFile, readFile, readdir, realpath } from "node:fs/promises";
+import { copyFile, readFile, readdir, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { runScenarioInOwnedChrome } from "./lib/check-source-panel-in-owned-chrome.mjs";
@@ -12,10 +12,13 @@ import { createOwnedRuntimeScratch } from "./lib/owned-runtime-scratch.mjs";
 
 const root = path.resolve(import.meta.dirname, ".."), assets = path.join(root, "dist/client/assets");
 const mode = process.argv[2];
-assert.ok(process.argv.length === 2 || (process.argv.length === 3 && ["--json-reframing", "--json-table", "--json-table-from-lexical", "--json-table-spans"].includes(mode)),
-  "Use no arguments, --json-reframing, --json-table, --json-table-from-lexical or --json-table-spans");
+assert.ok(process.argv.length === 2 || (process.argv.length === 3 && ["--json-reframing", "--json-table", "--json-table-from-lexical", "--json-table-spans", "--xml-token-batches"].includes(mode)),
+  "Use no arguments or one supported benchmark mode");
+const xmlBatches = mode === "--xml-token-batches";
 const fromLexical = mode === "--json-table-from-lexical";
-const [baselineCommit, baselineSha, fixtureCount, oracle] = mode === "--json-table-spans"
+const [baselineCommit, baselineSha, fixtureCount, oracle] = xmlBatches
+  ? ["7d720dc566d18d00c2c90a2a235e73699cabd175", "b28d99a4ea255327443424f31494509df83c1be03f99731f28b9b5ce2fd48b86", 3, "Python stdlib XML parse and independently authored NDJSON events"]
+  : mode === "--json-table-spans"
   ? [null, "b348d7c929887c81e314aa0b2e8bdeb9721c3ba5b24fc22f5ec7b096e726a2ac", 7, "Python JSON/CSV plus exact source lexemes"]
   : mode === "--json-table" || fromLexical
   ? [fromLexical ? null : "5066fe3adc3a0e645ced2bd2c696fd4235788470", fromLexical
@@ -37,7 +40,8 @@ const relative = path.relative(root, source);
 assert.ok(relative && relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
 assert.equal(await sha(source), baselineSha, "Before building the candidate, stage the pinned baseline build or point to its worker inside this repository");
 const runtime = await createOwnedRuntimeScratch("delimited-speed-");
-let receipt;
+const stamp = new Date().toISOString().replaceAll(/[:.]/g, "-");
+let receipt, failure;
 try {
   const baseline = path.join(runtime.directory, "baseline.worker.js");
   await copyFile(source, baseline);
@@ -46,8 +50,8 @@ try {
   const configuredPython = process.env.WITHIN_DELIMITED_PYTHON;
   const python = configuredPython ?? (process.platform === "win32" ? "py" : "python3");
   const flags = !configuredPython && process.platform === "win32" ? ["-3"] : [];
-  const { stdout } = await run(python, [...flags, "-I", "-B", path.join(import.meta.dirname, "lib/delimited-benchmark-fixture.py"), runtime.directory,
-    ...(mode ? [fromLexical ? "--json-table" : mode] : [])], 30000);
+  const { stdout } = await run(python, [...flags, "-I", "-B", path.join(import.meta.dirname, xmlBatches ? "lib/xml-benchmark-fixtures.py" : "lib/delimited-benchmark-fixture.py"), runtime.directory,
+    ...(mode && !xmlBatches ? [fromLexical ? "--json-table" : mode] : [])], 30000);
   const corpus = JSON.parse(stdout);
   assert.equal(corpus.length, fixtureCount);
   assert.ok(corpus.every(test => test.inputBytes <= 24 * 1024 * 1024 && (test.expectedError || test.outputBytes <= 24 * 1024 * 1024)));
@@ -55,7 +59,7 @@ try {
   const candidate = await worker(), candidateSha = await sha(candidate);
   assert.notEqual(candidateSha, baselineSha);
   const result = await runScenarioInOwnedChrome({ root, runtime, testMode: true,
-    scenarioCode: `async page => (${exercise})(page, ${JSON.stringify({ baseline, candidate: path.basename(candidate), corpus })})` });
+    scenarioCode: `async page => (${exercise})(page, ${JSON.stringify({ baseline, candidate: path.basename(candidate), corpus, xmlBatches })})` });
   const raw = result.match(/DELIMITED_BENCHMARK_RESULT\s+(\[[^\r\n]+\])/u)?.[1];
   assert.ok(raw, result);
   const timings = JSON.parse(raw.startsWith('[{\\"') ? JSON.parse(`"${raw}"`) : raw);
@@ -84,16 +88,43 @@ try {
     baselineSha, candidateSha, cases, headless: true, measuredPairsPerFixture: 3,
     ...(correctnessChecks.length ? { correctnessChecks } : {}), warmupPairsPerFixture: 1, destination: "owned OPFS test destination",
     oracle: `${oracle}, indexed SHA-256 per 256 KiB`,
-    fullTreeMeasured: false, releaseQualification: false };
+    fullTreeMeasured: false, releaseQualification: false,
+    ...(xmlBatches ? { executedHead: (await run("git", ["rev-parse", "HEAD"], 10000)).stdout.trim(),
+      sourcePins: Object.fromEntries(await Promise.all(["workers/xml-conversion.ts", "scripts/benchmark-delimited-parsing.mjs", "scripts/lib/xml-benchmark-fixtures.py"]
+        .map(async file => [file, await sha(path.join(root, file))]))) } : {}) };
+} catch (error) {
+  if (!xmlBatches) throw error;
+  failure = String(error?.stack ?? error).slice(0, 4096);
 } finally {
-  await runtime.close();
+  try { await runtime.close(); }
+  catch (error) { if (!xmlBatches) throw error; failure = `${failure ?? ""}\nOwned cleanup: ${error}`.slice(0, 4096); }
 }
-console.log(JSON.stringify({ ...receipt, ownedScratchRemoved: true }));
+if (xmlBatches) {
+  const file = `evidence/${stamp}-xml-token-batches-browser.json`;
+  const report = failure ? { status: "failed-not-acceptance", failure, baselineCommit, baselineSha, fullTreeMeasured: false, releaseQualification: false } :
+    { status: "passed-matched-browser-timing-not-memory-acceptance", ...receipt, ownedScratchRemoved: true };
+  await writeFile(path.join(root, file), JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
+  console.log(file);
+  if (failure) process.exitCode = 1;
+  console.log(JSON.stringify(report));
+} else console.log(JSON.stringify({ ...receipt, ownedScratchRemoved: true }));
 
-async function exercise(page, { baseline, candidate, corpus }) {
+async function exercise(page, { baseline, candidate, corpus, xmlBatches }) {
   const check = (ok, message) => { if (!ok) throw new Error(message); };
   const rows = [];
   let variant = "candidate", served = 0;
+  let forbidden = 0;
+  if (xmlBatches) {
+    const origin = new URL(page.url()).origin;
+    await page.context().route("**/*", route => {
+      const request = route.request(), url = new URL(request.url());
+      if (url.origin !== origin || !["GET", "HEAD"].includes(request.method()) || request.postData() !== null) {
+        forbidden++;
+        return route.abort();
+      }
+      return route.continue();
+    });
+  }
   const hasOwnedOutput = () => page.evaluate(async () => {
     for await (const name of (await navigator.storage.getDirectory()).keys()) if (name.startsWith("within-test-")) return true;
     return false;
@@ -162,5 +193,6 @@ async function exercise(page, { baseline, candidate, corpus }) {
     }
     rows.push(timings);
   }
+  check(forbidden === 0, "Unexpected request during XML comparison");
   return "DELIMITED_BENCHMARK_RESULT " + JSON.stringify(rows);
 }
