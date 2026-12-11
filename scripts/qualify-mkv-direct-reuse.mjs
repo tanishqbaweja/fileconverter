@@ -72,6 +72,7 @@ import { mkvReadAbOrder, summarizeMkvReadAb } from "./lib/mkv-byob-read-fill.mjs
 import { createChromiumBurstRoleWitness } from "./lib/chromium-burst-role-witness.mjs";
 import { readBuiltMkvConverterPage, stagePrivateMkvStaticPackage, verifyPrivateMkvStaticAssets, verifyServedMkvConverterPage } from "./lib/mkv-static-package.mjs";
 import { installPageListenerCensus } from "./lib/page-listener-census.mjs";
+import { loadMkvJspiBuildArtifact } from "./lib/mkv-jspi-build-artifact.mjs";
 
 assert.equal(process.platform, "win32");
 const stagedDiagnostic = process.argv[2] === "--staged-clock-diagnostic";
@@ -82,6 +83,7 @@ const startupSimpleControl = process.argv[2] === "--h264-startup-no-b-control";
 const edgeQualification = process.argv[5] === "--browser=edge";
 const braveQualification = process.argv[5] === "--browser=brave";
 const traceInputLifecycle = process.argv[6] === "--trace-input-lifecycle";
+const jspiArtifact = /^--jspi=([1-9]\d{1,14}):([a-f0-9]{40})$/.exec(process.argv[6] ?? "");
 const alternativeBrowser = edgeQualification ? "edge" : braveQualification ? "brave" : null;
 const qualificationBrowserName = edgeQualification ? "Edge" : braveQualification ? "Brave" : "Chrome";
 const headerH264Regression = headerParserH264Regression(process.argv.slice(2, alternativeBrowser ? 5 : undefined));
@@ -95,6 +97,7 @@ const headerProductionStaticRepeats = process.argv[2] === "--hevc-header-parser-
 if (edgeQualification) assert.ok(headerProductionStaticSmall || headerProductionStaticRepeats, "Only small and exact 5.35 GB served-static repeat modes are supported in Edge");
 if (braveQualification) assert.ok(headerProductionStaticSmall || headerProductionStaticRepeats, "Only small and exact 5.35 GB served-static repeat modes are supported in Brave");
 if (traceInputLifecycle) assert.ok(braveQualification && headerProductionStaticSmall, "The input lifecycle trace is a bounded Brave small diagnostic only");
+if (jspiArtifact) assert.ok(braveQualification && headerProductionStaticSmall, "JSPI starts with a private small Brave proof, not scale or release");
 const boundSmallRecovery = edgeQualification ? currentEdgeMkvProductionRecovery : braveQualification ? currentBraveMkvProductionRecovery : currentMkvProductionRecovery;
 const inspectQualificationBrowser = edgeQualification ? async () => {
   const timeoutMs = headerProductionStaticRepeats ? 15000 : 5000, start = Date.now();
@@ -151,7 +154,7 @@ const repeatJobs = protectedRepeats || largeScalingRepeats;
 const compareDestinations = sustained || process.argv[2] === "--edit-list-aac-destination-control";
 const exactAacCandidate = pinnedHevc || probeDecoder || complexTimeline || protectedMode || compareDestinations || process.argv[2] === "--edit-list-aac-candidate";
 const editListCandidate = exactAacCandidate || process.argv[2] === "--edit-list-candidate";
-assert.equal(process.argv.length, (editListCandidate ? headerH264Regression ? 6 : 5 : stagedDiagnostic ? 3 : 2) + Number(alternativeBrowser !== null) + Number(traceInputLifecycle));
+assert.equal(process.argv.length, (editListCandidate ? headerH264Regression ? 6 : 5 : stagedDiagnostic ? 3 : 2) + Number(alternativeBrowser !== null) + Number(traceInputLifecycle || !!jspiArtifact));
 const root = path.resolve(import.meta.dirname, ".."), execute = promisify(execFile), profileId = "mkv-to-mp4";
 const syntheticName = scalingLoopControl ? "within-test-scaled-hevc" : complexTimeline ? "within-test-complex-remux-source" : sustained ? "within-test-sustained-hevc-aac" : "within-test-synthetic-hevc-aac";
 const mib = 1048576, minSustainedBytes = 128 * mib, maxSustainedBytes = 256 * mib;
@@ -269,6 +272,10 @@ if (headerProductionStaticListenerCensus) report.scope += " Also counts explicit
 if (traceInputLifecycle) {
   report.diagnosticOnly = true;
   report.scope += " Records worker arrival/exit and native-ready, native-exit, BYOB release and output-validation timestamps, without changing the original whole-tree window or using per-phase peaks to qualify a route.";
+}
+if (jspiArtifact) {
+  report.diagnosticOnly = true;
+  report.scope += " Uses the authenticated JSPI linker candidate instead of the retained Asyncify content-oracle core, only at the private localhost URLs. Not a matched speed or memory-delta claim.";
 }
 const hashFile = async file => {
   const hash = createHash("sha256");
@@ -648,7 +655,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       result.releaseWorker = { asset: names[0], sha256: workerSha256, overrides: false, requests: 0 };
     }
     result.browser = await inspectQualificationBrowser(); assertQualificationBrowserPinsEqual(result.browser, baseline.browser);
-    const packageLayout = headerProductionStatic ? await stagePrivateMkvStaticPackage({ root, directory: runtime.directory }) : null;
+    const packageLayout = headerProductionStatic ? await stagePrivateMkvStaticPackage({ root, directory: runtime.directory, jspiExperiment: baseline.jspiExperiment }) : null;
     server = await startOwnedProductionTestServer({ root, directory: runtime.directory, env, port: await port(), useOwnedMkvPackage: headerProductionStatic });
     result.serverLaunch = server.launchRecord;
     let directHeaders;
@@ -664,8 +671,9 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       }
       if (headerProductionStatic) {
         assert.deepEqual(packageLayout.qualifiedBuild, { head: baseline.candidate.proof.head, runId: baseline.candidate.proof.runId });
+        if (jspiArtifact) assert.deepEqual(packageLayout.experimentalBuild, baseline.jspiExperiment.proof.job);
         result.staticPackage = { snapshot: packageLayout.snapshot, assets: await verifyPrivateMkvStaticAssets(server.baseURL, packageLayout),
-          browserResponseBodiesOverridden: 0 };
+          browserResponseBodiesOverridden: 0, ...(jspiArtifact ? { experimentalBuild: packageLayout.experimentalBuild } : {}) };
       } else if (headerProductionDirect) directHeaders = await directQualificationHeaders(server.baseURL, result.releaseWorker.asset);
     }
     const profile = path.join(runtime.directory, "profile");
@@ -829,6 +837,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       await guard(page.goto(server.baseURL + (headerProductionDirect ? directQualificationPage : "/?test=1&directory=1") + (fault ? "&fault=write" : "")));
       await guard(page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready", undefined, { timeout: 20000 }));
       assert.ok(await page.evaluate(() => crossOriginIsolated));
+      if (jspiArtifact) assert.ok(await page.evaluate(() => typeof WebAssembly.Suspending === "function" && typeof WebAssembly.promising === "function"), "Default browser runtime lacks JSPI; do not change flags");
     };
     const entries = () => page.evaluate(async protectedMode => {
       const directory = await navigator.storage.getDirectory(), found = [];
@@ -1356,6 +1365,7 @@ try {
     "scripts/lib/mkv-header-native-cache.mjs", ...headerNativeCodeCache.map(entry => entry.file),
     "scripts/lib/production-worker-binding.mjs", "scripts/lib/mkv-hevc-header-core-reference.mjs", hevcHeaderLoopReference.file);
   if (traceInputLifecycle) sourceFiles.push("lib/conversion-protocol.ts", "workers/mkv-input-reader-lifecycle.ts");
+  if (jspiArtifact) sourceFiles.push("scripts/lib/mkv-jspi-build-artifact.mjs", "scripts/lib/mkv-jspi-build-recipe.mjs", "scripts/build-mkv-jspi-candidate.mjs");
   if (alternativeBrowser) sourceFiles.push("scripts/lib/timed-text-browser-pins.mjs", "scripts/lib/timed-text-browser-control.mjs",
     "scripts/lib/installed-chrome-pin.mjs", "scripts/lib/installed-compatibility-plan.mjs",
     "scripts/lib/graceful-owned-chromium-cleanup.mjs", "scripts/lib/owned-chromium-cleanup.mjs",
@@ -1412,6 +1422,14 @@ try {
       assertHevcHeaderParserCore(candidate.proof);
       report.currentCoreLoopReference = readHevcHeaderLoopReference(await readFile(path.join(root, hevcHeaderLoopReference.file)), candidate.proof);
     }
+  }
+  let jspiExperiment;
+  if (jspiArtifact) {
+    assert.ok(!toolRuntime && candidate);
+    toolRuntime = await createOwnedRuntimeScratch("mkv-jspi-artifact-");
+    jspiExperiment = await loadMkvJspiBuildArtifact(jspiArtifact[1], jspiArtifact[2], toolRuntime);
+    report.experimentalSuspensionCandidate = { contentOracle: { head: candidate.proof.head, runId: candidate.proof.runId },
+      actualBuild: jspiExperiment.proof, hostedArchive: jspiExperiment.archive, modifiedPublishedAssets: false };
   }
   if (headerProductionDirectOriginal || headerProductionDirectScaling) {
     const recoveryBytes = await readFile(path.join(root, boundSmallRecovery.file));
@@ -1603,13 +1621,14 @@ try {
       report.currentCoreLoopReference = baseline.reference;
       baseline.cancellationFixture = await createDirectPayloadCancellationFixture(fixtureRuntime);
       report.cancellationFixture = baseline.cancellationFixture;
+      if (jspiArtifact) { assert.ok(jspiExperiment); baseline.jspiExperiment = jspiExperiment; }
     }
     if (headerProductionDirect) await arm("production-direct", created.file, fixtureRuntime, baseline);
     else await arm(headerStagedIntegration ? "edit-list" : "reuse", created.file, fixtureRuntime, baseline);
     assert.equal(report.arms[0].status, "passed-loop-source-fidelity-control");
     assert.equal(await hashFile(created.file), report.fixture.sha256);
     assertQualificationBrowserPinsEqual(await inspectQualificationBrowser(), baseline.browser);
-    report.status = traceInputLifecycle ? "passed-brave-input-lifecycle-diagnostic-not-scale-acceptance" : headerProductionStaticSmall ? "passed-production-static-small-not-public-or-scale-acceptance" : headerProductionDirect ? "passed-unmodified-production-direct-small-not-public-or-scale-acceptance" : headerStagedIntegration ? "passed-unmodified-production-staged-header-core-not-public-or-scale-acceptance" : "passed-loop-source-fidelity-control-not-large-file-or-public-acceptance";
+    report.status = jspiArtifact ? "passed-private-brave-jspi-small-not-scale-or-public-acceptance" : traceInputLifecycle ? "passed-brave-input-lifecycle-diagnostic-not-scale-acceptance" : headerProductionStaticSmall ? "passed-production-static-small-not-public-or-scale-acceptance" : headerProductionDirect ? "passed-unmodified-production-direct-small-not-public-or-scale-acceptance" : headerStagedIntegration ? "passed-unmodified-production-staged-header-core-not-public-or-scale-acceptance" : "passed-loop-source-fidelity-control-not-large-file-or-public-acceptance";
   } else if (complexTimeline) {
     const fixture = path.join(fixtureRuntime.directory, `${syntheticName}.mkv`), originalFixture = path.join(root, selectedComplexFixture.file);
     assert.equal((await stat(originalFixture)).size, selectedComplexFixture.bytes);

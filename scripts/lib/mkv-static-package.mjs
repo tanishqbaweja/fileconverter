@@ -9,11 +9,18 @@ const mib = 1048576;
 const mime = { "within-direct.mjs": /^(?:text|application)\/javascript(?:;|$)/i, "within-direct.wasm": /^application\/wasm(?:;|$)/i,
   "LICENSE.ffmpeg-lgpl3": /^text\/plain(?:;|$)/i };
 
-export async function stagePrivateMkvStaticPackage({ root, directory }) {
+export async function stagePrivateMkvStaticPackage({ root, directory, jspiExperiment }) {
   assert.equal(path.dirname(directory), path.join(root, "work"));
   assert.match(path.basename(directory), /^mkv-static-delivery-[a-zA-Z0-9]{6}$/);
   assert.equal(await realpath(directory), directory);
   const { proof, assets } = await loadQualifiedHeaderNativeCache(root);
+  if (jspiExperiment) {
+    assert.equal(jspiExperiment.proof.status, "verified-private-js-promise-integration-build-only");
+    assert.equal(jspiExperiment.proof.control.originalQualifiedHead, proof.head);
+    assert.deepEqual(jspiExperiment.proof.control.artifacts, proof.build.artifacts);
+    assert.equal(jspiExperiment.proof.publicAcceptance, false);
+  }
+  const selectedArtifacts = jspiExperiment?.proof.candidate ?? proof.build.artifacts;
   const layout = privateMkvHeaderPackageLayout();
   const client = path.join(root, "dist", "client"), server = path.join(root, "dist", "server");
   await assert.rejects(lstat(path.join(client, "engines", "remux-qualification")), { code: "ENOENT" });
@@ -39,12 +46,14 @@ export async function stagePrivateMkvStaticPackage({ root, directory }) {
   assert.ok(headerInfo.isFile() && !headerInfo.isSymbolicLink() && headerInfo.size <= 16384);
   await appendFile(headers, `\n/${layout["LICENSE.ffmpeg-lgpl3"]}\n  Content-Type: text/plain; charset=utf-8\n`);
   for (const [name, relative] of Object.entries(layout)) {
-    const bytes = assets.get("/engines/remux/" + name)?.body ?? await readFile(path.join(root, "fixtures", "qualification-tools", name));
-    assertExactMkvHeaderArtifact(bytes, proof.build.artifacts[name], name);
+    const bytes = jspiExperiment ? jspiExperiment.bodies.get(name)
+      : assets.get("/engines/remux/" + name)?.body ?? await readFile(path.join(root, "fixtures", "qualification-tools", name));
+    assertExactMkvHeaderArtifact(bytes, selectedArtifacts[name], name);
     await writeFile(path.join(site, "client", relative), bytes, { flag: "wx" });
   }
   return { snapshot: { files, bytes: snapshotBytes }, layout,
-    qualifiedBuild: { head: proof.head, runId: proof.runId }, artifacts: proof.build.artifacts };
+    qualifiedBuild: { head: proof.head, runId: proof.runId }, artifacts: selectedArtifacts,
+    ...(jspiExperiment ? { experimentalBuild: jspiExperiment.proof.job } : {}) };
 }
 
 async function verifyStaticAsset(baseURL, relative, expected, mime) {
