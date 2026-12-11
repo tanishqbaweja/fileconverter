@@ -19,6 +19,14 @@ media is sent and no Docker is used. Browser correctness, memory, repeat
 and speed gates still need actual matched evidence before considering
 this candidate. [Workflow](.github/workflows/mkv-jspi-candidate.yml).
 
+Hosted [run 48720565467](https://github.com/tanishqbaweja/fileconverter/actions/runs/48720565467)
+on `497042e1` passed source checks and SDK setup, and was still linking
+both variants at the last observation. Do not redispatch while it is live.
+`cd8d76ee` prepares the private Brave handoff: exact successful job, bounded
+and SHA-pinned archive, checked ABI/declared memory, real static delivery
+with no response rewriting, then the existing quality/cancel/fault gates.
+13 relevant focused checks and affected lint passed. No browser run yet.
+
 ## Private MKV reader now releases before destination finalization
 
 On exact `59645812`, installed normal-service headless Brave observed one

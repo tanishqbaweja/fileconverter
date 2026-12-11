@@ -5,6 +5,11 @@ Ten focused checks cover the existing exact artifact contracts and the
 reversible suspension-only linker derivation, including refusal of changed
 parents. Candidate has a separate hosted run and scratch output path. No
 runtime change, browser run, media upload or quality/memory/speed claim.
+The private handoff added two focused control tests. Hosted run
+`48720565467` on `497042e1` is live in its link step at last observation;
+source verification and pinned non-Docker SDK steps passed. Handoff
+`cd8d76ee` keeps this run bound and rejects another branch, a changed
+archive, or an expired artifact. Do not start a duplicate hosted build.
 
 2026-12-10 UTC **private MKV explicitly releases its input reader**.
 Exact `59645812`, real production headless Brave with normal services.
