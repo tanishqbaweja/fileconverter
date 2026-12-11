@@ -12,6 +12,16 @@ The first small headless gate is wired with authenticated
 artifact intake and the unchanged copying writer. It remains a prerequisite
 to measuring the borrowed-output change, not acceptance of that change.
 
+2026-12-11 UTC M-03 / P-06 / P-08 / T-07 **unshared JSPI passes the
+small unchanged-writer gate**. Exact hosted build and cleanup passed.
+Normal-service Brave: three byte-identical outputs with independent
+full packets/timing/decodes, payload cancellation, write-fault recovery,
+196.324 MiB complete tree and 67.914 MiB cleanup. AVIO verified the heap
+is unshared; four shared bytes belong to cancellation. The writer still
+makes the same copy, so no savings or speedup demonstrated. Compare the
+borrowing change against this exact native build before a large test.
+[Evidence](evidence/2026-12-11T11-27-06-345Z-mkv-hevc-header-core-production-static-small.json).
+
 2026-12-11 UTC N-08 **direct solid table, row-exception and cell backgrounds
 verified privately**. Exact HTML cell scopes, explicit clears, nested tables,
 and anchor fill/disclosure through a flushed vertical-merge patch passed in

@@ -13,24 +13,29 @@ distinct private core that recompiles FFmpeg without pthreads and retains the
 same JSPI suspension, Matroska/MP4 components, H.264 probe decoder, wrapper,
 24–64 MiB declared memory bounds, and 1 MiB maximum write.
 
-The hosted build must reproduce the ten archived control artifacts and check
-the full component configuration and actual Wasm signature/memory before
-retaining candidate code. No media is sent to CI. The output-copy experiment
-is not enabled: first obtain a verified build, then check exact independent
-browser output with the unchanged writer before comparing the borrowed-write
-candidate. Do not bypass full-tree memory, adverse recovery or scale gates.
-The exact source `e9daa04b145633457f8a1746f1ce224c52932e85` is on GitHub.
 [Hosted run 48770883256](https://github.com/tanishqbaweja/fileconverter/actions/runs/48770883256)
-was confirmed in progress at dispatch on 2026-12-11 UTC. Check this same
-run for the terminal compiler/verifier/cleanup result; don't dispatch a
-duplicate or infer a successful build. Code artifacts expire after one day.
+on `e9daa04b` passed exact ten-artifact reproduction, unchanged component
+configuration and native entry point, the actual unshared Wasm declaration,
+artifact upload and runner cleanup. No media was sent to CI. Unshared
+Wasm is 1,883,656 B versus the matched shared JSPI build's 1,943,341 B
+(code size only); both declare 24–64 MiB. The archive expires after one day.
 
-The browser handoff is prepared for the exact successful artifact only.
-It checks the GitHub job/ZIP digest, generated recipes, package hashes and
-actual unshared Wasm declaration, then stages only the authenticated files
-at private loopback URLs. The first Brave track is the existing small,
-whole-tree success/cancel/write-fault gate with the **unchanged** output
-writer, not a benchmark or a large replay.
+Normal-service headless Brave 159.1.101.63 on `b3b2507b` fetched the
+authenticated code through the real private loopback URLs. With the
+**unchanged** copying writer it produced three exact 11,894,121 B MP4s
+from the 11,887,449 B HEVC/AAC test source. Independent full packets,
+timing, video decode and PCM, payload cancel and injected write fault all
+passed. Actual Wasm was 24 MiB; only the four-byte cancellation flag was
+shared. Whole-tree **196.324 MiB** over settled blank (274/0 samples);
+cleanup **67.914 MiB** over loaded idle. All owned scratch and 30 observed
+browser processes cleared; the protected source was unchanged.
+[Browser and build evidence](evidence/2026-12-11T11-27-06-345Z-mkv-hevc-header-core-production-static-small.json).
+
+Next qualify the borrow-only writer change against this unshared copying
+control in matched order, without increasing buffer, backpressure or
+memory limits. The small result gives no matched speed or memory change,
+native picker, large-file acceptance or public promotion. Do not rerun
+this unchanged control solely to recreate evidence.
 
 ## Private DOCX-to-HTML preserves solid direct table backgrounds
 

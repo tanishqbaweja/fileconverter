@@ -1,5 +1,25 @@
 # Tested conversion ledger
 
+2026-12-11 UTC **unshared JSPI passes private MKV small gate with copying
+writer unchanged**. Hosted `48770883256` verified all ten control artifacts,
+component flags, actual 24–64 MiB unshared Wasm, unchanged entry signature,
+code-only upload and hosted cleanup. Shared→unshared Wasm file sizes:
+1,943,341→1,883,656 B, not runtime savings. On `b3b2507b`, real served
+assets and normal-service headless Brave 159.1.101.63 converted an
+11,887,449 B fixture to three 11,894,121 B MP4s with exact output SHA-256
+`19adadcc74ba2a2acde01de262303ba2dcc43035de371999160c115eb7d750e9`.
+Independent packet and full decoded video/PCM equality, all 576 video
+packets/timing, cancellation after 9,973,919 reported output bytes,
+injected bounded write fault and both recoveries passed. All five jobs
+released their source reader; 24 MiB Wasm plus four shared cancellation
+bytes, 256 KiB read/1 MiB write maxima and one pending operation.
+Complete-tree **196.324 MiB**, 274 valid and zero unavailable active
+samples; cleanup **67.914 MiB**. No blocked requests or forced browser
+stop; 30 observed processes, server, archive scratch, output and profiles
+gone. Exact `test.mkv` hash retained. Neither a speed benchmark nor a
+borrowed-write, large-file, manual picker or release result.
+[Build and browser evidence](evidence/2026-12-11T11-27-06-345Z-mkv-hevc-header-core-production-static-small.json).
+
 2026-12-11 UTC **private unshared-JSPI MKV build preparation**.
 Twelve focused recipe/control and retained replay tests, three generated
 Bash syntax checks, and scoped lint pass. The exact earlier
