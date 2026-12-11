@@ -15,7 +15,9 @@ import { cancelBrowserConversionBeforeCleanup } from "./lib/cancel-browser-conve
 import { stableWindow } from "./lib/chromium-private-memory.mjs";
 import { inspectStressHostMemory } from "./lib/host-memory-preflight.mjs";
 import { inspectInstalledChromePin } from "./lib/installed-chrome-pin.mjs";
-import { cleanupOwnedChromium } from "./lib/owned-chromium-cleanup.mjs";
+import { cleanupOwnedChromium, queryObservedPidCensus } from "./lib/owned-chromium-cleanup.mjs";
+import { cleanupOwnedEdgeChromium } from "./lib/graceful-owned-chromium-cleanup.mjs";
+import { reconcileChromiumBirths } from "./lib/reconcile-chromium-births.mjs";
 import { startOwnedProductionTestServer } from "./lib/owned-production-test-server.mjs";
 import { createOwnedRuntimeScratch } from "./lib/owned-runtime-scratch.mjs";
 import { queryReliableProcessIdentity } from "./lib/reliable-owned-identity.mjs";
@@ -24,9 +26,11 @@ import { classifyTimedTextBrowserRequest, collectTimedTextStaticPaths, summarize
 
 assert.equal(process.platform, "win32", "Windows native whole-tree monitor required");
 const mode = process.argv[2];
-assert.ok(process.argv.length === 2 || (process.argv.length === 3 && ["--json-reframing", "--json-table"].includes(mode)),
-  "Use no arguments, --json-reframing or --json-table");
-const [route, fixtureMode] = mode === "--json-table" ? ["json-to-tsv", "--scale-json-table"]
+assert.ok(process.argv.length === 2 || (process.argv.length === 3 && ["--json-reframing", "--json-table", "--xml-token-batches"].includes(mode)),
+  "Use no arguments or one supported scale mode");
+const xmlBatches = mode === "--xml-token-batches";
+const [route, fixtureMode] = xmlBatches ? ["xml-to-ndjson", "--scale"]
+  : mode === "--json-table" ? ["json-to-tsv", "--scale-json-table"]
   : mode === "--json-reframing" ? ["ndjson-to-json", "--scale-json-reframing"] : ["csv-to-tsv", "--scale"];
 const root = path.resolve(import.meta.dirname, ".."), assets = path.join(root, "dist/client"), mib = 1048576;
 assert.match(process.env.SystemDrive ?? "", /^[a-z]:$/i);
@@ -36,7 +40,7 @@ for (const target of [root, process.env.SystemDrive + path.sep]) {
 }
 assert.ok((await inspectStressHostMemory()).safeToStart, "Need 2 GiB each of physical and virtual memory available");
 const pin = await inspectInstalledChromePin(), exec = promisify(execFile);
-const runtime = await createOwnedRuntimeScratch("delimited-profile-");
+const runtime = await createOwnedRuntimeScratch(xmlBatches ? "xml-scale-profile-" : "delimited-profile-");
 const report = { route, chromeVersion: pin.version, headless: true, browserServicesDisabled: false,
   memoryFormula: "(peak complete Chrome tree private bytes − stable blank private bytes) / 1048576",
   primaryLimitMiB: 250, cleanupLimitMiB: 96, forbiddenRequests: 0, failures: [], singleScaleRegression: true };
@@ -75,9 +79,16 @@ try {
   const filenames = (await readdir(path.join(assets, "assets"))).filter(name => /^conversion\.worker-[A-Za-z0-9_-]+\.js$/.test(name));
   assert.equal(filenames.length, 1);
   report.workerSha256 = createHash("sha256").update(await readFile(path.join(assets, "assets", filenames[0]))).digest("hex");
+  if (xmlBatches) {
+    assert.equal(report.workerSha256, "350bb0d24031ba7b4e98ca068294031d0b4d9eb09e46f8b74beb3d02b7dcad5b", "Require the exact matched XML worker");
+    const paths = ["workers/xml-conversion.ts", "scripts/profile-delimited-candidate.mjs", "scripts/lib/xml-benchmark-fixtures.py"];
+    report.sourcePins = Object.fromEntries(await Promise.all(paths.map(async file => [file,
+      createHash("sha256").update(await readFile(path.join(root, file))).digest("hex")])));
+    report.executedHead = (await exec("git", ["rev-parse", "HEAD"], { cwd: root, windowsHide: true, timeout: 10000 })).stdout.trim();
+  }
   const configuredPython = process.env.WITHIN_DELIMITED_PYTHON;
   const { stdout } = await exec(configuredPython ?? "py", [...(configuredPython ? [] : ["-3"]), "-I", "-B",
-    path.join(import.meta.dirname, "lib/delimited-benchmark-fixture.py"), runtime.directory,
+    path.join(import.meta.dirname, xmlBatches ? "lib/xml-benchmark-fixtures.py" : "lib/delimited-benchmark-fixture.py"), runtime.directory,
     fixtureMode],
   { cwd: root, env: runtime.env, windowsHide: true, timeout: 60000, maxBuffer: 131072 });
   const [{ input, chunkSha256, ...fixture }] = JSON.parse(stdout);
@@ -174,23 +185,46 @@ try {
 finally {
   clearInterval(timer);
   const clean = async action => { try { await action(); } catch (error) { record(error); } };
-  if (page) await clean(() => cancelBrowserConversionBeforeCleanup(page));
+  if (page && (!xmlBatches || new URL(page.url()).origin === server?.baseURL)) await clean(() => cancelBrowserConversionBeforeCleanup(page));
   if (monitor) { await clean(drain); await clean(() => monitor.close()); }
   let browserGone = !child?.pid;
   if (birth) await clean(async () => {
     const observedPids = [...new Set(samples.flatMap(row => row.processes?.map(process => process.pid) ?? []))];
-    const closed = await cleanupOwnedChromium({ identity: birth, observedPids, disconnect: () => browser?.close() });
-    assert.equal(closed.status, "owned-observed-pids-absent");
+    const graceful = xmlBatches && browser?.isConnected();
+    const cleanup = graceful ? cleanupOwnedEdgeChromium : cleanupOwnedChromium;
+    const closed = await cleanup({ identity: birth, observedPids, disconnect: () => browser?.close(),
+      requestGracefulClose: graceful ? async () => {
+        const session = await browser.newBrowserCDPSession();
+        const timeout = setTimeout(() => { void session.detach().catch(() => {}); }, 2500);
+        try { await session.send("Browser.close"); } finally { clearTimeout(timeout); }
+      } : undefined });
+    if (xmlBatches && closed.status !== "owned-observed-pids-absent")
+      report.browserBirthReconciliation = reconcileChromiumBirths({ identity: birth, observedPids: closed.observedPids,
+        samples, current: await queryObservedPidCensus(closed.observedPids) });
+    assert.ok(closed.status === "owned-observed-pids-absent" || report.browserBirthReconciliation?.allObservedBirthsAbsent);
+    if (xmlBatches) report.browserCleanup = closed;
     report.ownedBrowserPidsVerifiedAbsent = closed.observedPids.length; browserGone = true;
   });
-  if (server) await clean(() => server.close());
+  if (server) await clean(async () => { const closed = await server.close(); if (xmlBatches) report.serverCleanup = closed; });
   if (browserGone) await clean(async () => { await runtime.close(); report.ownedScratchRemoved = true; });
   else record(new Error("Retained scratch because owned Chrome process absence was not proven"));
   if (activeStart !== undefined) await clean(async () => {
     report.memory = summarizeTimedTextMemory(samples, activeStart, activeEnd, report.blank, report.loaded);
     assert.ok(report.memory.incrementalPrivateMiB <= 250 && report.memory.maxSampleGapMs <= 1000);
   });
-  if (report.failures.length) {
+  if (xmlBatches) {
+    const stamp = new Date().toISOString().replaceAll(/[:.]/g, "-");
+    const raw = Buffer.from(JSON.stringify(samples)), packed = gzipSync(raw);
+    const hash = bytes => createHash("sha256").update(bytes).digest("hex");
+    const file = `evidence/${stamp}-xml-token-batches-scale-native.json.gz`;
+    await writeFile(path.join(root, file), packed, { flag: "wx" });
+    report.nativeArchive = { file, bytes: packed.length, sha256: hash(packed), decodedSha256: hash(raw) };
+    report.status = report.failures.length ? "failed-not-acceptance" : "passed-single-production-scale-not-release-qualification";
+    const reportFile = `evidence/${stamp}-xml-token-batches-scale.json`;
+    await writeFile(path.join(root, reportFile), JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
+    console.log(reportFile);
+    if (report.failures.length) process.exitCode = 1;
+  } else if (report.failures.length) {
     const directory = path.join(root, "output/playwright");
     await mkdir(directory, { recursive: true });
     assert.equal((await realpath(directory)).toLowerCase(), directory.toLowerCase());

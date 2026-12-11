@@ -8,7 +8,7 @@ from xml.etree import ElementTree
 
 
 root = Path(sys.argv[1]).resolve(strict=True)
-assert root.is_dir() and len(sys.argv) == 2
+assert root.is_dir() and (len(sys.argv) == 2 or sys.argv[2:] == ["--scale"])
 chunk = 256 * 1024
 
 
@@ -55,6 +55,50 @@ def fixture(name, source_row, events, rows, expected_error=None):
                          chunkSha256=[hashlib.sha256(expected[i:i + chunk]).hexdigest() for i in range(0, len(expected), chunk)])
 
 
-print(json.dumps([fixture("short-structured-events", short, short_events, 18000),
-                  fixture("long-unicode-and-entities", long, long_events, 96),
-                  fixture("late-dtd-after-output", short, short_events, 1800, "DTDs and custom or external entities")]))
+def scale():
+    source_row = long.encode("utf-8")
+    assert ElementTree.fromstring(source_row).find("n").text == long_text
+    rows = (128 * 1024 * 1024 + len(source_row) - 1) // len(source_row)
+    digest = hashlib.sha256()
+    input_bytes = 0
+    path = root / "scaled-long-unicode.xml"
+    with path.open("xb") as out:
+        part = b"<catalog>"
+        out.write(part); digest.update(part); input_bytes += len(part)
+        for _ in range(rows):
+            out.write(source_row); digest.update(source_row); input_bytes += len(source_row)
+        part = b"</catalog>"
+        out.write(part); digest.update(part); input_bytes += len(part)
+
+    output_hash = hashlib.sha256()
+    digests = []
+    carry = bytearray()
+    output_bytes = 0
+
+    def fold(part):
+        nonlocal output_bytes
+        output_bytes += len(part)
+        output_hash.update(part)
+        carry.extend(part)
+        if len(carry) >= chunk:
+            digests.append(hashlib.sha256(carry[:chunk]).hexdigest())
+            del carry[:chunk]
+
+    fold(ndjson([dict(type="startDocument"), start("catalog")]))
+    expected_row = ndjson(long_events)
+    assert len(expected_row) < chunk
+    for _ in range(rows):
+        fold(expected_row)
+    fold(ndjson([end("catalog"), dict(type="endDocument")]))
+    if carry:
+        digests.append(hashlib.sha256(carry).hexdigest())
+    return dict(input=str(path), name="scaled-long-unicode", rows=rows, inputBytes=input_bytes,
+                inputSha256=digest.hexdigest(), outputBytes=output_bytes, outputSha256=output_hash.hexdigest(), chunkSha256=digests)
+
+
+if len(sys.argv) == 3:
+    print(json.dumps([scale()]))
+else:
+    print(json.dumps([fixture("short-structured-events", short, short_events, 18000),
+                      fixture("long-unicode-and-entities", long, long_events, 96),
+                      fixture("late-dtd-after-output", short, short_events, 1800, "DTDs and custom or external entities")]))
