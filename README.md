@@ -69,6 +69,9 @@ The [private shading and recovery test](evidence/2026-12-11T10-43-14-425Z-docx-h
 validated all 14 formatting segments in four real headless Chrome saves.
 The [combined paragraph and run shading test](evidence/2026-12-11T10-52-35-127Z-docx-html-qualification.json)
 also verifies six paragraph/heading backgrounds and alignment cases.
+The [table shading test](evidence/2026-12-11T11-01-47-136Z-docx-html-qualification.json)
+independently validates seven cell cases, nested structure and a flushed
+row-span patch in four headless Chrome saves.
 The private converter preserves [Word run alignment](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.verticaltextalignment?view=openxml-3.0.1)
 as semantic HTML superscript/subscript. It resolves document defaults, named
 paragraph and character styles, and direct values; an explicit baseline resets

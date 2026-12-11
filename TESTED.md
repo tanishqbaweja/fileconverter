@@ -1,5 +1,23 @@
 # Tested conversion ledger
 
+2026-12-11 UTC **private DOCX direct table and cell shading**. On
+`2424973a` normal-service headless Chrome 159.0.8154.58 converted a
+37,731 B native fixture into four byte-identical 217,007 B HTML files,
+SHA-256 `34093ec03dbdd1de0994e1aabfa306e9011c4e0fba827aa74f3be3b23e702c01`.
+Seven cell cases verify table/row/cell precedence, saved RGB and theme
+selection, explicit clear and pattern omission, nested scope, merged-anchor
+fill and disclosure. Exact 5-byte row-span patch at byte 564; the
+independent streaming oracle rejected 13 altered controls. Cancellation
+after 1,638,400 B and bounded write rejection left no copies; recovery
+identical. 64 KiB writes, one pending operation, no forbidden requests.
+Full-tree peak **98.617 MiB**, 442 valid and zero unavailable active
+samples, worst per-job cleanup **33.363 MiB**. One reused PID resolved
+by recorded birth without targeting it; all 42 owned browser identities
+and the server gone, owned scratch removed, original SHA-256 unchanged.
+Focused units, typecheck, lint and production build passed. No native
+picker, scaling, speed, broad Word layout or promotion.
+[Browser evidence](evidence/2026-12-11T11-01-47-136Z-docx-html-qualification.json).
+
 2026-12-11 UTC **private paragraph/heading plus run shading**. A first
 preflight failed its outdated mutation anchor before launching a browser.
 Corrected `54488a82`, headless normal-service Chrome 159.0.8154.58:

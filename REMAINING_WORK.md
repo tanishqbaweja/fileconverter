@@ -1,5 +1,15 @@
 # Remaining work audit
 
+2026-12-11 UTC N-08 **direct solid table, row-exception and cell backgrounds
+verified privately**. Exact HTML cell scopes, explicit clears, nested tables,
+and anchor fill/disclosure through a flushed vertical-merge patch passed in
+four identical physical saves. Whole-tree headless Chrome **98.617 MiB**,
+worst cleanup **33.363 MiB**; cancellation, write-fault recovery and owned
+cleanup passed. Table style inheritance and conditional effects, Word's
+exact fill geometry, segmented merge backgrounds, patterned/automatic and
+list-marker shading, broader office fidelity, and public qualification
+remain open. [Evidence](evidence/2026-12-11T11-01-47-136Z-docx-html-qualification.json).
+
 2026-12-11 UTC N-08 **solid paragraph and heading backgrounds verified
 privately**. Independent checker confirms six exact block color/alignment
 and 14 inline cases in four identical HTML saves, plus cancellation and

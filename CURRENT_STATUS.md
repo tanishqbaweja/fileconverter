@@ -4,6 +4,24 @@ Updated 2026-12-11 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Private DOCX-to-HTML preserves solid direct table backgrounds
+
+Direct table defaults, row exceptions and cell overrides (including clears)
+now color only the affected HTML cells. Nested tables resolve independently;
+a merged cell keeps its anchor color and reports differing continuation
+shading. Conditional table styles, Word's exact fill geometry, patterns,
+and list-marker backgrounds remain open.
+
+Headless Chrome 159 on `2424973a` saved four byte-identical 217,007 B HTML
+files from a 37,731 B DOCX. The independent parser verified seven cell
+backgrounds/clears, nested content, and the five-byte span patch after a flush;
+all 13 altered controls were rejected. Cancellation and write-fault recovery
+passed. Whole-tree peak **98.617 MiB** and worst per-job cleanup **33.363 MiB**.
+A birth census resolved one reused PID without targeting it; all owned
+browser births and server were gone, scratch removed, original unchanged.
+No scaling, native picker, speed or public qualification.
+[Browser evidence](evidence/2026-12-11T11-01-47-136Z-docx-html-qualification.json).
+
 ## Private DOCX-to-HTML preserves paragraph and heading backgrounds
 
 Solid paragraph shading now stays on the HTML paragraph or heading
