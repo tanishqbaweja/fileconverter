@@ -17,8 +17,12 @@ test("real interleaved saver comparison validates every output byte and rejects 
     assert.equal(c.result.type,"complete");assert.equal(c.result.metrics.outputBytes,c.sourceBytes);assert.equal(c.result.metrics.scratchBytes,0);
     assert.equal(c.result.metrics.peakPendingOperations,1);assert.equal(c.result.metrics.peakQueuedBytes,524288);
     assert.equal(c.result.metrics.maxScratchReadChunkBytes,524288);assert.equal(c.result.metrics.maxWriteChunkBytes,524288);assert.equal(c.ownedFilesRemoved,true);}
-  const rebuilt=await buildStagedWriterControl(process.cwd());for(const name of ["baseline","candidate"])assert.equal(rebuilt.arms[name].sha256,r.compiledArms[name].sha256);
-  assert.equal(sha(await readFile("workers/staged-save-runtime.ts")),r.singleFactor.baselineRuntimeSha256,"Rejected code must not silently remain in production");
+  const rebuilt=await buildStagedWriterControl(process.cwd(),{replayArchived:true});
+  for(const name of ["baseline","candidate"])assert.equal(rebuilt.arms[name].sha256,r.compiledArms[name].sha256);
+  assert.equal(rebuilt.proof.baselineRuntimeSha256,r.singleFactor.baselineRuntimeSha256);
+  const current=await readFile("workers/staged-save-runtime.ts","utf8");
+  assert.match(current,/copyChunkBytes = STAGED_SAVE_COPY_CHUNK_BYTES/);
+  assert.doesNotMatch(current,/\.getWriter\(|\bfinalWriter\b/,"Rejected code must not silently return to production");
 });
 test("all native process sums, same-blank peak and original per-copy cleanup are independently replayed without rebasing",()=>{
   assert.equal(samples.length,r.nativeArchive.samples);

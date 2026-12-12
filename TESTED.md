@@ -1,5 +1,23 @@
 # Tested conversion ledger
 
+2026-12-12 UTC **production staged-saver progress and commit boundary**.
+Playwright CLI, headless Chrome, real OPFS handles and the built separate
+saver. Success and recovery each matched all 1,048,593 bytes. The clock
+started at zero for the copy, then showed all bytes copied and a separate
+commit phase; the simulated prior 10 s of job time did not enter the copy
+clock. One injected bounded-write failure and one pre-copy cancellation each
+preserved the existing three-byte destination. The maximum pending-write
+count remained one and peak queued bytes 524,288; all stages, destinations
+and repo-local test scratch were removed. The first diagnostic's browser
+assertions passed but its wrapper could not parse the CLI's quoted result;
+the final build and corrected wrapper passed. **60/60 focused checks**,
+including final 17-byte write cancellation and validation of native media
+counters, passed along with TypeScript, scoped lint and the production build.
+No encoder, rendered UI interaction, native picker, large-file memory or
+matched-speed qualification; `test.mkv` not used.
+[Reproducible control](scripts/check-staged-save-progress.mjs) ·
+[Receipt](evidence/2026-12-12-staged-save-progress.json).
+
 2026-12-12 UTC **one-slot read-ahead copy comparison: candidate rejected**.
 `dc254c40`; normal-service Brave 159.1.101.63, ordered/ahead/ahead/ordered,
 fresh profiles and same exact 268,435,456-byte synthetic source. Shared

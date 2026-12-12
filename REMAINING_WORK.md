@@ -1,5 +1,18 @@
 # Remaining work audit
 
+2026-12-12 UTC U-01 / A-09 **staged save ETA, handoff and cancellation fixed**.
+The UI reserves 100% for the terminal success message and uses a separate
+copy clock while writing a closed stage. The strict handoff accepts bounded
+media read and timestamp counters but not saver-only state. In the compiled
+Chrome saver, two 1,048,593-byte saves matched every expected byte; injected
+write rejection and pre-copy cancellation kept the prior destination and all
+stages were removed. The deterministic final-write cancellation test proves
+no commit after the last 17-byte write when already cancelled. The held-writer
+rejection remains pinned to its actual historical inputs and bundle hashes.
+This does not qualify an encode, full app browser interaction, current native
+picker, scale, speed, or whole-Chromium memory. Keep those gates open.
+[Saver receipt](evidence/2026-12-12-staged-save-progress.json).
+
 2026-12-12 UTC P-08 / M-03 **single-slot MKV read-ahead rejected before
 media integration**. Same exact 256 MiB synthetic copy and real 1 MiB
 writer, normal-service headless Brave ordered/ahead/ahead/ordered. Candidate

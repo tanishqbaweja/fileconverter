@@ -17,12 +17,15 @@ export async function runStagedSave(message: StagedSaveRequest, options: {
   let root: FileSystemDirectoryHandle | null = null, readAccess: FileSystemSyncAccessHandle | null = null;
   let finalWritable: FileSystemWritableFileStream | null = null;
   let stageOwned = false;
-  let lastProgressAt = -Infinity, lastCancellationYieldBytes = 0;
+  let lastProgressAt = -Infinity, lastCancellationYieldBytes = 0, copyStartedAt: number | undefined;
   const assertActive = () => { if (options.isCancelled()) throw new DOMException("Conversion cancelled", "AbortError"); };
   const emitProgress = (_job: string, phase: string, current: ConversionMetrics, _started: number, force = false) => {
     const now = clock.now(); if (!force && now - lastProgressAt < MIN_PROGRESS_INTERVAL_MS) return;
     lastProgressAt = now; current.elapsedMs = Math.max(current.elapsedMs, now - startedAt);
-    options.post({ type: "progress", jobId, phase, metrics: { ...current } });
+    if (current.stagedSave?.phase === "copying" && copyStartedAt !== undefined)
+      current.stagedSave.elapsedMs = Math.max(0, now - copyStartedAt);
+    options.post({ type: "progress", jobId, phase, metrics: { ...current,
+      ...(current.stagedSave ? { stagedSave: { ...current.stagedSave } } : {}) } });
   };
   const yieldForCancellation = async (bytes: number) => {
     if (bytes - lastCancellationYieldBytes < 1024 * 1024) return;
@@ -50,9 +53,11 @@ export async function runStagedSave(message: StagedSaveRequest, options: {
     assertActive(); root = await options.storage.getDirectory();
     const stagingHandle = await root.getFileHandle(message.stagingName), stagedFile = await stagingHandle.getFile();
     if (stagedFile.size !== metrics.scratchBytes || stagedFile.size <= 0) throw new Error("Completed stage changed before final save");
+    metrics.stagedSave = { phase: "copying", copiedBytes: 0, totalBytes: stagedFile.size, elapsedMs: 0 };
     emitProgress(jobId, copyPhase, metrics, startedAt, true);
     assertActive(); finalWritable = await message.handle.createWritable({ keepExistingData: false });
     await finalWritable.truncate(0); readAccess = await stagingHandle.createSyncAccessHandle!();
+    copyStartedAt = clock.now();
     const testFault = message.testFault;
         const buffer = new Uint8Array(copyChunkBytes);
         let copiedBytes = 0;
@@ -97,6 +102,7 @@ export async function runStagedSave(message: StagedSaveRequest, options: {
           }
           copiedBytes += value.byteLength;
           metrics.outputBytes = copiedBytes;
+          metrics.stagedSave.copiedBytes = copiedBytes;
           if (testFault && !injectedFault) {
             injectedFault = true;
             throw faultMessage(testFault);
@@ -116,10 +122,15 @@ export async function runStagedSave(message: StagedSaveRequest, options: {
             `The staged output copy was incomplete: ${copiedBytes} of ${stagedFile.size} bytes.`,
           );
         }
+        metrics.stagedSave.elapsedMs = Math.max(0, clock.now() - copyStartedAt);
+        metrics.stagedSave.phase = "committing";
+        assertActive();
+        emitProgress(jobId, "Finalizing selected MP4", metrics, startedAt, true);
+        assertActive();
         await finalWritable.close();
     finalWritable = null;
     await removeStage();
-    emitProgress(jobId, "Complete", metrics, startedAt, true);
+    metrics.elapsedMs = Math.max(metrics.elapsedMs, clock.now() - startedAt);
     options.post({ type: "complete", jobId, metrics: { ...metrics } });
   } catch (error) {
     try { readAccess?.close(); } catch { /* Continue all independent owned cleanup. */ }

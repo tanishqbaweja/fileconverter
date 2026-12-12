@@ -1,0 +1,94 @@
+{
+  "scope": "Production headless Chrome saver after the closed-stage boundary",
+  "headless": true,
+  "asset": "staged-save.worker-C36p1_ey.js",
+  "assetSha256": "45854c0908f291d0ee9bb1cccd5441a40e9867b54996d0b9575620af5cd6d785",
+  "cases": [
+    {
+      "name": "success",
+      "terminal": "complete",
+      "destinationBytes": 1048593,
+      "progress": [
+        {
+          "phase": "copying",
+          "copiedBytes": 0,
+          "totalBytes": 1048593,
+          "elapsedMs": 0,
+          "overallElapsedMs": 10004.944863289595
+        },
+        {
+          "phase": "committing",
+          "copiedBytes": 1048593,
+          "totalBytes": 1048593,
+          "elapsedMs": 12.274999991059303,
+          "overallElapsedMs": 10023.724863290787
+        }
+      ],
+      "peakPendingWrites": 1,
+      "peakQueuedBytes": 524288,
+      "exactSavedOrOriginalBytes": true,
+      "stageRemoved": true
+    },
+    {
+      "name": "write-fault",
+      "terminal": "error",
+      "destinationBytes": 3,
+      "progress": [
+        {
+          "phase": "copying",
+          "copiedBytes": 0,
+          "totalBytes": 1048593,
+          "elapsedMs": 0,
+          "overallElapsedMs": 10003.15508788824
+        }
+      ],
+      "peakPendingWrites": 1,
+      "peakQueuedBytes": 524288,
+      "exactSavedOrOriginalBytes": true,
+      "stageRemoved": true
+    },
+    {
+      "name": "cancel-before-copy",
+      "terminal": "cancelled",
+      "destinationBytes": 3,
+      "progress": [],
+      "peakPendingWrites": 0,
+      "peakQueuedBytes": 0,
+      "exactSavedOrOriginalBytes": true,
+      "stageRemoved": true
+    },
+    {
+      "name": "recovery",
+      "terminal": "complete",
+      "destinationBytes": 1048593,
+      "progress": [
+        {
+          "phase": "copying",
+          "copiedBytes": 0,
+          "totalBytes": 1048593,
+          "elapsedMs": 0,
+          "overallElapsedMs": 10003.23506835103
+        },
+        {
+          "phase": "committing",
+          "copiedBytes": 1048593,
+          "totalBytes": 1048593,
+          "elapsedMs": 10.850000008940697,
+          "overallElapsedMs": 10019.720068350434
+        }
+      ],
+      "peakPendingWrites": 1,
+      "peakQueuedBytes": 524288,
+      "exactSavedOrOriginalBytes": true,
+      "stageRemoved": true
+    }
+  ],
+  "ownedScratchRemoved": true,
+  "encoderTested": false,
+  "nativePickerTested": false,
+  "existingDestinationPreservedOnErrorAndCancellation": true,
+  "matchedSpeedTest": false,
+  "largeFileMemoryTest": false,
+  "appRenderingTested": false,
+  "protectedFixtureUsed": false
+}

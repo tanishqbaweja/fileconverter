@@ -24,6 +24,21 @@ function start(jobId = "job-1", profileId = "mkv-to-mp4") {
 }
 const handoff = request => ({ type: "staged-copy-handoff", jobId: request.jobId, profileId: request.profileId,
   stagingName: request.destination.stagingName, stageClosed: true, jobStartedEpochMs: performance.timeOrigin + performance.now() - 100, metrics: metrics() });
+
+test("staged saves accept actual native timeline/reread metrics without accepting malformed or saver-only state", () => {
+  const request = start("timeline", "mkv-to-mp4-mpeg2");
+  const job = { ...request, sourceBytes: 100 };
+  const row = handoff(request), timeline = { mediaReadBytes: 350, mediaDurationUs: 1000000, mediaProcessedUs: 900000 };
+  Object.assign(row.metrics, timeline);
+  const approved = validateStagedCopyHandoff(row, job, row.jobStartedEpochMs + 1000);
+  for (const [key, value] of Object.entries(timeline)) assert.equal(approved.metrics[key], value);
+  for (const mutate of [m => { delete m.mediaDurationUs; }, m => { m.mediaProcessedUs = m.mediaDurationUs + 1; },
+    m => { m.mediaReadBytes = -1; }, m => { m.mediaDurationUs = Infinity; }, m => { m.stagedSave = { copiedBytes: 1 }; }]) {
+    const wrong = structuredClone(row);
+    mutate(wrong.metrics);
+    assert.throws(() => validateStagedCopyHandoff(wrong, job, row.jobStartedEpochMs + 1000), /Invalid completed-stage handoff/);
+  }
+});
 const staticCode = () => ({ module: new WebAssembly.Module(new Uint8Array([0,97,115,109,1,0,0,0])), sha256: "a".repeat(64), byteLength: 8 });
 const mpeg2Code = () => ({ decoder: staticCode().module, encoder: staticCode().module,
   binding: "a".repeat(64) + ":" + "b".repeat(64), decoderBytes: 8, encoderBytes: 8 });

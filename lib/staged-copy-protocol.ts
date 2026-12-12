@@ -63,6 +63,7 @@ const numericFields = new Set([
   "maxReadChunkBytes", "maxWriteChunkBytes", "wasmMemoryBytes", "peakWasmMemoryBytes", "codecWorkingBytes", "peakCodecWorkingBytes",
   "scratchBytes", "peakScratchBytes", "maxScratchReadChunkBytes", "maxScratchWriteChunkBytes", "sharedArrayBufferBytes",
   "activeWorkerCount", "imageWorkingBytes", "peakImageWorkingBytes", "maxImagePixelStripBytes",
+  "mediaReadBytes", "mediaProcessedUs", "mediaDurationUs",
 ]);
 
 export function validateStagedCopyHandoff(value: unknown, job: StagedJobIdentity, nowEpochMs: number): StagedSaveRequest {
@@ -95,6 +96,10 @@ export function validateStagedCopyHandoff(value: unknown, job: StagedJobIdentity
     original.queuedBytes !== 0 || original.pendingOperations !== 0 || !count(original.scratchBytes) || original.scratchBytes <= 0 ||
     original.outputBytes !== 0 || !count(original.peakScratchBytes) || original.peakScratchBytes < original.scratchBytes)
     invalid();
+  if (original.mediaProcessedUs !== undefined || original.mediaDurationUs !== undefined) {
+    if (!count(original.mediaProcessedUs) || !count(original.mediaDurationUs) || original.mediaDurationUs === 0 ||
+        original.mediaProcessedUs > original.mediaDurationUs) invalid();
+  }
   if (job.cancellationBuffer && job.cancellationBuffer.byteLength !== 4) invalid();
   return {
     type: "copy-staged", jobId: job.jobId, profileId: handoff.profileId, stagingName: handoff.stagingName,

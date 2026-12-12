@@ -15,7 +15,7 @@ const { runStagedSave } = await importCompiled("staged-save-runtime.js");
 const { STAGED_SAVE_COPY_CHUNK_BYTES } = await importCompiled("resource-limits.js");
 function fixture(options = {}) {
   const bytes = new Uint8Array(1048576 + 17); for (let i = 0; i < bytes.length; i++) bytes[i] = i & 255;
-  const trace = [], responses = [], writes = [], readBuffers = new Set(); let cancelled = Boolean(options.cancelInitially), readClosed = false, pending = 0, maximumPending = 0;
+  const trace = [], responses = [], writes = [], readBuffers = new Set(); let cancelled = Boolean(options.cancelInitially), readClosed = false, pending = 0, maximumPending = 0, now = 1000;
   const profileId = options.profileId ?? "mkv-to-mp4";
   const digest = createHash("sha256"), name = `within-stage-${profileId}-job-1`;
   const access = { read(buffer, { at }) { readBuffers.add(buffer.buffer); trace.push("read"); if (options.readError) throw options.readError;
@@ -23,7 +23,8 @@ function fixture(options = {}) {
     close() { assert.equal(readClosed, false); readClosed = true; trace.push("read-close"); } };
   const writable = { async truncate(size) { assert.equal(size, 0); trace.push("truncate"); if (options.truncateError) throw options.truncateError; },
     async write(buffer) { pending++; maximumPending = Math.max(maximumPending, pending); trace.push("write");
-      try { await Promise.resolve(); if (options.writeError) throw options.writeError; digest.update(buffer); writes.push(buffer.length); if (options.cancelAfterWrite) cancelled = true; }
+      try { await Promise.resolve(); if (options.writeError) throw options.writeError; digest.update(buffer); writes.push(buffer.length);
+        now += options.msPerWrite ?? 0; if (options.cancelAfterWrite || (options.cancelOnFinalWrite && buffer.length === 17)) cancelled = true; }
       finally { pending--; } },
     async close() { trace.push("write-close"); if (options.closeError) throw options.closeError; }, async abort() { trace.push("abort"); } };
   const stage = { async getFile() { return { size: bytes.length + (options.changedSize ? 1 : 0) }; }, async createSyncAccessHandle() { trace.push("read-open"); return access; } };
@@ -36,7 +37,7 @@ function fixture(options = {}) {
       sharedArrayBufferBytes: 50331652, activeWorkerCount: 1, scratchBytes: bytes.length, peakScratchBytes: bytes.length } };
   const context = { storage: { async getDirectory() { trace.push("root"); return directory; } }, isCancelled: () => cancelled,
     post(response) { if (response.type === "complete") { assert.ok(trace.includes("write-close")); assert.ok(trace.includes("remove")); } responses.push(response); trace.push(response.type); },
-    clock: { origin: 2000, now: () => 1000, pause: async () => {} } };
+    clock: { origin: 2000, now: () => now, pause: async () => {} } };
   return { message, context, responses, trace, writes, readBuffers, bytes, digest, maximumPending: () => maximumPending };
 }
 test("Wasm-free save preserves exact bytes and original fixed-buffer backpressure before genuine completion", async () => {
@@ -46,6 +47,23 @@ test("Wasm-free save preserves exact bytes and original fixed-buffer backpressur
   const last = f.responses.at(-1); assert.equal(last.type, "complete"); assert.equal(last.metrics.outputBytes, f.bytes.length);
   assert.equal(last.metrics.scratchBytes, 0); assert.equal(last.metrics.wasmMemoryBytes, 0); assert.equal(last.metrics.peakWasmMemoryBytes, 50331648);
   assert.equal(last.metrics.sharedArrayBufferBytes, 4); assert.equal(last.metrics.elapsedMs, 2000); assert.equal(last.metrics.pendingOperations, 0);
+});
+test("copy telemetry starts locally, retains distinct elapsed time and stops before a cancelled commit", async () => {
+  const completed = fixture({ msPerWrite: 250 });
+  await runStagedSave(completed.message, completed.context);
+  const progress = completed.responses.filter(r => r.type === "progress");
+  assert.deepEqual(progress[0].metrics.stagedSave, { phase: "copying", copiedBytes: 0, totalBytes: 1048593, elapsedMs: 0 });
+  assert.ok(progress.some(r => r.metrics.stagedSave.phase === "copying" && r.metrics.stagedSave.copiedBytes === 524288 &&
+    r.metrics.stagedSave.elapsedMs === 250));
+  assert.deepEqual(progress.at(-1).metrics.stagedSave, { phase: "committing", copiedBytes: 1048593, totalBytes: 1048593, elapsedMs: 750 });
+  assert.equal(progress.filter(response => response.metrics.stagedSave.phase === "committing").length, 1);
+  assert.equal(completed.responses.at(-1).metrics.elapsedMs, 2750);
+  const stopped = fixture({ cancelOnFinalWrite: true });
+  await runStagedSave(stopped.message, stopped.context);
+  assert.deepEqual(stopped.writes, [524288, 524288, 17]);
+  assert.equal(stopped.responses.at(-1).type, "cancelled");
+  assert.equal(stopped.trace.includes("write-close"), false);
+  assert.ok(stopped.trace.includes("abort") && stopped.trace.includes("remove"));
 });
 test("separate-saver disclosure and real buffer share512KiB without changing other staged profiles", async () => {
   assert.equal(STAGED_SAVE_COPY_CHUNK_BYTES, 524288);
@@ -106,10 +124,12 @@ test("explicit MPEG-2 save uses identical backpressure, real completion and clea
     assert.equal(f.responses.at(-1).type, "error"); assert.equal(f.trace.includes("root"), false); assert.equal(f.trace.includes("remove"), false);
   }
 });
-test("new save worker retains byte-exact old copy loop, imports no codec engine and bundles below32KiB", async () => {
+test("both save paths keep the same bounded copy loop and check cancellation before commit; the saver imports no engine", async () => {
   const source = await readFile(path.join(root, "workers/conversion.worker.ts"), "utf8"), current = await readFile(path.join(root, "workers/staged-save-runtime.ts"), "utf8");
-  const extract = text => { const start = text.indexOf("        const buffer = new Uint8Array(copyChunkBytes);"), end = text.indexOf("        await finalWritable.close();", start); assert.ok(start > 0 && end > start); return text.slice(start, end + "        await finalWritable.close();".length); };
+  const extract = text => { const start = text.indexOf("        const buffer = new Uint8Array(copyChunkBytes);"), end = text.indexOf("        readAccess.close();", start); assert.ok(start > 0 && end > start); return text.slice(start, end)
+    .replace(/^          (?:metrics\.stagedSave|stageProgress)\.(?:copiedBytes|elapsedMs) = .*;\r?\n/gm, ""); };
   assert.equal(extract(current), extract(source));
+  for (const code of [source, current]) assert.match(code, /assertActive\(\);\s*emitProgress\(jobId, "Finalizing selected [^"]+", metrics, startedAt, true\);\s*assertActive\(\);\s*await finalWritable\.close\(\)/);
   const bundle = await build({ entryPoints: [path.join(root, "workers/staged-save.worker.ts")], bundle: true, format: "esm", platform: "browser", write: false, metafile: true });
   assert.ok(bundle.outputFiles[0].contents.length < 32768);
   assert.ok(!Object.keys(bundle.metafile.inputs).some(name => /media-remux|ffmpeg|resvg|conversion\.worker/.test(name)));

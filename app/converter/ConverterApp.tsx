@@ -32,7 +32,7 @@ import type {
   SourceStreamInspection,
 } from "../../lib/media-source-inspection";
 import { inspectMediaSourceInWorker } from "../../lib/media-source-inspection-client";
-import { describeMediaProgress } from "../../lib/media-progress";
+import { describeJobProgress } from "../../lib/conversion-progress";
 import {
   inspectStructuredSource,
   type StructuredSourceInspection,
@@ -1401,20 +1401,14 @@ export function ConverterApp() {
     selectedProfile?.engine === "ffmpeg-remux" ||
     selectedProfile?.engine === "ffmpeg-audio" ||
     selectedProfile?.engine === "ffmpeg-video";
-  const mediaProgress = mediaProfile ? describeMediaProgress(metrics, jobState === "complete") : null;
-  const currentFileProgress = mediaProgress ? mediaProgress.percent ?? 0 : isTimedTextJob
-    ? jobState === "complete" ? 100 : 0
-    : file
-    ? Math.min(100, ((metrics?.inputBytes ?? 0) / Math.max(1, file.size)) * 100)
-    : 0;
-  const progress =
-    batchFiles.length > 1
-      ? Math.min(
-          100,
-          ((batchCompleted + currentFileProgress / 100) / batchFiles.length) *
-            100,
-        )
-      : currentFileProgress;
+  const { percent: progress, estimatedRemainingMs, saving, committing, saveBytesPerSecond } = describeJobProgress({
+    metrics, state: jobState, kind: mediaProfile ? "media" : isTimedTextJob ? "unknown" : "bytes",
+    sourceBytes: file?.size, savedFiles: batchCompleted, totalFiles: batchFiles.length,
+  });
+  const progressText = progress === null
+    ? jobState === "running" ? "In progress" : "Unavailable"
+    : `${progress.toFixed(progress < 10 ? 1 : 0)}%`;
+  const activelySaving = saving && jobState === "running";
   const totalInputBytes = batchFiles.reduce(
     (total, candidate) => total + candidate.size,
     0,
@@ -1424,16 +1418,6 @@ export function ConverterApp() {
     metrics && metrics.elapsedMs > 0
       ? readBytes / (metrics.elapsedMs / 1000)
       : 0;
-  const estimatedRemainingMs =
-    mediaProgress ? mediaProgress.estimatedRemainingMs : !isTimedTextJob &&
-    file &&
-    metrics &&
-    throughput > 0 &&
-    metrics.inputBytes < file.size
-      ? ((file.size - metrics.inputBytes) / throughput) * 1000
-      : jobState === "complete"
-        ? 0
-        : null;
   const inputMimeType = formatById(inputFormat)?.mimeTypes[0];
   const missingCapabilities: string[] = [];
   if (capabilities) {
@@ -2528,15 +2512,13 @@ export function ConverterApp() {
               ) : null}
 
               {metrics ? (
-                <div className="progress-panel" aria-live="polite">
+                <div className="progress-panel" data-testid="conversion-progress" aria-live="polite">
                   <div className="progress-topline">
                     <strong>{phase}</strong>
-                    <span>{mediaProgress?.percent === null && batchCompleted === 0
-                      ? jobState === "running" ? "In progress" : "Unavailable"
-                      : `${progress.toFixed(progress < 10 ? 1 : 0)}%`}</span>
+                    <span>{activelySaving ? committing ? "Finalizing save" : progress === null ? "Saving" : `Saving ${progressText}` : progressText}</span>
                   </div>
                   <div className="progress-track" aria-hidden="true">
-                    <span style={{ width: `${progress}%` }} />
+                    <span style={{ width: `${progress ?? 0}%` }} />
                   </div>
                   <dl className="live-metrics">
                     <div>
@@ -2550,25 +2532,27 @@ export function ConverterApp() {
                       </div>
                     ) : null}
                     <div>
-                      <dt>Written</dt>
-                      <dd>{formatBytes(metrics.outputBytes)}</dd>
+                      <dt>{activelySaving ? "Copied to destination" : "Written"}</dt>
+                      <dd>{formatBytes(activelySaving ? metrics.stagedSave?.copiedBytes ?? 0 : metrics.outputBytes)}</dd>
                     </div>
                     <div>
-                      <dt>Throughput</dt>
-                      <dd>{formatBytes(throughput)}/s</dd>
+                      <dt>{activelySaving ? "Save throughput" : "Read throughput"}</dt>
+                      <dd>{activelySaving
+                        ? saveBytesPerSecond === null ? "Unavailable" : `${formatBytes(saveBytesPerSecond)}/s`
+                        : `${formatBytes(throughput)}/s`}</dd>
                     </div>
                     <div>
                       <dt>Elapsed</dt>
                       <dd>{formatDuration(metrics.elapsedMs)}</dd>
                     </div>
                     <div>
-                      <dt>Estimated remaining</dt>
+                      <dt>{activelySaving ? "Estimated copy remaining" : batchFiles.length > 1 ? "Estimated remaining (current file)" : "Estimated remaining"}</dt>
                       <dd>
                         {jobState === "error" || jobState === "cancelled"
                           ? "Not applicable"
                           : estimatedRemainingMs == null
-                          ? mediaProfile ? "Unavailable" : "Calculating"
-                          : formatDuration(estimatedRemainingMs)}
+                          ? "Unavailable"
+                          : estimatedRemainingMs > 0 && estimatedRemainingMs < 1000 ? "<1s" : formatDuration(estimatedRemainingMs)}
                       </dd>
                     </div>
                     <div>
@@ -2622,6 +2606,7 @@ export function ConverterApp() {
                   className="convert-button cancel"
                   type="button"
                   onClick={cancelConversion}
+                  disabled={metrics?.stagedSave?.phase === "committing"}
                 >
                   Cancel safely
                 </button>

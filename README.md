@@ -10,11 +10,14 @@ destination selected with the File System Access API. The hosting service
 delivers only application code, static assets, and WebAssembly; it has no upload
 or conversion endpoint.
 
-For FFmpeg conversions, Read and Throughput use bytes actually returned
+For FFmpeg conversions, Read and Read throughput use bytes actually returned
 by the local input bridge, including rereads after a seek. Media progress
 uses the engine's observed timeline separately. If that clock cannot give a
-meaningful estimate, the UI leaves the ETA unavailable. It shows 100% only
-after the output has been saved.
+meaningful estimate, the UI leaves the ETA unavailable. When a format requires
+a staged output, the final copy reports its own bytes, throughput and estimated
+copy time. It shows finalization with no ETA while committing the destination.
+Reaching input EOF or writing the last chunk doesn't show 100%; only a
+successful save does.
 
 PDF input, PDF output, and PDF tooling are intentionally out of scope.
 

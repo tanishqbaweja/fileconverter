@@ -4,8 +4,17 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
 import { build } from "esbuild";
+import { readArchivedGitSource } from "../../tests/helpers/archived-git-source.mjs";
 import archived from "../../fixtures/source/staged-save-before-held-writer-2026-11-17.json" with { type: "json" };
 const sha = value => createHash("sha256").update(value).digest("hex");
+const historicalDependencies = Object.freeze({
+  "workers/staged-save.worker.ts": "fe8a83566f83026cec5558b11936d5fbef65ea673cb8edd62919f0b905ac60b0",
+  "lib/staged-copy-protocol.ts": "4e2930b67257a58ed269957ae6b8305760cdd485ae59998b05bb0b998c57a098",
+  "lib/resource-limits.ts": "4d89489f32d9a68abfad7916b15b8763a04319890fd85cbdc4ccebe29c6cdb39",
+  "lib/mpeg2-stage-policy.ts": "fb909bb7fee6629278ccb03416affb994e7be3b851156a4f298f3e0242595928",
+  "lib/media-conversion-options.ts": "e88b0a3f760d81a8e55b6b9fa4c4af4ad96e437fe49b6c257b20ba48560b8582",
+  "lib/vpx-decoder-policy.ts": "822f0cc0751479a8bd007c512316c3a287be3c0d7925a2e58baababf5e2c8a5d",
+});
 export const STAGED_WRITER_CONTROL = Object.freeze({ bytes: 256 * 1048576 - 17, chunkBytes: 524288,
   order: Object.freeze(["baseline","candidate","candidate","baseline","baseline","candidate"]),
   minimumMedianImprovement: .05, primaryLimitMiB: 250, cleanupLimitMiB: 96 });
@@ -25,17 +34,29 @@ export function heldWriterSource(previous) {
   let restored=source;for(const [before,after]of edits.toReversed())restored=exact(restored,after,before);assert.equal(restored,previous);
   return {source,edits};
 }
-export async function buildStagedWriterControl(root) {
+export async function buildStagedWriterControl(root, { replayArchived = false } = {}) {
   const previous=gunzipSync(Buffer.from(archived.gzipBase64,"base64"),{maxOutputLength:16384});
   assert.equal(previous.length,6991);assert.equal(sha(previous),"6c5c885fdb7094cae6728de9ea4cc55365a160bf81aa2d122002c24147bfcc8e");
   assert.equal(archived.sha256,sha(previous));
-  const current=await readFile(path.join(root,"workers/staged-save-runtime.ts")),candidate=Buffer.from(heldWriterSource(previous.toString()).source);
-  assert.ok(sha(current)===sha(previous)||sha(current)===sha(candidate),"Only exact baseline or reviewed proposal may be compared");
+  const candidate=Buffer.from(heldWriterSource(previous.toString()).source);
+  // Historical replay still pins both compiled arms; a live comparison must
+  // additionally prove its checkout has not diverged from the measured source.
+  if(!replayArchived){const current=await readFile(path.join(root,"workers/staged-save-runtime.ts"));
+    assert.ok(sha(current)===sha(previous)||sha(current)===sha(candidate),"Only exact baseline or reviewed proposal may be compared");}
+  const dependencies = new Map(Object.entries(historicalDependencies).map(([file, hash]) =>
+    [file, replayArchived ? readArchivedGitSource(archived.sourceCommit, file, hash).toString() : hash]));
+  if (!replayArchived) for (const [file, hash] of dependencies) assert.equal(sha(await readFile(path.join(root, file))), hash, file);
   const arms={};
   for(const [name,source]of [["baseline",previous],["candidate",candidate]]){
     let hits=0;
     const result=await build({absWorkingDir:root,entryPoints:["workers/staged-save.worker.ts"],bundle:true,platform:"browser",format:"esm",minify:true,write:false,
-      plugins:[{name:"one-staged-runtime-factor",setup(api){api.onLoad({filter:/[\\/]staged-save-runtime\.ts$/},()=>{assert.equal(++hits,1);return{contents:source.toString(),loader:"ts",resolveDir:path.join(root,"workers")};});}}]});
+      plugins:[{name:"one-staged-runtime-factor",setup(api){api.onLoad({filter:/\.ts$/},({path: file}) => {
+        const relative = path.relative(root, file).split(path.sep).join("/");
+        if (relative === "workers/staged-save-runtime.ts") { assert.equal(++hits,1);return{contents:source.toString(),loader:"ts",resolveDir:path.dirname(file)}; }
+        if (!replayArchived) return;
+        assert.ok(dependencies.has(relative), `Unpinned historical saver dependency: ${relative}`);
+        return { contents: dependencies.get(relative), loader:"ts", resolveDir:path.dirname(file) };
+      });}}]});
     assert.equal(hits,1);assert.equal(result.outputFiles.length,1);assert.ok(result.outputFiles[0].contents.length<32768);
     arms[name]={body:result.outputFiles[0].text,bytes:result.outputFiles[0].contents.length,sha256:sha(result.outputFiles[0].contents),runtimeSha256:sha(source)};
   }

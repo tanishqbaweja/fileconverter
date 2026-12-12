@@ -28,7 +28,7 @@ export function describeMediaProgress(
 ): { percent: number | null; estimatedRemainingMs: number | null } {
   if (completed) return { percent: 100, estimatedRemainingMs: 0 };
   const processed = metrics?.mediaProcessedUs, duration = metrics?.mediaDurationUs;
-  if (processed === undefined || duration === undefined || duration <= 0 || processed <= 0) {
+  if (processed === undefined || duration === undefined || !Number.isSafeInteger(processed) || !Number.isSafeInteger(duration) || duration <= 0 || processed <= 0) {
     return { percent: null, estimatedRemainingMs: null };
   }
   const ratio = Math.min(1, processed / duration);

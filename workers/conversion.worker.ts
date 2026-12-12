@@ -646,13 +646,6 @@ async function openStagedDirectDestination(
         );
         metrics.outputBytes = 0;
         lastCancellationYieldBytes = 0;
-        emitProgress(
-          jobId,
-          copyPhase,
-          metrics,
-          startedAt,
-          true,
-        );
 
         if (profileId === MPEG2_JOB_PROFILE || isVpxDecoderProfile(profileId)) {
           const handoff: StagedCopyHandoff = {
@@ -666,11 +659,17 @@ async function openStagedDirectDestination(
           return;
         }
 
+        const stageProgress: NonNullable<ConversionMetrics["stagedSave"]> = {
+          phase: "copying", copiedBytes: 0, totalBytes: stagedFile.size, elapsedMs: 0,
+        };
+        metrics.stagedSave = stageProgress;
+        emitProgress(jobId, copyPhase, metrics, startedAt, true);
         finalWritable = await finalHandle.createWritable({
           keepExistingData: false,
         });
         await finalWritable.truncate(0);
         readAccess = await stagingHandle.createSyncAccessHandle!();
+        const copyStartedAt = performance.now();
         const buffer = new Uint8Array(copyChunkBytes);
         let copiedBytes = 0;
         let injectedFault = false;
@@ -714,6 +713,8 @@ async function openStagedDirectDestination(
           }
           copiedBytes += value.byteLength;
           metrics.outputBytes = copiedBytes;
+          stageProgress.copiedBytes = copiedBytes;
+          stageProgress.elapsedMs = performance.now() - copyStartedAt;
           if (testFault && !injectedFault) {
             injectedFault = true;
             throw faultMessage(testFault);
@@ -733,6 +734,10 @@ async function openStagedDirectDestination(
             `The staged output copy was incomplete: ${copiedBytes} of ${stagedFile.size} bytes.`,
           );
         }
+        stageProgress.phase = "committing";
+        assertActive();
+        emitProgress(jobId, "Finalizing selected destination", metrics, startedAt, true);
+        assertActive();
         await finalWritable.close();
         finalWritable = null;
         await removeStage();

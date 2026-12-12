@@ -26,6 +26,8 @@ export interface ConversionMetrics {
   /** Native timeline high-water mark relative to the first usable timestamp. */
   mediaProcessedUs?: number;
   mediaDurationUs?: number;
+  /** Final selected-destination copy only; elapsedMs excludes earlier encoding. */
+  stagedSave?: { phase: "copying" | "committing"; copiedBytes: number; totalBytes: number; elapsedMs: number };
   /** Actual ccall quality argument, not a native AVCodecContext measurement. */
   audioQualityArgument?: { requested: AudioConversionOptions["quality"]; nativeCode: number; automaticPolicy: "opus-to-vorbis-q7" | null };
   /** Explicit JS input-buffer bookkeeping only, never a substitute for process memory. */

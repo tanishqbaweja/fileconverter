@@ -6,7 +6,9 @@ import { heldWriterSource, summarizeStagedWriterTiming, STAGED_WRITER_CONTROL as
 import archived from "../fixtures/source/staged-save-before-held-writer-2026-11-17.json" with { type: "json" };
 const previous=gunzipSync(Buffer.from(archived.gzipBase64,"base64"),{maxOutputLength:16384}).toString();
 test("single writer changes only lock lifetime and dispatch; original buffer, read, backpressure, cancellation and cleanup remain exact",async()=>{
-  const proposal=heldWriterSource(previous);assert.equal(previous,await readFile("workers/staged-save-runtime.ts","utf8"),"Measured rejection leaves production unchanged");
+  const proposal=heldWriterSource(previous),current=await readFile("workers/staged-save-runtime.ts","utf8");
+  assert.doesNotMatch(current,/\.getWriter\(|\bfinalWriter\b/,"Measured rejection keeps the held writer out of production");
+  assert.match(current,/await finalWritable\.write\(value\)/);
   assert.equal(proposal.edits.length,5);assert.equal(proposal.source.split("finalWritable.getWriter()").length,2);
   assert.ok(proposal.source.includes("try { releaseWriter(); } catch"));
   assert.throws(()=>heldWriterSource(previous.replace("finalWritable.write(value)","finalWritable.write(other)")));

@@ -72,9 +72,10 @@ test("every worker module has an explicit cross-job retained-state contract", ()
     "avif-conversion.ts", "avif-encoding.ts", "bmp-decoding.ts", "bzip2-compression.ts",
     "compressed-tar-conversion.ts", "compressed-tar-transcode.ts", "conversion.worker.ts", "delimited-record-parser.ts",
     "direct-file-writer.worker.ts", "direct-writer-protocol.ts", "document-conversion.ts",
-    "docx-colors.ts", "docx-conversion.ts", "docx-html-conversion.ts", "docx-hyperlinks.ts", "docx-numbering.ts", "docx-outline.ts", "epub-conversion.ts", "gif-conversion.ts", "iso-timed-text-webvtt.ts",
+    "docx-colors.ts", "docx-conversion.ts", "docx-html-conversion.ts", "docx-hyperlinks.ts", "docx-numbering.ts", "docx-outline.ts", "docx-table-style.ts", "epub-conversion.ts", "gif-conversion.ts", "iso-timed-text-webvtt.ts",
     "json-array-records.ts", "json-reframing.ts", "json-table-projection.ts", "jxl-conversion.ts",
-    "jxl-encoding.ts", "jxl-source-inspection-worker.ts", "media-remux.ts", "media-source-inspection.worker.ts", "mkv-corrected-direct-output.ts", "mpeg2-core-loader.ts",
+    "jxl-encoding.ts", "jxl-source-inspection-worker.ts", "media-remux.ts", "media-source-inspection.worker.ts", "mkv-ahead-input.ts", "mkv-corrected-direct-output.ts",
+    "mkv-input-reader-lifecycle.ts", "mkv-windowed-input.ts", "mpeg2-core-loader.ts",
     "mpeg2-split-runtime.ts", "odf-conversion.ts", "pptx-conversion.ts", "pptx-namespace-candidate.ts",
     "random-access-destination.ts",
     "rgba-png-stream.ts", "sevenzip-conversion.ts", "staged-save-runtime.ts", "staged-save.worker.ts",
@@ -91,6 +92,7 @@ test("every worker module has an explicit cross-job retained-state contract", ()
   }
   // The private encoder adds no message loop, module-scoped job state or public route.
   assert.doesNotMatch(source("workers/conversion.worker.ts"), /from ["']\.\/rgba-png-stream["']/);
+  assert.doesNotMatch(source("workers/conversion.worker.ts"), /from ["']\.\/mkv-(?:ahead|windowed)-input["']/);
   assert.ok(workerFiles.includes("vpx-core-loader.ts"));
   assert.ok(workerFiles.includes("mpeg2-split-runtime.ts"));
   assert.ok(workerFiles.includes("mpeg2-core-loader.ts"));

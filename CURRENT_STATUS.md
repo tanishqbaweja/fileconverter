@@ -4,6 +4,26 @@ Updated 2026-12-12 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Staged saves report their own progress and stop before a cancelled commit
+
+Input EOF is not a saved output. Active jobs now show at most 99%; during a
+staged save the UI switches to copied bytes and a copy-only rate/ETA. After
+the last byte it shows finalization without estimating the close. The worker
+checks cancellation immediately before committing. The stage handoff now
+accepts safe byte/clock counters already produced by the media bridge but
+rejects malformed clocks and saver-owned progress supplied by the encoder.
+
+The built saver passed four headless Chrome checks using owned OPFS file
+handles: two exact 1,048,593-byte saves plus pre-copy cancellation and an
+injected write failure that both preserved the original three-byte file. At
+most one 512 KiB write was pending; all four stages and the run's scratch
+were removed. A unit control cancels after the final 17-byte write and
+proves close is never attempted. Historical held-writer evidence still
+replays the original compiled hashes; that candidate remains excluded.
+This is saver/telemetry evidence, not a media encode, a picker review, a
+speed claim, or a change to the outstanding large-MKV memory gate.
+[Saver receipt](evidence/2026-12-12-staged-save-progress.json).
+
 ## MKV input read-ahead rejected after both matched timing orders
 
 The private experiment reused the same 256 KiB BYOB slot to start the next
