@@ -1,5 +1,18 @@
 # Remaining work audit
 
+2026-12-12 UTC U-01 / M-04 / A-09 **genuine MPEG-2 staged integration
+and rendered progress verified**. Session 1 exposed the rejected native
+automatic audio-quality audit on the actual encoder; the fixed schema
+admits only the three known scalars, for the copy-only specialists. Session
+2 used the real Convert button, validated all 288 re-encoded frames, exact
+AAC packets and metadata, and rendered 100% only after the commit. Full
+sampled tree peaked at 163.844 MiB with all cleanup under normal-service
+Chrome. Do not repeat this small MPEG-2 gate unchanged. VPX audit shape is
+unit-covered; this run does not prove VPX end-to-end. It changes no public
+status, scaling/repeat gates, native picker coverage, or settled-baseline
+requirements. [Passed](evidence/2026-12-12-mpeg2-ui-handoff.json) ·
+[Initial failure](evidence/2026-12-12-mpeg2-ui-handoff-first-attempt.json).
+
 2026-12-12 UTC U-01 / A-09 **staged save ETA, handoff and cancellation fixed**.
 The UI reserves 100% for the terminal success message and uses a separate
 copy clock while writing a closed stage. The strict handoff accepts bounded

@@ -39,6 +39,25 @@ test("staged saves accept actual native timeline/reread metrics without acceptin
     assert.throws(() => validateStagedCopyHandoff(wrong, job, row.jobStartedEpochMs + 1000), /Invalid completed-stage handoff/);
   }
 });
+test("staged native MPEG-2 and VPX audio audits retain automatic copy policy only", () => {
+  const automatic = { requested: "automatic", nativeCode: 0, automaticPolicy: null };
+  for (const profile of ["mkv-to-mp4-mpeg2", "mkv-vp8-to-mp4-mpeg4", "mkv-vp9-to-mp4-mpeg4", "mkv-to-mp4"]) {
+    const request = start("audio-audit", profile), row = handoff(request), job = { ...request, sourceBytes: 100 };
+    const now = row.jobStartedEpochMs + 1000;
+    row.metrics.audioQualityArgument = automatic;
+    if (profile === "mkv-to-mp4") assert.throws(() => validateStagedCopyHandoff(row, job, now), /Invalid completed-stage handoff/);
+    else {
+      const result = validateStagedCopyHandoff(row, job, now);
+      assert.deepEqual(result.metrics.audioQualityArgument, automatic);
+      assert.notEqual(result.metrics.audioQualityArgument, automatic);
+    }
+    for (const patch of [{ requested: "higher" }, { nativeCode: 3 }, { automaticPolicy: "opus-to-vorbis-q7" },
+      { hidden: new Uint8Array(16) }, { [Symbol("hidden")]: new Uint8Array(16) }]) {
+      row.metrics.audioQualityArgument = { ...automatic, ...patch };
+      assert.throws(() => validateStagedCopyHandoff(row, job, now), /Invalid completed-stage handoff/);
+    }
+  }
+});
 const staticCode = () => ({ module: new WebAssembly.Module(new Uint8Array([0,97,115,109,1,0,0,0])), sha256: "a".repeat(64), byteLength: 8 });
 const mpeg2Code = () => ({ decoder: staticCode().module, encoder: staticCode().module,
   binding: "a".repeat(64) + ":" + "b".repeat(64), decoderBytes: 8, encoderBytes: 8 });

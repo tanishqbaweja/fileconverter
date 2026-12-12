@@ -1,0 +1,230 @@
+{
+  "schemaVersion": 1,
+  "status": "rejected-before-final-saver",
+  "browserServicesDisabled": false,
+  "nativeStageRequired": true,
+  "completedAndValidatedOutputs": 0,
+  "startedAt": "2026-12-12T00:58:28.443Z",
+  "finishedAt": "2026-12-12T01:00:16.927Z",
+  "rawReportSha256": "959051b74e3f8b3896f34ce1e6fb82de6133db44302b8d10817bac95a55466fa",
+  "fixture": {
+    "bytes": 1509169,
+    "sha256": "42c1b06ffca1309e3df6228d3526e66fd359085fca0d426d3a46cd478a27a963",
+    "video": "hevc",
+    "width": 320,
+    "height": 240,
+    "frames": 288,
+    "completeOriginal": false
+  },
+  "native": [
+    {
+      "source": "work\\mpeg2-jspi-39072949964\\within-mpeg2-split.mjs",
+      "sha256": "d4ec481a93a1b087c96aa11948ab9a98ccf6d09237ed143c022bf76bf6c31506",
+      "bytes": 65707
+    },
+    {
+      "source": "work\\mpeg2-jspi-39072949964\\within-mpeg2-split.wasm",
+      "sha256": "4f3954a3cbbd5012c811fa380402981d29ac298d46422d1bc0fa40a6b9368d57",
+      "bytes": 5715985
+    },
+    {
+      "source": "work\\mpeg2-encoder-planes-38044000567\\split-encoder.mjs",
+      "sha256": "00c0d1b4435e9294c6784e9ccaf196f171caa3c9cc3d4c7a4aab1a47c6d8bb5e",
+      "bytes": 68202
+    },
+    {
+      "source": "work\\mpeg2-encoder-planes-38044000567\\split-encoder.wasm",
+      "sha256": "a4ba6225414ca7a658d349ae81926e5ed040fa73be4540fe8a7adf7656fe1cee",
+      "bytes": 675411
+    }
+  ],
+  "scope": "one-small-real-MPEG2-encode-and-saver-through-the-current-production-UI-not-public-acceptance",
+  "checkedStages": [
+    "created conversion.worker-DO0D6rx8.js",
+    "created media-source-inspection.worker-CGLe-nTY.js",
+    "closed media-source-inspection.worker-CGLe-nTY.js",
+    "closed conversion.worker-DO0D6rx8.js",
+    "created conversion.worker-DO0D6rx8.js",
+    "closed conversion.worker-DO0D6rx8.js"
+  ],
+  "network": {
+    "requestsObserved": 18,
+    "forbiddenRequests": [],
+    "sameOriginGetOnly": true,
+    "responseBodiesRequestedForPrivacy": false,
+    "bodyRetentionLimitsDoNotDisableEvents": false
+  },
+  "failure": "page.evaluate: Error: Conversion worker failed: Invalid completed-stage handoff.\n    at eval (eval at evaluate (:311:30), <anonymous>:30:61)\n    at H:\\Github Repositories\\fileconverter\\scripts\\test-mpeg2-production-runtime.mjs:519:214",
+  "coldBlankBytes": 333975552,
+  "conversionSamplesValid": 13,
+  "conversionSamplesUnavailable": 0,
+  "actualPeakSample": {
+    "sequence": 630,
+    "timestamp": "2026-12-12T01:00:01.4028794Z",
+    "completedAt": "2026-12-12T01:00:01.4171492Z",
+    "sampleError": null,
+    "nativeElapsedMs": 14.7904,
+    "privateBytes": 504553472,
+    "rssBytes": 840187904,
+    "processes": [
+      {
+        "pid": 9652,
+        "parentPid": 37516,
+        "createdAt": "2026-12-12T00:58:50.2161199Z",
+        "creationFileTime": "134415107302161199",
+        "executableName": "chrome.exe",
+        "privateBytes": 8179712,
+        "rssBytes": 18227200,
+        "type": "unknown",
+        "utilitySubtype": null,
+        "sandboxType": null
+      },
+      {
+        "pid": 14156,
+        "parentPid": 37516,
+        "createdAt": "2026-12-12T00:58:50.0389089Z",
+        "creationFileTime": "134415107300389089",
+        "executableName": "chrome.exe",
+        "privateBytes": 2715648,
+        "rssBytes": 10170368,
+        "type": "unknown",
+        "utilitySubtype": null,
+        "sandboxType": null
+      },
+      {
+        "pid": 15624,
+        "parentPid": 37516,
+        "createdAt": "2026-12-12T00:58:54.4986495Z",
+        "creationFileTime": "134415107344986495",
+        "executableName": "chrome.exe",
+        "privateBytes": 21233664,
+        "rssBytes": 45879296,
+        "type": "unknown",
+        "utilitySubtype": null,
+        "sandboxType": null
+      },
+      {
+        "pid": 18100,
+        "parentPid": 37516,
+        "createdAt": "2026-12-12T00:58:50.2923692Z",
+        "creationFileTime": "134415107302923692",
+        "executableName": "chrome.exe",
+        "privateBytes": 25907200,
+        "rssBytes": 66809856,
+        "type": "unknown",
+        "utilitySubtype": null,
+        "sandboxType": null
+      },
+      {
+        "pid": 22288,
+        "parentPid": 37516,
+        "createdAt": "2026-12-12T00:58:50.8216977Z",
+        "creationFileTime": "134415107308216977",
+        "executableName": "chrome.exe",
+        "privateBytes": 23056384,
+        "rssBytes": 44990464,
+        "type": "unknown",
+        "utilitySubtype": null,
+        "sandboxType": null
+      },
+      {
+        "pid": 23580,
+        "parentPid": 37516,
+        "createdAt": "2026-12-12T00:59:34.7120124Z",
+        "creationFileTime": "134415107747120124",
+        "executableName": "chrome.exe",
+        "privateBytes": 14618624,
+        "rssBytes": 30412800,
+        "type": "unknown",
+        "utilitySubtype": null,
+        "sandboxType": null
+      },
+      {
+        "pid": 25864,
+        "parentPid": 37516,
+        "createdAt": "2026-12-12T00:58:50.1935084Z",
+        "creationFileTime": "134415107301935084",
+        "executableName": "chrome.exe",
+        "privateBytes": 15220736,
+        "rssBytes": 42205184,
+        "type": "unknown",
+        "utilitySubtype": null,
+        "sandboxType": null
+      },
+      {
+        "pid": 27468,
+        "parentPid": 37516,
+        "createdAt": "2026-12-12T00:58:54.1084401Z",
+        "creationFileTime": "134415107341084401",
+        "executableName": "chrome.exe",
+        "privateBytes": 165675008,
+        "rssBytes": 180211712,
+        "type": "unknown",
+        "utilitySubtype": null,
+        "sandboxType": null
+      },
+      {
+        "pid": 28272,
+        "parentPid": 37516,
+        "createdAt": "2026-12-12T00:58:50.8193553Z",
+        "creationFileTime": "134415107308193553",
+        "executableName": "chrome.exe",
+        "privateBytes": 19570688,
+        "rssBytes": 39993344,
+        "type": "unknown",
+        "utilitySubtype": null,
+        "sandboxType": null
+      },
+      {
+        "pid": 28424,
+        "parentPid": 37516,
+        "createdAt": "2026-12-12T00:58:50.1835765Z",
+        "creationFileTime": "134415107301835765",
+        "executableName": "chrome.exe",
+        "privateBytes": 123285504,
+        "rssBytes": 146399232,
+        "type": "unknown",
+        "utilitySubtype": null,
+        "sandboxType": null
+      },
+      {
+        "pid": 33072,
+        "parentPid": 37516,
+        "createdAt": "2026-12-12T00:58:50.6907408Z",
+        "creationFileTime": "134415107306907408",
+        "executableName": "chrome.exe",
+        "privateBytes": 19832832,
+        "rssBytes": 40177664,
+        "type": "unknown",
+        "utilitySubtype": null,
+        "sandboxType": null
+      },
+      {
+        "pid": 37516,
+        "parentPid": 16916,
+        "createdAt": "2026-12-12T00:58:50.0078847Z",
+        "creationFileTime": "134415107300078847",
+        "executableName": "chrome.exe",
+        "privateBytes": 65257472,
+        "rssBytes": 174710784,
+        "type": "browser",
+        "utilitySubtype": null,
+        "sandboxType": null
+      }
+    ],
+    "phase": "conversion",
+    "elapsedMs": 92959
+  },
+  "cleanup": {
+    "protectedOriginalUnchanged": true,
+    "pidCensusStatus": "owned-observed-pids-absent",
+    "harnessFailedExtraCleanupAssertion": "AggregateError: One or more owned cleanup actions failed",
+    "observedChromiumPids": 36,
+    "allOwnedScratchRemoved": true,
+    "usedForcedBrowserStop": false
+  },
+  "observedIncrementalPrivateMiB": 162.67578125,
+  "memoryAcceptance": false,
+  "rootCause": "The general native ABI includes the automatic audio-quality argument; the stage schema then accepted media counters but had no field for the fixed audit object. The stage was rejected before a saver was created.",
+  "cleanupNote": "The harness checked a nonexistent cleanup status member and reported an error even though the independent PID census was empty and the scratch, server and monitor were gone."
+}

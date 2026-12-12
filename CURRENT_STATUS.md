@@ -4,6 +4,28 @@ Updated 2026-12-12 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Real MPEG-2 encode, handoff and in-app save passed after a second schema fix
+
+The first actual encode reached a closed stage but the now-present native
+audio-quality audit (`automatic`, code 0, no policy) was still outside the
+handoff schema. It failed before creating a saver. The validator now copies
+only that exact three-field audit for private MPEG-2 and software VPX,
+rejecting other settings and extra data. The existing timeline and byte
+validation was retained.
+
+Normal-service headless Chrome 159 performed one real HEVC/AAC → MPEG-2/AAC
+encode through the actual Convert button. The encoder retired before the
+saver started. The app displayed “Saving”, “Finalizing save”, then “Saved
+100%”. Independent FFmpeg/FFprobe validated all 288 decoded frames in the
+1,824,414-byte MP4, 0.985745 SSIM, a 0.313 ms largest video timestamp delta,
+and exact copied AAC packets. Whole-tree peak was 163.844 MiB over blank,
+573 valid/0 unavailable samples (15 during conversion), zero forbidden
+app requests, 30 observed Chrome PIDs gone, all owned scratch removed,
+and the full protected fixture hash unchanged. Small private test only;
+no speed gain, public route, scale, or native picker certification.
+[Passing receipt](evidence/2026-12-12-mpeg2-ui-handoff.json) ·
+[Initial failure](evidence/2026-12-12-mpeg2-ui-handoff-first-attempt.json).
+
 ## Staged saves report their own progress and stop before a cancelled commit
 
 Input EOF is not a saved output. Active jobs now show at most 99%; during a

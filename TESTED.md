@@ -1,5 +1,26 @@
 # Tested conversion ledger
 
+2026-12-12 UTC **actual MPEG-2 encoder-to-saver and UI regression gate**.
+`node scripts/test-mpeg2-production-runtime.mjs --ui-handoff` uses locally
+available hash-verified split Wasm cores and an independently generated
+12 s HEVC/AAC fixture. The first encode failed before starting the saver:
+native automatic audio-quality audit was absent from the closed-stage schema.
+Its cleanup assertion also used the wrong status member; the actual PID
+census was empty and owned data was removed. On the corrected build normal
+headless Chrome 159 retired the encoder before starting the saver. A real
+button click rendered Saving → Finalizing save → Saved 100%. FFmpeg/FFprobe
+independently validated all 288 frames of the 1,824,414-byte MPEG-2 MP4,
+SSIM 0.985745, max timing error 0.313 ms, exact AAC packets, language, and
+title. Peak 163.844 MiB over same-instance blank; 573 valid samples, none
+unavailable, 15 during conversion. 19 app requests, none forbidden; 30
+observed Chrome PIDs and the scoped server/monitor/profile/fixture/output
+were gone; `test.mkv` size and SHA-256 preserved. 55 focused tests,
+TypeScript, build and scoped lint passed. The two generated MKV files had
+different complete hashes, so this is not an A/B speed or memory comparison.
+No large-file, manual picker, headed or route-publication claim.
+[Passed](evidence/2026-12-12-mpeg2-ui-handoff.json) ·
+[Initial failure](evidence/2026-12-12-mpeg2-ui-handoff-first-attempt.json).
+
 2026-12-12 UTC **production staged-saver progress and commit boundary**.
 Playwright CLI, headless Chrome, real OPFS handles and the built separate
 saver. Success and recovery each matched all 1,048,593 bytes. The clock

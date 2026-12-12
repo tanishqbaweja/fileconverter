@@ -78,11 +78,19 @@ export function validateStagedCopyHandoff(value: unknown, job: StagedJobIdentity
   if (!original || typeof original !== "object" || Reflect.ownKeys(original).length > 32 ||
       Reflect.ownKeys(original).some(key => typeof key !== "string")) invalid();
   let settings: ConversionMetrics["mpeg2EncoderSettings"];
+  let audioQuality: ConversionMetrics["audioQualityArgument"];
   for (const [key, field] of Object.entries(original)) {
     if (key === "elapsedMs") { if (!Number.isFinite(field) || field < 0) invalid(); }
     else if (key === "mpeg2EncoderSettings") {
       if (job.profileId !== MPEG2_JOB_PROFILE) invalid();
       settings = encoderSettings(field);
+    } else if (key === "audioQualityArgument") {
+      // These specialist routes can copy audio, not apply encoding quality.
+      // Preserve the native automatic-argument audit as three fixed scalars.
+      if ((job.profileId !== MPEG2_JOB_PROFILE && !isVpxDecoderProfile(job.profileId)) ||
+          !field || typeof field !== "object" || Reflect.ownKeys(field).map(String).sort().join(",") !== "automaticPolicy,nativeCode,requested" ||
+          field.requested !== "automatic" || field.nativeCode !== 0 || field.automaticPolicy !== null) invalid();
+      audioQuality = { requested: "automatic", nativeCode: 0, automaticPolicy: null };
     }
     else if (key === "wasmMemories") {
       if (!field || typeof field !== "object" || Array.isArray(field) || Reflect.ownKeys(field).length > 16 ||
@@ -106,7 +114,8 @@ export function validateStagedCopyHandoff(value: unknown, job: StagedJobIdentity
     // Never trust a destination supplied by the retiring worker: retain the
     // original user-selected handle from the host's start request instead.
     handle: job.destination.handle, jobStartedEpochMs: handoff.jobStartedEpochMs,
-    metrics: { ...original, wasmMemories: { ...original.wasmMemories }, ...(settings ? { mpeg2EncoderSettings: settings } : {}) }, cancellationBuffer: job.cancellationBuffer,
+    metrics: { ...original, wasmMemories: { ...original.wasmMemories }, ...(settings ? { mpeg2EncoderSettings: settings } : {}),
+      ...(audioQuality ? { audioQualityArgument: audioQuality } : {}) }, cancellationBuffer: job.cancellationBuffer,
     testFault: job.testFault === "worker-crash" ? undefined : job.testFault,
   };
 }

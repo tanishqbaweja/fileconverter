@@ -15,6 +15,8 @@ import { createOwnedRuntimeScratch, finishOwnedCleanup } from "./lib/owned-runti
 import { inspectStressHostMemory } from "./lib/host-memory-preflight.mjs";
 import { inspectInstalledChromePin, assertInstalledChromePinsEqual } from "./lib/installed-chrome-pin.mjs";
 import { queryProcessIdentity, observeOwnedProcessExit } from "./lib/owned-process-exit-observation.mjs";
+import { queryReliableProcessIdentity } from "./lib/reliable-owned-identity.mjs";
+import { cleanupOwnedEdgeChromium } from "./lib/graceful-owned-chromium-cleanup.mjs";
 import { startChromiumMemoryMonitor } from "./lib/persistent-chromium-memory.mjs";
 import { stableWindow, sampleChromiumTree } from "./lib/chromium-private-memory.mjs";
 import { annotateNativeProcessTypes, connectPlaywrightRealmSampler } from "./lib/chromium-attribution.mjs";
@@ -41,7 +43,9 @@ import { conversionProfiles, formatById } from "../lib/capability-registry.ts";
 
 const root = path.resolve(import.meta.dirname, ".."), exec = promisify(execFile);
 const flags = new Set(process.argv.slice(2));
-assert.ok(flags.size === process.argv.length - 2 && [...flags].every(flag => ["--diagnose-allocations", "--events-only-trace", "--bounded-visual-capture", "--post-measurement-allocators", "--memory-failure-allocators", "--native-allocation-profile", "--native-profile-late-window", "--persistent-opfs-context", "--protocol-method-counts", "--bounded-network-observer", "--cache-repeats", "--recovery", "--storage-recovery", "--planning", "--ui", "--controls", "--ui-controls", "--ui-batch", "--original"].includes(flag) || /^--scaled-properties-build=[0-9]{8,}$/.test(flag)));
+const uiHandoff = flags.has("--ui-handoff");
+assert.ok(!uiHandoff || process.argv.length === 3, "The one-job UI handoff gate cannot be combined with other modes");
+assert.ok(flags.size === process.argv.length - 2 && [...flags].every(flag => ["--diagnose-allocations", "--events-only-trace", "--bounded-visual-capture", "--post-measurement-allocators", "--memory-failure-allocators", "--native-allocation-profile", "--native-profile-late-window", "--persistent-opfs-context", "--protocol-method-counts", "--bounded-network-observer", "--cache-repeats", "--recovery", "--storage-recovery", "--planning", "--ui", "--ui-handoff", "--controls", "--ui-controls", "--ui-batch", "--original"].includes(flag) || /^--scaled-properties-build=[0-9]{8,}$/.test(flag)));
 const uiControls = flags.has("--ui-controls");
 const fullOriginal = flags.has("--original");
 const persistentOpfsContext = flags.has("--persistent-opfs-context");
@@ -68,11 +72,11 @@ assert.ok(!failureAllocators || (fullOriginal && diagnose && !flags.has("--post-
 assert.ok(!nativeProfile || (fullOriginal && diagnose && !failureAllocators && !flags.has("--post-measurement-allocators")), "Native sampling is one finite non-acceptance diagnosis");
 assert.ok(!flags.has("--protocol-method-counts") || nativeProfile, "Protocol names are a separate finite native-profile diagnosis only");
 assert.ok(!flags.has("--bounded-network-observer") || fullOriginal, "Bounded network body retention is explicit original-file observation only");
-const boundedVisual = flags.has("--bounded-visual-capture"), continuousVisual = !eventsOnly && !boundedVisual;
+const boundedVisual = flags.has("--bounded-visual-capture"), continuousVisual = !eventsOnly && !boundedVisual && !uiHandoff;
 assert.ok(!boundedVisual || (diagnose && (flags.has("--controls") || uiControls || storageRecovery || uiBatch || fullOriginal) && !eventsOnly), "Bounded visual observer is one explicit finite gate, not implicit acceptance");
 const recovery = flags.has("--recovery") || storageRecovery;
 const planning = flags.has("--planning");
-const ui = flags.has("--ui") || uiControls || uiBatch || fullOriginal;
+const ui = flags.has("--ui") || uiControls || uiBatch || fullOriginal || uiHandoff;
 const controls = flags.has("--controls") || uiControls;
 assert.ok(Number(recovery) + Number(planning) + Number(ui && !uiControls && !uiBatch && !fullOriginal) + Number(controls && !uiControls) + Number(uiControls) + Number(uiBatch) + Number(fullOriginal) + Number(flags.has("--cache-repeats")) <= 1, "Select one finite qualification gate");
 assert.ok(!recovery || !flags.has("--cache-repeats"), "Recovery is a separate missing gate, not an unchanged repeat run");
@@ -95,6 +99,7 @@ const hashFile = async file => { const hash = createHash("sha256"); for await (c
 const report = { scope: "production-MPEG2-dispatch-and-staged-lifecycle-small-fixture-not-public-acceptance", startedAt: new Date().toISOString(),
   publicAcceptance: false, uiPlannerCoverage: false, largeFileCoverage: false, speedComparison: false, standaloneWorker: false, failures: [] };
 if (fullOriginal) report.scope = "one-exact-full-original-through-current-production-UI-and-native-pipeline-not-repeat-stress-or-public-acceptance";
+if (uiHandoff) report.scope = "one-small-real-MPEG2-encode-and-saver-through-the-current-production-UI-not-public-acceptance";
 report.observer = { allocationDiagnostics: diagnose, screenshots: continuousVisual, snapshots: continuousVisual, sources: true,
   boundedVisualCapture: boundedVisual, controlScope: boundedVisual ? "bounded real-state visual evidence, not route promotion"
     : eventsOnly ? "events-only observer comparison, not route promotion" : "existing full screenshot/snapshot trace" };
@@ -118,6 +123,7 @@ const env = { ...runtime.env, NODE_OPTIONS: [process.env.NODE_OPTIONS ?? "", "--
   NEXT_TELEMETRY_DISABLED: "1", WRANGLER_SEND_METRICS: "false" };
 const generated = [], processIdentities = [], samples = [], baselineWindows = [], blankObservations = [], forbiddenRequests = [];
 let server, serverIdentity, browserServer, browser, context, monitor, monitorTimer, monitorPending = Promise.resolve(), monitorFailure, realmSampler, browserRootPid;
+let ownedChromeBirth;
 let visualObserver, nativeJournal, snapshotPending, rendererNativeProfile, protocolCounter, boundedNetworkObserver, browserNativeSession;
 let networkRequestsObserved = 0;
 const phaseChanges = [{ phase: "blank", at: Date.parse(report.startedAt) }];
@@ -302,6 +308,7 @@ try {
     "lib/staged-worker-coordinator.ts", "lib/staged-copy-protocol.ts", "lib/mpeg2-stage-policy.ts", "lib/mpeg2-qualification-job.ts", "lib/mpeg2-compiled-core.ts",
     "lib/media-conversion-plan.ts", "lib/media-source-inspection.ts", "lib/media-conversion-options.ts", "lib/conversion-protocol.ts",
     "lib/browser-capabilities.ts", "scripts/lib/mpeg2-ui-job.mjs",
+    ...(uiHandoff ? ["lib/conversion-progress.ts", "lib/media-progress.ts"] : []),
     "scripts/lib/mpeg2-ui-controls.mjs",
     "scripts/lib/mpeg2-control-reference.mjs",
     "scripts/lib/mpeg2-runtime-native-selection.mjs",
@@ -339,7 +346,30 @@ try {
   }
   assert.equal(ready, true, serverLog);
   let launchedBrowserPid, profileDirectory, browserIdentity;
-  if (persistentOpfsContext) {
+  if (uiHandoff) {
+    profileDirectory = path.join(work, "chrome-profile");
+    const args = ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profileDirectory}`, "--no-first-run", "--no-default-browser-check", "about:blank"];
+    const child = spawn(browserPin.launcher.path, args, { cwd: root, env, windowsHide: true, stdio: "ignore" });
+    let launchError; child.on("error", error => { launchError = error; });
+    ownedChromeBirth = await queryReliableProcessIdentity(child.pid); assert.ok(ownedChromeBirth);
+    browserIdentity = ownedChromeBirth;
+    report.chromeLaunch = { executable: browserPin.launcher.path, args, identity: ownedChromeBirth, windowsHide: true, browserServicesDisabled: false };
+    await writeFile(path.join(work, "owned-chrome-launch.json"), JSON.stringify(report.chromeLaunch) + "\n", { flag: "wx" });
+    let activePort;
+    for (let attempt = 0; attempt < 75; attempt++) {
+      if (launchError) throw launchError;
+      assert.equal(child.exitCode, null, "Owned Chrome exited before opening DevTools");
+      try { activePort = (await readFile(path.join(profileDirectory, "DevToolsActivePort"), "utf8")).split(/\r?\n/)[0]; }
+      catch (error) { if (error.code !== "ENOENT") throw error; }
+      if (/^\d+$/.test(activePort ?? "")) break;
+      await pause(200);
+    }
+    assert.match(activePort ?? "", /^\d+$/);
+    browser = await chromium.connectOverCDP(`http://127.0.0.1:${activePort}`);
+    [context] = browser.contexts();
+    assert.equal(context.pages()[0].url(), "about:blank");
+    report.storageContext = { mode: "fresh-normal-profile", launchIdentityVerified: true, diskBackingVerified: false };
+  } else if (persistentOpfsContext) {
     profileDirectory = path.join(work, "chrome-profile"); await mkdir(profileDirectory);
     context = await chromium.launchPersistentContext(profileDirectory, { executablePath: browserPin.launcher.path, headless: true, env, serviceWorkers: "block" });
     browser = context.browser(); assert.ok(browser, "Persistent context must expose its genuine browser");
@@ -385,7 +415,7 @@ try {
   report.blankBaseline = baselineWindows.reduce((lower, next) => next.privateBytes < lower.privateBytes ? next : lower);
   if (diagnose) { realmSampler = await connectPlaywrightRealmSampler(browser, base); await captureAttribution("stable-blank"); }
   startActiveMonitor(page);
-  await context.tracing.start({ screenshots: continuousVisual, snapshots: continuousVisual, sources: true }); tracing = true;
+  if (!uiHandoff) { await context.tracing.start({ screenshots: continuousVisual, snapshots: continuousVisual, sources: true }); tracing = true; }
   changePhase("loaded");
   context.on("request", request => {
     networkRequestsObserved++;
@@ -404,9 +434,11 @@ try {
   assert.equal(headers["cross-origin-embedder-policy"], "require-corp"); assert.ok(headers["content-security-policy"]);
   await captureAttribution("loaded-before-catalogue");
   const screenshotDirectory = path.join(root, "output/playwright", report.startedAt.replaceAll(":", "-") + "-catalogue");
-  await mkdir(screenshotDirectory);
-  report.catalogueUi = await verifyProductionCatalogue(page, conversionProfiles.filter(profile => profile.public && profile.automatedTestStatus === "passed")
-    .map(profile => ({ id: profile.id, route: profile.route, inputLabel: formatById(profile.input).label, outputLabel: formatById(profile.output).label })), screenshotDirectory);
+  if (!uiHandoff) {
+    await mkdir(screenshotDirectory);
+    report.catalogueUi = await verifyProductionCatalogue(page, conversionProfiles.filter(profile => profile.public && profile.automatedTestStatus === "passed")
+      .map(profile => ({ id: profile.id, route: profile.route, inputLabel: formatById(profile.input).label, outputLabel: formatById(profile.output).label })), screenshotDirectory);
+  }
   if (fullOriginal) report.originalQualification.inputAdapter = await selectExactLocalOriginal(page, fixture);
   else await page.locator('input[type="file"]').first().setInputFiles(uiBatch ? [fixture, fixture] : fixture);
   await page.waitForFunction(() => document.querySelector('[data-testid="media-inspection-status"]')?.textContent.includes("These stream facts came from bounded local header reads"));
@@ -423,7 +455,7 @@ try {
     assert.match(await page.locator('[data-testid="format-select"] option:checked').innerText(), /private qualification/);
     report.uiQualification = { privateSelector: true, realPlanVisible: true, publicAcceptance: false,
       screenshots: [], finalUiMatrixCoverage: false, nativeOsPickerCovered: false };
-    if (!uiControls && !uiBatch) {
+    if (!uiControls && !uiBatch && !uiHandoff) {
       const screenshot = path.join(screenshotDirectory, "mpeg2-private-plan.png");
       await page.screenshot({ path: screenshot, fullPage: false }); report.uiQualification.screenshots.push(path.relative(root, screenshot));
     }
@@ -468,6 +500,20 @@ try {
     else report.originalQualification.form = form;
   }
   const workerEventStart = report.workerEvents.length;
+  if (uiHandoff) await page.evaluate(() => {
+    const observations = new Map(), update = () => {
+      const panel = document.querySelector('[data-testid="conversion-progress"]');
+      const phase = panel?.querySelector(".progress-topline strong")?.textContent?.trim();
+      const label = panel?.querySelector(".progress-topline span")?.textContent?.trim();
+      if (!phase || !label) return;
+      const key = phase + "|" + (label === "100%" ? label : "active");
+      if (observations.has(key) || observations.size >= 24) return;
+      observations.set(key, { phase, label, copyEta: panel.textContent.includes("Estimated copy remaining") });
+    };
+    const observer = new MutationObserver(update);
+    observer.observe(document.body, { subtree: true, childList: true, characterData: true });
+    window.__captureWithinHandoff = () => { observer.disconnect(); update(); return [...observations.values()]; };
+  });
   changePhase("conversion");
   const visualLifetime = new AbortController();
   const visualWork = !storageRecovery || testCase.testFault ? visualObserver?.observeNativeWork(`case-${repetition}-native`, visualLifetime.signal) : undefined;
@@ -528,6 +574,23 @@ try {
   if (recovery) report.recoveryQualification.cases.push({ name: testCase.name, expected: testCase.expected, ...execution });
   if (planning) report.planningQualification.cases.push({ name: testCase.name, expected: testCase.expected, ...execution });
   assert.equal(report.conversion.type, testCase.expected, JSON.stringify(report.conversion));
+  if (uiHandoff) {
+    const rendered = await page.evaluate(() => window.__captureWithinHandoff());
+    const metrics = report.conversion.metrics;
+    assert.ok(metrics.mediaReadBytes > 0, "Real native input telemetry must cross the handoff");
+    assert.deepEqual(metrics.audioQualityArgument, { requested: "automatic", nativeCode: 0, automaticPolicy: null });
+    assert.equal(metrics.stagedSave?.phase, "committing");
+    assert.equal(metrics.stagedSave.copiedBytes, metrics.outputBytes);
+    assert.equal(metrics.stagedSave.totalBytes, metrics.outputBytes);
+    assert.ok(metrics.stagedSave.elapsedMs >= 0 && metrics.stagedSave.elapsedMs < metrics.elapsedMs);
+    assert.ok(rendered.some(row => row.copyEta && (row.label.startsWith("Saving") || row.label === "Finalizing save")), "No actual save phase was rendered");
+    assert.deepEqual(rendered.filter(row => row.label === "100%").map(row => row.phase), ["Saved"]);
+    const events = report.workerEvents.slice(workerEventStart);
+    const encoderRetired = events.findIndex(event => event.type === "closed" && event.url.includes("conversion.worker"));
+    const saverStarted = events.findIndex(event => event.type === "created" && event.url.includes("staged-save.worker"));
+    assert.ok(encoderRetired >= 0 && saverStarted > encoderRetired, "The actual encoder worker must retire before the saver starts");
+    report.uiHandoff = { nativeMediaReadBytes: metrics.mediaReadBytes, stage: metrics.stagedSave, rendered, encoderRetiredBeforeSaver: true };
+  }
   if (visualObserver) await visualObserver.capture(`case-${repetition}-terminal`);
   assert.deepEqual(execution.stageNames, [], "Owned media stage must be removed before terminal completion");
   if (!ui) assert.ok(report.conversion.phases.includes("Inspecting MPEG-2 source"));
@@ -705,6 +768,7 @@ try {
 } catch (error) {
   report.status = "failed"; report.failures.push(String(error.stack ?? error)); report.serverLog = serverLog;
   if (error instanceof AggregateError) for (const detail of error.errors) report.failures.push(String(detail.stack ?? detail));
+  if (uiHandoff) recordObservedMemory();
   report.failureMemorySamples = samples; process.exitCode = 1;
 } finally {
   if (visualObserver) report.boundedVisualObservation = visualObserver.summary();
@@ -761,7 +825,15 @@ try {
   const cleanup = [];
   await finishOwnedCleanup([
     async () => { if (monitor) await monitor.close(); },
-    async () => { if (browser) await browser.close(); if (browserServer) await browserServer.close(); },
+    async () => {
+      if (ownedChromeBirth) {
+        const browserPids = samples.flatMap(sample => (sample.processes ?? []).map(process => process.pid));
+        report.chromeBirthCleanup = await cleanupOwnedEdgeChromium({ identity: ownedChromeBirth, observedPids: [...new Set(browserPids)],
+          requestGracefulClose: browser?.isConnected() ? async () => { await (await browser.newBrowserCDPSession()).send("Browser.close"); } : undefined,
+          disconnect: async () => { await browser?.close(); } });
+        assert.equal(report.chromeBirthCleanup.status, "owned-observed-pids-absent");
+      } else { if (browser) await browser.close(); if (browserServer) await browserServer.close(); }
+    },
     async () => { if (server && server.exitCode === null) {
       const current = await queryProcessIdentity(server.pid); assert.deepEqual(current, serverIdentity, "Only the recorded owned server may be stopped");
       await exec("taskkill.exe", ["/PID", String(server.pid), "/T", "/F"], { cwd: root, env, windowsHide: true, timeout: 15000, maxBuffer: 16384 });
