@@ -1,5 +1,33 @@
 # Tested conversion ledger
 
+2026-12-12 UTC **DOCX table-style physical saves, rendered cell colors and
+recovery passed**. `2c690cfd` used the same worker as the earlier rejected
+save, corrected the independent reference order, and read the saved table
+by its tested byte range rather than assuming it was in the final page.
+Four identical 218,450 B files, 19 cells, full text and flushed span patch;
+12 exact computed backgrounds from 5,390 physical bytes; 18 independent
+negative controls rejected. Cancel after 1,900,544 B and injected bounded
+write rejection left zero outputs. Normal-service headless Chrome peak
+109.539 MiB above initial blank, max cleanup 50.316 MiB above loaded idle,
+383 valid active samples, zero unavailable and zero forbidden requests.
+All 41 observed Chrome PIDs, server and owned data gone; original unchanged.
+Not Word pixel/layout, scale, speed, promotion or native picker evidence.
+[Receipt](evidence/2026-12-12T00-29-48-751Z-docx-html-qualification.json).
+
+2026-12-12 UTC **DOCX table-style run past startup, rejected by a misordered
+test reference**. `b89b5f16` authenticated the same production worker and
+Chrome version as the XML scale run, checked the original blank page without
+renavigating it, and set its own stable blank and loaded baselines. One real
+218,450 B file-handle save completed, but the old reference put the styled
+table after the long tail while the generated DOCX puts it before the tail.
+Offline replay parsed all 84 retained structure/text-hash events against the
+corrected order, with exact equality. No computed-style or recovery acceptance
+for that browser run. All 42 observed Chrome PIDs, server, and owned scratch
+cleared; protected input unchanged. Removed the exact 394,069 B disposable
+trace (SHA-256 `8be900c4e14e33615c20a24e23903f64950d6311add4f1cbfbc96b7f1a126fd6`)
+after diagnosis; retained the compact report and native journal.
+[First physical save](evidence/2026-12-12T00-26-12-156Z-docx-html-qualification.json).
+
 2026-12-11 UTC **XML token batching, exact browser A/B and scale**.
 Node `24.7.0` eight pairs gave 270.704→206.222 ms for short events, but
 28.770→31.348 ms for long text; exact output, layout and I/O in both.

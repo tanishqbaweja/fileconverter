@@ -98,3 +98,84 @@ test("table-style retry still fails before any app request and recovers without 
   assert.equal(replayed.allObservedBirthsAbsent, true);
   assert.deepEqual(reconcileChromiumBirths({ identity, observedPids, samples, current }), replayed);
 });
+
+test("original blank startup reaches a real DOCX save, but the old misplaced reference rejects it", async () => {
+  const file = "evidence/2026-12-12T00-26-12-156Z-docx-html-qualification.json";
+  const r = await authenticated(file, "6965c47990a98e6b57bb546a1a900691dd756b3d9bfadb097bd9caed9217449e");
+  assert.equal(r.executedHead, "b89b5f16cd68fd69f933c4608d2281e1318ba4d3");
+  for (const file of ["scripts/qualify-docx-html.mjs", "scripts/lib/docx-row-span-fixtures.py", "workers/docx-html-conversion.ts"])
+    readArchivedGitSource(r.executedHead, file, r.sourcePins[file]);
+  assert.equal(r.status, "failed-not-acceptance");
+  assert.ok(r.blankBaseline.stable && r.loadedIdle.stable && r.originalBlankNavigationUnchanged);
+  assert.ok(r.startupReference.sameChromeVersion && r.startupReference.sameProductionWorker);
+  assert.equal(r.startupReference.baselineReused, false);
+  assert.deepEqual(r.cases.map(c => [c.kind, c.outputBytes, c.destinationObservation.actualFileHandle]), [["complete-unvalidated", 218450, true]]);
+  assert.equal(r.savedTableCss, undefined);
+  assert.equal(r.memory, undefined);
+  assert.equal(r.failures.length, 1);
+  assert.match(r.failures[0], /actual.events == expected.events/);
+  const events = r.failures[0].split(/\r?\n/u).find(line => line.startsWith("AssertionError: ["));
+  const style = sha("Style table checks"), tail = sha("tail Ω ".repeat(9000)), end = sha("After patch");
+  assert.ok(events.indexOf(style) >= 0 && events.indexOf(style) < events.indexOf(tail) && events.indexOf(tail) < events.indexOf(end));
+  const samples = await nativeSamples(r.nativeArchive);
+  assert.ok(samples.some(sample => sample.timestamp === r.blankBaseline.lastTimestamp));
+  assert.equal(r.browserCleanup.observedPids.length, 42);
+  assert.deepEqual(r.browserCleanup.observations.at(-1).current, []);
+  assert.ok(r.ownedRuntimeRemoved && r.serverCleanup.ownedRootAbsent);
+  assert.deepEqual(r.protectedOriginalAfter, r.protectedOriginalBefore);
+});
+
+test("saved DOCX table-style colors, byte-identical recovery, and full-tree memory replay", async () => {
+  const r = await authenticated("evidence/2026-12-12T00-29-48-751Z-docx-html-qualification.json",
+    "dac39271cc4694d7cbbf909f8f643c339f23872fe39b4d1920bd4bea89e3d15a");
+  assert.equal(r.executedHead, "2c690cfdef03ead2305dc26efc70b939bcbf4237");
+  for (const file of ["scripts/qualify-docx-html.mjs", "scripts/lib/docx-row-span-fixtures.py", "workers/docx-html-conversion.ts",
+    "workers/docx-outline.ts", "workers/docx-table-style.ts", "scripts/lib/graceful-owned-chromium-cleanup.mjs"])
+    readArchivedGitSource(r.executedHead, file, r.sourcePins[file]);
+  assert.equal(r.status, "passed-private-docx-table-style-shading-and-recovery-not-scaling-or-promotion");
+  assert.ok(r.blankBaseline.stable && r.originalBlankNavigationUnchanged && r.startupReference.sameProductionWorker);
+  assert.equal(r.startupReference.baselineReused, false);
+  assert.deepEqual(r.cases.map(c => c.kind), ["complete", "complete", "complete", "payload-cancel", "write-error", "complete"]);
+  for (const c of r.cases.filter(c => c.kind === "complete")) {
+    assert.equal(c.outputBytes, 218450);
+    assert.equal(c.validated.sha256, "b097d7698cea79e2095d70e63567c894101e916416c710680c997e2c880a0129");
+    assert.equal(c.validated.tableCells, 19);
+    assert.equal(c.validated.styleCellCases, 12);
+    assert.deepEqual(c.validated.rowSpans, [2]);
+    assert.deepEqual(c.validated.columnSpans, [2]);
+    assert.equal(c.validated.rowSpanDigitsByteOffset, 712);
+    assert.ok(c.validated.allTextAndPostPatchTailVerified && c.validated.styleCascadeAndFinalRowCssVerified);
+    assert.ok(c.destinationObservation.actualFileHandle);
+    assert.deepEqual([c.validated.styleFragmentStartByte, c.validated.styleFragmentEndByte], [145113, 146407]);
+    assert.equal(c.metrics.peakPendingOperations, 1);
+    assert.equal(c.metrics.maxWriteChunkBytes, 65536);
+  }
+  assert.deepEqual(r.savedTableCss, {
+    colors: ["rgb(1, 2, 3)", "rgb(52, 86, 120)", "rgb(52, 86, 120)", "rgb(17, 34, 51)",
+      "rgb(102, 119, 136)", "rgb(170, 187, 204)", "rgb(17, 34, 51)", "rgba(0, 0, 0, 0)",
+      "rgb(170, 187, 204)", "rgb(68, 85, 102)", "rgb(68, 85, 102)", "rgb(85, 102, 119)"],
+    windowBytes: 4096, start: 145113, end: 146407, physicallyReadBytes: 5390, fullOutputBuffered: false,
+  });
+  assert.equal(r.cases[3].armedMetrics.outputBytes, 1900544);
+  assert.match(r.cases[4].message, /destination rejected a bounded write/);
+  for (const c of r.cases.slice(3, 5)) assert.deepEqual(c.leftovers, []);
+  assert.deepEqual(r.validatorControls.map(c => c.exitCode), [0, ...Array(18).fill(1)]);
+  assert.equal(r.validatorControls.at(-1).name, "style-table-after-tail");
+  const samples = await nativeSamples(r.nativeArchive);
+  const active = samples.filter(row => Date.parse(row.timestamp) >= Date.parse(r.memory.windowStart) && Date.parse(row.timestamp) <= Date.parse(r.memory.windowEnd));
+  assert.equal(active.length, 383);
+  assert.ok(active.every(s => s.privateBytes !== null && s.processes.length && s.processes.reduce((sum, p) => sum + p.privateBytes, 0) === s.privateBytes));
+  assert.equal(r.memory.unavailableSamples, 0);
+  assert.equal((Math.max(...active.map(s => s.privateBytes)) - r.blankBaseline.privateBytes) / 1048576, 109.5390625);
+  assert.equal(r.memory.incrementalPrivateMiB, 109.5390625);
+  assert.equal(Math.max(...r.cases.flatMap(c => c.smallRunMemory ? [c.smallRunMemory.cleanupDeltaFromLoadedMiB] : [])), 50.31640625);
+  assert.deepEqual(r.failures, []);
+  assert.deepEqual(r.forbiddenRequests, []);
+  assert.equal(r.browserCleanup.observedPids.length, 41);
+  assert.equal(r.browserCleanup.status, "owned-observed-pids-absent");
+  assert.equal(r.browserCleanup.rootKillAttempted, false);
+  assert.ok(r.ownedRuntimeRemoved && r.serverCleanup.ownedRootAbsent);
+  assert.deepEqual(r.protectedOriginalAfter, r.protectedOriginalBefore);
+  for (const flag of ["headed", "nativePickerVerified", "nativeConversionUsed", "publicPromotion", "largeFileScalingVerified", "speedImprovementProven"])
+    assert.equal(r[flag], false);
+});

@@ -1,5 +1,20 @@
 # Remaining work audit
 
+2026-12-12 UTC N-08 **private inherited DOCX solid table colors verified**.
+Normal-service headless Chrome produced four identical 218,450 B files;
+the independent structure oracle covered all 19 cells and the real saved
+CSS yielded 12 exact computed colors, including the last-row rule and a
+direct clear. Payload cancel/write rejection left no output, and recovery
+matched. Whole tree 109.539 MiB, max loaded-idle cleanup 50.316 MiB,
+383/0 active samples, zero forbidden requests, all owned scratch and
+41 browser processes cleared, protected original unchanged. The first
+physical save was stopped by an incorrect oracle order; the corrected test
+preserved the actual order and sought to the verified table byte range.
+Keep exact Word geometry/patterns, explicit condition masks, broader DOCX
+fidelity, full-route qualification and manual destination coverage open.
+[Passing control](evidence/2026-12-12T00-29-48-751Z-docx-html-qualification.json) ·
+[First physical save](evidence/2026-12-12T00-26-12-156Z-docx-html-qualification.json).
+
 2026-12-11 UTC P-08 / N-08 **matched XML-to-NDJSON event-batching speedup**.
 Lazy synchronous token/event draining between bounded async I/O reduced the
 matched browser medians by 12.7%/10.3% on two workloads, with exact independent

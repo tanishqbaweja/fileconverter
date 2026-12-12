@@ -71,9 +71,10 @@ last-column effects require a declared grid. Generated static CSS applies the
 last-row color without buffering the table. Explicit per-row/cell conditional
 masks, exact Word table extents, patterned/automatic shading, list-marker
 backgrounds and other table-style effects are omitted. No original CSS is emitted.
-Computed browser colors for inherited table styles still await qualification;
-the [latest attempt](evidence/2026-12-11T19-24-02-699Z-docx-html-qualification.json)
-stopped at the clean-browser baseline before opening the converter.
+The [inherited table-style test](evidence/2026-12-12T00-29-48-751Z-docx-html-qualification.json)
+verified all 12 computed cell colors from a saved HTML fragment, including the
+final-row rule and explicit cell clear, with four byte-identical headless saves.
+This is a private formatting check, not full Word layout or route qualification.
 The [private shading and recovery test](evidence/2026-12-11T10-43-14-425Z-docx-html-qualification.json)
 validated all 14 formatting segments in four real headless Chrome saves.
 The [combined paragraph and run shading test](evidence/2026-12-11T10-52-35-127Z-docx-html-qualification.json)

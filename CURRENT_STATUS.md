@@ -4,6 +4,27 @@ Updated 2026-12-12 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## DOCX inherited table colors verified in saved HTML
+
+Headless Chrome used its own stable clean baseline and the real private
+DOCX-to-HTML worker. Four 218,450 B saves matched the independent structure
+and text oracle exactly. Chrome computed all 12 expected styled cell colors,
+including final-row corner precedence and an explicit clear, from 5,390
+bounded bytes physically read from the first saved HTML. Payload cancellation
+and injected write rejection left no output; the final save matched.
+Full-tree peak **109.539 MiB**, worst cleanup **50.316 MiB** over loaded idle;
+383 valid active samples with none missing. No forbidden requests; all 41
+observed browser processes, server and disposable data were removed, and
+`test.mkv` stayed unchanged. No public promotion, exact Word geometry,
+speed, scale or native picker claim.
+
+The first physical save was rejected by the old reference: the fixture put
+the styled table before the long tail and the oracle put it after. The
+correction checked exact order and sought to the validated byte range;
+production code and expected colors did not change.
+[Passing save and recovery](evidence/2026-12-12T00-29-48-751Z-docx-html-qualification.json) ·
+[First physical save](evidence/2026-12-12T00-26-12-156Z-docx-html-qualification.json).
+
 ## XML-to-NDJSON spends less time waiting between small events
 
 The XML worker drains each decoded input chunk lazily and encodes events
@@ -56,7 +77,7 @@ run for a Wasm-only tweak or a cross-browser intervention confined to these
 renderers; first measure a distinct candidate against the corresponding target
 on a bounded control. [Reproducible replay](evidence/2026-12-11-mkv-repeat-change-headroom.json).
 
-## DOCX table-style shading implemented; two browser runs stopped before conversion
+## Earlier DOCX table-style attempts stopped before conversion
 
 Private DOCX-to-HTML now resolves solid named/default table styles, inheritance,
 bands, and corner precedence. A fixed CSS rule applies final-row colors without
@@ -71,7 +92,8 @@ on `about:blank` and requested graceful closure; the startup instability and
 slow child teardown remained. Both exact scratch directories were later
 removed after proving all observed births gone and leaving recycled PIDs alone.
 Do not repeat this launch unchanged without evidence of a stable default-service
-blank control on a headless host. Saved CSS colors remain unverified.
+blank control on a headless host. These attempts did not verify saved colors;
+see the later successful control above.
 [First run](evidence/2026-12-11T19-12-56-566Z-docx-html-qualification.json) ·
 [Retry](evidence/2026-12-11T19-24-02-699Z-docx-html-qualification.json) ·
 [First cleanup](evidence/2026-12-11T19-23-25-041Z-docx-table-style-owned-recovery.json) ·
