@@ -39,7 +39,8 @@ import { DOCX_COLOR_CASES, DOCX_PARAGRAPH_ALIGNMENT_CASES, DOCX_COLOR_ALIGNMENT_
 assert.equal(process.platform, "win32");
 const memoryDiagnostic = process.argv[2] === "--outline-memory-diagnostic";
 const outlineSmall = process.argv[2] === "--outline-small-control";
-const tableStyleControl = process.argv[2] === "--table-style-control";
+const tableConditionControl = process.argv[2] === "--table-condition-control";
+const tableStyleControl = process.argv[2] === "--table-style-control" || tableConditionControl;
 const tableShadingControl = process.argv[2] === "--table-shading-control" || tableStyleControl;
 const tableVertical = process.argv[2] === "--table-vertical-control" || tableShadingControl;
 const styledMarkerControl = process.argv[2] === "--numbering-styled-control";
@@ -108,6 +109,7 @@ if (tableSmall) report.scope = "New native DOCX horizontal span and nested table
 if (tableVertical) report.scope = "Native two-by-two Word merge with a nested table, a flushed row-span patch, later output chunks, repeated async handle writes and recovery; not stress, speed, native picker or promotion";
 if (tableShadingControl) report.scope = "Private DOCX direct table/row/cell shading, nested scope and conflict disclosure through flushed row-span patches, independent validation, repeated physical file-handle writes and recovery; not scaling, speed, native picker or promotion";
 if (tableStyleControl) report.scope = "Private DOCX solid inherited table styles and conditional regions on a real saved file, including checked last-row CSS, direct shading and physical span patch, repeats and recovery; not scaling, speed, native picker or promotion";
+if (tableConditionControl) report.scope = "Private DOCX explicit row/cell conditional fills from packed and named masks on a real saved file; not scaling, speed, native picker or promotion";
 if (numberingControl) report.scope = "Native Word numbered/bullet/inherited/restarted lists and nested tables through actual async selected-handle production writes; three repeats and adverse recovery, not full Word/scaling/native-picker/public qualification";
 if (styledMarkerControl) report.scope += "; independent exact marker emphasis, theme/direct color and paragraph isolation";
 if (colorControl) report.scope = "Native Word RGB, automatic, inherited and theme text color through actual async selected-handle production writes; three repeats and adverse recovery, not full Word/scaling/native-picker/public qualification";
@@ -195,7 +197,7 @@ const semanticFixtureArgs = (...args) => [tableFixtureHelper, ...args,
   ...(runHighlightControl ? ["--run-highlight"] : []),
   ...(runShadingControl ? ["--run-shading"] : []),
   ...(paragraphShadingControl ? ["--paragraph-shading"] : []),
-  ...(tableStyleControl ? ["--table-style"] : tableShadingControl ? ["--table-shading"] : []),
+  ...(tableConditionControl ? ["--table-conditions"] : tableStyleControl ? ["--table-style"] : tableShadingControl ? ["--table-shading"] : []),
   ...(styledMarkerControl ? ["--styled-markers"] : [])];
 const validateArgs = file => smallSemantic ? semanticFixtureArgs("validate", file) : ["-c", validator, file];
 async function verifySavedTableCss(file, context, { styleFragmentStartByte: start, styleFragmentEndByte: end }) {
@@ -219,8 +221,8 @@ async function verifySavedTableCss(file, context, { styleFragmentStartByte: star
   try {
     await preview.setContent(fragment, { timeout: 10000, waitUntil: "domcontentloaded" });
     const colors = await preview.locator("td").evaluateAll(cells => cells.map(cell => getComputedStyle(cell).backgroundColor));
-    assert.deepEqual(colors, ["rgb(1, 2, 3)", "rgb(52, 86, 120)", "rgb(52, 86, 120)",
-      "rgb(17, 34, 51)", "rgb(102, 119, 136)", "rgb(170, 187, 204)",
+    assert.deepEqual(colors, ["rgb(1, 2, 3)", "rgb(52, 86, 120)", tableConditionControl ? "rgb(34, 68, 102)" : "rgb(52, 86, 120)",
+      "rgb(17, 34, 51)", tableConditionControl ? "rgb(153, 170, 187)" : "rgb(102, 119, 136)", "rgb(170, 187, 204)",
       "rgb(17, 34, 51)", "rgba(0, 0, 0, 0)", "rgb(170, 187, 204)",
       "rgb(68, 85, 102)", "rgb(68, 85, 102)", "rgb(85, 102, 119)"]);
     return { colors, windowBytes, start, end, physicallyReadBytes: windowBytes + end - start, fullOutputBuffered: false };
@@ -355,10 +357,19 @@ try {
     validatorCases.push([label, changed, false]);
   }
   if (tableStyleControl) for (const [label, from, to] of [
-    ["ignored-child-style", "--within-docx-row:#345678", "--within-docx-row:#334455"],
+    ["ignored-child-style", tableConditionControl ? 'background-color:#345678"><p>Style01' : "--within-docx-row:#345678",
+      tableConditionControl ? 'background-color:#334455"><p>Style01' : "--within-docx-row:#334455"],
     ["wrong-row-band", "--within-docx-row:#99aabb", "--within-docx-row:#667788"],
     ["lost-last-corner", "--within-docx-last-row:#556677", "--within-docx-last-row:#445566"],
     ["broken-last-row-rule", "tr:last-child>", "tr:first-child>"],
+  ]) {
+    const changed = referenceHtml.replace(from, to);
+    assert.notEqual(changed, referenceHtml, label);
+    validatorCases.push([label, changed, false]);
+  }
+  if (tableConditionControl) for (const [label, from, to] of [
+    ["ignored-named-over-packed-corner", 'background-color:#224466"><p>Style02', 'background-color:#345678"><p>Style02'],
+    ["ignored-explicit-row-band", 'background-color:#99aabb"><p>Style11', 'background-color:#667788"><p>Style11'],
   ]) {
     const changed = referenceHtml.replace(from, to);
     assert.notEqual(changed, referenceHtml, label);
@@ -634,6 +645,10 @@ try {
         assert.equal(validated.styleCellCases, 12);
         assert.equal(validated.styleCascadeAndFinalRowCssVerified, true);
       }
+      if (tableConditionControl) {
+        assert.equal(report.tableFixture.conditionalMaskDeclarations, 6);
+        assert.equal(validated.explicitConditionalFillCases, 5);
+      }
       if (numberingControl) {
         assert.equal(validated.semanticCases, 18); assert.equal(validated.allLabelsTextLevelsAndValuesVerified, true);
         assert.equal(validated.nestedHtmlListsAndTablesVerified, true);
@@ -874,6 +889,7 @@ try {
   if (numberingControl) report.status = "passed-private-docx-numbering-and-recovery-not-scaling-or-promotion";
   if (tableShadingControl) report.status = "passed-private-docx-table-shading-and-recovery-not-scaling-or-promotion";
   if (tableStyleControl) report.status = "passed-private-docx-table-style-shading-and-recovery-not-scaling-or-promotion";
+  if (tableConditionControl) report.status = "passed-private-docx-explicit-table-conditions-and-recovery-not-scaling-or-promotion";
   if (styledMarkerControl) report.status = "passed-private-docx-marker-styles-and-recovery-not-scaling-or-promotion";
   if (colorControl) report.status = "passed-private-docx-color-and-recovery-not-scaling-or-promotion";
   if (colorAlignmentControl) report.status = "passed-private-docx-color-alignment-and-recovery-not-scaling-or-promotion";

@@ -7,7 +7,7 @@ import { readDocxOutlineModel, parseDocxOutlineLevel, docxEmphasisKey, parseDocx
 import { readDocxNumberingModel, parseDocxNumberingInteger, type DocxNumberingModel, type DocxNumberingReference, type DocxListMarker } from "./docx-numbering";
 import { readDocxHyperlinkModel, docxBookmarkId, docxHtmlAttribute, type DocxHyperlinkModel } from "./docx-hyperlinks";
 import { parseDocxColor, parseDocxShading, type DocxColor, type DocxShading } from "./docx-colors";
-import { readTableLook, resolveTableStyleFill, tableBandSize, tableOnOff, WORD_TABLE_LOOK, type TableStyleFill } from "./docx-table-style";
+import { isFirstStyledRow, readTableConditionMask, readTableLook, resolveTableStyleFill, tableBandSize, tableOnOff, WORD_TABLE_LOOK, type TableStyleFill } from "./docx-table-style";
 
 const WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const XML = "http://www.w3.org/XML/1998/namespace";
@@ -22,10 +22,10 @@ type Table = { previous?: Map<number, Merge>; current?: Map<number, Merge>;
   column: number; before?: number; after?: number; rowOpened: boolean; propertiesSeen: boolean;
   seenRow: boolean; shading?: DocxShading; rowShading?: DocxShading;
   styleId?: string; style?: TableStyleFill; look?: number; rowBand?: number; colBand?: number;
-  rowIndex: number; bandRow: number; gridWidth: number; header?: boolean; rowConditions: boolean };
+  rowIndex: number; bandRow: number; gridWidth: number; header?: boolean; rowConditions?: number };
 type Run = { direct: Partial<DocxEmphasis>; color?: DocxColor; highlight?: DocxHighlight; shading?: DocxShading; vertical?: DocxRunVertical; styleId?: string; propertiesSeen: boolean; contentStarted: boolean; opened: boolean; close: string };
 type Paragraph = { opened: boolean; contentStarted: boolean; propertiesSeen: boolean; styleId?: string; outline?: number; tag: string; muted: boolean; numbering?: DocxNumberingReference; layout?: DocxParagraphLayout };
-type Cell = { opened: boolean; propertiesSeen: boolean; columnSpan?: number; vertical?: "restart" | "continue"; continued?: boolean; shading?: DocxShading; conditions?: boolean };
+type Cell = { opened: boolean; propertiesSeen: boolean; columnSpan?: number; vertical?: "restart" | "continue"; continued?: boolean; shading?: DocxShading; conditions?: number };
 type Frame = { name: string; local: string | null; declarations: Map<string, string>; namespaceChars: number;
   block?: Block; paragraph?: Paragraph; table?: Table; row?: Table; cell?: Cell; run?: Run; text?: boolean; hyperlinkClose?: string; suppress: boolean };
 type DocxHtmlRuntime = DocxRuntime & { patch(position: number, chunk: Uint8Array<ArrayBuffer>, phase: string): Promise<void> };
@@ -40,7 +40,7 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
   // out existing caveats in the conversion UI's bounded warning history.
   runtime.warn("DOCX HTML preserves main-document paragraphs, table rows/cells, horizontal grid spans, and standard vertical merges with empty continuation cells. Omitted edge grid positions use empty HTML cells. Direct bold/italic/underline/strike, tabs, line breaks, Unicode and accepted tracked insertions are preserved. Tracked deletions and moved-from text are excluded. " +
     "Named styles preserve supported outlines, emphasis and text colors with direct overrides. Text colors use bounded RGB and theme mapping; automatic color uses the browser text color. Underline patterns/colors are normalized to a single underline. Legacy horizontal merges, table-style effects other than solid shading, complex-script properties, fonts, borders, page layout, fields, images/drawings, headers/footers, notes/comments and document properties are not reproduced. Field display text is retained when present; headings reflow in static HTML.");
-  runtime.warn("Direct and inherited Word text highlighting retains its fixed palette and explicit clears. Highlighting takes precedence over supported solid run shading. Solid paragraph shading colors HTML paragraph and heading blocks; exact Word paragraph extents are not reproduced. Solid table-style and direct table, row-exception and cell shading color HTML cells only. Last-column effects require a declared grid; explicit per-row/cell conditional masks are not reproduced. Vertically merged cells keep the first cell's shading. Exact table extents, patterned and automatic shading, and list-marker backgrounds are not reproduced. " +
+  runtime.warn("Direct and inherited Word text highlighting retains its fixed palette and explicit clears. Highlighting takes precedence over supported solid run shading. Solid paragraph shading colors HTML paragraph and heading blocks; exact Word paragraph extents are not reproduced. Solid table-style and direct table, row-exception and cell shading color HTML cells only. Supported row/cell condition masks apply to solid fills; inferred last-column effects require a declared grid. Vertically merged cells keep the first cell's shading. Exact table extents, patterned and automatic shading, and list-marker backgrounds are not reproduced. " +
     "Direct and inherited superscript/subscript use semantic HTML; explicit baseline resets are retained. Exact Word font metrics and custom raised/lowered text positions are not reproduced. " +
     "Supported DOCX paragraph alignment follows document defaults, paragraph styles and direct overrides, including right-to-left leading and trailing edges. This does not recreate Word's bidirectional run ordering, list tab geometry or exact justification spacing.");
   let outlines: DocxOutlineModel, numbering: DocxNumberingModel, hyperlinks: DocxHyperlinkModel;
@@ -56,7 +56,6 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
   let bindings = 0, namespaceChars = 0, run: Run | null = null, foreignWarning = false;
   let paragraph: Paragraph | null = null;
   let hyperlinkActive = false, unsafeLinkWarned = false, mergeShadingWarned = false;
-  let tableConditionsWarned = false;
   const bookmarkNames = new Set<string>(), bookmarkReferences = new Set<string>();
   const lists: { numId: number; level: number; tag: "ol" | "ul" }[] = [];
   const closeLists = async (keep = 0) => {
@@ -155,20 +154,16 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
     table.previous = table.current;
     table.current = undefined;
   };
-  const firstStyleRow = (table: Table) => ((table.look ?? WORD_TABLE_LOOK) & 0x20) !== 0 && (table.rowIndex === 0 || table.header === true);
+  const firstStyleRow = (table: Table) => isFirstStyledRow(table.look ?? WORD_TABLE_LOOK, table.rowConditions, table.rowIndex === 0 || table.header === true);
   const cellBackgroundAttribute = (table: Table, cell: Cell, column: number, span: number) => {
     const direct = cell.shading ?? table.rowShading ?? table.shading;
     const inline = (background?: string) => background ? ` style="background-color:${background}"` : "";
     if (direct !== undefined || !table.style) return inline(outlines.cellShading(direct));
-    const look = table.look ?? WORD_TABLE_LOOK, explicitConditions = table.rowConditions || cell.conditions;
-    if (explicitConditions && !tableConditionsWarned && Object.keys(table.style.regions ?? {}).length) {
-      runtime.warn("Explicit DOCX table condition masks were not reproduced; affected cells use the whole-table style unless directly shaded.");
-      tableConditionsWarned = true;
-    }
+    const look = table.look ?? WORD_TABLE_LOOK;
     const context = { look, firstRow: firstStyleRow(table), bandRow: table.bandRow, column, span, gridWidth: table.gridWidth,
-      rowBand: table.rowBand, colBand: table.colBand, explicitConditions };
+      rowBand: table.rowBand, colBand: table.colBand, rowConditions: table.rowConditions, cellConditions: cell.conditions };
     const normal = outlines.cellShading(resolveTableStyleFill(table.style, { ...context, lastRow: false }));
-    if ((look & 0x40) === 0 || explicitConditions) return inline(normal);
+    if ((look & 0x40) === 0 || table.rowConditions !== undefined) return inline(normal);
     const last = outlines.cellShading(resolveTableStyleFill(table.style, { ...context, lastRow: true }));
     return normal === last ? inline(normal) :
       ` data-docx-row-fill="1" style="--within-docx-row:${normal ?? "transparent"};--within-docx-last-row:${last ?? "transparent"}"`;
@@ -330,11 +325,11 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
           if (!table.seenRow) table.style = outlines!.tableStyle(table.styleId);
           table.rowOpened = false; table.propertiesSeen = false; table.before = table.after = undefined;
           table.seenRow = true; table.rowShading = undefined;
-          table.rowIndex++; table.header = undefined; table.rowConditions = false;
+          table.rowIndex++; table.header = undefined; table.rowConditions = undefined;
         } else {
           await closeLists();
           frame.table = { column: 0, rowOpened: false, propertiesSeen: false, seenRow: false,
-            rowIndex: -1, bandRow: 0, gridWidth: 0, rowConditions: false }; tables.push(frame.table);
+            rowIndex: -1, bandRow: 0, gridWidth: 0 }; tables.push(frame.table);
           await writer.markup("<table>");
         }
       }
@@ -364,8 +359,23 @@ export async function runDocxToHtml(runtime: DocxHtmlRuntime): Promise<void> {
         propertyOwner.row.header = tableOnOff(wordValue(element.attributes, declarations, resolve));
       }
       if (local === "cnfStyle") {
-        if (propertyParent === "trPr" && propertyOwner?.row) propertyOwner.row.rowConditions = true;
-        if (propertyParent === "tcPr" && propertyOwner?.cell) propertyOwner.cell.conditions = true;
+        function* localAttributes() {
+          for (const attr of element.attributes) {
+            if (attr.name === "xmlns" || attr.name.startsWith("xmlns:")) continue;
+            const name = resolve(attr.name, true, declarations);
+            if (name.uri === WORD) yield [name.local, attr.value] as const;
+          }
+        }
+        if (propertyParent === "trPr" && propertyOwner?.row) {
+          const table = propertyOwner.row;
+          if (table.rowOpened || table.rowConditions !== undefined) throw new Error("DOCX table row conditions are late or repeated.");
+          table.rowConditions = readTableConditionMask(localAttributes());
+        }
+        if (propertyParent === "tcPr" && propertyOwner?.cell) {
+          const cell = propertyOwner.cell;
+          if (cell.opened || cell.conditions !== undefined) throw new Error("DOCX table cell conditions are late or repeated.");
+          cell.conditions = readTableConditionMask(localAttributes());
+        }
       }
       if ((local === "gridBefore" || local === "gridAfter") && stack.at(-1)?.local === "trPr") {
         const table = stack.at(-2)?.row;

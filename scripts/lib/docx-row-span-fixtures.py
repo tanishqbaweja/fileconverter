@@ -32,9 +32,14 @@ STYLE_ROWS = [
     [("112233", "445566"), (None, None), ("aabbcc", "556677")],
     [("112233", "445566"), ("99aabb", "445566"), ("aabbcc", "556677")],
 ]
+CONDITION_ROWS = [
+    [("010203", None), ("345678", None), ("224466", None)],
+    [("112233", None), ("99aabb", None), ("aabbcc", None)],
+    *STYLE_ROWS[2:],
+]
 
 
-def reference(shading, table_style):
+def reference(shading, table_style, conditions=False):
     if not shading:
         return REFERENCE
     styles = iter(SHADING_STYLES)
@@ -53,7 +58,7 @@ def reference(shading, table_style):
         table = "<p>Style table checks</p><table>" + "".join(
             "<tr>" + "".join(tag(color, last) + f"<p>Style{row}{col}</p></td>"
                              for col, (color, last) in enumerate(values)) + "</tr>"
-            for row, values in enumerate(STYLE_ROWS)) + "</table>"
+            for row, values in enumerate(CONDITION_ROWS if conditions else STYLE_ROWS)) + "</table>"
         trailing_text = "<p>" + TAIL + "</p>"
         assert result.count(trailing_text) == 1
         result = result.replace("</head>", "<style>" + ROW_CSS + "</style></head>").replace(trailing_text, table + trailing_text)
@@ -111,7 +116,7 @@ class Oracle(HTMLParser):
             self.table_css = True
 
 
-def generate(file, shading, table_style):
+def generate(file, shading, table_style, conditions=False):
     import docx
 
     doc = docx.Document()
@@ -182,6 +187,14 @@ def generate(file, shading, table_style):
                 for col in range(3):
                     styled.cell(row, col).text = f"Style{row}{col}"
             shade(styled.cell(2, 1)._tc.get_or_add_tcPr(), "nil", fill="FFFFFF")
+            if conditions:
+                region(child._element, "neCell", "224466")
+                element(styled.rows[0]._tr.get_or_add_trPr(), "cnfStyle", val="100000000000")
+                element(styled.cell(0, 0)._tc.get_or_add_tcPr(), "cnfStyle", val="001000000100")
+                element(styled.cell(0, 1)._tc.get_or_add_tcPr(), "cnfStyle", val="000000000000")
+                element(styled.cell(0, 2)._tc.get_or_add_tcPr(), "cnfStyle", lastColumn="1", firstRowLastColumn="1", val="001000000100")
+                element(styled.rows[1]._tr.get_or_add_trPr(), "cnfStyle", oddHBand="0", evenHBand="1", val="000000100000")
+                element(styled.cell(2, 1)._tc.get_or_add_tcPr(), "cnfStyle", firstRow="1")
     doc.add_paragraph(TAIL)
     doc.add_paragraph("After patch")
     with open(file, "xb") as stream:
@@ -199,12 +212,18 @@ def generate(file, shading, table_style):
         declarations = list(xml.iter(WORD + "shd"))
         assert sorted(s.get(WORD + "val") for s in declarations) == ["clear"] * 5 + ["nil"] * (2 if table_style else 1) + ["pct20", "solid"]
         result["shadingDeclarations"] = len(declarations)
+    if conditions:
+        masks = list(xml.iter(WORD + "cnfStyle"))
+        assert len(masks) == 6
+        assert masks[3].get(WORD + "firstRowLastColumn") == "1" and masks[3].get(WORD + "val") == "001000000100"
+        assert masks[4].get(WORD + "evenHBand") == "1" and masks[4].get(WORD + "oddHBand") == "0"
+        result["conditionalMaskDeclarations"] = len(masks)
     print(json.dumps(result))
 
 
-def validate(file, shading, table_style):
+def validate(file, shading, table_style, conditions=False):
     expected, actual = Oracle(shading, table_style), Oracle(shading, table_style)
-    expected.feed(reference(shading, table_style))
+    expected.feed(reference(shading, table_style, conditions))
     expected.close()
     decoder = codecs.getincrementaldecoder("utf-8")("strict")
     count, offset = 0, -1
@@ -247,20 +266,26 @@ def validate(file, shading, table_style):
         assert fragment_end + 4096 < count, "Styled table preceded the large trailing text"
         result.update(styleCellCases=len(cells) - 7, styleCascadeAndFinalRowCssVerified=True,
                       styleFragmentStartByte=fragment_start, styleFragmentEndByte=fragment_end)
+    if conditions:
+        result["explicitConditionalFillCases"] = 5
     print(json.dumps(result))
 
 
 if __name__ == "__main__":
     args = sys.argv[1:]
+    masks_enabled = args[-1:] == ["--table-conditions"]
+    if masks_enabled:
+        args.pop()
     shading_enabled = args[-1:] == ["--table-shading"]
     if shading_enabled:
         args.pop()
-    styled_enabled = args[-1:] == ["--table-style"]
-    if styled_enabled:
+    style_flag = args[-1:] == ["--table-style"]
+    if style_flag:
         args.pop()
+    styled_enabled = style_flag or masks_enabled
     shading_enabled = shading_enabled or styled_enabled
     if args == ["reference"]:
-        sys.stdout.buffer.write(reference(shading_enabled, styled_enabled).encode("utf-8"))
+        sys.stdout.buffer.write(reference(shading_enabled, styled_enabled, masks_enabled).encode("utf-8"))
     else:
         assert len(args) == 2 and args[0] in {"generate", "validate"}
-        {"generate": generate, "validate": validate}[args[0]](args[1], shading_enabled, styled_enabled)
+        {"generate": generate, "validate": validate}[args[0]](args[1], shading_enabled, styled_enabled, masks_enabled)

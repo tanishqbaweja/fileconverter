@@ -68,12 +68,16 @@ their own properties. Vertically merged cells keep the anchor cell's color;
 conflicting continuation colors are disclosed, not rendered as separate bands.
 The private implementation also resolves default and named table-style inheritance,
 including supported row/column banding, edge rows/columns and corner colors
-selected by the table's look settings. It follows
+selected by the table's look settings. Named and 12-bit packed row/cell
+condition masks can select these solid fills; named attributes take priority
+over the packed mask, and disabled regions stay disabled. It follows
 [Word's conditional precedence](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-oi29500/14452bbe-be4d-4dbb-90e6-3d23ae9361bc);
-last-column effects require a declared grid. Generated static CSS applies the
-last-row color without buffering the table. Explicit per-row/cell conditional
-masks, exact Word table extents, patterned/automatic shading, list-marker
-backgrounds and other table-style effects are omitted. No original CSS is emitted.
+inferred last-column effects require a declared grid. Generated static CSS
+applies the last-row color without buffering the table. Exact Word table
+extents, patterned/automatic shading, list-marker backgrounds, paragraph
+condition masks, and non-fill table-style effects are omitted. No original CSS
+is emitted. See [named condition attributes](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.conditionalformatstyle?view=openxml-3.0.1)
+and [Word's named-versus-packed rule](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-oi29500/ae9b02e2-eea5-4af1-825a-aaae9e79496c).
 The [inherited table-style test](evidence/2026-12-12T00-29-48-751Z-docx-html-qualification.json)
 verified all 12 computed cell colors from a saved HTML fragment, including the
 final-row rule and explicit cell clear, with four byte-identical headless saves.

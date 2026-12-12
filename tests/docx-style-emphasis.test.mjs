@@ -40,11 +40,47 @@ test("styled cell backgrounds inherit, clear explicitly, and do not read histori
     <w:tbl>${props("")}${cells("default header")}</w:tbl>`, styles);
   assert.match(r.html, /<td><p>clear<\/p>/);
   assert.match(r.html, /background-color:#abcdef"><p>base<\/p>/);
-  assert.match(r.html, /background-color:#abcdef"><p>mask<\/p>/);
+  assert.match(r.html, /<td><p>mask<\/p>/);
   assert.match(r.html, /background-color:#010204"><p>direct<\/p>/);
   assert.match(r.html, /background-color:#112233"><p>default header<\/p>/);
   assert.doesNotMatch(r.html, /#ff00ff|#aaeeff/);
-  assert.equal(r.warnings.filter(w => w.startsWith("Explicit DOCX table condition masks")).length, 1);
+  assert.ok(r.warnings.some(w => w.includes("Supported row/cell condition masks apply to solid fills")));
+});
+
+test("row and cell masks combine, named flags supersede the whole packed mask, and look can disable a corner", async () => {
+  const reg = (name, rgb) => `<w:tblStylePr w:type="${name}"><w:tcPr><w:shd w:val="clear" w:fill="${rgb}"/></w:tcPr></w:tblStylePr>`;
+  const styles = tableStyle("C", [["firstRow", "111111"], ["lastRow", "222222"], ["firstCol", "333333"], ["lastCol", "444444"],
+    ["nwCell", "010101"], ["neCell", "020202"], ["swCell", "030303"], ["seCell", "040404"], ["band1Horz", "555555"], ["band2Horz", "666666"]]
+    .map(([name, rgb]) => reg(name, rgb)).join(""));
+  const props = (flags = "01e0") => `<w:tblPr><w:tblStyle w:val="C"/><w:tblLook w:val="${flags}"/></w:tblPr>`;
+  const mask = attributes => `<w:cnfStyle ${attributes}/>`;
+  const cell = (text, style = "") => `<w:tc>${style ? `<w:tcPr>${style}</w:tcPr>` : ""}${paragraph(run(text))}</w:tc>`;
+  const row = (attrs, cells) => `<w:tr>${attrs ? `<w:trPr>${mask(attrs)}</w:trPr>` : ""}${cells.join("")}</w:tr>`;
+  const output = await convert(`<w:tbl>${props()}` +
+    row('w:val="100000000000"', [cell("Northwest", mask('w:val="001000000100"')), cell("Northeast", mask('w:lastColumn="1" w:firstRowLastColumn="true" w:val="invalid"'))]) +
+    row('w:val="010000000000"', [cell("Southwest", mask('w:val="001000000001"')), cell("Southeast", mask('w:val="000100000010"'))]) +
+    `</w:tbl><w:tbl>${props("0060")}` +
+    row('w:firstRow="false" w:val="100000000000"', [cell("Disabled east", mask('w:firstRowLastColumn="1" w:lastColumn="1"'))]) +
+    row("", [cell("Band resumes")]) + "</w:tbl>", styles);
+  assert.match(output.html, /background-color:#010101"><p>Northwest/);
+  assert.match(output.html, /background-color:#020202"><p>Northeast/);
+  assert.match(output.html, /background-color:#030303"><p>Southwest/);
+  assert.match(output.html, /background-color:#040404"><p>Southeast/);
+  assert.match(output.html, /<td><p>Disabled east/);
+  assert.match(output.html, /background-color:#666666"><p>Band resumes|--within-docx-row:#666666;--within-docx-last-row:#222222"><p>Band resumes/);
+  assert.equal(output.peakPending, 1);
+});
+
+test("malformed and duplicate live table masks fail closed; history and foreign elements do not change shading", async () => {
+  const body = props => `<w:tbl><w:tr><w:tc><w:tcPr>${props}</w:tcPr>${paragraph(run("Keep"))}</w:tc></w:tr></w:tbl>`;
+  for (const [markup, reason] of [
+    ['<w:cnfStyle w:val="10000000000"/>', /12 binary digits/],
+    ['<w:cnfStyle w:firstRow="url(bad)"/>', /on\/off/],
+    ['<w:cnfStyle/><w:cnfStyle/>', /conditions.*repeated/],
+    ['<w:cnfStyle xmlns:w2="http://schemas.openxmlformats.org/wordprocessingml/2006/main" w2:firstRow="1" w:firstRow="0"/>', /repeated expanded XML attributes/],
+  ]) await assert.rejects(convert(body(markup)), reason);
+  const result = await convert(body('<x:cnfStyle xmlns:x="urn:fake" w:val="invalid"/><w:tcPrChange><w:tcPr><w:cnfStyle w:val="invalid"/></w:tcPr></w:tcPrChange>'));
+  assert.match(result.html, /<td><p>Keep<\/p>\s*<\/td>/);
 });
 
 test("columns count grid spans, band widths inherit, and named look flags override the packed value", async () => {
