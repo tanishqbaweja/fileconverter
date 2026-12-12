@@ -24,6 +24,8 @@ REFERENCE = (
 )
 SHADING_STYLES = ("bada55", "102030", "ccddee", "4f81bd", None, None, "778899")
 ROW_CSS = "tr>td[data-docx-row-fill]{background-color:var(--within-docx-row)}tr:last-child>td[data-docx-row-fill]{background-color:var(--within-docx-last-row)}"
+STYLE_MARKER = b"<p>Style table checks</p>"
+TABLE_END = b"</table>"
 STYLE_ROWS = [
     [("010203", None), ("345678", "445566"), ("345678", "556677")],
     [("112233", "445566"), ("667788", "445566"), ("aabbcc", "556677")],
@@ -52,7 +54,9 @@ def reference(shading, table_style):
             "<tr>" + "".join(tag(color, last) + f"<p>Style{row}{col}</p></td>"
                              for col, (color, last) in enumerate(values)) + "</tr>"
             for row, values in enumerate(STYLE_ROWS)) + "</table>"
-        result = result.replace("</head>", "<style>" + ROW_CSS + "</style></head>").replace("</body>", table + "</body>")
+        trailing_text = "<p>" + TAIL + "</p>"
+        assert result.count(trailing_text) == 1
+        result = result.replace("</head>", "<style>" + ROW_CSS + "</style></head>").replace(trailing_text, table + trailing_text)
     return result
 
 
@@ -204,11 +208,23 @@ def validate(file, shading, table_style):
     expected.close()
     decoder = codecs.getincrementaldecoder("utf-8")("strict")
     count, offset = 0, -1
+    fragment_start = fragment_end = -1
+    overlap = b""
     digest = hashlib.sha256()
     with open(file, "rb") as stream:
         while block := stream.read(4096):
             if count == 0:
                 offset = block.find(b'rowspan="00002"')
+            if table_style and fragment_end < 0:
+                window = overlap + block
+                base = count - len(overlap)
+                if fragment_start < 0 and (found := window.find(STYLE_MARKER)) >= 0:
+                    fragment_start = base + found
+                if fragment_start >= 0:
+                    found = window.find(TABLE_END, max(0, fragment_start + len(STYLE_MARKER) - base))
+                    if found >= 0:
+                        fragment_end = base + found + len(TABLE_END)
+                overlap = window[-(len(STYLE_MARKER) - 1):]
             count += len(block)
             assert count <= LIMIT
             digest.update(block)
@@ -227,7 +243,10 @@ def validate(file, shading, table_style):
         result.update(tableShadingCases=7, cellStyles=[a.get("style") for a in cells[:7]],
                       allShadingScopesAndPatchedMergeVerified=True)
     if table_style:
-        result.update(styleCellCases=len(cells) - 7, styleCascadeAndFinalRowCssVerified=True)
+        assert fragment_start >= 4096 and 0 < fragment_end - fragment_start <= 4096
+        assert fragment_end + 4096 < count, "Styled table preceded the large trailing text"
+        result.update(styleCellCases=len(cells) - 7, styleCascadeAndFinalRowCssVerified=True,
+                      styleFragmentStartByte=fragment_start, styleFragmentEndByte=fragment_end)
     print(json.dumps(result))
 
 

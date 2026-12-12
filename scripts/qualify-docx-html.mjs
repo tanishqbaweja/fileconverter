@@ -198,22 +198,22 @@ const semanticFixtureArgs = (...args) => [tableFixtureHelper, ...args,
   ...(tableStyleControl ? ["--table-style"] : tableShadingControl ? ["--table-shading"] : []),
   ...(styledMarkerControl ? ["--styled-markers"] : [])];
 const validateArgs = file => smallSemantic ? semanticFixtureArgs("validate", file) : ["-c", validator, file];
-async function verifySavedTableCss(file, context) {
+async function verifySavedTableCss(file, context, { styleFragmentStartByte: start, styleFragmentEndByte: end }) {
   // Read only the two bounded windows containing the actual CSS and tiny
   // styled table. Do not read or construct a document from the full output.
   const windowBytes = 4096, handle = await open(file, "r");
   let fragment;
   try {
     const { size } = await handle.stat();
-    assert.ok(size > 2 * windowBytes);
-    const first = Buffer.alloc(windowBytes), last = Buffer.alloc(windowBytes);
+    assert.ok(Number.isSafeInteger(start) && Number.isSafeInteger(end) && start >= windowBytes &&
+      end > start && end - start <= windowBytes && end <= size);
+    const first = Buffer.alloc(windowBytes), tableBytes = Buffer.alloc(end - start);
     assert.equal((await handle.read(first, 0, windowBytes, 0)).bytesRead, windowBytes);
-    assert.equal((await handle.read(last, 0, windowBytes, size - windowBytes)).bytesRead, windowBytes);
-    const prefix = first.toString("utf8"), tail = last.toString("utf8");
-    const head = prefix.indexOf("</head>"), start = tail.indexOf("<p>Style table checks</p>");
-    const end = tail.indexOf("</body>");
-    assert.ok(head > 0 && start >= 0 && end > start);
-    fragment = prefix.slice(0, head + 7) + "<body>" + tail.slice(start, end) + "</body></html>";
+    assert.equal((await handle.read(tableBytes, 0, tableBytes.length, start)).bytesRead, tableBytes.length);
+    const prefix = first.toString("utf8"), table = tableBytes.toString("utf8");
+    const head = prefix.indexOf("</head>");
+    assert.ok(head > 0 && table.startsWith("<p>Style table checks</p>") && table.endsWith("</table>"));
+    fragment = prefix.slice(0, head + 7) + "<body>" + table + "</body></html>";
   } finally { await handle.close(); }
   const preview = await context.newPage();
   try {
@@ -223,7 +223,7 @@ async function verifySavedTableCss(file, context) {
       "rgb(17, 34, 51)", "rgb(102, 119, 136)", "rgb(170, 187, 204)",
       "rgb(17, 34, 51)", "rgba(0, 0, 0, 0)", "rgb(170, 187, 204)",
       "rgb(68, 85, 102)", "rgb(68, 85, 102)", "rgb(85, 102, 119)"]);
-    return { colors, windowBytes, fullOutputBuffered: false };
+    return { colors, windowBytes, start, end, physicallyReadBytes: windowBytes + end - start, fullOutputBuffered: false };
   } finally { await preview.close(); }
 }
 let runtime, server, chrome, chromeBirth, browser, page, context, monitor, timer, pending = null, observerError = null, traceStarted = false;
@@ -363,6 +363,14 @@ try {
     const changed = referenceHtml.replace(from, to);
     assert.notEqual(changed, referenceHtml, label);
     validatorCases.push([label, changed, false]);
+  }
+  if (tableStyleControl) {
+    const start = referenceHtml.indexOf("<p>Style table checks</p>"), end = referenceHtml.indexOf("</table>", start) + 8;
+    assert.ok(start >= 0 && end > start);
+    const relocated = (referenceHtml.slice(0, start) + referenceHtml.slice(end))
+      .replace("</body>", referenceHtml.slice(start, end) + "</body>");
+    assert.notEqual(relocated, referenceHtml);
+    validatorCases.push(["style-table-after-tail", relocated, false]);
   }
   if (numberingControl) validatorCases.push(["wrong-list-label", referenceHtml.replace("A.i)", "A.ii)"), false],
     ["wrong-list-level", referenceHtml.replace('data-docx-list-level="1"', 'data-docx-list-level="2"'), false],
@@ -600,7 +608,7 @@ try {
     if (direct) caseRow.destinationObservation = observation;
     report.cases.push(caseRow);
     const validated = JSON.parse((await execute(python, validateArgs(binding.file), { cwd: root, env, windowsHide: true, timeout: 10000, maxBuffer: 32768 })).stdout);
-    if (tableStyleControl && !report.savedTableCss) report.savedTableCss = await verifySavedTableCss(binding.file, context);
+    if (tableStyleControl && !report.savedTableCss) report.savedTableCss = await verifySavedTableCss(binding.file, context, validated);
     await assertOpfsOutputValidationBackingUnchanged(binding);
     caseRow.validated = validated; caseRow.kind = "complete";
     await page.evaluate(async name => (await navigator.storage.getDirectory()).removeEntry(name), name);
