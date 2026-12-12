@@ -1,5 +1,21 @@
 # Tested conversion ledger
 
+2026-12-12 UTC **one-slot read-ahead copy comparison: candidate rejected**.
+`dc254c40`; normal-service Brave 159.1.101.63, ordered/ahead/ahead/ordered,
+fresh profiles and same exact 268,435,456-byte synthetic source. Shared
+workload used the unchanged corrected direct writer to real owned handles,
+all four output SHA-256 hashes matched the source. Times **1,808.935 →
+2,315.335 ms** and **2,218.620 → 2,253.775 ms**. Physical read calls
+1,035 / 1,155 / 1,157 / 1,033; ahead used one allocation per arm, one
+reader and no extra bytes. Candidate peak deltas +31.449/−64.160 MiB, cleanup
++7.805/−16.246 MiB. All original limits passed but no speed or repeatable
+memory win. 78 valid active samples, no missing, forbidden requests,
+or forced browser stops. Owned source, copies and profiles deleted; no
+`test.mkv` access or media conversion. Fifteen focused checks, TypeScript
+and scoped lint passed. Leave the candidate out of the
+production pipeline; do not replay unchanged or advance to large media.
+[Four-arm proof](evidence/2026-12-12T00-37-53-342Z-mkv-io-read-ahead-ab.json).
+
 2026-12-12 UTC **DOCX table-style physical saves, rendered cell colors and
 recovery passed**. `2c690cfd` used the same worker as the earlier rejected
 save, corrected the independent reference order, and read the saved table

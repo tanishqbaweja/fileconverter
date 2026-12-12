@@ -4,6 +4,23 @@ Updated 2026-12-12 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## MKV input read-ahead rejected after both matched timing orders
+
+The private experiment reused the same 256 KiB BYOB slot to start the next
+read while the unchanged 1 MiB writer was busy. Four fresh normal-service
+Brave arms copied the exact same 256 MiB synthetic input and independently
+hashed every output byte. **1.809→2.315 s** and **2.219→2.254 s**: the
+candidate was slower in both orders (+28.0% and +1.6%). Counts were
+1,155/1,157 physical reads ahead versus 1,035/1,033 ordered. Peak deltas
+**+31.449 / −64.160 MiB**, cleanup deltas **+7.805 / −16.246 MiB**.
+No repeatable aggregate-memory gain. Byte-exact unit seeks and cancellation
+passed, and every owned browser/profile and output was removed.
+
+Leave read-ahead out of production and do not rerun this exact candidate or
+advance it to 5.35 GB. More physical reads were observed; these runs do not
+establish the cause of the slowdown. No media conversion, release, or change
+to the existing large-MKV failure. [Matched receipt](evidence/2026-12-12T00-37-53-342Z-mkv-io-read-ahead-ab.json).
+
 ## DOCX inherited table colors verified in saved HTML
 
 Headless Chrome used its own stable clean baseline and the real private

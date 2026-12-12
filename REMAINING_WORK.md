@@ -1,5 +1,15 @@
 # Remaining work audit
 
+2026-12-12 UTC P-08 / M-03 **single-slot MKV read-ahead rejected before
+media integration**. Same exact 256 MiB synthetic copy and real 1 MiB
+writer, normal-service headless Brave ordered/ahead/ahead/ordered. Candidate
+performed every byte from one reusable 256 KiB slot, but lost both matched
+timings (+28.0%/+1.6%), with mixed full-tree peak/cleanup changes and more
+physical read calls. All exact outputs verified and deleted, no forwarded
+fixture data or protected input. Do not adopt, repeat unchanged, or reopen
+large-file qualification on this. The unchanged production-default reader
+and outstanding repeat/memory gates remain. [Receipt](evidence/2026-12-12T00-37-53-342Z-mkv-io-read-ahead-ab.json).
+
 2026-12-12 UTC N-08 **private inherited DOCX solid table colors verified**.
 Normal-service headless Chrome produced four identical 218,450 B files;
 the independent structure oracle covered all 19 cells and the real saved
