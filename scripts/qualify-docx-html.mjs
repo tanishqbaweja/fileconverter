@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { spawn, execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { open, readFile, stat, statfs, writeFile } from "node:fs/promises";
+import { open, readFile, readdir, stat, statfs, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -282,8 +282,20 @@ try {
     report.sourcePins[file] = await hashFile(path.join(root, file));
   for (const file of ["workers/docx-colors.ts", "workers/docx-table-style.ts", "scripts/lib/docx-color-oracle-controls.mjs"])
     report.sourcePins[file] = await hashFile(path.join(root, file));
-  if (tableStyleControl)
+  if (tableStyleControl) {
     report.sourcePins["scripts/lib/graceful-owned-chromium-cleanup.mjs"] = await hashFile(path.join(root, "scripts/lib/graceful-owned-chromium-cleanup.mjs"));
+    const reference = "evidence/2026-12-11T23-25-59-387Z-xml-token-batches-scale.json";
+    const sha256 = await hashFile(path.join(root, reference));
+    assert.equal(sha256, "cef20cc1e5a6521bbd77fd6086d212c2fd58a0d085295c0d9b192e89cebb2c65");
+    const xml = JSON.parse(await readFile(path.join(root, reference), "utf8"));
+    assert.ok(xml.headless && !xml.browserServicesDisabled && xml.blank.stable);
+    const assets = path.join(root, "dist/client/assets");
+    const workers = (await readdir(assets)).filter(file => /^conversion\.worker-[a-zA-Z0-9_-]+\.js$/u.test(file));
+    assert.equal(workers.length, 1);
+    report.productionWorker = { file: workers[0], sha256: await hashFile(path.join(assets, workers[0])) };
+    report.startupReference = { file: reference, sha256, sameChromeVersion: xml.chromeVersion === report.browserBefore.version,
+      sameProductionWorker: xml.workerSha256 === report.productionWorker.sha256, baselineReused: false };
+  }
   if (smallSemantic) {
     report.sourcePins[path.relative(root, tableFixtureHelper).replaceAll("\\", "/")] = await hashFile(tableFixtureHelper);
     report.sourcePins["scripts/lib/reconcile-chromium-births.mjs"] = await hashFile(path.join(root, "scripts/lib/reconcile-chromium-births.mjs"));
@@ -506,7 +518,13 @@ try {
     catch (error) { if (error.code !== "ENOENT") throw error; } await pause(200);
   }
   assert.match(activePort ?? "", /^\d+$/); browser = await chromium.connectOverCDP(`http://127.0.0.1:${activePort}`);
-  context = browser.contexts()[0]; page = context.pages()[0]; await page.goto("about:blank");
+  context = browser.contexts()[0]; page = context.pages()[0];
+  if (tableStyleControl) {
+    // Match the successful normal-service XML startup: qualify the original
+    // clean page instead of initiating a redundant navigation before sampling.
+    assert.equal(page.url(), "about:blank");
+    report.originalBlankNavigationUnchanged = true;
+  } else await page.goto("about:blank");
   report.blankBaseline = await stable();
   if (scaling) {
     const debuggerVersion = await (await fetch(`http://127.0.0.1:${activePort}/json/version`)).json();
