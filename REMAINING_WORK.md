@@ -1,5 +1,17 @@
 # Remaining work audit
 
+2026-12-12 UTC P-06 / U-05 / T-07 **published MP4-to-AVI exact current
+Chrome same-session recheck passed**. Normal-service Chrome 159, exact
+191,718,445 B historical fixture, three identical 198,392,670 B OpenDML outputs,
+full decode, exact packets, and midpoint seek. Peak 166.387 MiB over blank,
+216/0 native conversion samples, 22.906 MiB worst loaded-idle recovery,
+one pending 256 KiB write. Cancellation after 16 MiB saved left the same
+empty storage inventory. The inner report passed before the outer launcher
+timeout; an independent census and exact-target cleanup proved owner births
+and both scratch directories gone. No speed comparison, cold repetition,
+other profile or browser acceptance. Keep the existing published entry;
+leave the broad gates open. [Receipt](evidence/2026-12-12-mp4-avi-normal-chrome-regression.json).
+
 2026-12-12 UTC U-01 / M-04 / A-09 **genuine MPEG-2 staged integration
 and rendered progress verified**. Session 1 exposed the rejected native
 automatic audio-quality audit on the actual encoder; the fixed schema

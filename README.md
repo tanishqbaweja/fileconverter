@@ -3223,6 +3223,13 @@ than accepting CIM alone. An independent drain pump continues during browser
 and independent-validator waits. The stable EARLY blank baseline is not
 replaced, delayed to prewarm Chrome, or accepted from an unstable last reading.
 
+For the published staged MP4-to-AVI regression, run `node scripts/recheck-mp4-to-avi.mjs`
+on Windows with installed Chrome and the native validators. This regenerates
+only the verified MP4 fixture in owned repository scratch, uses the same
+profile checks without disabling browser services, and deletes the fixture,
+browser profile, and outputs after validation. The [Chrome 159 receipt](evidence/2026-12-12-mp4-avi-normal-chrome-regression.json)
+separates the three passing conversions from independently verified cleanup.
+
 Native phase summaries retain exact private and RSS peak snapshots and their
 process rows, counts, last readings and bounded unavailable examples. The
 graph retains at most 4,096 one-second buckets; evicted graph history is

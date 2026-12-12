@@ -1,0 +1,992 @@
+{
+  "schemaVersion": 1,
+  "route": "mp4-to-avi",
+  "status": "current-browser-conversion-and-memory-pass-wrapper-interrupted-after-report-independent-cleanup-verified",
+  "publicStatusChanged": false,
+  "conversionClass": "MPEG-4 Part 2 and MP3 packet-copy remux into OpenDML AVI",
+  "headless": true,
+  "browserServicesDisabled": false,
+  "nativePickerTested": false,
+  "wholeGoalComplete": false,
+  "matchedSpeedComparison": false,
+  "sourceExecutedBeforeCleanupFix": true,
+  "browserVersion": "159.0.8154.58",
+  "launcherSha256": "499a1c0291c6004de454ead9c39992379702d163beb3d3611cd1c2ee06a2a2b7",
+  "chromeLibrarySha256": "4c5f893a1e1e095d0b9e841adbdbc6c89348eb67d6ecfe4950c9d9e9a63ff59a",
+  "driver": {
+    "baseSha256": "b4ab56636eb381df7eeae9f18a28db8a8301c4f20b0e0f9a106b7eb0bad1965c",
+    "generatedSha256": "f7d146cf2c18996c469bebf92d61ffe7ce9d1d26b93df06b19b7845f6f403f18",
+    "editCount": 11
+  },
+  "fixture": {
+    "bytes": 191718445,
+    "sha256": "52239cb06fe61d0086495f5afaa59acb9aeb305d2a43d51f0bc1e477240f03bb",
+    "exactHistoricalContainer": true,
+    "videoPacketSha256": "83b9ea7a8d075f22c2d35d91711127f2e748d8eaa37fcba6c393d4690dd925c8",
+    "audioPacketSha256": "a7d18cc6cb7bebff85a1766386cc9068590f3716887b8442f0d406d6f327e187"
+  },
+  "wholeTreeMemoryLimitMiB": 250,
+  "name": "2026-12-12T01-12-22-341Z-mp4-to-avi-direct-handle-stress-native-100ms.json",
+  "rawSha": "2c47e6d9acc679aca30f05adae1445d8cac0fafc569b14711fa86eba08ece7ca",
+  "version": "159.0.8154.58",
+  "sourceBytes": 191718445,
+  "sourceSha": "52239cb06fe61d0086495f5afaa59acb9aeb305d2a43d51f0bc1e477240f03bb",
+  "passed": true,
+  "checks": {
+    "sameOriginReadOnlyAppRequests": true,
+    "processTreePrivateMemory": true,
+    "repeatableOutputHash": true,
+    "pendingOperations": true,
+    "queuedBytes": true,
+    "readChunkBytes": true,
+    "writeChunkBytes": true,
+    "scratchChunkBytes": true,
+    "scratchCleanup": true,
+    "boundedImageWorkingSet": true,
+    "adaptiveArchiveCompression": true,
+    "imageOutputBytes": true,
+    "wasmMemoryBytes": true,
+    "cleanupRecovery": true,
+    "cancellationCleanup": true
+  },
+  "incrementalPrivateMiB": 166.38671875,
+  "blankBytes": 373837824,
+  "loadedBytes": 382058496,
+  "nativeIntervalMs": 100,
+  "nativePhases": [
+    {
+      "phase": "conversion-1",
+      "firstSequence": 396,
+      "lastSequence": 475,
+      "validSamples": 80,
+      "unavailableSamples": 0,
+      "peak": [
+        446,
+        "2026-12-12T01:10:28.8902835Z",
+        "conversion-1",
+        548306944,
+        910266368,
+        14.4261,
+        null,
+        [
+          [
+            0,
+            9244672,
+            18219008
+          ],
+          [
+            1,
+            22540288,
+            42819584
+          ],
+          [
+            5,
+            15265792,
+            42274816
+          ],
+          [
+            6,
+            21266432,
+            42233856
+          ],
+          [
+            7,
+            2711552,
+            10166272
+          ],
+          [
+            39,
+            14594048,
+            30408704
+          ],
+          [
+            8,
+            141393920,
+            165089280
+          ],
+          [
+            9,
+            28258304,
+            68886528
+          ],
+          [
+            30,
+            23547904,
+            47468544
+          ],
+          [
+            15,
+            71229440,
+            181682176
+          ],
+          [
+            28,
+            178688000,
+            221020160
+          ],
+          [
+            17,
+            19566592,
+            39997440
+          ]
+        ]
+      ],
+      "rssPeak": [
+        446,
+        "2026-12-12T01:10:28.8902835Z",
+        "conversion-1",
+        548306944,
+        910266368,
+        14.4261,
+        null,
+        [
+          [
+            0,
+            9244672,
+            18219008
+          ],
+          [
+            1,
+            22540288,
+            42819584
+          ],
+          [
+            5,
+            15265792,
+            42274816
+          ],
+          [
+            6,
+            21266432,
+            42233856
+          ],
+          [
+            7,
+            2711552,
+            10166272
+          ],
+          [
+            39,
+            14594048,
+            30408704
+          ],
+          [
+            8,
+            141393920,
+            165089280
+          ],
+          [
+            9,
+            28258304,
+            68886528
+          ],
+          [
+            30,
+            23547904,
+            47468544
+          ],
+          [
+            15,
+            71229440,
+            181682176
+          ],
+          [
+            28,
+            178688000,
+            221020160
+          ],
+          [
+            17,
+            19566592,
+            39997440
+          ]
+        ]
+      ],
+      "last": [
+        475,
+        "2026-12-12T01:10:32.0567666Z",
+        "conversion-1",
+        434745344,
+        823791616,
+        11.9961,
+        null,
+        [
+          [
+            0,
+            9244672,
+            18219008
+          ],
+          [
+            1,
+            22540288,
+            42819584
+          ],
+          [
+            5,
+            15298560,
+            42307584
+          ],
+          [
+            6,
+            21266432,
+            42233856
+          ],
+          [
+            7,
+            2711552,
+            10166272
+          ],
+          [
+            39,
+            14594048,
+            30408704
+          ],
+          [
+            8,
+            135254016,
+            159309824
+          ],
+          [
+            9,
+            28258304,
+            68886528
+          ],
+          [
+            30,
+            23547904,
+            47468544
+          ],
+          [
+            15,
+            71659520,
+            182124544
+          ],
+          [
+            28,
+            70803456,
+            139849728
+          ],
+          [
+            17,
+            19566592,
+            39997440
+          ]
+        ]
+      ],
+      "unavailableExamples": []
+    },
+    {
+      "phase": "conversion-2",
+      "firstSequence": 708,
+      "lastSequence": 764,
+      "validSamples": 57,
+      "unavailableSamples": 0,
+      "peak": [
+        708,
+        "2026-12-12T01:10:57.461224Z",
+        "conversion-2",
+        523468800,
+        882929664,
+        14.046100000000001,
+        null,
+        [
+          [
+            0,
+            9191424,
+            18345984
+          ],
+          [
+            1,
+            22540288,
+            42827776
+          ],
+          [
+            5,
+            15261696,
+            42532864
+          ],
+          [
+            6,
+            21266432,
+            42242048
+          ],
+          [
+            7,
+            2711552,
+            10166272
+          ],
+          [
+            8,
+            142159872,
+            166391808
+          ],
+          [
+            9,
+            28262400,
+            68898816
+          ],
+          [
+            41,
+            14610432,
+            30375936
+          ],
+          [
+            30,
+            23547904,
+            47476736
+          ],
+          [
+            15,
+            73048064,
+            185077760
+          ],
+          [
+            28,
+            151302144,
+            188588032
+          ],
+          [
+            17,
+            19566592,
+            40005632
+          ]
+        ]
+      ],
+      "rssPeak": [
+        731,
+        "2026-12-12T01:10:59.9660735Z",
+        "conversion-2",
+        518434816,
+        889491456,
+        14.610000000000001,
+        null,
+        [
+          [
+            0,
+            9191424,
+            18345984
+          ],
+          [
+            1,
+            22540288,
+            42827776
+          ],
+          [
+            5,
+            15077376,
+            42373120
+          ],
+          [
+            6,
+            21266432,
+            42242048
+          ],
+          [
+            7,
+            2711552,
+            10166272
+          ],
+          [
+            8,
+            141946880,
+            166543360
+          ],
+          [
+            9,
+            28262400,
+            68898816
+          ],
+          [
+            41,
+            14610432,
+            30412800
+          ],
+          [
+            30,
+            23547904,
+            47476736
+          ],
+          [
+            15,
+            67325952,
+            182435840
+          ],
+          [
+            28,
+            152387584,
+            197763072
+          ],
+          [
+            17,
+            19566592,
+            40005632
+          ]
+        ]
+      ],
+      "last": [
+        764,
+        "2026-12-12T01:11:03.5576273Z",
+        "conversion-2",
+        452100096,
+        843632640,
+        12.2249,
+        null,
+        [
+          [
+            0,
+            9191424,
+            18345984
+          ],
+          [
+            1,
+            22540288,
+            42827776
+          ],
+          [
+            5,
+            15212544,
+            42496000
+          ],
+          [
+            6,
+            21266432,
+            42242048
+          ],
+          [
+            7,
+            2711552,
+            10166272
+          ],
+          [
+            8,
+            141979648,
+            166785024
+          ],
+          [
+            9,
+            28262400,
+            68898816
+          ],
+          [
+            41,
+            14610432,
+            30412800
+          ],
+          [
+            30,
+            23547904,
+            47476736
+          ],
+          [
+            15,
+            68702208,
+            181415936
+          ],
+          [
+            28,
+            84508672,
+            152559616
+          ],
+          [
+            17,
+            19566592,
+            40005632
+          ]
+        ]
+      ],
+      "unavailableExamples": []
+    },
+    {
+      "phase": "conversion-3",
+      "firstSequence": 1086,
+      "lastSequence": 1164,
+      "validSamples": 79,
+      "unavailableSamples": 0,
+      "peak": [
+        1108,
+        "2026-12-12T01:11:41.0131854Z",
+        "conversion-3",
+        524783616,
+        895827968,
+        12.212100000000001,
+        null,
+        [
+          [
+            42,
+            14639104,
+            30449664
+          ],
+          [
+            0,
+            9191424,
+            18345984
+          ],
+          [
+            1,
+            22540288,
+            42827776
+          ],
+          [
+            5,
+            15130624,
+            42491904
+          ],
+          [
+            6,
+            21266432,
+            42242048
+          ],
+          [
+            7,
+            2711552,
+            10166272
+          ],
+          [
+            8,
+            146919424,
+            171257856
+          ],
+          [
+            9,
+            28262400,
+            68907008
+          ],
+          [
+            30,
+            23547904,
+            47476736
+          ],
+          [
+            15,
+            68042752,
+            183242752
+          ],
+          [
+            28,
+            152965120,
+            198414336
+          ],
+          [
+            17,
+            19566592,
+            40005632
+          ]
+        ]
+      ],
+      "rssPeak": [
+        1108,
+        "2026-12-12T01:11:41.0131854Z",
+        "conversion-3",
+        524783616,
+        895827968,
+        12.212100000000001,
+        null,
+        [
+          [
+            42,
+            14639104,
+            30449664
+          ],
+          [
+            0,
+            9191424,
+            18345984
+          ],
+          [
+            1,
+            22540288,
+            42827776
+          ],
+          [
+            5,
+            15130624,
+            42491904
+          ],
+          [
+            6,
+            21266432,
+            42242048
+          ],
+          [
+            7,
+            2711552,
+            10166272
+          ],
+          [
+            8,
+            146919424,
+            171257856
+          ],
+          [
+            9,
+            28262400,
+            68907008
+          ],
+          [
+            30,
+            23547904,
+            47476736
+          ],
+          [
+            15,
+            68042752,
+            183242752
+          ],
+          [
+            28,
+            152965120,
+            198414336
+          ],
+          [
+            17,
+            19566592,
+            40005632
+          ]
+        ]
+      ],
+      "last": [
+        1164,
+        "2026-12-12T01:11:47.1197525Z",
+        "conversion-3",
+        448147456,
+        840589312,
+        11.9402,
+        null,
+        [
+          [
+            42,
+            14639104,
+            30449664
+          ],
+          [
+            0,
+            9134080,
+            18288640
+          ],
+          [
+            1,
+            22540288,
+            42827776
+          ],
+          [
+            5,
+            14979072,
+            42348544
+          ],
+          [
+            6,
+            21266432,
+            42242048
+          ],
+          [
+            7,
+            2711552,
+            10166272
+          ],
+          [
+            8,
+            134840320,
+            159895552
+          ],
+          [
+            9,
+            28262400,
+            68907008
+          ],
+          [
+            30,
+            23547904,
+            47476736
+          ],
+          [
+            15,
+            69173248,
+            182214656
+          ],
+          [
+            28,
+            87486464,
+            155766784
+          ],
+          [
+            17,
+            19566592,
+            40005632
+          ]
+        ]
+      ],
+      "unavailableExamples": []
+    }
+  ],
+  "network": {
+    "observed": 62,
+    "forbidden": 0
+  },
+  "runMetrics": [
+    {
+      "run": 1,
+      "elapsedMs": 5538.875,
+      "outputBytes": 198392670,
+      "sha256": "a57141773cd28170c270bec6e68fd26a6be842c26d3a93c2a72ce8be9ddbdb54",
+      "peakPrivateBytes": 548306944,
+      "incrementalPrivateMiB": 166.38671875,
+      "cleanupDeltaFromLoadedMiB": 17.12890625,
+      "maxReadChunkBytes": 262144,
+      "maxWriteChunkBytes": 262144,
+      "peakQueuedBytes": 262144,
+      "peakPendingOperations": 1,
+      "peakWasmMemoryBytes": 33554432,
+      "validationSha256": "a57141773cd28170c270bec6e68fd26a6be842c26d3a93c2a72ce8be9ddbdb54"
+    },
+    {
+      "run": 2,
+      "elapsedMs": 4878.904999986291,
+      "outputBytes": 198392670,
+      "sha256": "a57141773cd28170c270bec6e68fd26a6be842c26d3a93c2a72ce8be9ddbdb54",
+      "peakPrivateBytes": 523468800,
+      "incrementalPrivateMiB": 142.69921875,
+      "cleanupDeltaFromLoadedMiB": 18.296875,
+      "maxReadChunkBytes": 262144,
+      "maxWriteChunkBytes": 262144,
+      "peakQueuedBytes": 262144,
+      "peakPendingOperations": 1,
+      "peakWasmMemoryBytes": 33554432,
+      "validationSha256": "a57141773cd28170c270bec6e68fd26a6be842c26d3a93c2a72ce8be9ddbdb54"
+    },
+    {
+      "run": 3,
+      "elapsedMs": 5055.199999988079,
+      "outputBytes": 198392670,
+      "sha256": "a57141773cd28170c270bec6e68fd26a6be842c26d3a93c2a72ce8be9ddbdb54",
+      "peakPrivateBytes": 524783616,
+      "incrementalPrivateMiB": 143.953125,
+      "cleanupDeltaFromLoadedMiB": 22.90625,
+      "maxReadChunkBytes": 262144,
+      "maxWriteChunkBytes": 262144,
+      "peakQueuedBytes": 262144,
+      "peakPendingOperations": 1,
+      "peakWasmMemoryBytes": 33554432,
+      "validationSha256": "a57141773cd28170c270bec6e68fd26a6be842c26d3a93c2a72ce8be9ddbdb54"
+    }
+  ],
+  "firstValidation": {
+    "method": "mpeg4-mp3-packet-sha256",
+    "passed": true,
+    "videoSha256": "83b9ea7a8d075f22c2d35d91711127f2e748d8eaa37fcba6c393d4690dd925c8",
+    "audioSha256": "a7d18cc6cb7bebff85a1766386cc9068590f3716887b8442f0d406d6f327e187",
+    "mediaTraversal": "full-native-decode-and-packet-hash"
+  },
+  "structure": {
+    "fileBytes": 198392670,
+    "configuredRiffLimitBytes": 8388608,
+    "maximumPacketBytes": 24691,
+    "maximumAllowedSegmentBytes": 9461875,
+    "maximumObservedSegmentBytes": 8762522,
+    "segmentCount": 24,
+    "hasMasterIndex": true,
+    "standardVideoIndexes": 24,
+    "standardAudioIndexes": 24,
+    "segments": [
+      {
+        "index": 0,
+        "offset": 0,
+        "bytes": 8762522,
+        "formType": "AVI "
+      },
+      {
+        "index": 1,
+        "offset": 8762522,
+        "bytes": 8522564,
+        "formType": "AVIX"
+      },
+      {
+        "index": 2,
+        "offset": 17285086,
+        "bytes": 8526782,
+        "formType": "AVIX"
+      },
+      {
+        "index": 3,
+        "offset": 25811868,
+        "bytes": 8526342,
+        "formType": "AVIX"
+      },
+      {
+        "index": 4,
+        "offset": 34338210,
+        "bytes": 8529872,
+        "formType": "AVIX"
+      },
+      {
+        "index": 5,
+        "offset": 42868082,
+        "bytes": 8526182,
+        "formType": "AVIX"
+      },
+      {
+        "index": 6,
+        "offset": 51394264,
+        "bytes": 8524670,
+        "formType": "AVIX"
+      },
+      {
+        "index": 7,
+        "offset": 59918934,
+        "bytes": 8530152,
+        "formType": "AVIX"
+      },
+      {
+        "index": 8,
+        "offset": 68449086,
+        "bytes": 8522096,
+        "formType": "AVIX"
+      },
+      {
+        "index": 9,
+        "offset": 76971182,
+        "bytes": 8530630,
+        "formType": "AVIX"
+      },
+      {
+        "index": 10,
+        "offset": 85501812,
+        "bytes": 8527452,
+        "formType": "AVIX"
+      },
+      {
+        "index": 11,
+        "offset": 94029264,
+        "bytes": 8522574,
+        "formType": "AVIX"
+      },
+      {
+        "index": 12,
+        "offset": 102551838,
+        "bytes": 8533216,
+        "formType": "AVIX"
+      },
+      {
+        "index": 13,
+        "offset": 111085054,
+        "bytes": 8531276,
+        "formType": "AVIX"
+      },
+      {
+        "index": 14,
+        "offset": 119616330,
+        "bytes": 8533890,
+        "formType": "AVIX"
+      },
+      {
+        "index": 15,
+        "offset": 128150220,
+        "bytes": 8523616,
+        "formType": "AVIX"
+      },
+      {
+        "index": 16,
+        "offset": 136673836,
+        "bytes": 8524518,
+        "formType": "AVIX"
+      },
+      {
+        "index": 17,
+        "offset": 145198354,
+        "bytes": 8524046,
+        "formType": "AVIX"
+      },
+      {
+        "index": 18,
+        "offset": 153722400,
+        "bytes": 8526134,
+        "formType": "AVIX"
+      },
+      {
+        "index": 19,
+        "offset": 162248534,
+        "bytes": 8523068,
+        "formType": "AVIX"
+      },
+      {
+        "index": 20,
+        "offset": 170771602,
+        "bytes": 8521676,
+        "formType": "AVIX"
+      },
+      {
+        "index": 21,
+        "offset": 179293278,
+        "bytes": 8538912,
+        "formType": "AVIX"
+      },
+      {
+        "index": 22,
+        "offset": 187832190,
+        "bytes": 8529450,
+        "formType": "AVIX"
+      },
+      {
+        "index": 23,
+        "offset": 196361640,
+        "bytes": 2031030,
+        "formType": "AVIX"
+      }
+    ],
+    "midpointSeekSeconds": 300,
+    "midpointSeekPassed": true
+  },
+  "failure": null,
+  "cancellation": {
+    "passed": true,
+    "inputBytes": 191718445,
+    "outputBytes": 16777216,
+    "phaseAtTrigger": "Copying staged AVI to selected destination",
+    "phaseAfterCancellation": "Cancelled",
+    "maxReadChunkBytes": 262144,
+    "maxWriteChunkBytes": 262144,
+    "peakPendingOperations": 1,
+    "pendingOperations": 0,
+    "queuedBytes": 0,
+    "projectLocalEntriesBefore": [],
+    "projectLocalEntriesAfter": []
+  },
+  "sources": {
+    "scripts/memory-profile.mjs": "b4ab56636eb381df7eeae9f18a28db8a8301c4f20b0e0f9a106b7eb0bad1965c",
+    "scripts/lib/native-memory-peaks.mjs": "8c5ba7e97adb2349b8e97568dd51f35680c58b78f0ecdcb8e2a59a3eec503596",
+    "scripts/lib/parallel-memory-observer.mjs": "6263da3540e218fc217c3f51e596f19675bfeced8c559309b166c627b4b53890",
+    "scripts/lib/native-memory-history.mjs": "abfad6cbac33469565f081deee4c49b665771d46bf38e3fcaf487370b77811c5",
+    "scripts/lib/persistent-chromium-memory.mjs": "3ca33771608a9863494352f639d31c176f0307c94c8d66725351e9cc2738eef3",
+    "scripts/lib/chromium-private-memory.mjs": "f50546c4f2553249019a780f721fd7756d0871279512a9a535b99e2309c8a094",
+    "scripts/lib/windows-tree-monitor.cs": "4854ca5f6a5b50eedf1c2c8f37d4dc5c9494376a225bae224f577b4c18e00a82",
+    "scripts/lib/windows-tree-monitor.ps1": "2543a62cd40d9d9f9067f51f69097d69afecf1f687aa95fabe3b16534bb619aa",
+    "scripts/lib/owned-runtime-scratch.mjs": "96c036a7e04910f8ad4e62f38290738f0164b8d2405a28117945f755c8d590b5"
+  },
+  "outerWrapper": {
+    "exit": 1,
+    "driverExitCode": null,
+    "cleanupReceiptMissing": true,
+    "cause": "spawn inherited the 180-second native/build command timeout and terminated the child after it printed PASS but before its final cleanup receipt",
+    "launcherFixedWithoutRerunningConversions": true
+  },
+  "independentCleanup": {
+    "recheckedObservedBirths": 49,
+    "chromiumBirths": 47,
+    "reused": {
+      "pid": 4508,
+      "executable": "firefox.exe",
+      "originalParent": 33368,
+      "currentParent": 3896
+    },
+    "portClosed": true,
+    "runtimeFromExactReport": "H:\\Github Repositories\\fileconverter\\work\\profile-runtime-Mi0wM2",
+    "noProcessesKilled": true,
+    "absentDirectories": [
+      "work\\mp4-avi-normal-GAlRLp",
+      "H:\\Github Repositories\\fileconverter\\work\\profile-runtime-Mi0wM2"
+    ],
+    "protectedBytes": 2958573265,
+    "protectedSha256": "31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34",
+    "removedDisposableData": true
+  },
+  "rawReport": "outputs\\reports\\mp4-avi-normal-GAlRLp\\2026-12-12T01-12-22-341Z-mp4-to-avi-direct-handle-stress-native-100ms.json"
+}

@@ -4,6 +4,31 @@ Updated 2026-12-12 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Published MP4-to-AVI passed its current normal-Chrome memory recheck
+
+Installed headless Chrome 159 ran three production direct-handle saves with
+normal browser services. The regenerated 191,718,445 B fixture matched the
+September source SHA-256 exactly, and all three 198,392,670 B AVI files
+matched the historical output SHA-256. Independent validation checked all
+compressed video and audio packets, full decode, midpoint seek, and 24
+OpenDML segments with both stream indexes. Worst whole-tree memory was
+**166.387 MiB** above the same Chrome blank; 216 valid conversion samples,
+none missing. Worst loaded-idle cleanup delta **22.906 MiB**. One pending
+256 KiB write and 62 app requests with zero forbidden. Cancel after 16 MiB
+of the final copy left no Browser storage entries.
+
+The inner profiler wrote PASS and the complete report. The outer process
+inherited a native command timeout and interrupted automatic teardown after
+the report. Independent reconciliation found all 47 observed Chrome births
+and both named launch roots absent; reused PIDs were left alone. Both exact
+owned directories were removed, including the regenerated source, profile,
+and any saved copies. Protected size/SHA-256 unchanged. The wrapper now
+keeps per-command fixture/build deadlines separate from the browser driver
+and verifies recycled PIDs by birth. This scope is closed; do not repeat
+unchanged to retest the wrapper. No optimization, cold-repeat, broader
+browser, native picker, or near-10 GB claim.
+[Receipt](evidence/2026-12-12-mp4-avi-normal-chrome-regression.json).
+
 ## Real MPEG-2 encode, handoff and in-app save passed after a second schema fix
 
 The first actual encode reached a closed stage but the now-present native

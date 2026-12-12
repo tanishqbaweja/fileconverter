@@ -1,5 +1,23 @@
 # Tested conversion ledger
 
+2026-12-12 UTC **public MP4-to-AVI on installed normal-service Chrome 159**.
+`node scripts/recheck-mp4-to-avi.mjs` retained the previous profiler and
+native validation. All 191,718,445 input bytes match the Chrome 153 source
+SHA-256. Three 198,392,670 B outputs match the old AVI hash and original
+14,251 MPEG-4 / 24,940 MP3 packets, with full decode, midpoint seek and
+24 indexed OpenDML segments. Time 5.539 / 4.879 / 5.055 s; this is not a
+matched performance comparison. Whole-tree peak 166.387 MiB (80/57/79
+valid 100 ms job samples, zero unavailable); worst cleanup 22.906 MiB
+over loaded idle. One pending 256 KiB write and exact cancellation rollback
+after copying 16 MiB. 62 same-origin read-only requests, zero forbidden.
+Inner report PASS; outer 180 s timeout interrupted post-report cleanup.
+Independent birth census and target checks proved 47 Chrome births absent,
+owned server/observer gone, both scoped directories removed, unrelated
+recycled PIDs untouched, and protected fixture SHA-256 unchanged. Fixed the
+borrowed timeout; 22 focused checks and lint passed. This does not certify
+a fresh-session fourth run, another browser, native picker or a speed gain.
+[Receipt](evidence/2026-12-12-mp4-avi-normal-chrome-regression.json).
+
 2026-12-12 UTC **actual MPEG-2 encoder-to-saver and UI regression gate**.
 `node scripts/test-mpeg2-production-runtime.mjs --ui-handoff` uses locally
 available hash-verified split Wasm cores and an independently generated
