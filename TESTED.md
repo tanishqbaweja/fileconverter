@@ -1,5 +1,25 @@
 # Tested conversion ledger
 
+2026-12-11 UTC **XML token batching, exact browser A/B and scale**.
+Node `24.7.0` eight pairs gave 270.704→206.222 ms for short events, but
+28.770→31.348 ms for long text; exact output, layout and I/O in both.
+The headless production worker A/B on `dd7d18b6`, three measured pairs
+each, gave **394.295→344.165 / 139.225→124.935 ms**, identical oracle
+output per 256 KiB chunk, one pending operation. Candidate rejected a DTD
+after 786,432 B and left no output. Small A/B has no primary memory metric.
+`eb36850f` used the same exact candidate worker for a normal-service
+headless Chrome 159.0.8154.58 direct-handle regression. **134,250,229 B**
+to **126,748,397 B** in **3.655 s**; all 484 chunks matched the independent
+streamed oracle. Peak **122.164 MiB** over clean blank and **16.184 MiB**
+cleanup above loaded idle, 34 valid/zero unavailable active samples, no
+forbidden requests. All 48 observed Chrome PIDs and the owned profile,
+server, inputs and outputs cleared. Fifty-four focused tests and registry
+checks, scope lint, TypeScript and the production build passed. No protected media use, scale A/B,
+3+1 scale gate, release or manual sign-off.
+[Node](evidence/2026-12-11T23-18-42-782Z-xml-token-batches-timing.json) ·
+[Browser A/B](evidence/2026-12-11T23-22-00-478Z-xml-token-batches-browser.json) ·
+[Scale](evidence/2026-12-11T23-25-59-387Z-xml-token-batches-scale.json).
+
 2026-12-11 UTC **bounded Ogg text/picture declarations in production**.
 On `5bc84326`, the existing Vorbis and Opus artwork fixtures passed native
 FFprobe text/64×64 attached PNG inspection, worker read-extent inspection,

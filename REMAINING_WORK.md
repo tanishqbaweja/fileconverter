@@ -1,5 +1,16 @@
 # Remaining work audit
 
+2026-12-11 UTC P-08 / N-08 **matched XML-to-NDJSON event-batching speedup**.
+Lazy synchronous token/event draining between bounded async I/O reduced the
+matched browser medians by 12.7%/10.3% on two workloads, with exact independent
+output and no leftovers on a late DTD. The separate Node microbenchmark was
+mixed. A single real 134,250,229 B scale run with the same worker verified all
+484 chunks at 122.164 MiB whole tree and 16.184 MiB cleanup above loaded idle.
+Do not replay for another timing just to confirm the same scope. No claim of
+speed at scale, scale repeats, native-picker or full release coverage.
+[Matched](evidence/2026-12-11T23-22-00-478Z-xml-token-batches-browser.json) ·
+[Scale](evidence/2026-12-11T23-25-59-387Z-xml-token-batches-scale.json).
+
 2026-12-11 UTC U-08 / M-08 **Ogg Vorbis and Opus comment declarations
 verified**. The source worker follows the first same-stream comment packet
 within eight consecutive pages/64 fields and reads at most 4,001 extra bytes.

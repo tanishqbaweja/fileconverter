@@ -1,0 +1,92 @@
+{
+  "scope": "matched Node production-worker microbenchmark, no browser/OS write, browser speed or memory acceptance not established",
+  "node": "v24.7.0",
+  "baselineHead": "7d720dc566d18d00c2c90a2a235e73699cabd175",
+  "baselineSourceSha256": "d8a6f30044d3976c82da38c4fd9879f1fc4c1e1dcd788fa5ed9d5143a19e44a7",
+  "candidateSourceSha256": "a1f08f8b8eebe94c65aa7fe1844dc71cec6e060f0b6d4ada39bc5dae23a214a8",
+  "warmupPairs": 2,
+  "trialsPerArm": 8,
+  "order": "AB/BA alternating",
+  "rows": [
+    {
+      "name": "short-structured-events",
+      "inputSha256": "18635f66fa63d53ef7747090dcaa2da0d8df8ca8d137f261bfe3e36dd1ababa4",
+      "outputSha256": "c0c74daf0b97b40d00d8db24e1f761b9e47a0d41d5b7a5d483c4c765635715c8",
+      "writeLengthsSha256": "4f8368dd366a7f827ae2200e7f551f9bc48fe74d7ea0974bf7e897c95ae15974",
+      "outputBytes": 9720240,
+      "writes": 38,
+      "maxWrite": 262144,
+      "peakPendingWrites": 1,
+      "inputBytes": 1980057,
+      "maxRead": 262144,
+      "warningsSha256": "d0779eb50d3ad11b87bb359d444f70ac499658c04180f713dcdcda6cf4d2de5f",
+      "progressSha256": "292510bffc8eb5bcf0700d67b876a74a83bf874e9fb8301885a5807e3095b005",
+      "elapsed": {
+        "baseline": [
+          283.2996999999998,
+          261.03960000000006,
+          267.28899999999976,
+          274.11979999999994,
+          254.01119999999992,
+          283.9907999999996,
+          260.9247000000005,
+          280.85609999999997
+        ],
+        "candidate": [
+          214.8465000000001,
+          203.02520000000004,
+          194.46979999999985,
+          232.6208999999999,
+          199.1008999999999,
+          212.04240000000027,
+          204.4301999999998,
+          208.01449999999932
+        ]
+      },
+      "medianMs": {
+        "baseline": 270.70439999999985,
+        "candidate": 206.22234999999955
+      }
+    },
+    {
+      "name": "long-unicode-and-entities",
+      "inputSha256": "5183433c151fe2f76259f452ddb38300ab818d4b532fc0088eb10d3968a11422",
+      "outputSha256": "5de2d3745c11b1d241a5a35a1dec084a990bdc9678ae1654e00b319421bf2ab1",
+      "writeLengthsSha256": "43505b39b29e17be9ba826fa2108e71a6b33d618c8248f98db2f4c2022470c8c",
+      "outputBytes": 1704392,
+      "writes": 7,
+      "maxWrite": 262144,
+      "peakPendingWrites": 1,
+      "inputBytes": 1880031,
+      "maxRead": 262144,
+      "warningsSha256": "d0779eb50d3ad11b87bb359d444f70ac499658c04180f713dcdcda6cf4d2de5f",
+      "progressSha256": "292510bffc8eb5bcf0700d67b876a74a83bf874e9fb8301885a5807e3095b005",
+      "elapsed": {
+        "baseline": [
+          28.098899999999958,
+          30.894100000000435,
+          28.392300000000432,
+          30.616399999999885,
+          31.599300000000767,
+          27.571100000000115,
+          29.14719999999943,
+          27.433399999999892
+        ],
+        "candidate": [
+          29.950299999999515,
+          33.840400000000045,
+          31.55739999999969,
+          27.624400000000605,
+          32.397399999999834,
+          25.444799999999304,
+          34.534200000000055,
+          31.13959999999952
+        ]
+      },
+      "medianMs": {
+        "baseline": 28.76974999999993,
+        "candidate": 31.348499999999603
+      }
+    }
+  ]
+}

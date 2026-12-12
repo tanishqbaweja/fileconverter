@@ -4,6 +4,26 @@ Updated 2026-12-12 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## XML-to-NDJSON spends less time waiting between small events
+
+The XML worker drains each decoded input chunk lazily and encodes events
+synchronously until the next actual write, without increasing buffers or
+lowering the existing XML validation. It releases its BYOB reader on success,
+parser error, cancellation and write rejection. Matched headless Chrome
+medians: **394.295 → 344.165 ms** (many short events) and
+**139.225 → 124.935 ms** (long Unicode/entities). Both arms matched each
+independent Python-authored output byte. A DTD after 786,432 bytes had been
+written was rejected with no output left. A separate Node timing was mixed.
+
+The exact matched worker passed one real **134,250,229 B → 126,748,397 B**
+scale control in **3.655 s**; all 484 chunks matched. Whole-tree peak
+**122.164 MiB** over blank; cleanup **16.184 MiB** over loaded idle,
+34 valid active samples, no forbidden traffic, all 48 observed Chrome PIDs
+and owned scratch gone. This is not matched scale speed, a scale repeat,
+manual picker coverage or a release approval.
+[Browser A/B](evidence/2026-12-11T23-22-00-478Z-xml-token-batches-browser.json) ·
+[Scale](evidence/2026-12-11T23-25-59-387Z-xml-token-batches-scale.json).
+
 ## Production source inspection recognizes Ogg Vorbis and Opus comment tags
 
 The worker now reports common text and standard picture-tag declarations

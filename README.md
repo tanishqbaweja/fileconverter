@@ -2064,6 +2064,14 @@ names and namespace declarations lexically, rejects DTDs and custom/external
 entities, and never creates a DOM. Column-shape and XML normalization limits are
 disclosed.
 
+XML tokens drain lazily within each decoded input chunk, with at most one
+awaited output write. The [matched Chrome worker comparison](evidence/2026-12-11T23-22-00-478Z-xml-token-batches-browser.json)
+reduced median times by 12.7% for many short events and 10.3% for long
+Unicode/entity fields while producing byte-identical output. The separate
+[134 MB production scale control](evidence/2026-12-11T23-25-59-387Z-xml-token-batches-scale.json)
+verified the full output and peaked at 122.164 MiB over the clean browser
+baseline. The scale run was not a before/after benchmark.
+
 Document routes are deliberately semantic rather than extension renames. TXT
 to DOCX converts each source line to one Word paragraph, preserves empty lines,
 spaces, Unicode, and tabs, and incrementally writes a valid three-part OOXML

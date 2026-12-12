@@ -86,3 +86,15 @@ test("an invalid DTD after real payload failure cannot flush the remaining buffe
   assert.equal(state.closes, 1);
   assert.equal(state.cancels, 1);
 });
+
+test("cancellation observed as a write settles prevents further token output or reads", async () => {
+  let cancelled = false;
+  const primary = new DOMException("User cancelled", "AbortError");
+  const { runtime, state } = harness(`<r>${"<a>three</a>".repeat(50000)}</r>`, async () => {
+    await new Promise(resolve => setImmediate(resolve));
+    cancelled = true;
+  });
+  runtime.assertActive = () => { if (cancelled) throw primary; };
+  await assert.rejects(runXmlToNdjson(runtime), error => error === primary);
+  assert.deepEqual(state, { pending: 0, peak: 1, closes: 1, cancels: 1, reads: 1, writes: 1, bytes: windowBytes });
+});

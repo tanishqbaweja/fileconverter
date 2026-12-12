@@ -1,0 +1,87 @@
+{
+  "status": "passed-matched-browser-timing-not-memory-acceptance",
+  "baselineCommit": "7d720dc566d18d00c2c90a2a235e73699cabd175",
+  "baselineSha": "b28d99a4ea255327443424f31494509df83c1be03f99731f28b9b5ce2fd48b86",
+  "candidateSha": "350bb0d24031ba7b4e98ca068294031d0b4d9eb09e46f8b74beb3d02b7dcad5b",
+  "cases": [
+    {
+      "name": "short-structured-events",
+      "profileId": "xml-to-ndjson",
+      "rows": 18000,
+      "inputBytes": 1962019,
+      "inputSha256": "c5efb4891791528cbf3ac08240d97c176fc8cc4923e79f98edd6661a86e04c5e",
+      "outputBytes": 9198164,
+      "outputSha256": "738dad60a685317a29e61b0ecd7fc4d565744c2efb32334385f75aee04eebf1e",
+      "verifiedChunksPerOutput": 36,
+      "baseline": [
+        381.8399999886751,
+        394.29500000178814,
+        424.1599999964237
+      ],
+      "candidate": [
+        364.4099999964237,
+        342.78999999165535,
+        344.1650000065565
+      ],
+      "medianBeforeMs": 394.29500000178814,
+      "medianAfterMs": 344.1650000065565,
+      "speedup": 1.145656879677703,
+      "maximumRead": 262144,
+      "maximumWrite": 262144,
+      "peakPending": 1
+    },
+    {
+      "name": "long-unicode-and-entities",
+      "profileId": "xml-to-ndjson",
+      "rows": 96,
+      "inputBytes": 4726099,
+      "inputSha256": "19e1d24d9c19d12dbbc280dbb98e7f018eafde8e1ccecb6e6f5a9d05544285ac",
+      "outputBytes": 4462148,
+      "outputSha256": "8bb2d6e4b6324ff6871a40af26d103e88e9f071eb79aad6fbaa80de52e1ab1a0",
+      "verifiedChunksPerOutput": 18,
+      "baseline": [
+        139.2250000089407,
+        139.60999999940395,
+        129.11500000953674
+      ],
+      "candidate": [
+        145.26000000536442,
+        120.58500000834465,
+        124.93500000238419
+      ],
+      "medianBeforeMs": 139.2250000089407,
+      "medianAfterMs": 124.93500000238419,
+      "speedup": 1.1143794773785074,
+      "maximumRead": 262144,
+      "maximumWrite": 262144,
+      "peakPending": 1
+    }
+  ],
+  "headless": true,
+  "measuredPairsPerFixture": 3,
+  "correctnessChecks": [
+    {
+      "name": "late-dtd-after-output",
+      "profileId": "xml-to-ndjson",
+      "inputBytes": 196240,
+      "inputSha256": "729d065f4ec5c089e1d8c267663b1b6299cb3a0d27a33133706a5f0a322f1c4f",
+      "observedError": {
+        "message": "XML DTDs and custom or external entities are not supported.",
+        "partialOutputBytes": 786432,
+        "leftovers": 0
+      }
+    }
+  ],
+  "warmupPairsPerFixture": 1,
+  "destination": "owned OPFS test destination",
+  "oracle": "Python stdlib XML parse and independently authored NDJSON events, indexed SHA-256 per 256 KiB",
+  "fullTreeMeasured": false,
+  "releaseQualification": false,
+  "executedHead": "dd7d18b6a1409978f0d63f2bf03805e5f23890aa",
+  "sourcePins": {
+    "workers/xml-conversion.ts": "a1f08f8b8eebe94c65aa7fe1844dc71cec6e060f0b6d4ada39bc5dae23a214a8",
+    "scripts/benchmark-delimited-parsing.mjs": "4c4fa72ba1061b600a6f3bc5ee0a090443d3a69cbfe380bb9e31a5e53548b674",
+    "scripts/lib/xml-benchmark-fixtures.py": "0d535cf91bb35c104dc8bd80b4676ca620517740c56e7c987c51f976e730356e"
+  },
+  "ownedScratchRemoved": true
+}
