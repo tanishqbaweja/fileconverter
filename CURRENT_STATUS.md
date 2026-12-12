@@ -4,6 +4,25 @@ Updated 2026-12-12 (local). Read this first after resuming; then follow the cite
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Private DOCX now preserves explicit conditional table fills
+
+Named and packed row/cell masks now select supported solid fills with the
+existing `tblLook` gates and precedence. Named flags supersede the packed
+value, row and cell conditions combine, and direct shading/clear still win.
+A fixed-width mask per open row or cell replaces the old fallback; existing
+last-row CSS, bounded writer, and physical merge patch are unchanged.
+
+Normal-service headless Chrome 159 saved four byte-identical 218,175 B HTML
+files. The independent parser validated all text and 19 cells, including five
+explicit fill cases. Chrome confirmed 12 rendered colors by reading only
+5,115 saved bytes. The oracle rejected all 20 negative controls. Payload
+cancellation after 2,424,832 bytes and injected write rejection left no file.
+Peak **89.328 MiB** over clean blank across 418 valid active samples and no
+unavailable samples. No forbidden requests; 42 observed browser PIDs,
+the server, and owned scratch gone, `test.mkv` unchanged. No promotion,
+exact Word geometry, broader browser, speed or scale claim.
+[Receipt](evidence/2026-12-12T01-23-02-911Z-docx-html-qualification.json).
+
 ## Published MP4-to-AVI passed its current normal-Chrome memory recheck
 
 Installed headless Chrome 159 ran three production direct-handle saves with

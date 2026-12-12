@@ -27,6 +27,41 @@ async function nativeSamples(archive) {
   return JSON.parse(raw);
 }
 
+test("packed and named DOCX masks are independently confirmed on physically saved HTML", async () => {
+  const file = "evidence/2026-12-12T01-23-02-911Z-docx-html-qualification.json";
+  const result = await authenticated(file, "414ba03b4df953364dd01e526028a3dc2597dec4810f64ae64e5fb26e5f70a28");
+  assert.equal(result.executedHead, "c9bf15fec1998575473462f18eed4a40aed28caf");
+  for (const source of ["workers/docx-table-style.ts", "workers/docx-html-conversion.ts", "scripts/qualify-docx-html.mjs", "scripts/lib/docx-row-span-fixtures.py"])
+    readArchivedGitSource(result.executedHead, source, result.sourcePins[source]);
+  assert.equal(result.status, "passed-private-docx-explicit-table-conditions-and-recovery-not-scaling-or-promotion");
+  assert.equal(result.tableFixture.conditionalMaskDeclarations, 6);
+  assert.deepEqual(result.savedTableCss.colors, ["rgb(1, 2, 3)", "rgb(52, 86, 120)", "rgb(34, 68, 102)",
+    "rgb(17, 34, 51)", "rgb(153, 170, 187)", "rgb(170, 187, 204)", "rgb(17, 34, 51)", "rgba(0, 0, 0, 0)",
+    "rgb(170, 187, 204)", "rgb(68, 85, 102)", "rgb(68, 85, 102)", "rgb(85, 102, 119)"]);
+  assert.equal(result.savedTableCss.physicallyReadBytes, 5115);
+  assert.equal(result.savedTableCss.fullOutputBuffered, false);
+  assert.deepEqual(result.cases.map(row => row.kind), ["complete", "complete", "complete", "payload-cancel", "write-error", "complete"]);
+  for (const row of result.cases) if (row.kind === "complete") {
+    assert.equal(row.outputBytes, 218175);
+    assert.equal(row.validated.sha256, "09ddffadda60885716cb5d64ef5fd6d37c23bef49f65404e2bc2183565ba3a85");
+    assert.equal(row.validated.explicitConditionalFillCases, 5);
+    assert.equal(row.metrics.peakPendingOperations, 1);
+  } else assert.deepEqual(row.leftovers, []);
+  assert.deepEqual(result.validatorControls.map(row => row.exitCode), [0, ...Array(20).fill(1)]);
+  const samples = await nativeSamples(result.nativeArchive);
+  const start = Date.parse(result.memory.windowStart), end = Date.parse(result.memory.windowEnd);
+  const active = samples.filter(row => Date.parse(row.timestamp) >= start && Date.parse(row.timestamp) <= end);
+  assert.equal(active.length, 418);
+  assert.ok(active.every(row => row.privateBytes !== null && row.privateBytes === row.processes.reduce((n, p) => n + p.privateBytes, 0)));
+  assert.equal((Math.max(...active.map(row => row.privateBytes)) - result.blankBaseline.privateBytes) / 1048576, 89.328125);
+  assert.equal(result.browserServicesDisabled, false);
+  assert.deepEqual(result.forbiddenRequests, []);
+  assert.ok(result.ownedRuntimeRemoved && result.serverCleanup.ownedRootAbsent);
+  assert.equal(result.browserCleanup.status, "owned-observed-pids-absent");
+  assert.equal(result.browserCleanup.rootKillAttempted, false);
+  assert.deepEqual(result.protectedOriginalAfter, result.protectedOriginalBefore);
+});
+
 test("table-style pilot stops at the original blank gate and releases only its verified scratch", async () => {
   const pilot = await authenticated(pilotFile, pilotSha);
   assert.equal(pilot.executedHead, "b41353781cf0488106461e0c8ac94d0f0043755d");

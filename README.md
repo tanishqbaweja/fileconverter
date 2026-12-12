@@ -82,6 +82,9 @@ The [inherited table-style test](evidence/2026-12-12T00-29-48-751Z-docx-html-qua
 verified all 12 computed cell colors from a saved HTML fragment, including the
 final-row rule and explicit cell clear, with four byte-identical headless saves.
 This is a private formatting check, not full Word layout or route qualification.
+The [explicit mask test](evidence/2026-12-12T01-23-02-911Z-docx-html-qualification.json)
+verified six declarations in an actual DOCX and 12 computed colors in the
+saved HTML, including named-over-packed corner and band precedence.
 The [private shading and recovery test](evidence/2026-12-11T10-43-14-425Z-docx-html-qualification.json)
 validated all 14 formatting segments in four real headless Chrome saves.
 The [combined paragraph and run shading test](evidence/2026-12-11T10-52-35-127Z-docx-html-qualification.json)

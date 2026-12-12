@@ -1,5 +1,17 @@
 # Remaining work audit
 
+2026-12-12 UTC N-08 **private DOCX explicit packed and named table-condition
+fills verified**. Real DOCX with six masks, four byte-identical 218,175 B
+HTML outputs, 19 independently checked cells and 12 computed backgrounds
+from a bounded read of the actual save. Named-over-packed precedence, row
+plus cell conditions, explicit clears and normal final-row rules verified.
+Payload cancellation/write failure left no output. Complete Chrome tree
+89.328 MiB, 418/0 valid/unavailable, no forbidden requests, owned processes
+and temporary data removed, protected source unchanged. No repeat of this
+unchanged small scope is required. Paragraph masks, exact Word geometry,
+patterned fills, non-fill table styles, broad release/scaling and native
+picker coverage stay open. [Receipt](evidence/2026-12-12T01-23-02-911Z-docx-html-qualification.json).
+
 2026-12-12 UTC P-06 / U-05 / T-07 **published MP4-to-AVI exact current
 Chrome same-session recheck passed**. Normal-service Chrome 159, exact
 191,718,445 B historical fixture, three identical 198,392,670 B OpenDML outputs,

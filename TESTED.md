@@ -1,5 +1,20 @@
 # Tested conversion ledger
 
+2026-12-12 UTC **DOCX explicit conditional shading, actual saved HTML**.
+`c9bf15fe`, `--table-condition-control`, normal-service installed headless
+Chrome 159 and independently generated python-docx 1.2.0 input with six
+mask declarations. Four identical 218,175 B files; 19 exact structural/text
+cells, five explicit conditional cases, 12 Chrome-computed backgrounds from
+5,115 saved bytes and all 20 bad reference mutations rejected. The native
+complete-tree peak was 89.328 MiB over same-browser blank (418/0 active
+samples); one pending write and 64 KiB max. After payload cancellation at
+2,424,832 B and injected write rejection, no output remained; retry matched.
+35 app requests, zero forbidden, 42 observed Chrome PIDs and scoped server
+exited, scratch removed, protected size/hash unchanged. Production build,
+TypeScript, scoped lint, 76 focused tests and registry consistency passed. Private small
+test; no speed, new scaling, layout/pattern or native-picker claims.
+[Saved report](evidence/2026-12-12T01-23-02-911Z-docx-html-qualification.json).
+
 2026-12-12 UTC **public MP4-to-AVI on installed normal-service Chrome 159**.
 `node scripts/recheck-mp4-to-avi.mjs` retained the previous profiler and
 native validation. All 191,718,445 input bytes match the Chrome 153 source
