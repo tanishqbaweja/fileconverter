@@ -1,5 +1,7 @@
 // Lab-only I/O controls with the real corrected direct writer. No Wasm or media.
 import { openCorrectedDirectMkvOutput } from "../../workers/mkv-corrected-direct-output";
+import { createMkvAheadInput } from "../../workers/mkv-ahead-input";
+import { releaseMkvInputReader } from "../../workers/mkv-input-reader-lifecycle";
 import { IO_BATCH_BYTES, IO_BATCH_INTERVAL_MS, IO_FIXTURE_BYTES, IO_OUTPUT_NAME, IO_READ_BYTES, IO_WRITE_BYTES,
   newIoPatternBuffer, tagIoPatternBlock } from "./mkv-io-control-pattern.mjs";
 
@@ -25,31 +27,41 @@ async function waitForFinalization(writtenBytes: number) {
   }
 }
 
-async function probe(mode: "read" | "write" | "copy", file: File | undefined, finalization?: Finalization) {
+async function probe(mode: "read" | "write" | "copy", file: File | undefined, finalization?: Finalization, timing?: "ordered" | "ahead") {
   if (finalization === undefined) {
     ensure(["read", "write", "copy"].includes(mode) && file instanceof File && file.size === IO_FIXTURE_BYTES, "Invalid I/O control bounds");
   } else ensure(mode === "write" && file === undefined && ["commit", "abort"].includes(finalization), "Invalid isolated finalization control");
   const reads = mode !== "write", writes = mode !== "read";
+  ensure(timing === undefined || (mode === "copy" && !finalization && !!file && ["ordered", "ahead"].includes(timing)), "Invalid read-ahead timing arm");
+  const ahead = timing === "ahead" && file ? createMkvAheadInput(file, active) : undefined;
   let reader: ReadableStreamBYOBReader | undefined;
   let sink: Awaited<ReturnType<typeof openCorrectedDirectMkvOutput>> | undefined;
   let directory: FileSystemDirectoryHandle | undefined;
   let committed = false, abortedWithPlaceholder = false;
-  let buffer: Uint8Array<ArrayBuffer> | undefined = reads ? new Uint8Array(IO_READ_BYTES) : undefined;
+  let buffer: Uint8Array<ArrayBuffer> | undefined = reads && !ahead ? new Uint8Array(IO_READ_BYTES) : undefined;
   const block = reads ? new Uint8Array(IO_WRITE_BYTES) : newIoPatternBuffer();
   const start = Date.now(), t = performance.now();
   const counts = { readCalls: 0, maxReadBytes: 0, writeCalls: 0, maxWriteBytes: 0, diskReadBytes: 0, diskWrittenBytes: 0, tagChecks: 0 };
   try {
-    if (reads && file) reader = file.slice(0).stream().getReader({ mode: "byob" });
+    if (reads && file && !ahead) reader = file.slice(0).stream().getReader({ mode: "byob" });
     if (writes) {
       directory = await navigator.storage.getDirectory();
       sink = await openCorrectedDirectMkvOutput(await directory.getFileHandle(IO_OUTPUT_NAME, { create: true }));
     }
     for (let offset = 0; offset < IO_FIXTURE_BYTES; offset += IO_WRITE_BYTES) {
       active();
-      if (reader && buffer) {
+      if ((reader && buffer) || ahead) {
         let filled = 0;
         while (filled < block.byteLength) {
           const request = Math.min(IO_READ_BYTES, block.byteLength - filled);
+          if (ahead) {
+            const length = await ahead.read(offset + filled, block.subarray(filled, filled + request));
+            ensure(length > 0 && length <= request, "Invalid read-ahead result");
+            filled += length;
+            counts.readCalls++; counts.maxReadBytes = Math.max(counts.maxReadBytes, length); counts.diskReadBytes += length;
+            continue;
+          }
+          if (!reader || !buffer) throw new Error("Ordered BYOB slot is unavailable");
           const target: Uint8Array<ArrayBuffer> = buffer.subarray(0, request);
           const result: ReadableStreamReadResult<Uint8Array<ArrayBuffer>> = await reader.read(target);
           const value: Uint8Array<ArrayBuffer> | undefined = result.value;
@@ -72,13 +84,17 @@ async function probe(mode: "read" | "write" | "copy", file: File | undefined, fi
         counts.writeCalls++; counts.maxWriteBytes = Math.max(counts.maxWriteBytes, block.byteLength); counts.diskWrittenBytes += block.byteLength;
       }
       const extent = offset + IO_WRITE_BYTES;
-      if (extent % IO_BATCH_BYTES === 0) {
+      if (!timing && extent % IO_BATCH_BYTES === 0) {
         const earliest = t + extent / IO_BATCH_BYTES * IO_BATCH_INTERVAL_MS;
         // Match the workload cadence, not peak throughput, across modes.
         await new Promise<void>(resolve => setTimeout(resolve, Math.max(0, earliest - performance.now())));
       }
     }
     active();
+    if (timing) {
+      if (ahead) await ahead.close();
+      else if (reader) { const owned = reader; reader = undefined; await releaseMkvInputReader(owned, "Ordered copy completed"); }
+    }
     let finalizationWindow;
     if (sink) {
       if (finalization) await waitForFinalization(counts.diskWrittenBytes);
@@ -88,9 +104,11 @@ async function probe(mode: "read" | "write" | "copy", file: File | undefined, fi
       else { await sink.close(); committed = true; }
       if (finalization) finalizationWindow = { operation: finalization, started, ended: Date.now() };
     }
-    return { start, end: Date.now(), ...counts, committed, ...(finalizationWindow ? { finalizationWindow } : {}) };
+    return { start, end: Date.now(), ...counts, committed, ...(finalizationWindow ? { finalizationWindow } : {}),
+      ...(timing ? { timing, elapsedMs: performance.now() - t, readAhead: ahead?.stats ?? null } : {}) };
   } finally {
-    await Promise.allSettled([reader?.cancel(), !committed && !abortedWithPlaceholder ? sink?.abort() : undefined]);
+    await Promise.allSettled([ahead?.close(), reader && timing ? releaseMkvInputReader(reader, "Ordered copy stopped") : reader?.cancel(),
+      !committed && !abortedWithPlaceholder ? sink?.abort() : undefined]);
     if (!committed && !abortedWithPlaceholder && directory) await directory.removeEntry(IO_OUTPUT_NAME);
   }
 }
@@ -104,7 +122,7 @@ scope.onmessage = event => {
   }
   if (used) { scope.postMessage({ error: "I/O control is single-use" }); return; }
   used = true;
-  void probe(event.data.mode, event.data.file, event.data.finalization).then(value => scope.postMessage({ value }),
+  void probe(event.data.mode, event.data.file, event.data.finalization, event.data.timing).then(value => scope.postMessage({ value }),
     error => scope.postMessage({ error: String(error).slice(0, 400) }));
 };
 scope.postMessage({ ready: true });
