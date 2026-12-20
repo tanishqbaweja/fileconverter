@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import { specialistSource, heapBytes, checkBinary } from "../scripts/lib/mkv-mpeg4-aac-build.mjs";
+
+const master = await readFile(new URL("../media/ffmpeg/within_remux.c", import.meta.url), "utf8");
+const source = specialistSource(master);
+test("private video+AAC wrapper is deterministic and pinned to an unmodified release source", () => {
+  assert.equal(createHash("sha256").update(source).digest("hex"), "8b2c5f853d71702182f3bd67e46ff376f6039ca0199b13d4c8d00d5b57f5aca6");
+  assert.throws(() => specialistSource(master + "\n"));
+  assert.match(source, /profile != 4 \|\| audio_bit_rate/);
+  assert.match(source, /codec_id != AV_CODEC_ID_HEVC &&\s+input_stream->codecpar->codec_id != AV_CODEC_ID_H264/);
+  assert.match(source, /output_stream->disposition = input_stream->disposition/);
+  assert.match(source, /av_packet_side_data_new\(&output_stream->codecpar->coded_side_data/);
+  assert.match(source, /frame_to_encode->pts = av_rescale_q\(source_pts/);
+});
+test("copy every AAC stream with an edit, not a packet duration equal to multi-packet priming", () => {
+  assert.match(source, /destination->codecpar->initial_padding = \(int\)skip/);
+  assert.match(source, /mp4_audio_map\[index\] = destination->index/);
+  assert.doesNotMatch(source, /input_packet->duration = exact_priming/);
+  assert.match(source, /frag_keyframe\+delay_moov\+default_base_moof/);
+  assert.match(source, /max_interleave_delta = AV_TIME_BASE/);
+  assert.match(source, /"frag_size", "1048576"/);
+  assert.match(source, /copy_chapters\(output_format, input_format\)/);
+});
+test("video specialist budget cannot silently grow or use the empty Wasm module", () => {
+  assert.equal(heapBytes, 96 * 1048576);
+  assert.throws(() => checkBinary(Buffer.from("0061736d01000000", "hex"), ""));
+});

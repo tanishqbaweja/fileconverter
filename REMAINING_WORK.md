@@ -1,5 +1,13 @@
 # Remaining work audit
 
+2026-12-20 UTC M-03/M-04/P-08 — the current MKV → MPEG-4 Part 2 MP4
+fallback re-encodes picture but drops **all** audio. Started a separate
+private native build for H.264/HEVC with copied AAC, based on the existing
+VPX timestamp/priming and chapter correction. Preserve actual packet
+durations: the original's 5,058 skipped samples span multiple AAC packets.
+No change to the held lossless profile or public binary. Build, real
+browser A/V alignment, quality, stress, recovery and release gates pending.
+
 2026-12-20 UTC M-03/P-06/T-07 — [offline replay](evidence/2026-12-20T15-05-59-196Z-m4a-original-summary.html)
 verified 223 valid full-tree observations across eight active windows
 and zero missing in-window, one missing outside. 231 focused tests,
