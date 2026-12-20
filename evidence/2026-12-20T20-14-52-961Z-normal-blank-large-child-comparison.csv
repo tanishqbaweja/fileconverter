@@ -1,0 +1,11 @@
+session,chrome,source,observedMs,blankMiB,maxActiveMiB,maxAfterBlankMiB,pid,role,childBornMs,childPeakMiB,childAtOwnActivePeakMiB,childPeakInJob,treeDeltaAtChildPeakMiB
+Older blank,157.0.8103.51,evidence/2026-11-16T00-35-35-988Z-normal-blank-large-child.json,241557,375.66796875,,238.39453125,11004,,120464,85.59375,,,45.5546875
+Older blank,157.0.8103.51,evidence/2026-11-16T00-35-35-988Z-normal-blank-large-child.json,241557,375.66796875,,238.39453125,10876,on_device_model.mojom.OnDeviceModelService,180480,279.0234375,,,238.39453125
+5.35 GB MP4,159.0.8154.110,evidence/2026-12-20T13-58-53-240Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json,294807,314.546875,171.51171875,347.00390625,15460,on_device_model.mojom.OnDeviceModelService,180175,269.2890625,,,347.00390625
+5.35 GB MP4 fresh,159.0.8154.110,evidence/2026-12-20T13-58-53-240Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json,64297,311.19921875,200.44140625,200.44140625,,,,,,,
+9.51 GB MP4,159.0.8154.110,evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats.json,183396,303.42578125,382.53515625,382.53515625,28740,on_device_model.mojom.OnDeviceModelService,180158,265.18359375,265.18359375,2,382.53515625
+MPEG-4 encode,159.0.8154.110,evidence/2026-12-20T16-43-03-385Z-mkv-mpeg4-original.json,193240,304.80078125,365.921875,365.921875,29632,,180723,270.80078125,236.7578125,,320.625
+Video + FLAC,159.0.8154.110,evidence/2026-12-20T18-30-18-460Z-video-flac-original.json,193030,301.125,380.3046875,380.3046875,40124,,180146,271.2890625,271.2890625,1,380.3046875
+MOV single,159.0.8154.110,evidence/2026-12-20T19-48-53-248Z-mkv-hevc-mov.json,684461,302.671875,170.26953125,336.88671875,2788,,180184,285.23046875,,,336.88671875
+MOV repeats,159.0.8154.110,evidence/2026-12-20T20-02-25-088Z-mkv-hevc-mov-repeats.json,194848,271.0234375,329.30859375,355.15625,22260,,181275,242.3046875,132.08203125,,355.15625
+Current blank,159.0.8154.110,evidence/2026-12-20T20-14-52-961Z-normal-blank-large-child.json,242921,308.6640625,,258.30078125,22864,on_device_model.mojom.OnDeviceModelService,180469,283.015625,,,258.30078125

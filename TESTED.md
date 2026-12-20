@@ -1,5 +1,18 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **Same-version Chrome control, no converter or selected media.**
+[Recorded session](evidence/2026-12-20T20-14-52-961Z-normal-blank-large-child.json) ·
+[Comparison](evidence/2026-12-20T20-14-52-961Z-normal-blank-large-child-comparison.html) · [Data](evidence/2026-12-20T20-14-52-961Z-normal-blank-large-child-comparison.json).
+Four minutes on about:blank. Normal headless Chrome 159 added 258.301 MiB
+over the first stable blank. The native-bracketed browser process query
+identified the on-device model service at 283.016 MiB at that peak. It
+started 180.469 s after the browser. 2,191 valid observations and six
+unavailable. All 40 observed births gone; no profile retained.
+The matching spike in the 5.35 GB MP4 test is independently identified
+from that test's CIM evidence. Roles in the full MOV, FLAC and MPEG-4
+failures remain unknown. No change to the 250 MiB rule. The no-app peak
+is neither a new baseline nor evidence of a conversion passing.
+
 2026-12-20 UTC **Private HEVC MOV repeat rejected; recovery passed**.
 [Report](evidence/2026-12-20T20-02-25-088Z-mkv-hevc-mov-repeats-summary.html) · [CSV](evidence/2026-12-20T20-02-25-088Z-mkv-hevc-mov-repeats-summary.csv) ·
 [JSON](evidence/2026-12-20T20-02-25-088Z-mkv-hevc-mov-repeats-summary.json). 1,409 active observations with

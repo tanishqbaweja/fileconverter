@@ -1,0 +1,411 @@
+{
+  "scope": "Selected, pinned traces. Not a prevalence estimate. All measured Chrome processes counted at the same time, no new acceptance decisions.",
+  "timing": "Each session retains its original blank and original job windows. A session peak includes post-job validation and cleanup.",
+  "role": "New direct children born after the blank and measured at or above 64 MiB in any phase. Unknown means no exact-birth proof.",
+  "sessions": [
+    {
+      "label": "Older blank",
+      "file": "evidence/2026-11-16T00-35-35-988Z-normal-blank-large-child.json",
+      "pin": "659ca570f0972f222650af5382bb0c3ef6c5189a214c944793db74c295f8c32b",
+      "browser": "157.0.8103.51",
+      "librarySha256": "32a0c2f1b144c2ad57dbb42a36c33c57e2f261c856f9bca7166fd8c9b70cbc00",
+      "archive": "evidence/2026-11-16T00-35-35-988Z-normal-blank-large-child-native.json.gz",
+      "runtimeMs": 241557,
+      "valid": 2196,
+      "missing": 1,
+      "blankMiB": 375.66796875,
+      "peakAfterBlankMiB": 238.39453125,
+      "jobs": [],
+      "children": [
+        {
+          "pid": 11004,
+          "creationFileTime": "134392630575162880",
+          "ageAtBirthMs": 120464,
+          "role": null,
+          "origin": "unknown",
+          "peak": {
+            "sequence": 1092,
+            "processMiB": 85.59375,
+            "treeAboveBlankMiB": 45.5546875,
+            "job": null
+          },
+          "activePeak": null
+        },
+        {
+          "pid": 10876,
+          "creationFileTime": "134392631175329684",
+          "ageAtBirthMs": 180480,
+          "role": "on_device_model.mojom.OnDeviceModelService",
+          "origin": "birth-matched CIM",
+          "peak": {
+            "sequence": 1653,
+            "processMiB": 279.0234375,
+            "treeAboveBlankMiB": 238.39453125,
+            "job": null
+          },
+          "activePeak": null
+        }
+      ]
+    },
+    {
+      "label": "5.35 GB MP4",
+      "file": "evidence/2026-12-20T13-58-53-240Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json",
+      "pin": "0c5b0a9fcb9e8c3655202926aa7b64edf63d3aa70cb3d6eb93e106218ca09f1e",
+      "browser": "159.0.8154.110",
+      "librarySha256": "fa51226062aeb2794845a2fdd29a1eabccb2878efe36dfa6c6103b4046d37fb0",
+      "archive": "evidence/2026-12-20T13-58-53-240Z-mkv-hevc-header-core-production-static-scale-5gb-repeats-production-direct-session1-native.json.gz",
+      "runtimeMs": 294807,
+      "valid": 2685,
+      "missing": 1,
+      "blankMiB": 314.546875,
+      "peakAfterBlankMiB": 347.00390625,
+      "jobs": [
+        {
+          "job": 1,
+          "valid": 475,
+          "unavailable": 0,
+          "peakSequence": 408,
+          "incrementalMiB": 171.51171875,
+          "overLimitSamples": 0,
+          "largestNewChildAtPeakMiB": null
+        },
+        {
+          "job": 2,
+          "valid": 797,
+          "unavailable": 0,
+          "peakSequence": 1084,
+          "incrementalMiB": 157.2578125,
+          "overLimitSamples": 0,
+          "largestNewChildAtPeakMiB": 42.703125
+        },
+        {
+          "job": 3,
+          "valid": 734,
+          "unavailable": 0,
+          "peakSequence": 2064,
+          "incrementalMiB": 137.54296875,
+          "overLimitSamples": 0,
+          "largestNewChildAtPeakMiB": null
+        }
+      ],
+      "children": [
+        {
+          "pid": 15460,
+          "creationFileTime": "134422489454246308",
+          "ageAtBirthMs": 180175,
+          "role": "on_device_model.mojom.OnDeviceModelService",
+          "origin": "birth-matched CIM",
+          "peak": {
+            "sequence": 1661,
+            "processMiB": 269.2890625,
+            "treeAboveBlankMiB": 347.00390625,
+            "job": null
+          },
+          "activePeak": null
+        }
+      ]
+    },
+    {
+      "label": "5.35 GB MP4 fresh",
+      "file": "evidence/2026-12-20T13-58-53-240Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json",
+      "pin": "0c5b0a9fcb9e8c3655202926aa7b64edf63d3aa70cb3d6eb93e106218ca09f1e",
+      "browser": "159.0.8154.110",
+      "librarySha256": "fa51226062aeb2794845a2fdd29a1eabccb2878efe36dfa6c6103b4046d37fb0",
+      "archive": "evidence/2026-12-20T13-58-53-240Z-mkv-hevc-header-core-production-static-scale-5gb-repeats-production-direct-session2-native.json.gz",
+      "runtimeMs": 64297,
+      "valid": 570,
+      "missing": 1,
+      "blankMiB": 311.19921875,
+      "peakAfterBlankMiB": 200.44140625,
+      "jobs": [
+        {
+          "job": 1,
+          "valid": 171,
+          "unavailable": 0,
+          "peakSequence": 264,
+          "incrementalMiB": 200.44140625,
+          "overLimitSamples": 0,
+          "largestNewChildAtPeakMiB": null
+        }
+      ],
+      "children": []
+    },
+    {
+      "label": "9.51 GB MP4",
+      "file": "evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats.json",
+      "pin": "798c685d4080dcbe2f36164d1dc49372f756f4dec87d0163d9a78a9178fd5d26",
+      "browser": "159.0.8154.110",
+      "librarySha256": "fa51226062aeb2794845a2fdd29a1eabccb2878efe36dfa6c6103b4046d37fb0",
+      "archive": "evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-production-direct-session1-native.json.gz",
+      "runtimeMs": 183396,
+      "valid": 1664,
+      "missing": 1,
+      "blankMiB": 303.42578125,
+      "peakAfterBlankMiB": 382.53515625,
+      "jobs": [
+        {
+          "job": 1,
+          "valid": 944,
+          "unavailable": 0,
+          "peakSequence": 434,
+          "incrementalMiB": 203.34375,
+          "overLimitSamples": 0,
+          "largestNewChildAtPeakMiB": null
+        },
+        {
+          "job": 2,
+          "valid": 319,
+          "unavailable": 0,
+          "peakSequence": 1647,
+          "incrementalMiB": 382.53515625,
+          "overLimitSamples": 9,
+          "largestNewChildAtPeakMiB": 265.18359375
+        }
+      ],
+      "children": [
+        {
+          "pid": 28740,
+          "creationFileTime": "134422496314635924",
+          "ageAtBirthMs": 180158,
+          "role": "on_device_model.mojom.OnDeviceModelService",
+          "origin": "bracketed CDP",
+          "peak": {
+            "sequence": 1647,
+            "processMiB": 265.18359375,
+            "treeAboveBlankMiB": 382.53515625,
+            "job": 2
+          },
+          "activePeak": {
+            "sequence": 1647,
+            "processMiB": 265.18359375,
+            "treeAboveBlankMiB": 382.53515625,
+            "job": 2
+          }
+        }
+      ]
+    },
+    {
+      "label": "MPEG-4 encode",
+      "file": "evidence/2026-12-20T16-43-03-385Z-mkv-mpeg4-original.json",
+      "pin": "0744ab015b2271924c684ddae0f3a297e72a131ea5ef4fa6e8038471cfb0d293",
+      "browser": "159.0.8154.110",
+      "librarySha256": "fa51226062aeb2794845a2fdd29a1eabccb2878efe36dfa6c6103b4046d37fb0",
+      "archive": "evidence/2026-12-20T16-43-03-385Z-mkv-mpeg4-original-native.ndjson.gz",
+      "runtimeMs": 193240,
+      "valid": 1739,
+      "missing": 1,
+      "blankMiB": 304.80078125,
+      "peakAfterBlankMiB": 365.921875,
+      "jobs": [
+        {
+          "job": 1,
+          "valid": 1452,
+          "unavailable": 0,
+          "peakSequence": 1635,
+          "incrementalMiB": 365.921875,
+          "overLimitSamples": 4,
+          "largestNewChildAtPeakMiB": 236.7578125
+        }
+      ],
+      "children": [
+        {
+          "pid": 29632,
+          "creationFileTime": "134422587826952105",
+          "ageAtBirthMs": 180723,
+          "role": null,
+          "origin": "unknown",
+          "peak": {
+            "sequence": 1640,
+            "processMiB": 270.80078125,
+            "treeAboveBlankMiB": 320.625,
+            "job": null
+          },
+          "activePeak": {
+            "sequence": 1635,
+            "processMiB": 236.7578125,
+            "treeAboveBlankMiB": 365.921875,
+            "job": 1
+          }
+        }
+      ]
+    },
+    {
+      "label": "Video + FLAC",
+      "file": "evidence/2026-12-20T18-30-18-460Z-video-flac-original.json",
+      "pin": "62c77fedcbdfb0d921d3c627b1ae51425f0a0d356c9dd9fa6c461db3f57594b2",
+      "browser": "159.0.8154.110",
+      "librarySha256": "fa51226062aeb2794845a2fdd29a1eabccb2878efe36dfa6c6103b4046d37fb0",
+      "archive": "evidence/2026-12-20T18-30-18-460Z-video-flac-original-native.ndjson.gz",
+      "runtimeMs": 193030,
+      "valid": 1756,
+      "missing": 0,
+      "blankMiB": 301.125,
+      "peakAfterBlankMiB": 380.3046875,
+      "jobs": [
+        {
+          "job": 1,
+          "valid": 1459,
+          "unavailable": 0,
+          "peakSequence": 1650,
+          "incrementalMiB": 380.3046875,
+          "overLimitSamples": 8,
+          "largestNewChildAtPeakMiB": 271.2890625
+        }
+      ],
+      "children": [
+        {
+          "pid": 40124,
+          "creationFileTime": "134422652067215402",
+          "ageAtBirthMs": 180146,
+          "role": null,
+          "origin": "unknown",
+          "peak": {
+            "sequence": 1650,
+            "processMiB": 271.2890625,
+            "treeAboveBlankMiB": 380.3046875,
+            "job": 1
+          },
+          "activePeak": {
+            "sequence": 1650,
+            "processMiB": 271.2890625,
+            "treeAboveBlankMiB": 380.3046875,
+            "job": 1
+          }
+        }
+      ]
+    },
+    {
+      "label": "MOV single",
+      "file": "evidence/2026-12-20T19-48-53-248Z-mkv-hevc-mov.json",
+      "pin": "83160b21e6567ae1f2a810d63545347dca94b6d860a4c300996a2eabc2800bd5",
+      "browser": "159.0.8154.110",
+      "librarySha256": "fa51226062aeb2794845a2fdd29a1eabccb2878efe36dfa6c6103b4046d37fb0",
+      "archive": "evidence/2026-12-20T19-48-53-248Z-mkv-hevc-mov-native.ndjson.gz",
+      "runtimeMs": 684461,
+      "valid": 6263,
+      "missing": 0,
+      "blankMiB": 302.671875,
+      "peakAfterBlankMiB": 336.88671875,
+      "jobs": [
+        {
+          "job": 1,
+          "valid": 127,
+          "unavailable": 0,
+          "peakSequence": 289,
+          "incrementalMiB": 170.26953125,
+          "overLimitSamples": 0,
+          "largestNewChildAtPeakMiB": null
+        }
+      ],
+      "children": [
+        {
+          "pid": 2788,
+          "creationFileTime": "134422699221579875",
+          "ageAtBirthMs": 180184,
+          "role": null,
+          "origin": "unknown",
+          "peak": {
+            "sequence": 1645,
+            "processMiB": 285.23046875,
+            "treeAboveBlankMiB": 336.88671875,
+            "job": null
+          },
+          "activePeak": null
+        }
+      ]
+    },
+    {
+      "label": "MOV repeats",
+      "file": "evidence/2026-12-20T20-02-25-088Z-mkv-hevc-mov-repeats.json",
+      "pin": "75a371f986e7550c36596d62b0cadd76c6ed3972b63fcc460e8185b5ee354767",
+      "browser": "159.0.8154.110",
+      "librarySha256": "fa51226062aeb2794845a2fdd29a1eabccb2878efe36dfa6c6103b4046d37fb0",
+      "archive": "evidence/2026-12-20T20-02-25-088Z-mkv-hevc-mov-repeats-native.json.gz",
+      "runtimeMs": 194848,
+      "valid": 1682,
+      "missing": 1,
+      "blankMiB": 271.0234375,
+      "peakAfterBlankMiB": 355.15625,
+      "jobs": [
+        {
+          "job": 1,
+          "valid": 337,
+          "unavailable": 0,
+          "peakSequence": 532,
+          "incrementalMiB": 181.94921875,
+          "overLimitSamples": 0,
+          "largestNewChildAtPeakMiB": null
+        },
+        {
+          "job": 2,
+          "valid": 322,
+          "unavailable": 0,
+          "peakSequence": 1016,
+          "incrementalMiB": 220.51171875,
+          "overLimitSamples": 0,
+          "largestNewChildAtPeakMiB": 47.0859375
+        },
+        {
+          "job": 3,
+          "valid": 295,
+          "unavailable": 0,
+          "peakSequence": 1576,
+          "incrementalMiB": 329.30859375,
+          "overLimitSamples": 9,
+          "largestNewChildAtPeakMiB": 132.08203125
+        }
+      ],
+      "children": [
+        {
+          "pid": 22260,
+          "creationFileTime": "134422707614462195",
+          "ageAtBirthMs": 181275,
+          "role": null,
+          "origin": "unknown",
+          "peak": {
+            "sequence": 1665,
+            "processMiB": 242.3046875,
+            "treeAboveBlankMiB": 355.15625,
+            "job": null
+          },
+          "activePeak": {
+            "sequence": 1576,
+            "processMiB": 132.08203125,
+            "treeAboveBlankMiB": 329.30859375,
+            "job": 3
+          }
+        }
+      ]
+    },
+    {
+      "label": "Current blank",
+      "file": "evidence/2026-12-20T20-14-52-961Z-normal-blank-large-child.json",
+      "pin": "16b8aac2fe108b7e193c3015eb54b91a4fb3371f11814b753004125d52fccc9b",
+      "browser": "159.0.8154.110",
+      "librarySha256": "fa51226062aeb2794845a2fdd29a1eabccb2878efe36dfa6c6103b4046d37fb0",
+      "archive": "evidence/2026-12-20T20-14-52-961Z-normal-blank-large-child-native.json.gz",
+      "runtimeMs": 242921,
+      "valid": 2191,
+      "missing": 6,
+      "blankMiB": 308.6640625,
+      "peakAfterBlankMiB": 258.30078125,
+      "jobs": [],
+      "children": [
+        {
+          "pid": 22864,
+          "creationFileTime": "134422714773854071",
+          "ageAtBirthMs": 180469,
+          "role": "on_device_model.mojom.OnDeviceModelService",
+          "origin": "bracketed CDP",
+          "peak": {
+            "sequence": 1643,
+            "processMiB": 283.015625,
+            "treeAboveBlankMiB": 258.30078125,
+            "job": null
+          },
+          "activePeak": null
+        }
+      ]
+    }
+  ]
+}

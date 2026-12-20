@@ -4,6 +4,20 @@ Updated 2026-12-20 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Current Chrome 159 blank control • 258.301 MiB above blank with no converter
+
+[Comparison](evidence/2026-12-20T20-14-52-961Z-normal-blank-large-child-comparison.html) · [Native control](evidence/2026-12-20T20-14-52-961Z-normal-blank-large-child.json).
+At 180.469 s the on-device model service appeared on about:blank.
+The same installed Chrome library was used for both MOV runs and the
+MP4 scale checks. The 5.35 GB spike previously marked unknown is now
+identified by its own creation-matched CIM record. The MOV repeat
+still has no such proof. The publication harness now uses the fast
+native-bracketed role check across all phases for large jobs.
+Do not infer that future app changes alone can guarantee a ceiling
+below the observed no-app peak. No process exemptions, delayed starts,
+larger blank baseline or release decision. Recheck without opening
+Chrome: `node scripts/report-late-chromium-child.mjs --check`.
+
 ## Full original → MOV • correct contents, repeat memory failure
 
 [Repeats and recovery](evidence/2026-12-20T20-02-25-088Z-mkv-hevc-mov-repeats-summary.html). Five exact full saves across
@@ -170,7 +184,8 @@ large MKV results below remain historical, not acceptance for this revision.
 Normal Chrome 159 passed the first 9.51 GB save (102.810 s, 203.344 MiB)
 but the second exceeded 250 MiB. A birth-matched on-device model service
 used 265.184 MiB at the 382.535 MiB full-tree peak. The 5.35 GB run also
-had a separate unidentified spike to 347.004 MiB between conversions.
+had a separate spike to 347.004 MiB between conversions, now matched
+to the model service via that session's saved native and CIM records.
 The app's bounded queue and 24 MiB Wasm are not large enough to explain
 or fix the 132.535 MiB overage. Earlier blank control:
 [no selected media, earlier Chrome](evidence/2026-10-22-chromium-startup-model-service.json).

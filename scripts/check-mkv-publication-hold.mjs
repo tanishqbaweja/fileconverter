@@ -16,6 +16,7 @@ import { inspectInstalledChromePin } from "./lib/installed-chrome-pin.mjs";
 import { inspectStressHostMemory } from "./lib/host-memory-preflight.mjs";
 import { queryReliableProcessIdentity } from "./lib/reliable-owned-identity.mjs";
 import { startClassifiedChromiumMemoryMonitor } from "./lib/birth-type-capture.mjs";
+import { createChromiumBurstRoleWitness } from "./lib/chromium-burst-role-witness.mjs";
 import { checkedOriginal, checkProtectedMov, settleTree } from "./lib/protected-mkv-mov.mjs";
 import { checkElementaryVideo, prepareElementaryVideo } from "./lib/check-elementary-video.mjs";
 import { checkMediaBatch, prepareMediaBatch } from "./lib/check-media-batch.mjs";
@@ -72,10 +73,14 @@ const report = { schemaVersion: 1, startedAt: new Date().toISOString(), scope: "
   headless: true, windowsHide: true, conversions: 0, publicEngineReplacement: false, wholeGoalComplete: false, failures: [], requests: 0, forbiddenRequests: [], sourcePins: {} };
 let runtime, server, child, browser, identity, monitor;
 const samples = [];
-let draining, journal;
+let draining, journal, roleSession, roleWitness;
 async function drain() {
   if (!monitor) return;
   draining ??= monitor.drain().then(async batch => {
+    // Observe new large children across every phase, including validation
+    // and cleanup. This does not wait for CDP, alter rows or gate a job.
+    try { roleWitness?.observe(batch.samples, () => true); }
+    catch { report.burstRoleWitnessUnavailable = true; }
     if (journal) {
       await journal.consume(batch);
       samples.push(...batch.samples);
@@ -269,6 +274,16 @@ try {
     // or choosing between baselines. Stop at the first stable window.
     if (report.isoRecovery) report.blankTimeoutMs = 90000;
     report.blank = await settleTree(drain, samples, report.blankTimeoutMs);
+    if (journaled || hevcSeries || fullM4a || runMov) {
+      const script = "scripts/lib/chromium-burst-role-witness.mjs";
+      report.sourcePins[script] = sha(await readFile(path.join(root, script)));
+      try {
+        roleSession = await browser.newBrowserCDPSession();
+        const blankRow = samples.findLast(s => s.timestamp === report.blank.lastTimestamp);
+        roleWitness = createChromiumBurstRoleWitness({ rootPid: identity.pid, blankRow,
+          query: () => roleSession.send("SystemInfo.getProcessInfo") });
+      } catch { report.burstRoleWitnessUnavailable = true; }
+    }
     await context.addInitScript(`window.__WITHIN_AUDIO_VALIDATION_CHUNK__=(${encodeBoundedValidationChunk.toString()});`);
     await page.goto(server.baseURL + (mediaBatch || subrip === "picker" ? "/" :
       hevcMov ? hevcMovQuery : isoClock ? isoQuery : mpeg4 ? specialistQuery : "/?test=1&directory=1"));
@@ -442,6 +457,12 @@ finally {
   // to close the owned browser and reconcile its observed process births.
   try { await drain(); }
   catch (error) { report.failures.push("Final memory drain: " + error); process.exitCode = 1; }
+  try {
+    if (roleWitness) report.burstRoleWitness = roleWitness.close();
+  } catch { report.burstRoleWitnessUnavailable = true; }
+  finally {
+    if (roleSession) await roleSession.detach().catch(() => { report.burstRoleWitnessUnavailable = true; });
+  }
   try {
     if (identity) {
       const census = journal?.census() ?? samples;

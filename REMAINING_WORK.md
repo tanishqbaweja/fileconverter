@@ -1,5 +1,33 @@
 # Remaining work audit
 
+2026-12-20 UTC P-08 — [Chrome 159 blank control](evidence/2026-12-20T20-14-52-961Z-normal-blank-large-child.json)
+and [nine-session comparison](evidence/2026-12-20T20-14-52-961Z-normal-blank-large-child-comparison.html). Same installed
+Chrome library as the full MOV. Normal services, headless, about:blank
+for 240.222 s. No converter, file selection or job. First stable blank
+308.664 MiB; later tree increase 258.301 MiB. The browser's own model
+service appeared at 180.469 s and occupied 283.016 MiB at the simultaneous
+peak. CDP response bracketed by the exact native root and child births.
+2,191 valid readings, six unavailable, all 40 observed births gone,
+profile removed. No diagnostic value is an acceptance baseline.
+The 5.35 GB MP4's between-job child is now independently confirmed by
+its own CIM record; 9.51 GB by its own CDP record. The third MOV, FLAC
+and MPEG-4 child roles remain unknown. A smaller Wasm heap cannot
+guarantee a whole-tree ceiling that this installation can breach with
+no app. Do not delay jobs around the service, disable it, or rerun
+unchanged conversions. Continue other release work under the same cap.
+The private H.264 and HEVC timing profiles now require JSPI and BYOB
+explicitly. 66 planning/build/worker/capability checks passed.
+
+2026-12-20 UTC P-08 — extended the publication runner to collect
+birth-bracketed CDP role evidence throughout the full-source MOV,
+MPEG-4, video FLAC and M4A sessions. Previously only the separate
+MP4 scale runner captured this witness; the MOV child could not be
+classified retrospectively. Maximum four requests, one in flight,
+64 MiB new-child trigger. No process, time window, threshold or
+memory sample changed or omitted. 22 focused checks plus lint passed.
+Comparing retained traces against a new no-app same-version Chrome
+159 control; the older four-minute control was Chrome 157.
+
 2026-12-20 UTC P-08/T-07 — [recovery](evidence/2026-12-20T20-07-27-735Z-mkv-hevc-mov-recovery.json) passed.
 Cancel after 45,374,928 acknowledged bytes, complete identical save,
 rejected bounded write, complete identical save. Neither interruption
