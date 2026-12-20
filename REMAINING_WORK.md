@@ -1,5 +1,29 @@
 # Remaining work audit
 
+2026-12-20 UTC P-08/T-07 — [recovery](evidence/2026-12-20T20-07-27-735Z-mkv-hevc-mov-recovery.json) passed.
+Cancel after 45,374,928 acknowledged bytes, complete identical save,
+rejected bounded write, complete identical save. Neither interruption
+left content. 455/455 active readings, peak 171.461 MiB and worst
+cleanup 56.656 MiB. All 44 observed births and owned data gone. No
+forbidden requests. Original unchanged. [Report](evidence/2026-12-20T20-02-25-088Z-mkv-hevc-mov-repeats-summary.html) includes
+the failed same-page third repeat — no publication. 440/440 tests
+passed, lint clean. Recheck via `node scripts/report-hevc-mov-series.mjs --check`.
+Next: investigate the three-minute child across existing full-size
+traces, retaining its entire cost. No retry of identical workloads
+without a material improvement. No browser service exclusions.
+
+2026-12-20 UTC P-08/M-03 — [full MOV repeats](evidence/2026-12-20T20-02-25-088Z-mkv-hevc-mov-repeats.json)
+**failed**. First two 2,962,296,028 B saves exactly matched the decoded
+MOV; 36.351 s/181.949 MiB and 34.918 s/220.512 MiB. Third cancelled
+at 2,589,574,354 B observed. Replay of 295/295 active readings: nine
+above limit, peak 329.309 MiB. Cleanup 274.359 MiB above idle masked
+the earlier stop in the assertion; now keep both reasons. PID 22260
+appeared ~181.27 s after the root; 132.082 MiB at the active peak and
+240.543 MiB at the final stable endpoint. Classification unavailable.
+No service attribution or exclusion. 49 births, profile and all complete
+and partial files gone; original unchanged. No unchanged repeat retry.
+Separate cancel/reject recovery does not erase this failure.
+
 2026-12-20 UTC M-03/P-08/T-07 — [full HEVC MOV passed](evidence/2026-12-20T19-48-53-248Z-mkv-hevc-mov.json)
 [comparison](evidence/2026-12-20T19-48-53-248Z-mkv-hevc-mov-summary.html) · [names](evidence/2026-12-20T19-51-49-009Z-hevc-mov-names.json).
 Headless Chrome 159, normal services, full original through production

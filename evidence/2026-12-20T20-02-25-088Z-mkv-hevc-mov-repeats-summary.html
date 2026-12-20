@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Full MOV repeat and recovery · 20 Dec 2026</title>
+<style>body{max-width:66rem;margin:2rem auto;padding:0 1rem;color:#203645;font:16px/1.5 system-ui}
+h1{line-height:1.1}p{max-width:90ch}div{overflow:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:.45rem;border-bottom:1px solid #cddddd;text-align:right;white-space:nowrap}th:first-child{text-align:left}
+meter{width:7rem}a{color:#00625c}.fail{color:#9d2f1a}</style>
+<main><h1>MKV → MOV · third save exceeded memory limit</h1>
+<p>Chrome 159 · private stream copy · full 2,958,573,265-byte source · no release.
+Both repeat saves and both recovery saves matched the entire independently decoded MOV.
+The third repeat was cancelled. No partial or completed output was retained.</p>
+<div><table><thead><tr><th>Session</th><th>Action</th><th>State</th><th>Saved bytes</th><th>Worker s</th><th>Input MiB/s</th><th>Peak vs blank</th><th>Cleanup vs idle</th></tr></thead>
+<tbody><tr class=""><th>repeats 1</th><td>save</td><td>complete</td><td>2962296028</td><td>36.351</td><td>77.618</td>
+<td><meter min="0" max="350" high="250" optimum="0" value="181.949"></meter> 181.949</td><td><meter min="0" max="300" high="96" optimum="0" value="5.918"></meter> 5.918</td></tr><tr class=""><th>repeats 2</th><td>save</td><td>complete</td><td>2962296028</td><td>34.918</td><td>80.803</td>
+<td><meter min="0" max="350" high="250" optimum="0" value="220.512"></meter> 220.512</td><td><meter min="0" max="300" high="96" optimum="0" value="11.551"></meter> 11.551</td></tr><tr class="fail"><th>repeats 3</th><td>save</td><td>limit stop</td><td>—</td><td>31.434</td><td>—</td>
+<td><meter min="0" max="350" high="250" optimum="0" value="329.309"></meter> 329.309</td><td><meter min="0" max="300" high="96" optimum="0" value="274.359"></meter> 274.359</td></tr><tr class=""><th>recovery 1</th><td>cancel</td><td>cancelled</td><td>—</td><td>0.444</td><td>—</td>
+<td><meter min="0" max="350" high="250" optimum="0" value="117.711"></meter> 117.711</td><td><meter min="0" max="300" high="96" optimum="0" value="6.535"></meter> 6.535</td></tr><tr class=""><th>recovery 2</th><td>save</td><td>complete</td><td>2962296028</td><td>17.72</td><td>159.225</td>
+<td><meter min="0" max="350" high="250" optimum="0" value="150.492"></meter> 150.492</td><td><meter min="0" max="300" high="96" optimum="0" value="21.293"></meter> 21.293</td></tr><tr class=""><th>recovery 3</th><td>reject</td><td>error</td><td>—</td><td>0.193</td><td>—</td>
+<td><meter min="0" max="350" high="250" optimum="0" value="131.602"></meter> 131.602</td><td><meter min="0" max="300" high="96" optimum="0" value="33.898"></meter> 33.898</td></tr><tr class=""><th>recovery 4</th><td>save</td><td>complete</td><td>2962296028</td><td>29.143</td><td>96.816</td>
+<td><meter min="0" max="350" high="250" optimum="0" value="171.461"></meter> 171.461</td><td><meter min="0" max="300" high="96" optimum="0" value="56.656"></meter> 56.656</td></tr></tbody></table></div>
+<p>Complete Chrome tree: peak private MiB above the same session's stable blank (limit 250). After cleanup: stable private MiB above loaded idle (limit 96). For interrupted jobs the worker time is the last observed elapsed time, not a completed conversion.</p>
+<p>Third repeat: 9 readings above limit. A new child process used 132.082 MiB at peak and 240.543 MiB at the cleanup endpoint. Its role could not be verified. It is included.</p>
+<p><a href="2026-12-20T19-48-53-248Z-mkv-hevc-mov-summary.html">Full decode</a> · <a href="2026-12-20T20-02-25-088Z-mkv-hevc-mov-repeats.json">Repeat receipt</a> ·
+<a href="2026-12-20T20-07-27-735Z-mkv-hevc-mov-recovery.json">Recovery receipt</a> · <a href="2026-12-20T20-02-25-088Z-mkv-hevc-mov-repeats-summary.json">JSON + processes</a> · <a href="2026-12-20T20-02-25-088Z-mkv-hevc-mov-repeats-summary.csv">Active samples</a></p></main></html>

@@ -1,5 +1,14 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **Private HEVC MOV repeat rejected; recovery passed**.
+[Report](evidence/2026-12-20T20-02-25-088Z-mkv-hevc-mov-repeats-summary.html) · [CSV](evidence/2026-12-20T20-02-25-088Z-mkv-hevc-mov-repeats-summary.csv) ·
+[JSON](evidence/2026-12-20T20-02-25-088Z-mkv-hevc-mov-repeats-summary.json). 1,409 active observations with
+none missing. 36.351 and 34.918 s complete saves; the third stopped
+above 250 MiB (329.309 MiB peak). The new unclassified child process
+counted in full. Separate cancellation and write rejection left no
+content; both next files matched the independently decoded reference
+in 17.720 and 29.143 s. No outputs retained or new public profile.
+
 2026-12-20 UTC **Full HEVC MKV → MOV, first successful private save**.
 [Comparison](evidence/2026-12-20T19-48-53-248Z-mkv-hevc-mov-summary.html) ·
 [CSV](evidence/2026-12-20T19-48-53-248Z-mkv-hevc-mov-summary.csv) ·

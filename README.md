@@ -900,6 +900,12 @@ identity, an unchanged engine, the original source and an independently
 checked serialized edit list. Memory, cleanup and privacy are checked
 separately on every job.
 
+The [corrected full save](evidence/2026-12-20T19-48-53-248Z-mkv-hevc-mov-summary.html) passed
+independent verification, including every frame and decoded audio.
+[Recovery passed, but repeated saves did not](evidence/2026-12-20T20-02-25-088Z-mkv-hevc-mov-repeats-summary.html):
+the third same-session job reached 329.309 MiB over blank and was
+cancelled. The full HEVC MOV writer remains private.
+
 ### Optional CPU-only Colab verification
 
 The [fixture generator](scripts/colab-mkv-fixture.py) runs in a fresh CPU

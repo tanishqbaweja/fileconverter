@@ -4,7 +4,16 @@ Updated 2026-12-20 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
-## Full original → MOV • private HEVC timing and track roles passed once
+## Full original → MOV • correct contents, repeat memory failure
+
+[Repeats and recovery](evidence/2026-12-20T20-02-25-088Z-mkv-hevc-mov-repeats-summary.html). Five exact full saves across
+three fresh Chrome sessions including the independently decoded one.
+The third same-page repeat was cancelled at 329.309 MiB over blank;
+cleanup was 274.359 MiB over loaded idle. A new child appeared 181 s
+after Chrome launch; subtype unavailable, not proven to be the model
+service. The independent cancellation and write-rejection recoveries
+passed. Do not retry unchanged, remove Chrome services, or count the
+fresh runs as three consecutive successes. The public hold stands.
 
 [Graph and comparison](evidence/2026-12-20T19-48-53-248Z-mkv-hevc-mov-summary.html) ·
 [Full job](evidence/2026-12-20T19-48-53-248Z-mkv-hevc-mov.json) · [Name atoms](evidence/2026-12-20T19-51-49-009Z-hevc-mov-names.json).
@@ -15,8 +24,9 @@ private engine only. No public change, MP4 near-10 GB fix or transcode.
 Do not repeat the full decode for identical files. Verify offline:
 `node scripts/report-mkv-hevc-mov.mjs --check` and
 `node --test tests/mkv-hevc-mov.test.mjs`. The latter binds track name
-proof to the exact file identity, SHA and validation time. Full same-page
-repeat and interruption checks are separate. No manual OS picker claim.
+proof to the exact file identity, SHA and validation time. Replay
+the series via `node scripts/report-hevc-mov-series.mjs --check`.
+No manual OS picker claim.
 
 ## MKV H.264 + AAC timing • 403 public profiles unchanged
 

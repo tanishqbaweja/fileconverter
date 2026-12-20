@@ -1,0 +1,761 @@
+{
+  "publicAcceptance": false,
+  "repeats": "failed-private-hevc-mov",
+  "recovery": "passed-private-hevc-mov-recovery",
+  "independentlyDecoded": {
+    "file": "evidence/2026-12-20T19-48-53-248Z-mkv-hevc-mov.json",
+    "pin": "83160b21e6567ae1f2a810d63545347dca94b6d860a4c300996a2eabc2800bd5",
+    "bytes": 2962296028,
+    "sha256": "ee57026facf53c91d8f1c3e8646165f5a4966aeee924ca0d00e49981fd646c87"
+  },
+  "rejected": {
+    "samples": 295,
+    "over": 9,
+    "peakMiB": 329.30859375,
+    "firstOverAt": "2026-12-20T20:06:02.6679613Z",
+    "child": {
+      "pid": 22260,
+      "type": null,
+      "bornAt": "2026-12-20T20:06:01.4462195Z",
+      "atPeakMiB": 132.08203125,
+      "atCleanupEndpointMiB": 240.54296875
+    }
+  },
+  "rows": [
+    {
+      "name": "repeats 1",
+      "action": "save",
+      "state": "complete",
+      "outputBytesObserved": 2962296028,
+      "savedBytes": 2962296028,
+      "sha256": "ee57026facf53c91d8f1c3e8646165f5a4966aeee924ca0d00e49981fd646c87",
+      "workerSeconds": 36.351,
+      "windowSeconds": 36.746,
+      "inputMiBps": 77.618,
+      "blankMiB": 271.023,
+      "loadedMiB": 350.039,
+      "loadedOverBlankMiB": 79.016,
+      "peakPrivateMiB": 452.973,
+      "incrementalMiB": 181.949,
+      "overIdleMiB": 102.934,
+      "cleanupOverIdleMiB": 5.918,
+      "peakRssMiB": 875.945,
+      "activeSamples": 337,
+      "missing": 0,
+      "overLimit": 0,
+      "peakQueueBytes": 1048576,
+      "peakPending": 1,
+      "partialContentRemoved": true,
+      "processes": [
+        {
+          "pid": 2184,
+          "birth": "134422705814253212",
+          "privateMiB": 81.082,
+          "rssMiB": 104.625
+        },
+        {
+          "pid": 9504,
+          "birth": "134422705819090360",
+          "privateMiB": 18.828,
+          "rssMiB": 38.23
+        },
+        {
+          "pid": 12048,
+          "birth": "134422705801719032",
+          "privateMiB": 70.984,
+          "rssMiB": 175.438
+        },
+        {
+          "pid": 15908,
+          "birth": "134422705802914612",
+          "privateMiB": 2.699,
+          "rssMiB": 9.754
+        },
+        {
+          "pid": 18460,
+          "birth": "134422706205710095",
+          "privateMiB": 14.09,
+          "rssMiB": 29.164
+        },
+        {
+          "pid": 22872,
+          "birth": "134422705820413262",
+          "privateMiB": 19.344,
+          "rssMiB": 40.324
+        },
+        {
+          "pid": 27936,
+          "birth": "134422705814665027",
+          "privateMiB": 7.754,
+          "rssMiB": 17.172
+        },
+        {
+          "pid": 28976,
+          "birth": "134422706214372489",
+          "privateMiB": 20.34,
+          "rssMiB": 43.816
+        },
+        {
+          "pid": 29148,
+          "birth": "134422705903886239",
+          "privateMiB": 157.922,
+          "rssMiB": 213.258
+        },
+        {
+          "pid": 35892,
+          "birth": "134422705815832324",
+          "privateMiB": 27.824,
+          "rssMiB": 64.012
+        },
+        {
+          "pid": 37208,
+          "birth": "134422705814321519",
+          "privateMiB": 13.441,
+          "rssMiB": 39.02
+        },
+        {
+          "pid": 39452,
+          "birth": "134422705820156586",
+          "privateMiB": 18.664,
+          "rssMiB": 38.082
+        }
+      ]
+    },
+    {
+      "name": "repeats 2",
+      "action": "save",
+      "state": "complete",
+      "outputBytesObserved": 2962296028,
+      "savedBytes": 2962296028,
+      "sha256": "ee57026facf53c91d8f1c3e8646165f5a4966aeee924ca0d00e49981fd646c87",
+      "workerSeconds": 34.918,
+      "windowSeconds": 35.207,
+      "inputMiBps": 80.803,
+      "blankMiB": 271.023,
+      "loadedMiB": 350.039,
+      "loadedOverBlankMiB": 79.016,
+      "peakPrivateMiB": 491.535,
+      "incrementalMiB": 220.512,
+      "overIdleMiB": 141.496,
+      "cleanupOverIdleMiB": 11.551,
+      "peakRssMiB": 857.895,
+      "activeSamples": 322,
+      "missing": 0,
+      "overLimit": 0,
+      "peakQueueBytes": 1048576,
+      "peakPending": 1,
+      "partialContentRemoved": true,
+      "processes": [
+        {
+          "pid": 2184,
+          "birth": "134422705814253212",
+          "privateMiB": 84.082,
+          "rssMiB": 107.613
+        },
+        {
+          "pid": 5244,
+          "birth": "134422707014272542",
+          "privateMiB": 47.086,
+          "rssMiB": 50.402
+        },
+        {
+          "pid": 9504,
+          "birth": "134422705819090360",
+          "privateMiB": 18.828,
+          "rssMiB": 38.23
+        },
+        {
+          "pid": 12048,
+          "birth": "134422705801719032",
+          "privateMiB": 74.688,
+          "rssMiB": 177.617
+        },
+        {
+          "pid": 15908,
+          "birth": "134422705802914612",
+          "privateMiB": 2.699,
+          "rssMiB": 9.754
+        },
+        {
+          "pid": 18460,
+          "birth": "134422706205710095",
+          "privateMiB": 14.09,
+          "rssMiB": 29.191
+        },
+        {
+          "pid": 22872,
+          "birth": "134422705820413262",
+          "privateMiB": 19.344,
+          "rssMiB": 40.324
+        },
+        {
+          "pid": 27936,
+          "birth": "134422705814665027",
+          "privateMiB": 7.754,
+          "rssMiB": 17.172
+        },
+        {
+          "pid": 28976,
+          "birth": "134422706214372489",
+          "privateMiB": 20.34,
+          "rssMiB": 43.867
+        },
+        {
+          "pid": 29148,
+          "birth": "134422705903886239",
+          "privateMiB": 146.219,
+          "rssMiB": 203.848
+        },
+        {
+          "pid": 35892,
+          "birth": "134422705815832324",
+          "privateMiB": 24.293,
+          "rssMiB": 62.648
+        },
+        {
+          "pid": 37208,
+          "birth": "134422705814321519",
+          "privateMiB": 13.449,
+          "rssMiB": 39.145
+        },
+        {
+          "pid": 39452,
+          "birth": "134422705820156586",
+          "privateMiB": 18.664,
+          "rssMiB": 38.082
+        }
+      ]
+    },
+    {
+      "name": "repeats 3",
+      "action": "save",
+      "state": "limit stop",
+      "outputBytesObserved": 2589574354,
+      "savedBytes": null,
+      "sha256": null,
+      "workerSeconds": 31.434,
+      "windowSeconds": 32.324,
+      "inputMiBps": null,
+      "blankMiB": 271.023,
+      "loadedMiB": 350.039,
+      "loadedOverBlankMiB": 79.016,
+      "peakPrivateMiB": 600.332,
+      "incrementalMiB": 329.309,
+      "overIdleMiB": 250.293,
+      "cleanupOverIdleMiB": 274.359,
+      "peakRssMiB": 947.07,
+      "activeSamples": 295,
+      "missing": 0,
+      "overLimit": 9,
+      "peakQueueBytes": 1048576,
+      "peakPending": 1,
+      "partialContentRemoved": true,
+      "processes": [
+        {
+          "pid": 2184,
+          "birth": "134422705814253212",
+          "privateMiB": 99.055,
+          "rssMiB": 121.996
+        },
+        {
+          "pid": 9504,
+          "birth": "134422705819090360",
+          "privateMiB": 18.828,
+          "rssMiB": 38.23
+        },
+        {
+          "pid": 12048,
+          "birth": "134422705801719032",
+          "privateMiB": 78.645,
+          "rssMiB": 180.512
+        },
+        {
+          "pid": 15908,
+          "birth": "134422705802914612",
+          "privateMiB": 2.656,
+          "rssMiB": 9.75
+        },
+        {
+          "pid": 18460,
+          "birth": "134422706205710095",
+          "privateMiB": 14.09,
+          "rssMiB": 29.191
+        },
+        {
+          "pid": 22260,
+          "birth": "134422707614462195",
+          "privateMiB": 132.082,
+          "rssMiB": 119.008
+        },
+        {
+          "pid": 22872,
+          "birth": "134422705820413262",
+          "privateMiB": 19.344,
+          "rssMiB": 40.324
+        },
+        {
+          "pid": 27936,
+          "birth": "134422705814665027",
+          "privateMiB": 7.688,
+          "rssMiB": 17.105
+        },
+        {
+          "pid": 28976,
+          "birth": "134422706214372489",
+          "privateMiB": 20.34,
+          "rssMiB": 43.867
+        },
+        {
+          "pid": 29148,
+          "birth": "134422705903886239",
+          "privateMiB": 151.328,
+          "rssMiB": 207.242
+        },
+        {
+          "pid": 35892,
+          "birth": "134422705815832324",
+          "privateMiB": 24.293,
+          "rssMiB": 62.656
+        },
+        {
+          "pid": 37208,
+          "birth": "134422705814321519",
+          "privateMiB": 13.32,
+          "rssMiB": 39.105
+        },
+        {
+          "pid": 39452,
+          "birth": "134422705820156586",
+          "privateMiB": 18.664,
+          "rssMiB": 38.082
+        }
+      ]
+    },
+    {
+      "name": "recovery 1",
+      "action": "cancel",
+      "state": "cancelled",
+      "outputBytesObserved": 65857098,
+      "savedBytes": null,
+      "sha256": null,
+      "workerSeconds": 0.444,
+      "windowSeconds": 0.891,
+      "inputMiBps": null,
+      "blankMiB": 303.766,
+      "loadedMiB": 349.355,
+      "loadedOverBlankMiB": 45.59,
+      "peakPrivateMiB": 421.477,
+      "incrementalMiB": 117.711,
+      "overIdleMiB": 72.121,
+      "cleanupOverIdleMiB": 6.535,
+      "peakRssMiB": 818.668,
+      "activeSamples": 8,
+      "missing": 0,
+      "overLimit": 0,
+      "peakQueueBytes": 1048576,
+      "peakPending": 1,
+      "partialContentRemoved": true,
+      "processes": [
+        {
+          "pid": 5388,
+          "birth": "134422708727151780",
+          "privateMiB": 13.98,
+          "rssMiB": 28.918
+        },
+        {
+          "pid": 9772,
+          "birth": "134422708605552830",
+          "privateMiB": 18.66,
+          "rssMiB": 38
+        },
+        {
+          "pid": 11988,
+          "birth": "134422708791554676",
+          "privateMiB": 3.105,
+          "rssMiB": 14.934
+        },
+        {
+          "pid": 17512,
+          "birth": "134422708600015512",
+          "privateMiB": 98.457,
+          "rssMiB": 121.758
+        },
+        {
+          "pid": 18580,
+          "birth": "134422708792128563",
+          "privateMiB": 3.039,
+          "rssMiB": 14.898
+        },
+        {
+          "pid": 19392,
+          "birth": "134422708604447919",
+          "privateMiB": 18.836,
+          "rssMiB": 38.188
+        },
+        {
+          "pid": 24384,
+          "birth": "134422708600432491",
+          "privateMiB": 7.883,
+          "rssMiB": 17.23
+        },
+        {
+          "pid": 27644,
+          "birth": "134422708651813772",
+          "privateMiB": 20.246,
+          "rssMiB": 43.77
+        },
+        {
+          "pid": 28024,
+          "birth": "134422708648303242",
+          "privateMiB": 104.535,
+          "rssMiB": 147.984
+        },
+        {
+          "pid": 32048,
+          "birth": "134422708595159940",
+          "privateMiB": 61.223,
+          "rssMiB": 166.695
+        },
+        {
+          "pid": 33312,
+          "birth": "134422708791312962",
+          "privateMiB": 3.367,
+          "rssMiB": 15.801
+        },
+        {
+          "pid": 37772,
+          "birth": "134422708595647089",
+          "privateMiB": 2.738,
+          "rssMiB": 9.766
+        },
+        {
+          "pid": 39620,
+          "birth": "134422708605565586",
+          "privateMiB": 19.16,
+          "rssMiB": 40.063
+        },
+        {
+          "pid": 40628,
+          "birth": "134422708791860972",
+          "privateMiB": 3.629,
+          "rssMiB": 17.246
+        },
+        {
+          "pid": 40792,
+          "birth": "134422708601186489",
+          "privateMiB": 28.363,
+          "rssMiB": 63.352
+        },
+        {
+          "pid": 41336,
+          "birth": "134422708600153828",
+          "privateMiB": 14.254,
+          "rssMiB": 39.348
+        }
+      ]
+    },
+    {
+      "name": "recovery 2",
+      "action": "save",
+      "state": "complete",
+      "outputBytesObserved": 2962296028,
+      "savedBytes": 2962296028,
+      "sha256": "ee57026facf53c91d8f1c3e8646165f5a4966aeee924ca0d00e49981fd646c87",
+      "workerSeconds": 17.72,
+      "windowSeconds": 18.87,
+      "inputMiBps": 159.225,
+      "blankMiB": 303.766,
+      "loadedMiB": 349.355,
+      "loadedOverBlankMiB": 45.59,
+      "peakPrivateMiB": 454.258,
+      "incrementalMiB": 150.492,
+      "overIdleMiB": 104.902,
+      "cleanupOverIdleMiB": 21.293,
+      "peakRssMiB": 817.422,
+      "activeSamples": 173,
+      "missing": 0,
+      "overLimit": 0,
+      "peakQueueBytes": 1048576,
+      "peakPending": 1,
+      "partialContentRemoved": true,
+      "processes": [
+        {
+          "pid": 5388,
+          "birth": "134422708727151780",
+          "privateMiB": 13.98,
+          "rssMiB": 28.918
+        },
+        {
+          "pid": 9772,
+          "birth": "134422708605552830",
+          "privateMiB": 18.66,
+          "rssMiB": 38.043
+        },
+        {
+          "pid": 17512,
+          "birth": "134422708600015512",
+          "privateMiB": 84.375,
+          "rssMiB": 107.828
+        },
+        {
+          "pid": 19392,
+          "birth": "134422708604447919",
+          "privateMiB": 18.836,
+          "rssMiB": 38.234
+        },
+        {
+          "pid": 24384,
+          "birth": "134422708600432491",
+          "privateMiB": 7.883,
+          "rssMiB": 17.23
+        },
+        {
+          "pid": 27644,
+          "birth": "134422708651813772",
+          "privateMiB": 20.246,
+          "rssMiB": 43.813
+        },
+        {
+          "pid": 28024,
+          "birth": "134422708648303242",
+          "privateMiB": 147.211,
+          "rssMiB": 201.977
+        },
+        {
+          "pid": 32048,
+          "birth": "134422708595159940",
+          "privateMiB": 82.543,
+          "rssMiB": 184.746
+        },
+        {
+          "pid": 37772,
+          "birth": "134422708595647089",
+          "privateMiB": 2.605,
+          "rssMiB": 9.703
+        },
+        {
+          "pid": 39620,
+          "birth": "134422708605565586",
+          "privateMiB": 19.16,
+          "rssMiB": 40.109
+        },
+        {
+          "pid": 40792,
+          "birth": "134422708601186489",
+          "privateMiB": 24.605,
+          "rssMiB": 62.777
+        },
+        {
+          "pid": 41336,
+          "birth": "134422708600153828",
+          "privateMiB": 14.152,
+          "rssMiB": 39.445
+        }
+      ]
+    },
+    {
+      "name": "recovery 3",
+      "action": "reject",
+      "state": "error",
+      "outputBytesObserved": 0,
+      "savedBytes": null,
+      "sha256": null,
+      "workerSeconds": 0.193,
+      "windowSeconds": 0.447,
+      "inputMiBps": null,
+      "blankMiB": 303.766,
+      "loadedMiB": 349.355,
+      "loadedOverBlankMiB": 45.59,
+      "peakPrivateMiB": 435.367,
+      "incrementalMiB": 131.602,
+      "overIdleMiB": 86.012,
+      "cleanupOverIdleMiB": 33.898,
+      "peakRssMiB": 781.457,
+      "activeSamples": 4,
+      "missing": 0,
+      "overLimit": 0,
+      "peakQueueBytes": 4021,
+      "peakPending": 1,
+      "partialContentRemoved": true,
+      "processes": [
+        {
+          "pid": 9772,
+          "birth": "134422708605552830",
+          "privateMiB": 18.66,
+          "rssMiB": 38.047
+        },
+        {
+          "pid": 17512,
+          "birth": "134422708600015512",
+          "privateMiB": 103.09,
+          "rssMiB": 126.105
+        },
+        {
+          "pid": 19392,
+          "birth": "134422708604447919",
+          "privateMiB": 18.836,
+          "rssMiB": 38.238
+        },
+        {
+          "pid": 24384,
+          "birth": "134422708600432491",
+          "privateMiB": 7.828,
+          "rssMiB": 17.27
+        },
+        {
+          "pid": 26452,
+          "birth": "134422709283590018",
+          "privateMiB": 17.137,
+          "rssMiB": 31.953
+        },
+        {
+          "pid": 27644,
+          "birth": "134422708651813772",
+          "privateMiB": 20.246,
+          "rssMiB": 43.82
+        },
+        {
+          "pid": 28024,
+          "birth": "134422708648303242",
+          "privateMiB": 107.527,
+          "rssMiB": 148.406
+        },
+        {
+          "pid": 32048,
+          "birth": "134422708595159940",
+          "privateMiB": 80.977,
+          "rssMiB": 185.148
+        },
+        {
+          "pid": 37772,
+          "birth": "134422708595647089",
+          "privateMiB": 2.605,
+          "rssMiB": 9.703
+        },
+        {
+          "pid": 39620,
+          "birth": "134422708605565586",
+          "privateMiB": 19.16,
+          "rssMiB": 40.113
+        },
+        {
+          "pid": 40792,
+          "birth": "134422708601186489",
+          "privateMiB": 24.961,
+          "rssMiB": 62.887
+        },
+        {
+          "pid": 41336,
+          "birth": "134422708600153828",
+          "privateMiB": 14.34,
+          "rssMiB": 39.766
+        }
+      ]
+    },
+    {
+      "name": "recovery 4",
+      "action": "save",
+      "state": "complete",
+      "outputBytesObserved": 2962296028,
+      "savedBytes": 2962296028,
+      "sha256": "ee57026facf53c91d8f1c3e8646165f5a4966aeee924ca0d00e49981fd646c87",
+      "workerSeconds": 29.143,
+      "windowSeconds": 29.43,
+      "inputMiBps": 96.816,
+      "blankMiB": 303.766,
+      "loadedMiB": 349.355,
+      "loadedOverBlankMiB": 45.59,
+      "peakPrivateMiB": 475.227,
+      "incrementalMiB": 171.461,
+      "overIdleMiB": 125.871,
+      "cleanupOverIdleMiB": 56.656,
+      "peakRssMiB": 857.664,
+      "activeSamples": 270,
+      "missing": 0,
+      "overLimit": 0,
+      "peakQueueBytes": 1048576,
+      "peakPending": 1,
+      "partialContentRemoved": true,
+      "processes": [
+        {
+          "pid": 8260,
+          "birth": "134422709399066956",
+          "privateMiB": 14.359,
+          "rssMiB": 29.215
+        },
+        {
+          "pid": 9772,
+          "birth": "134422708605552830",
+          "privateMiB": 18.66,
+          "rssMiB": 38.047
+        },
+        {
+          "pid": 17512,
+          "birth": "134422708600015512",
+          "privateMiB": 83.699,
+          "rssMiB": 107.113
+        },
+        {
+          "pid": 19392,
+          "birth": "134422708604447919",
+          "privateMiB": 18.836,
+          "rssMiB": 38.254
+        },
+        {
+          "pid": 24384,
+          "birth": "134422708600432491",
+          "privateMiB": 7.828,
+          "rssMiB": 17.27
+        },
+        {
+          "pid": 26452,
+          "birth": "134422709283590018",
+          "privateMiB": 17.383,
+          "rssMiB": 35.43
+        },
+        {
+          "pid": 27644,
+          "birth": "134422708651813772",
+          "privateMiB": 20.246,
+          "rssMiB": 43.82
+        },
+        {
+          "pid": 28024,
+          "birth": "134422708648303242",
+          "privateMiB": 153.285,
+          "rssMiB": 209.941
+        },
+        {
+          "pid": 32048,
+          "birth": "134422708595159940",
+          "privateMiB": 80.629,
+          "rssMiB": 186.477
+        },
+        {
+          "pid": 37772,
+          "birth": "134422708595647089",
+          "privateMiB": 2.605,
+          "rssMiB": 9.703
+        },
+        {
+          "pid": 39620,
+          "birth": "134422708605565586",
+          "privateMiB": 19.16,
+          "rssMiB": 40.113
+        },
+        {
+          "pid": 40792,
+          "birth": "134422708601186489",
+          "privateMiB": 24.961,
+          "rssMiB": 62.723
+        },
+        {
+          "pid": 41336,
+          "birth": "134422708600153828",
+          "privateMiB": 13.574,
+          "rssMiB": 39.48
+        }
+      ]
+    }
+  ]
+}
