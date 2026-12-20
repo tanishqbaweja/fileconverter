@@ -1,5 +1,16 @@
 # Remaining work audit
 
+2026-12-20 UTC T-04/M-03 — **both raw AVC → WebM clocks wrong**.
+The original VP8/VP9 archived reports at 01-20-14-001 and 01-22-25-229
+on 2026-08-02 show 1,560 frames, 25/1 r and avg, DURATION 62.360 s
+for the same c6486a12… H.264 source (1,560 packets at 24 fps,
+65.000 s). The shared encoder took the raw demuxer average before
+applying rate caps. New isolated CPU specialist derives VP8/9 timing
+from an explicit SPS rational, checks each packet and rounds output
+boundaries independently. Build-only checks 2/2 and lint passed.
+Do not promote until the private artifacts and browser conversions
+are validated. No changes to shared native engines or the MKV hold.
+
 2026-12-20 UTC M-03/T-05/P-06 — [write rejection and recovery](evidence/2026-12-20T22-23-28-661Z-elementary-video.json)
 passed in a separate fresh production Chrome session. Injected destination
 failure left no data; next 145,812,361-byte output matched the three

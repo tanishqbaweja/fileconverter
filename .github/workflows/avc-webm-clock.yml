@@ -1,0 +1,61 @@
+name: Build CPU AVC to WebM clock candidate
+
+on:
+  push:
+    branches: [media-options]
+    paths:
+      - ".github/workflows/avc-webm-clock.yml"
+      - "scripts/build-avc-webm.mjs"
+      - "scripts/lib/avc-webm-build.mjs"
+
+permissions:
+  contents: read
+
+jobs:
+  avc-webm:
+    if: github.ref == 'refs/heads/media-options'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.7.0
+      - name: Own repository-local runtime scratch
+        run: node scripts/ci-owned-runtime.mjs prepare
+      - name: Check isolated raw clock wrapper
+        run: node --test tests/avc-webm-clock-build.test.mjs
+      - name: Install build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends autoconf automake ca-certificates curl libtool make patch pkg-config xz-utils
+      - name: Activate exact non-Docker Emscripten SDK
+        run: |
+          sdk="$TMPDIR/emsdk"
+          test ! -e "$sdk" && test ! -L "$sdk"
+          git clone --filter=blob:none --no-checkout https://github.com/emscripten-core/emsdk.git "$sdk"
+          git -C "$sdk" checkout 224ec5f9f2f72f09f9ce0e26d66bae7dbd8b692f
+          test "$(git -C "$sdk" rev-parse HEAD)" = 224ec5f9f2f72f09f9ce0e26d66bae7dbd8b692f
+          "$sdk/emsdk" install 6.0.4
+          "$sdk/emsdk" activate 6.0.4
+      - name: Compile CPU-only engine
+        shell: bash
+        run: |
+          runner_node="$(command -v node)"
+          source "$TMPDIR/emsdk/emsdk_env.sh"
+          "$runner_node" scripts/build-avc-webm.mjs
+          git diff --exit-code HEAD -- public lib media
+      - name: Retain private engine and build proof only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: private-avc-webm-${{ github.run_id }}
+          path: ${{ env.TMPDIR }}/avc-webm/package/
+          if-no-files-found: error
+          retention-days: 1
+      - name: Remove owned SDK, compiled files and candidate package
+        if: always()
+        env:
+          NODE_DISABLE_COMPILE_CACHE: 1
+        run: node scripts/ci-owned-runtime.mjs cleanup
