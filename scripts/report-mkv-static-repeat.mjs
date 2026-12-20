@@ -10,6 +10,7 @@ import { mkvStaticSmallReference, readMkvStaticSmallReference } from "./lib/mkv-
 import { burstRoleLimits } from "./lib/chromium-burst-role-witness.mjs";
 import { replayChromiumBurstRoles, sameChromiumBirth } from "./lib/replay-chromium-burst-role.mjs";
 import { summarizeStaticBudgetFailure } from "./lib/mkv-large-scaling-repeat-report.mjs";
+import { requirePipelineOriginal } from "./lib/mkv-pipeline-original.mjs";
 
 const root = path.resolve(import.meta.dirname, ".."), mib = 1048576, file = process.argv[2];
 assert.equal(process.argv.length, 3);
@@ -30,6 +31,13 @@ assert.equal(report.fixture.sha256, expected.sourceSha256);
 assert.equal(report.fixture.bytes, expected.sourceBytes);
 const recovery = await replayMkvProductionRecovery(report, read);
 assert.deepEqual(report.productionDirectRecoveryReference, recovery);
+const pipeline = recovery.pipelineChecked === true;
+if (pipeline) {
+  const original = report.pipelineOriginalReference;
+  assert.equal(report.sourcePins[original.file], original.sha256);
+  assert.deepEqual(await requirePipelineOriginal(original.file, original.sha256), recovery);
+  assert.ok(report.fixtureRuntimeRemoved);
+}
 const served = recovery.page ? recovery : readMkvStaticSmallReference(await read(mkvStaticSmallReference.file), report.candidateBuild, recovery.workerSha256);
 assert.deepEqual(report.servedSmallRecoveryReference, served);
 if (passed) {
@@ -45,6 +53,12 @@ for (const [i, a] of report.arms.entries()) {
   assert.equal(a.staticPackage.browserResponseBodiesOverridden, 0);
   assert.equal(a.releaseWorker.sha256, recovery.workerSha256);
   if (recovery.page) assertMkvRecoveryPage(a.productionPageBinding, recovery);
+  if (pipeline) {
+    assert.equal(a.mediaInspection.sha256, recovery.inspector.sha256);
+    assert.deepEqual(a.forbiddenRequests, []);
+    assert.ok(a.ownedRuntimeRemoved && a.serverCleanup.ownedRootAbsent);
+    assert.ok(a.blank.stable && a.loaded.stable);
+  }
   if (passed) {
     assert.deepEqual(a.failures, []); assert.deepEqual(a.forbiddenRequests, []);
     assert.ok(a.ownedRuntimeRemoved && a.serverCleanup.ownedRootAbsent);
@@ -89,6 +103,16 @@ for (const [i, a] of report.arms.entries()) {
       assert.equal(c.validation.outputSha256, expected.outputSha256);
       assert.equal(c.validation.fullDecodedContentInheritedThroughWholeOutputIdentity, true);
       assert.equal(c.metrics.peakPendingOperations, 1); assert.equal(c.metrics.pendingOperations, 0);
+      if (pipeline) {
+        assert.equal(c.destination.pipeline, true);
+        assert.equal(c.metrics.queuedBytes, 0);
+        assert.ok(c.metrics.peakQueuedBytes <= mib && c.metrics.maxWriteChunkBytes <= mib);
+        const { copiedBytes, pipeline: p } = c.metrics.mkvOutputTransfer;
+        assert.ok(p.readsDuringWrite > 0 && p.completedBytes >= c.metrics.outputBytes);
+        assert.equal(p.completedBytes, copiedBytes);
+        assert.equal(p.completed, p.submitted);
+        if (c.cleanupStable) assert.equal(c.cleanupAboveIdleMiB, (c.cleanupStable.privateBytes - a.loaded.privateBytes) / mib);
+      }
     }
     if (passed) {
       assert.equal(terminal, "complete"); assert.ok(c.outputRemoved && c.validation?.candidateGate?.passed);
@@ -97,11 +121,16 @@ for (const [i, a] of report.arms.entries()) {
       assert.ok(c.cleanupAboveIdleMiB <= 96);
     }
     data.push({ session: i + 1, job: j + 1, terminal, delta, valid: valid.length, missing: active.length - valid.length,
+      ...(pipeline ? { cleanup: c.cleanupAboveIdleMiB ?? null } : {}),
       seconds: c.metrics ? c.metrics.elapsedMs / 1000 : null, bytes: c.outputRemoved ? c.metrics.outputBytes : null, completeVerified: Boolean(c.outputRemoved && c.validation?.candidateGate?.passed) });
   }
 }
 const title = ["Session", "Job", "Terminal", "Peak MiB", "Valid samples", "Unavailable samples", "Conversion seconds", "Verified output bytes", "Validated"];
 const rows = data.map(d => [d.session, d.job, d.terminal, fmt(d.delta), d.valid, d.missing, fmt(d.seconds), d.bytes ?? "unavailable", d.completeVerified]);
+if (pipeline) {
+  title.push("Cleanup over loaded idle MiB (limit 96)");
+  rows.forEach((row, i) => row.push(fmt(data[i].cleanup)));
+}
 const csv = [title, ...rows].map(r => r.join(",")).join("\n") + "\n";
 const upper = Math.max(275, ...data.map(d => d.delta ?? 0)), x = n => 84 + 475 * Math.max(0, n) / upper;
 const chart = `<svg viewBox="0 0 640 ${58 + rows.length * 27}" role="img" aria-label="Peak complete ${browserLabel} private memory above the blank baseline per attempted job">

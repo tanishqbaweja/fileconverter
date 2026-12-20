@@ -1,5 +1,12 @@
 # Remaining work audit
 
+2026-12-20 UTC P-05/P-06/P-08/M-03/T-07 — [5.35 GB pipeline 3+1](evidence/2026-12-20T13-58-53-240Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html)
+**passed** on the original-qualified build. All four 5,350,648,699 B files
+match the authenticated decode reference. Peak 200.441 MiB; max cleanup
+60.133 MiB, 2,177 active samples and no gaps. Do not rerun these sizes.
+Next: near-10 GB 3+1, unchanged production code and normal services.
+The prior service spike is still real evidence on the earlier build.
+
 2026-12-20 UTC P-05/P-06/P-08/M-03/T-07 — [updated full-original 3+1](evidence/2026-12-20T13-54-28-211Z-mkv-pipeline-original-repeats.json)
 **passed** in normal-service headless Chrome. All 905 active samples present.
 Full-tree peaks 178.809/180.598/176.316/203.117 MiB; cleanup above loaded

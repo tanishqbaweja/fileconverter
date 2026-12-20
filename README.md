@@ -740,6 +740,12 @@ peak incremental private memory was 203.117 MiB at most and post-job cleanup
 at most 52.703 MiB above idle. This establishes the original-file result only.
 It does not attribute the change to CSS alone or establish a speedup.
 
+The [same build at 5.35 GB](evidence/2026-12-20T13-58-53-240Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html)
+also passed three same-page runs and a fresh session, with peaks of
+137.543–200.441 MiB and cleanup of 18.254–60.133 MiB above loaded idle.
+Each 5,350,648,699-byte MP4 matched the independently decoded reference.
+These results do not establish support for arbitrary MKVs.
+
 For a single MKV, the public selector waits for stream inspection. It can
 suggest a published container copy only if every detected video and audio
 track can be copied and the input is within the recorded test size. If no

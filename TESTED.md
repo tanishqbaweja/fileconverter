@@ -1,5 +1,17 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **5.35 GB one-slot repeats passed, private**.
+[JSON](evidence/2026-12-20T13-58-53-240Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json) · [CSV](evidence/2026-12-20T13-58-53-240Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.csv) · [HTML](evidence/2026-12-20T13-58-53-240Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html).
+Generated 900-loop 5,347,972,392 B source, SHA-256 bound to the full native
+content oracle. Normal-service Chrome 159.0.8154.110, one page then clean
+session. Times 51.897/85.327/79.027/18.501 s, peaks 171.512/157.258/137.543/200.441
+MiB, cleanup 18.254/21.414/22.086/60.133 MiB. 2,177 valid, 0 unavailable
+active process-tree samples. Each 5,350,648,699 B MP4 matched every reference
+byte and independent stream and edit checks. 24 MiB Wasm, 5,402 completed
+writes per job, at most one outstanding and 1,032,667 B peak queue. No
+forbidden requests. Fixtures, outputs and profiles removed, original unchanged.
+Stream copy only. No matched speedup, fresh decode or public claim.
+
 2026-12-20 UTC **MKV to MP4 private pipeline, UI layout change**.
 [Recovery](evidence/2026-12-20T13-53-05-165Z-mkv-pipeline-small.json) passed all five
 operations including cancellation and failed write. [Original report](evidence/2026-12-20T13-54-28-211Z-mkv-pipeline-original-repeats.html)

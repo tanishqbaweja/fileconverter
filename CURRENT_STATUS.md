@@ -4,13 +4,19 @@ Updated 2026-12-20 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
-## Large MKV: original 3+1 passed; larger repeats required
+## Large MKV: original and 5.35 GB 3+1 both passed; 9.51 GB next
+
+[5.35 GB data](evidence/2026-12-20T13-58-53-240Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json) · [Report](evidence/2026-12-20T13-58-53-240Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html).
+The same one-slot build passed three same-page saves plus a fresh session.
+Max peak 200.441 MiB; max cleanup 60.133 MiB. This supersedes the old
+5.35 GB rejection for this exact new build only. Do not rerun the passed
+sizes unchanged. Continue with the authenticated 9.51 GB source.
 
 With isolated progress layout, the private one-slot writer passed four
 full saves in normal headless Chrome, peak 203.117 MiB and worst cleanup
 52.703 MiB. Fresh-session cleanup 38.918 MiB. [Results](evidence/2026-12-20T13-54-28-211Z-mkv-pipeline-original-repeats.html).
 The earlier rejection below is historical. Do not repeat that gate.
-The exact large test command with the original proof is:
+The 5.35 GB test command at revision 090827e2 was:
 
 ```text
 node --import ./scripts/lib/hidden-unit-subprocesses.mjs scripts/qualify-mkv-direct-reuse.mjs --mkv-pipeline-scale-5gb-repeats=2026-12-20T13-54-28-211Z:67d743b62f94141c307ea4db78b7bd9d56617f549731138a400a7b2615cfd16f 43691831594 0e2f2caa924413a1edc81c23c49c027dd952fec8
