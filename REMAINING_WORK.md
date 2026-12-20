@@ -1,5 +1,20 @@
 # Remaining work audit
 
+2026-12-20 UTC M-03 — prepared the private MKV H.264/AAC MOV and 3GP
+specialist for CPU-only CI. Bounded H.264 probe plus verified startup
+prefix, preserved known DTS, delayed first fragment, exact AAC sample
+edits, 4 MiB/5 s fragment limits, fixed 32 MiB unshared JSPI. Two
+build-source tests and changed-script lint passed. Not deployed.
+
+2026-12-20 UTC M-03/P-05 — [public MOV and 3GP baseline](evidence/2026-12-20T18-53-19-022Z-mkv-iso-aac.json).
+Six direct headless saves on H.264/AAC MKV, including two audio tracks and
+B-pictures. All ten audio tracks lost the source 1,024-sample startup
+skip. Every decoded PCM hash differed although compressed bytes matched.
+All six first video durations missed the existing 1 ms tolerance. None
+qualifies for timing-preserving copy. No retained outputs, forbidden
+requests or unresolved browser births. Correct both track clocks before
+accepting a fix; do not repeat this unchanged baseline.
+
 2026-12-20 UTC M-03 — 412/412 media, lifecycle, routing and evidence
 checks passed, changed-file lint clean. Replay both public checks and
 the read comparison via `node --test tests/matroska-attachment-evidence.test.mjs`.

@@ -19,6 +19,7 @@ import { startClassifiedChromiumMemoryMonitor } from "./lib/birth-type-capture.m
 import { checkedOriginal, checkProtectedMov, settleTree } from "./lib/protected-mkv-mov.mjs";
 import { checkElementaryVideo, prepareElementaryVideo } from "./lib/check-elementary-video.mjs";
 import { checkMediaBatch, prepareMediaBatch } from "./lib/check-media-batch.mjs";
+import { checkIsoAac, prepareIsoAac } from "./lib/check-mkv-iso-aac.mjs";
 import { checkOriginalM4a } from "./lib/check-original-m4a.mjs";
 import { checkOriginalSubrip, checkPublicSubrip } from "./lib/check-original-subrip.mjs";
 import { stageVideoFlac, verifyVideoFlac, prepareVideoFlac, checkVideoFlac } from "./lib/check-video-flac.mjs";
@@ -53,8 +54,9 @@ const originalFlac = process.argv[2] === "--video-flac-original";
 const journaled = longVideo || originalFlac;
 const videoFlac = originalFlac || flacRecovery || mp4FlacOnly || process.argv[2] === "--video-flac";
 const privateSite = mpeg4 || videoFlac;
-const videoCheck = videoFlac || elementary || mediaBatch || mpeg4 || !!subrip;
-const suffix = originalFlac ? "-video-flac-original" : videoFlac ? "-video-flac" : subrip ? "-mkv-subrip-" + subrip : fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
+const isoAac = process.argv[2] === "--iso-aac";
+const videoCheck = isoAac || videoFlac || elementary || mediaBatch || mpeg4 || !!subrip;
+const suffix = isoAac ? "-mkv-iso-aac" : originalFlac ? "-video-flac-original" : videoFlac ? "-video-flac" : subrip ? "-mkv-subrip-" + subrip : fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
   longVideo ? "-mkv-mpeg4-original" : mpeg4 ? "-mkv-mpeg4-aac-" + (mpeg4Recovery ? "recovery-" : "") + decisions :
   m4a ? "-m4a-batch" : mediaBatch ? "-media-batch" : elementary ? "-elementary-video" : runMov ? "-mkv-original-mov" : "-mkv-publication-ui";
 const original = path.join(root, "test.mkv");
@@ -116,6 +118,14 @@ try {
       "workers/mkv-subrip.ts", "workers/mkv-input-reader-lifecycle.ts", "lib/timed-text-qualification.ts",
       "lib/browser-capabilities.ts", "lib/media-source-inspection.ts", "workers/random-access-destination.ts"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
+  } else if (isoAac) {
+    report.scope = "Public H.264 MKV copy to MOV and 3GP: packet clocks, AAC trim, full decode and fragment index. Not multi-GB or HEVC evidence.";
+    for (const file of ["scripts/lib/check-mkv-iso-aac.mjs", "scripts/lib/mkv-mp4-timeline-boxes.mjs",
+      "scripts/lib/mkv-sustained-aac-fidelity.mjs", "scripts/lib/mkv-streaming-video-fidelity.mjs",
+      "lib/m4a-aac-edits.ts", "lib/media-source-inspection.ts", "workers/random-access-destination.ts",
+      "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm"])
+      report.sourcePins[file] = sha(await readFile(path.join(root, file)));
+    report.inputs = await prepareIsoAac(root, runtime);
   } else if (fullM4a) {
     for (const file of ["scripts/lib/check-original-m4a.mjs", "scripts/lib/mkv-mp4-timeline-boxes.mjs",
       "scripts/lib/mkv-sustained-aac-fidelity.mjs", "lib/m4a-aac-edits.ts", "lib/media-source-inspection.ts",
@@ -223,7 +233,10 @@ try {
       await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
       assert.equal(await page.evaluate(() => typeof window.__WITHIN_AUDIO_VALIDATION_CHUNK__), "function");
       assert.equal(await page.evaluate(() => crossOriginIsolated), true);
-      if (videoFlac) {
+      if (isoAac) {
+        await checkIsoAac({ runtime, page, profile, report, samples, drain });
+        report.status = "passed-mkv-iso-aac";
+      } else if (videoFlac) {
         if (originalFlac) await checkOriginalVideoFlac({ runtime, page, profile, report, samples, drain, original, journal });
         else await checkVideoFlac({ runtime, page, profile, report, samples, drain, original, baseURL: server.baseURL, recovery: flacRecovery });
         for (const asset of report.served) assert.ok(report.engineRequests.includes("/" + asset.relative));
@@ -398,7 +411,7 @@ finally {
     }
     if (report.originalBefore) report.originalAfter = await checkedOriginal(original);
   } catch (error) { report.failures.push(String(error)); process.exitCode = 1; }
-  if (report.failures.length) report.status = videoFlac ? "failed-private-video-flac" : subrip ? "failed-mkv-subrip-" + subrip : mpeg4 ? "failed-private-mkv-mpeg4-aac" : fullM4a ? "failed-m4a-original" : mediaBatch ? "failed-media-batch" : elementary ? "failed-elementary-video" : runMov ? "failed-original-mov-diagnostic" : "failed-publication-ui-check";
+  if (report.failures.length) report.status = isoAac ? "failed-mkv-iso-aac" : videoFlac ? "failed-private-video-flac" : subrip ? "failed-mkv-subrip-" + subrip : mpeg4 ? "failed-private-mkv-mpeg4-aac" : fullM4a ? "failed-m4a-original" : mediaBatch ? "failed-media-batch" : elementary ? "failed-elementary-video" : runMov ? "failed-original-mov-diagnostic" : "failed-publication-ui-check";
   report.finishedAt = new Date().toISOString();
   const file = path.join(root, "evidence", stamp + suffix + ".json"); await writeFile(file, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
   console.log(JSON.stringify({ path: path.relative(root, file), status: report.status, failures: report.failures }));
