@@ -226,12 +226,19 @@ async function validate(job, runtime, input, source, file) {
 }
 
 async function verifiedStress(report) {
-  const file = "evidence/2026-12-20T19-11-45-653Z-mkv-iso-aac.json";
+  const { file, digest: expected } = report.referencePin;
+  assert.match(file, /^evidence\/\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z-mkv-iso-aac\.json$/);
   const data = await readFile(new URL("../../" + file, import.meta.url));
   const digest = createHash("sha256").update(data).digest("hex");
-  assert.equal(digest, "b96622dfc5109b05b6419ea2ce64e95a1c541ea8b940a2b7dc8b520982bfb094");
+  assert.equal(digest, expected);
   const prior = JSON.parse(data);
-  assert.equal(prior.status, "passed-private-mkv-iso-stress");
+  assert.equal(prior.status, "passed-release-mkv-iso-stress");
+  assert.ok(prior.staged.directReleaseAssets && prior.birthCleanup.allObservedBirthsAbsent && prior.ownedRuntimeRemoved);
+  assert.deepEqual(prior.forbiddenRequests, []);
+  assert.deepEqual(prior.failures, []);
+  assert.deepEqual(prior.sourcePins, report.sourcePins);
+  assert.equal(prior.jobs.length, 6);
+  assert.ok(prior.jobs.every(j => j.state === "complete" && !j.validation.errors.length && j.outputRemoved));
   assert.deepEqual(report.inputs, prior.inputs);
   assert.deepEqual(report.staged.build, prior.staged.build);
   assert.deepEqual(report.browser, prior.browser);

@@ -178,10 +178,10 @@ function withPresentationNotes(
   if (isMkvIsoCopy(profile.id) && plan.action === "copy" && source.mediaType === "audio" &&
       normalizedCodec(source.codec) === "AAC" && source.codecDelayNs) {
     const ms = (source.codecDelayNs / 1e6).toFixed(3);
-    if (!profile.public && "privateIsoClock" in profile && profile.privateIsoClock === true)
+    if (isPrivateHevcMov(profile))
       return { ...plan, presentationNotes: [`Private timing test: preserve the ${ms} ms AAC startup skip.`] };
-    return { ...plan, dropsAudioTrim: true, presentationNotes: [
-      `This ${profile.output.toUpperCase()} writer drops the ${ms} ms AAC startup skip and can change the first video frame’s duration. Audio and video may be out of sync.`,
+    return { ...plan, presentationNotes: [
+      `Preserve the ${ms} ms AAC startup skip in the ${profile.output.toUpperCase()} track edit list. Players must honor edit lists for synchronized playback.`,
     ] };
   }
   if (profile.id === "mkv-to-mpeg-ts" && plan.action === "copy" && source.mediaType === "audio" &&
@@ -863,7 +863,7 @@ export function mkvMovSourceProblem(inspection: MediaSourceInspection | null, pr
   if (!streams?.some(s => s.mediaType === "video"))
     return "MOV requires an inspected H.264 video track in this MKV.";
   if (streams.some(s => s.mediaType === "video" && normalizedCodec(s.codec) === "HEVC"))
-    return "MOV is unavailable for HEVC in MKV. The current writer changed video timing and lost AAC trim in a full-file test.";
+    return "MOV is unavailable for HEVC in MKV. An earlier writer changed video timing and lost AAC trim. The corrected HEVC writer exceeded the browser memory limit during repeated saves.";
   if (streams.some(s => (s.mediaType === "video" && normalizedCodec(s.codec) !== "H.264") ||
       (s.mediaType === "audio" && normalizedCodec(s.codec) !== "AAC")))
     return "MKV to MOV supports H.264 video and AAC audio only.";

@@ -25,7 +25,7 @@ const before = () => replay("evidence/2026-12-20T18-53-19-022Z-mkv-iso-aac.json"
 test("MPEG clocks cannot be injected on public, unselected or different-profile jobs", () => {
   for (const id of ["mkv-to-mov", "mkv-to-3gp"]) {
     assert.equal(requireIsoClock(undefined, "localhost", id, "handle"), false);
-    assert.ok(requireIsoClock(true, "localhost", id, "handle"));
+    assert.throws(() => requireIsoClock(true, "localhost", id, "handle"));
     assert.throws(() => requireIsoClock(true, "example.org", id, "handle"));
     assert.throws(() => requireIsoClock(true, "localhost", id, "opfs-test"));
   }

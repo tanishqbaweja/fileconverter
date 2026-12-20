@@ -1367,7 +1367,7 @@ function containerMpegTsProfile(
 }
 
 const containerThreeGpEvidence = {
-  "mkv-to-3gp": 147_131_069,
+  "mkv-to-3gp": 163_327_853,
   "mp4-to-3gp": 147_136_621,
   "mov-to-3gp": 147_136_645,
   "mpeg-ts-to-3gp": 150_441_548,
@@ -1376,7 +1376,7 @@ const containerThreeGpEvidence = {
 } as const satisfies Record<string, number | null>;
 
 const mkvIsoTimingLimit =
-  "When copying from MKV, this writer drops declared AAC startup trim and can change the first video frame’s duration. Playback may be out of sync. Files declaring this trim need an explicit format choice.";
+  "H.264 and AAC packet copy preserves declared AAC startup trim using an edit list. Players must honor track edits. Missing initial decode times require verifiable frame order within a bounded prefix; ambiguous timing is rejected. Some track flags and custom tags may not transfer.";
 
 function containerThreeGpProfile(
   input: "mkv" | "mp4" | "mov" | "mpeg-ts" | "flv" | "avi",
@@ -1391,6 +1391,7 @@ function containerThreeGpProfile(
     route: "stream-copy",
     browserRequirements: [
       "WebAssembly",
+      ...(input === "mkv" ? ["WebAssembly JSPI", "Web Workers", "BYOB byte streams"] : []),
       "SharedArrayBuffer",
       "cross-origin isolation",
       "File System Access",
@@ -1418,7 +1419,7 @@ function containerThreeGpProfile(
 }
 
 const containerMovEvidence = {
-  "mkv-to-mov": 147_131_073,
+  "mkv-to-mov": 163_327_853,
   "mp4-to-mov": 147_136_624,
   "3gp-to-mov": 146_854_522,
   "mpeg-ts-to-mov": 150_441_548,
@@ -1439,6 +1440,7 @@ function containerMovProfile(
     route: "stream-copy",
     browserRequirements: [
       "WebAssembly",
+      ...(input === "mkv" ? ["WebAssembly JSPI", "Web Workers", "BYOB byte streams"] : []),
       "SharedArrayBuffer",
       "cross-origin isolation",
       "File System Access",
@@ -1449,7 +1451,7 @@ function containerMovProfile(
       input === "avi"
         ? "Certified AVI input accepts H.264 or MPEG-4 Part 2 video and packet-copies it without re-encoding. AAC audio is retained when present; incompatible AVI audio, including MP3, is explicitly excluded. Other video codecs require a separately verified route."
         : input === "mkv"
-          ? "MKV to MOV requires H.264 video with AAC audio. HEVC input is withheld because the muxer changed video timing and lost AAC trim in a full-file test."
+          ? "MKV to MOV requires H.264 video with AAC audio. HEVC is withheld because repeated saves exceeded the browser memory limit."
           : "The certified inputs contain H.264 or HEVC video with AAC audio; other codecs require a separately verified route.",
       input === "avi"
         ? "Compatible compressed video and AAC streams are copied without re-encoding; incompatible AVI audio is explicitly excluded. Compatible stream language/general tags, display rotation, aspect, and color fields are preserved; subtitles, attachments, attached pictures, chapters, and unsupported metadata are explicitly excluded."

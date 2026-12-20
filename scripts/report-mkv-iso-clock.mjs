@@ -1,9 +1,18 @@
-// Recompute the private qualification summary without opening any media.
+// Recompute the private qualification or release summary without opening media.
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { replay } from "./lib/mkv-iso-clock-replay.mjs";
+import { releaseSeries } from "./lib/mkv-iso-release-evidence.mjs";
 
-const receipts = [
+const release = process.argv.includes("--release");
+const checking = process.argv.includes("--check");
+assert.ok(process.argv.slice(2).every(a => ["--check", "--release"].includes(a)));
+const receipts = release ? [
+  ["repeat", "evidence/2026-12-20T20-36-46-944Z-mkv-iso-aac.json",
+    "fd9473071c529003b866fe1fab66411e9ecfa6bd4baea4d509056cb0b0e02d08"],
+  ["recovery", "evidence/2026-12-20T20-40-08-440Z-mkv-iso-aac.json",
+    "8cb3926c8d2c1f81c0a1fda899919f61cb29b0ef42826d0e1f8d7ea1ffcc52f1"],
+] : [
   ["repeat", "evidence/2026-12-20T19-11-45-653Z-mkv-iso-aac.json",
     "b96622dfc5109b05b6419ea2ce64e95a1c541ea8b940a2b7dc8b520982bfb094"],
   ["recovery", "evidence/2026-12-20T19-22-33-126Z-mkv-iso-aac.json",
@@ -39,8 +48,8 @@ const collect = label => (report, samples) => {
   }
 };
 const [first, next] = await Promise.all(receipts.map(([label, file, hash]) => replay(file, hash, collect(label))));
-assert.equal(first.status, "passed-private-mkv-iso-stress");
-assert.equal(next.status, "passed-private-mkv-iso-recovery");
+assert.equal(first.status, release ? "passed-release-mkv-iso-stress" : "passed-private-mkv-iso-stress");
+assert.equal(next.status, release ? "passed-release-mkv-iso-recovery" : "passed-private-mkv-iso-recovery");
 assert.deepEqual(next.stressReference, { file: receipts[0][1], digest: receipts[0][2] });
 assert.deepEqual(first.inputs, next.inputs);
 assert.deepEqual(first.staged.build, next.staged.build);
@@ -52,7 +61,8 @@ sessions.sort((a, b) => order(a.label, b.label));
 rows.sort((a, b) => order(a.session, b.session));
 const base = receipts[0][1].replace(".json", "-summary");
 const summary = {
-  scope: "Synthetic 720p MKV, H.264 + stereo AAC. Private headless Chrome direct writes. Stream copy only; not HEVC, a transcode or a release.",
+  scope: release ? "Synthetic 720p MKV, H.264 + stereo AAC. Production assets, headless Chrome direct writes. Stream copy; not HEVC or re-encoding." :
+    "Synthetic 720p MKV, H.264 + stereo AAC. Private headless Chrome direct writes. Stream copy only; not HEVC, a transcode or a release.",
   memory: "Full Chrome process tree peak private minus stable blank in the same session. Limit 250 MiB. No missing active samples.",
   input: { bytes: Number(first.inputs[0].facts.format.size), sha256: first.inputs[0].sha256 },
   receipts, sessions, rows,
@@ -80,7 +90,19 @@ Realm heaps and storage usage are not measured in these runs. Dashes mean no com
 `;
 for (const [extension, content] of Object.entries({ html, csv, json: JSON.stringify(summary, null, 2) + "\n" })) {
   const file = new URL("../" + base + "." + extension, import.meta.url);
-  if (process.argv[2] === "--check") assert.equal(await readFile(file, "utf8"), content);
+  if (checking) assert.equal(await readFile(file, "utf8"), content);
   else await writeFile(file, content, { flag: "wx" });
 }
-console.log(JSON.stringify({ base, jobs: rows.length, peakMiB: Math.max(...rows.map(r => r.peakOverBlankMiB)) }));
+const profiles = [];
+if (release) {
+  const entries = await releaseSeries(receipts);
+  for (const entry of entries) {
+    const report = receipts[0][1].replace("evidence/", "").replace("mkv-iso-aac.json", entry.profileId + "-stress.json");
+    const target = new URL("../evidence/" + report, import.meta.url);
+    const body = JSON.stringify(entry, null, 2) + "\n";
+    if (checking) assert.equal(await readFile(target, "utf8"), body);
+    else await writeFile(target, body, { flag: "wx" });
+    profiles.push({ id: entry.profileId, report, incrementalPrivateMiB: entry.incrementalPrivateMiB });
+  }
+}
+console.log(JSON.stringify({ base, jobs: rows.length, peakMiB: Math.max(...rows.map(r => r.peakOverBlankMiB)), profiles }));

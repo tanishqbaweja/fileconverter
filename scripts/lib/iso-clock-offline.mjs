@@ -32,7 +32,7 @@ async function staticKeys(page, assets, origin, expected) {
 }
 
 async function verifyCacheBody(page, asset, origin) {
-  assert.match(asset.relative, /^engines\/remux-qualification\/within-mkv-iso-clock\.(mjs|wasm)$/);
+  assert.match(asset.relative, /^engines\/mkv-iso\/within-mkv-iso-clock\.(mjs|wasm)$/);
   assert.ok(asset.bytes > 0 && asset.bytes <= 2 * 1048576);
   const reader = await page.evaluateHandle(async url => {
     const response = await caches.match(url);

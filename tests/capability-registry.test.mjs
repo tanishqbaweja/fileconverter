@@ -577,7 +577,7 @@ test("container MPEG-TS copy routes are public only at their measured evidence l
 
 test("container 3GP copy routes are public only at their measured evidence limits", () => {
   const measuredBytes = new Map([
-    ["mkv-to-3gp", 147_131_069],
+    ["mkv-to-3gp", 163_327_853],
     ["mp4-to-3gp", 147_136_621],
     ["mov-to-3gp", 147_136_645],
     ["mpeg-ts-to-3gp", 150_441_548],
@@ -604,7 +604,7 @@ test("container 3GP copy routes are public only at their measured evidence limit
 
 test("container MOV copy routes are public only at their measured evidence limits", () => {
   const measuredBytes = new Map([
-    ["mkv-to-mov", 147_131_073],
+    ["mkv-to-mov", 163_327_853],
     ["mp4-to-mov", 147_136_624],
     ["3gp-to-mov", 146_854_522],
     ["mpeg-ts-to-mov", 150_441_548],

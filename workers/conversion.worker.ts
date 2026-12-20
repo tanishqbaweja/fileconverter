@@ -22,7 +22,7 @@ import { MPEG2_JOB_PROFILE, estimateMpeg2StageBytes } from "../lib/mpeg2-stage-p
 import { isTimedTextQualification, MKV_SUBRIP_ID, requirePrivateTimedTextSelection, requireSubripSelection } from "../lib/timed-text-qualification";
 import { requireCorrectedDirectMkvBorrowedWrites, requireCorrectedDirectMkvInputWindow, requireCorrectedDirectMkvQualification, requireMkvOutputPipeline } from "../lib/mkv-corrected-direct-qualification";
 import { qualifyVideoFlac } from "../lib/video-flac-qualification";
-import { requireIsoClock } from "../lib/mkv-iso-clock-qualification";
+import { isMkvIsoCopy, requireIsoClock } from "../lib/mkv-iso-clock-qualification";
 import { qualifyMkvMpeg4Aac } from "../lib/mkv-mpeg4-aac-qualification";
 import { isVpxDecoderProfile, validateVpxVideoOptions, assertVpxSource, estimateVpxStageBytes } from "../lib/vpx-decoder-policy";
 import type { VpxDecoderCore } from "./vpx-core-loader";
@@ -3987,6 +3987,10 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
     const videoFlac = qualifyVideoFlac(workerScope.location.hostname, profileId, message.destination.mode);
     const privateIsoClock = requireIsoClock(message.privateIsoClock, workerScope.location.hostname, profileId, message.destination.mode);
     const hevcMov = privateIsoClock === "hevc-mov";
+    const isoClock = isMkvIsoCopy(profileId);
+    if (isoClock && (typeof WebAssembly !== "object" || typeof Reflect.get(WebAssembly, "Suspending") !== "function" ||
+        typeof Reflect.get(WebAssembly, "promising") !== "function"))
+      throw new Error("MKV to MOV and 3GP require WebAssembly JSPI. Update your browser before saving.");
     singleUseMpeg4Worker = privateMkvMpeg4Aac;
     const correctedDirectMkvInputWindow = requireCorrectedDirectMkvInputWindow(message.correctedDirectMkvInputWindow, correctedDirectMkv);
     const borrowedMkvWrites = requireCorrectedDirectMkvBorrowedWrites(message.correctedDirectMkvBorrowedWrites, correctedDirectMkv, correctedDirectMkvInputWindow);
@@ -4248,7 +4252,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
         profileId === "hevc-to-webm-vp9" ||
         profileId === "mkv-to-mp4-mpeg4" ||
         profileId === "m2v-to-mp4-mpeg4") &&
-        message.destination.mode === "opfs-test",
+        message.destination.mode === "opfs-test" && !isoClock,
       message.testFault,
       profileId === "mkv-to-mp4" ||
         profileId === "ivf-to-webm" ||
@@ -4273,7 +4277,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
           : MAX_WRITE_CHUNK,
         // This JSPI encoder can suspend while the actual file stream writes.
         // It does not need a child worker, blocking Atomics or a shared payload.
-        Boolean(privateIsoClock) || videoFlac || privateMkvMpeg4Aac || profileId === "avi-to-flv" || profileId === "mkv-to-mp4" || profileId === "docx-to-html" || isTimedTextJob,
+        isoClock || videoFlac || privateMkvMpeg4Aac || profileId === "avi-to-flv" || profileId === "mkv-to-mp4" || profileId === "docx-to-html" || isTimedTextJob,
       );
     }
     if (profileId === "svg-to-png") {

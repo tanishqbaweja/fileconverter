@@ -1,5 +1,61 @@
 # Remaining work audit
 
+2026-12-20 UTC M-03/P-05/P-08 — **public H.264 MKV → MOV and 3GP**
+on this branch, not a hosted deployment. [Timing checks](evidence/2026-12-20T20-45-24-796Z-mkv-iso-aac.json)
+passed for reordered frames, changing cadence, dual AAC and delayed
+start. No known PTS/DTS or interval errors; the 43 ms nominal-rate
+difference is not a clock failure. [Public picker](evidence/2026-12-20T20-47-34-590Z-mkv-publication-ui.json)
+suggested MOV on the compatible file and showed the 21.333 ms AAC skip.
+For the original HEVC file MOV remained unavailable and no destination
+was preselected. The original size and SHA-256 matched before and after.
+No forbidden requests, scratch files or profiles retained. Headless only.
+
+500/500 regression checks, 403/403 public profiles backed by three runs
+and maximum-size reports, 13/13 published engine trees matched 0833a863.
+Replay the [production series](evidence/2026-12-20T20-36-46-944Z-mkv-iso-aac-summary.html) with
+`node scripts/report-mkv-iso-clock.mjs --release --check`; omit
+`--release` for the historical private series. H.264/AAC only, tested
+to 163,327,853 B. The original HEVC MOV and near-10 GB MP4 holds
+remain in force. Do not rerun the unchanged large jobs.
+
+2026-12-20 UTC P-05/M-03 — [production offline](evidence/2026-12-20T20-43-41-142Z-mkv-iso-aac.json)
+passed after real service-worker installation, warm conversions,
+online picker reload and complete server shutdown. Eight offline-state
+checkpoints, 14 unchanged app-only cache paths including the public
+mkv-iso JS and Wasm (hashes matched); online and offline outputs
+identical and decoded independently. No forbidden requests or
+remaining browser data; 31 births gone. Compact 403-profile audit
+passed with only MKV MOV/3GP evidence updated.
+
+2026-12-20 UTC M-03 — [release recovery](evidence/2026-12-20T20-40-08-440Z-mkv-iso-aac.json)
+passed in a fresh verified Chrome session. Two full decode/packet
+validations, two cancellations after actual writes, two injected write
+rejections and four SHA/box/index-verified recoveries. 33 process
+births gone; no forbidden requests, interrupted content or disposable
+files left. [Combined report](evidence/2026-12-20T20-36-46-944Z-mkv-iso-aac-summary.html)
+recomputes both jobs and interruptions. Worst over blank across
+both runs: MOV 165.320 MiB, 3GP 149.648 MiB. No HEVC claim.
+
+2026-12-20 UTC M-03/P-08 — [six release-path saves](evidence/2026-12-20T20-36-46-944Z-mkv-iso-aac.json)
+passed on the production server, standard direct directory picker
+adapter, no MKV engine override. 163,327,853 B, three full independent
+validations for each destination, 1800 video and 3376 AAC packets, 1024
+skip preserved. Every MOV 163,338,231 B and every 3GP 163,338,095 B;
+exactly the independently decoded candidate hashes. 1.659–1.841 s
+worker, 151.789 MiB peak, 115 active readings none missing, max
+3.438 MiB cleanup above idle. 39 observed Chrome births gone, owned
+runtime removed. One fresh-session recovery series pending. No HEVC
+or transcode acceptance.
+
+2026-12-20 UTC M-03/P-05/CI — [CPU job 156371769447](https://github.com/tanishqbaweja/fileconverter/actions/runs/50676384535/job/156371769447)
+rebuilt and compared all five MKV ISO artifacts against commit 0833a863:
+1,945,525 B, tree 753dd32f…a9ea. [Proof](evidence/2026-12-20-mkv-iso-release-build.json).
+Local release wiring removes H.264's private URL/flag and uses the
+standard handle pipeline. HEVC preview stays localhost-only. Cache v38,
+115 focused and six offline/cache checks, production build, lint and
+TypeScript passed (fixed the initial TS JSPI property type error).
+Full browser evidence and registry publication pending.
+
 2026-12-20 UTC M-03/P-05/CI — assembled a standalone MKV H.264/AAC
 MOV and 3GP package from authenticated build 50666509528. All four
 static artifacts and configure/link arguments match the 163 MB receipt.

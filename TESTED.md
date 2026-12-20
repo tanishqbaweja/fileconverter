@@ -1,5 +1,23 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **Production H.264 MKV → MOV / 3GP: timing fix**.
+[Release report](evidence/2026-12-20T20-36-46-944Z-mkv-iso-aac-summary.html) · [MOV](evidence/2026-12-20T20-36-46-944Z-mkv-to-mov-stress.json) · [3GP](evidence/2026-12-20T20-36-46-944Z-mkv-to-3gp-stress.json).
+Three consecutive saves each, 1.659–1.841 s per 163,327,853-byte input.
+All 1,800 video and 3,376 AAC packets, decoded video and audio,
+startup skip (1,024 samples), video intervals, indexes and edits checked.
+Two fresh-session saves, two cancellations, two injected write failures
+and four matching recoveries. 262/262 active process-tree samples.
+The table uses the three repeat timings and the worst memory including
+recovery. Worst cleanup was 21.402 MiB above loaded idle. All work
+directories and owned profiles removed. No forbidden network requests.
+
+[Offline](evidence/2026-12-20T20-43-41-142Z-mkv-iso-aac.json), [variable cadence and delayed start](evidence/2026-12-20T20-45-24-796Z-mkv-iso-aac.json)
+and the [standard selector](evidence/2026-12-20T20-47-34-590Z-mkv-publication-ui.json) passed in headless Chrome 159.
+This replaces the previous H.264 MKV writer results below, not the HEVC
+restriction. Genuine packet copy with new container structure; no
+re-encode, multi-GB or manual validation claim. Replay with
+`node scripts/report-mkv-iso-clock.mjs --release --check`.
+
 2026-12-20 UTC **H.264 MKV → MOV and 3GP: offline conversions**.
 [First attempt](evidence/2026-12-20T20-22-24-136Z-mkv-iso-aac.json) · [Retained picker session](evidence/2026-12-20T20-25-16-590Z-mkv-iso-aac.json).
 Both attempts produced byte-identical online and server-stopped pairs.
@@ -16899,7 +16917,7 @@ or unchanged native rebuild. See evidence/2026-10-22-vpx-first-volume-observer-f
 | m4v-to-mp4 | 179,609,473 | 3 | 179,625,924 | 1.80 s–2.25 s | 234.2 MiB | 32.0 MiB | read 262,144 B / write 262,144 B | passed |
 | md-to-epub | 141,110,000 | 3 | 14,885,951 | 16.57 s–16.94 s | 198.9 MiB | 0.0 MiB | read 262,144 B / write 16,384 B | passed |
 | md-to-html | 141,110,000 | 3 | 206,870,176 | 14.10 s–14.67 s | 194.6 MiB | 0.0 MiB | read 262,144 B / write 262,144 B | passed |
-| mkv-to-3gp | 147,131,069 | 3 | 147,140,040 | 0.76 s–1.10 s | 182.5 MiB | 40.0 MiB | read 262,144 B / write 262,144 B | passed |
+| mkv-to-3gp | 163,327,853 | 3 | 163,338,095 | 1.67 s–1.74 s | 149.6 MiB | 32.0 MiB | read 262,144 B / write 262,144 B | passed |
 | mkv-to-aac | 146,855,294 | 3 | 1,037,649 | 0.35 s–0.69 s | 179.9 MiB | 32.0 MiB | read 262,144 B / write 478 B | passed |
 | mkv-to-aiff | 146,855,294 | 3 | 6,244,406 | 1.08 s–1.41 s | 215.9 MiB | 32.0 MiB | read 262,144 B / write 16,384 B | passed |
 | mkv-to-amr | 145,730,306 | 3 | 104,102 | 1.53 s–2.06 s | 214.6 MiB | 32.0 MiB | read 262,144 B / write 32 B | passed |
@@ -16910,7 +16928,7 @@ or unchanged native rebuild. See evidence/2026-10-22-vpx-first-volume-observer-f
 | mkv-to-m2v | 136,294,704 | 3 | 136,166,136 | 1.82 s–2.21 s | 207.8 MiB | 32.0 MiB | read 262,144 B / write 28,829 B | passed |
 | mkv-to-m4a | 2,958,573,265 | 3 | 249,427,974 | 2.49 s–4.04 s | 164.7 MiB | 32.0 MiB | read 262,144 B / write 103,136 B | passed |
 | mkv-to-m4v | 180,576,319 | 3 | 179,609,473 | 1.88 s–2.10 s | 211.5 MiB | 32.0 MiB | read 262,144 B / write 150,681 B | passed |
-| mkv-to-mov | 147,131,073 | 3 | 147,140,262 | 0.72 s–1.11 s | 215.8 MiB | 60.3 MiB | read 262,144 B / write 262,144 B | passed |
+| mkv-to-mov | 163,327,853 | 3 | 163,338,231 | 1.66 s–1.84 s | 165.3 MiB | 32.0 MiB | read 262,144 B / write 262,144 B | passed |
 | mkv-to-mp3 | 181,340,062 | 3 | 1,440,788 | 1.22 s–1.54 s | 234.4 MiB | 32.0 MiB | read 262,144 B / write 576 B | passed |
 | mkv-to-mp4-mpeg4 | 2,958,573,265 | 3 | 3,086,358,463 | 3091.16 s–3096.06 s | 211.3 MiB | 89.6 MiB | read 262,144 B / write 262,144 B | passed |
 | mkv-to-mpeg-ts | 147,131,071 | 3 | 150,835,596 | 1.20 s–1.40 s | 187.4 MiB | 32.0 MiB | read 262,144 B / write 262,144 B | passed |
@@ -17415,7 +17433,7 @@ These are not public passed profiles. Historical measurements are retained, not 
 | m4v-to-mp4 | video | ffmpeg-remux | stream-copy | 179,609,473 B | 3-run Chrome report |
 | md-to-epub | document | document-stream | stream | 141,110,000 B | 3-run Chrome report |
 | md-to-html | document | document-stream | stream | 141,110,000 B | 3-run Chrome report |
-| mkv-to-3gp | video | ffmpeg-remux | stream-copy | 147,131,069 B | 3-run Chrome report |
+| mkv-to-3gp | video | ffmpeg-remux | stream-copy | 163,327,853 B | 3-run Chrome report |
 | mkv-to-aac | video | ffmpeg-remux | stream-copy | 146,855,294 B | 3-run Chrome report |
 | mkv-to-aiff | video | ffmpeg-audio | re-encode | 146,855,294 B | 3-run Chrome report |
 | mkv-to-amr | video | ffmpeg-audio | re-encode | 145,730,306 B | 3-run Chrome report |
@@ -17427,7 +17445,7 @@ These are not public passed profiles. Historical measurements are retained, not 
 | mkv-to-m2v | video | ffmpeg-remux | stream-copy | 136,294,704 B | 3-run Chrome report |
 | mkv-to-m4a | video | ffmpeg-remux | stream-copy | 2,958,573,265 B | 3-run Chrome report |
 | mkv-to-m4v | video | ffmpeg-remux | stream-copy | 180,576,319 B | 3-run Chrome report |
-| mkv-to-mov | video | ffmpeg-remux | stream-copy | 147,131,073 B | 3-run Chrome report |
+| mkv-to-mov | video | ffmpeg-remux | stream-copy | 163,327,853 B | 3-run Chrome report |
 | mkv-to-mp3 | video | ffmpeg-remux | stream-copy | 181,340,062 B | 3-run Chrome report |
 | mkv-to-mp4-mpeg4 | video | ffmpeg-video | re-encode | 2,958,573,265 B | 3-run Chrome report |
 | mkv-to-mpeg-ts | video | ffmpeg-remux | stream-copy | 147,131,071 B | 3-run Chrome report |

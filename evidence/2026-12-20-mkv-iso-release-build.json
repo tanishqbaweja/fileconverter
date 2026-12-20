@@ -1,0 +1,23 @@
+{
+  "run": 50676384535,
+  "job": 156371769447,
+  "url": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50676384535/job/156371769447",
+  "conclusion": "success",
+  "scope": "One clean CPU-only H.264 MKV build and exact five-file Git comparison. Not HEVC release or browser evidence.",
+  "comparison": {
+    "engine": "mkv-iso",
+    "expectedCommit": "0833a8637559a5fa9985b2fa35a88db8c2e60c30",
+    "reproductionKind": "native-source",
+    "publishedDirectory": "public/engines/mkv-iso",
+    "rebuiltDirectory": "work/mkv-iso-nondocker-output",
+    "files": 5,
+    "wasmFiles": 1,
+    "bytes": 1945525,
+    "treeSha256": "753dd32fd17aaabaf9c20ed0746262cf309eb3eb140c003c1dc1c9933b4ba9ea",
+    "publishedTreeMatchesCommit": true,
+    "rebuiltTreeMatchesCommit": true,
+    "sourceCompilationProvenByComparator": false,
+    "dockerUsed": false,
+    "mode": "rebuilt"
+  }
+}

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { conversionProfiles, publicProfilesFor } from "../lib/capability-registry.ts";
-import { privateIsoClockPreview, privateHevcMovPreview, requireIsoClock } from "../lib/mkv-iso-clock-qualification.ts";
+import { privateHevcMovPreview, requireIsoClock } from "../lib/mkv-iso-clock-qualification.ts";
 import {
   initialMkvCopyProfile,
   initialMkvBatchProfile,
@@ -122,25 +122,20 @@ test("AAC preroll is not silently dropped by an automatic MKV video choice", () 
   const plain = inspection([video, audio]);
   const delayed = inspection([video, audio, { ...audio, codecDelayNs: 21333333 }]);
   const candidates = publicProfilesFor("mkv");
-  assert.equal(initialMkvCopyProfile(candidates, delayed, 936003), null);
-  assert.equal(initialMkvBatchProfile(candidates, [plain, delayed], [{ size: 900000 }, { size: 936003 }]), null);
+  assert.equal(initialMkvCopyProfile(candidates, delayed, 936003)?.id, "mkv-to-mov");
+  assert.equal(initialMkvBatchProfile(candidates, [plain, delayed], [{ size: 900000 }, { size: 936003 }])?.id, "mkv-to-mov");
+  assert.equal(initialMkvCopyProfile(candidates, delayed, 163327854), null);
   for (const id of ["mkv-to-mov", "mkv-to-3gp"]) {
     const published = profile(id);
-    assert.match(published.fidelityLimitations.join(" "), /drops declared AAC startup trim.*out of sync/);
+    assert.match(published.fidelityLimitations.join(" "), /preserves declared AAC startup trim.*edit list/);
     const batch = planMediaBatch(published, [plain, delayed]);
-    assert.equal(batch.trimChanges, 1);
+    assert.equal(batch.trimChanges, 0);
     const changed = batch.plans[1].streams;
     assert.equal(changed[1].dropsAudioTrim, undefined);
-    assert.ok(changed[2].dropsAudioTrim);
-    assert.match(changed[2].presentationNotes[0], /21\.333 ms.*out of sync/);
-    const preview = privateIsoClockPreview(published);
-    assert.equal(preview.public, false);
-    assert.ok(preview.browserRequirements.includes("WebAssembly JSPI"));
-    assert.ok(preview.browserRequirements.includes("BYOB byte streams"));
-    assert.ok(published.browserRequirements.every(required => preview.browserRequirements.includes(required)));
-    const trial = planMediaConversion(preview, delayed).streams[2];
-    assert.match(trial.presentationNotes[0], /Private timing test/);
-    assert.equal(trial.dropsAudioTrim, undefined);
+    assert.equal(changed[2].dropsAudioTrim, undefined);
+    assert.match(changed[2].presentationNotes[0], /Preserve the 21\.333 ms.*edit list/);
+    assert.ok(published.browserRequirements.includes("WebAssembly JSPI"));
+    assert.ok(published.browserRequirements.includes("BYOB byte streams"));
   }
 });
 
@@ -166,7 +161,7 @@ test("only the separate local HEVC MOV engine can plan the protected codec and r
   assert.ok(candidate.browserRequirements.includes("BYOB byte streams"));
   assert.match(candidate.metadataLimitations.join(" "), /website tags.*not retained/);
   assert.ok(planMediaConversion(original, tracks).blockingReasons.length);
-  assert.ok(planMediaConversion(privateIsoClockPreview(original), tracks).blockingReasons.length);
+  assert.ok(planMediaConversion(profile("mkv-to-3gp"), tracks).blockingReasons.length);
   const plan = planMediaConversion(candidate, tracks);
   assert.deepEqual(plan.blockingReasons, []);
   assert.deepEqual(plan.streams.map(s => s.action), ["copy", "copy", "exclude"]);

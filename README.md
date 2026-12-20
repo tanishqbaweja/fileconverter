@@ -561,16 +561,23 @@ decode/re-encode work, use bounded selected-destination writes (with private
 staging only where current-browser memory or random access requires it), and explicitly
 disclose container-specific metadata or stream exclusions.
 
-**MKV timing limitation.** When a Matroska AAC track declares an initial
-skip, the published MOV, 3GP and MPEG-TS writers copy the compressed
-packets but drop that skip. The app does not choose those routes
-automatically for such inputs, including batches. If you select one,
-check the warning: playback can drift out of sync from the start. On the
-[MOV and 3GP controls](evidence/2026-12-20T18-53-19-022Z-mkv-iso-aac.json) the first video interval
-also changed. The [private replacement](evidence/2026-12-20T19-07-20-921Z-mkv-iso-aac.json) retains
-the tested H.264 and AAC clocks. It is not shipped, does not support HEVC,
-and has not raised any public size limit. These are container changes,
-not video re-encoding.
+**H.264 MKV → MOV and 3GP.** These two routes load the separate
+`mkv-iso` engine lazily. They need WebAssembly JSPI, SIMD and BYOB
+streams. A single worker reads up to 256 KiB at a time and awaits each
+write of at most 256 KiB. The unshared Wasm heap is fixed at 32 MiB.
+The engine copies packets without re-encoding. It preserves known
+video timestamps and reconstructs missing startup decode times only
+from a verified, bounded prefix. AAC startup trim goes into the track
+edit list. Players must honor edits for sync. The app can again suggest
+MOV for compatible tracks within the tested size, including batches.
+Subtitles, attachments, chapters, some track flags and custom metadata
+may not transfer. MPEG-TS still drops declared trim and is not suggested
+when it would do so. The HEVC restriction remains separate.
+
+[Six production saves and recovery](evidence/2026-12-20T20-36-46-944Z-mkv-iso-aac-summary.html)
+used the same 163,327,853-byte H.264/stereo AAC fixture. This is the
+tested input size for both formats, not a multi-gigabyte claim. See
+also the [earlier writer's timing failure](evidence/2026-12-20T18-53-19-022Z-mkv-iso-aac.json).
 
 The OpenDML AVI packet-copy engine can produce genuine MPEG-4 Part 2/MP3 and
 MPEG-2/MP3 output from Matroska, but `mkv-to-avi` is currently hidden. Chrome

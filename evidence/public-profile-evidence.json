@@ -3083,20 +3083,20 @@
     },
     {
       "profileId": "mkv-to-3gp",
-      "maxTestedBytes": 147131069,
+      "maxTestedBytes": 163327853,
       "repeatableEvidence": {
-        "report": "2026-08-09T20-16-48-635Z-mkv-to-3gp-stress.json",
-        "reportSha256": "7e13cd2037c704c684a1a0f2e556b25becb673ae2c0afb45fcd8cb03510d0ea0",
+        "report": "2026-12-20T20-36-46-944Z-mkv-to-3gp-stress.json",
+        "reportSha256": "345cb4b2b1018e365a2d85a487e0ff3c8b82055374f157d6dcf375d631415b51",
         "runs": 3,
-        "sourceBytes": 147131069,
-        "incrementalPrivateMiB": 182.515625
+        "sourceBytes": 163327853,
+        "incrementalPrivateMiB": 149.6484375
       },
       "maximumSizeEvidence": {
-        "report": "2026-08-09T20-16-48-635Z-mkv-to-3gp-stress.json",
-        "reportSha256": "7e13cd2037c704c684a1a0f2e556b25becb673ae2c0afb45fcd8cb03510d0ea0",
+        "report": "2026-12-20T20-36-46-944Z-mkv-to-3gp-stress.json",
+        "reportSha256": "345cb4b2b1018e365a2d85a487e0ff3c8b82055374f157d6dcf375d631415b51",
         "runs": 3,
-        "sourceBytes": 147131069,
-        "incrementalPrivateMiB": 182.515625
+        "sourceBytes": 163327853,
+        "incrementalPrivateMiB": 149.6484375
       }
     },
     {
@@ -3299,20 +3299,20 @@
     },
     {
       "profileId": "mkv-to-mov",
-      "maxTestedBytes": 147131073,
+      "maxTestedBytes": 163327853,
       "repeatableEvidence": {
-        "report": "2026-08-09T20-45-29-363Z-mkv-to-mov-stress.json",
-        "reportSha256": "46f1307d510d3ff0e96e93dbccbe2d92a64675fbdd07d6b5fe27a6ada0d7e4f7",
+        "report": "2026-12-20T20-36-46-944Z-mkv-to-mov-stress.json",
+        "reportSha256": "531a8f2df86ba4413ba1c49d2e97578830971cc9cd310b6dc68c92434fcca83f",
         "runs": 3,
-        "sourceBytes": 147131073,
-        "incrementalPrivateMiB": 215.79296875
+        "sourceBytes": 163327853,
+        "incrementalPrivateMiB": 165.3203125
       },
       "maximumSizeEvidence": {
-        "report": "2026-08-09T20-45-29-363Z-mkv-to-mov-stress.json",
-        "reportSha256": "46f1307d510d3ff0e96e93dbccbe2d92a64675fbdd07d6b5fe27a6ada0d7e4f7",
+        "report": "2026-12-20T20-36-46-944Z-mkv-to-mov-stress.json",
+        "reportSha256": "531a8f2df86ba4413ba1c49d2e97578830971cc9cd310b6dc68c92434fcca83f",
         "runs": 3,
-        "sourceBytes": 147131073,
-        "incrementalPrivateMiB": 215.79296875
+        "sourceBytes": 163327853,
+        "incrementalPrivateMiB": 165.3203125
       }
     },
     {

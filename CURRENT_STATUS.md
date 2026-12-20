@@ -42,27 +42,27 @@ proof to the exact file identity, SHA and validation time. Replay
 the series via `node scripts/report-hevc-mov-series.mjs --check`.
 No manual OS picker claim.
 
-## MKV H.264 + AAC timing • 403 public profiles unchanged
+## H.264 MKV → MOV and 3GP • timing fixed in the public worker
 
-[Public selector](evidence/2026-12-20T19-09-54-042Z-mkv-publication-ui.json) supersedes the old
-automatic MOV default below for MKV sources with declared AAC trim.
-The public MOV and 3GP writers lose trim and change the first video
-duration. Manual choices warn. The private CPU build 50666509528
-passed [variable cadence](evidence/2026-12-20T19-07-20-921Z-mkv-iso-aac.json) and
-[three repeats per destination](evidence/2026-12-20T19-11-45-653Z-mkv-iso-aac.json).
-Fresh Chrome, cancellation and rejected-write recovery passed.
-[Combined graph and data](evidence/2026-12-20T19-11-45-653Z-mkv-iso-aac-summary.html).
-One input, 12 saves, 4 interruptions, 341 active full-tree samples;
-172.074 MiB peak. Replay via `node scripts/report-mkv-iso-clock.mjs --check`.
-Clean H.264 reproduction (50670220650 and 50671372852), explicit JSPI
-and BYOB requirements, [server-stopped conversion](evidence/2026-12-20T20-25-16-590Z-mkv-iso-aac.json)
-and bounded asset integrity checks passed. The private test shell
-was reloaded online; this is not a cold offline app launch.
-Next gate: production packaging and licensing, release manifest,
-fresh delivery/cache testing with the final asset URLs, and evidence
-and matrix consistency before changing the public registry.
-Do not transfer these results to the public engine, HEVC, the original
-file or a re-encode. No new public engine, codec or maximum.
+[Production runs and recovery](evidence/2026-12-20T20-36-46-944Z-mkv-iso-aac-summary.html) ·
+[Variable cadence](evidence/2026-12-20T20-45-24-796Z-mkv-iso-aac.json) ·
+[Offline conversions](evidence/2026-12-20T20-43-41-142Z-mkv-iso-aac.json) ·
+[Public picker](evidence/2026-12-20T20-47-34-590Z-mkv-publication-ui.json) ·
+[Build comparison](evidence/2026-12-20-mkv-iso-release-build.json).
+These results supersede the earlier private H.264 experiment and
+the MOV/3GP trim warning below. Two existing routes now use a dedicated
+32 MiB engine, JSPI and BYOB. The worker preserves declared AAC startup
+trim and tested video intervals. Standard release paths, no engine flag,
+Chrome 159 headless. Three independently decoded saves per destination:
+163,327,853 B in 1.659–1.841 s. Including fresh-session recovery, peak
+incremental private memory was 165.320 MiB for MOV and 149.648 MiB for
+3GP. Server-stopped saves matched after an online picker reload.
+Replay: `node scripts/report-mkv-iso-clock.mjs --release --check`.
+
+403 public profiles on this branch. This is stream copy, not re-encoding
+or multi-gigabyte qualification. MPEG-TS still drops declared trim.
+HEVC → MOV stays hidden for the full original; see the repeat failure
+above. No manual picker test or hosted deployment claimed.
 
 ## Matroska attachment preview • 403 public profiles unchanged
 

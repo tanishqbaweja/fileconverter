@@ -52,7 +52,7 @@ test("hold is supported by exact retained failure receipts and unchanged shippin
   assert.equal(gate.qualifiedLosslessMkvMp4StillRequiredByGoal, true);
   for (const key of ["wholeGoalComplete", "publicEngineReplacement", "fidelityMemoryPrivacyOrCleanupThresholdsWeakened", "otherPublicProfilesOrNativeEnginesChanged"]) assert.equal(gate[key], false);
 });
-test("active evidence removes held route and adds only the proven MKV SubRip entry", async () => {
+test("active evidence withholds MP4, adds proven SubRip and refreshes only the two qualified MKV ISO routes", async () => {
   const beforeBytes = readArchivedGitSource("149e6241be68dbd8dbfdff25627c14ebb99f302f", "evidence/public-profile-evidence.json");
   assert.equal(sha(beforeBytes), gate.historicalPublicManifestSha256);
   const before = JSON.parse(beforeBytes), current = JSON.parse(await readFile("evidence/public-profile-evidence.json"));
@@ -63,6 +63,19 @@ test("active evidence removes held route and adds only the proven MKV SubRip ent
   const row = { report, reportSha256: sha(proof), runs: 3, sourceBytes: 2958573265, incrementalPrivateMiB: 164.0390625 };
   const profiles = before.profiles.filter(p => p.profileId !== profile.id);
   profiles.push({ profileId: "mkv-to-srt", maxTestedBytes: row.sourceBytes, repeatableEvidence: row, maximumSizeEvidence: row });
+  for (const id of ["mkv-to-mov", "mkv-to-3gp"]) {
+    const name = "2026-12-20T20-36-46-944Z-" + id + "-stress.json";
+    const bytes = await readFile("evidence/" + name);
+    const result = JSON.parse(bytes);
+    assert.equal(result.profileId, id);
+    assert.deepEqual([result.passed, result.source.bytes, result.runs.length], [true, 163327853, 3]);
+    assert.ok(result.incrementalPrivateMiB <= 250);
+    const evidence = { report: name, reportSha256: sha(bytes), runs: result.runs.length,
+      sourceBytes: result.source.bytes, incrementalPrivateMiB: result.incrementalPrivateMiB };
+    const index = profiles.findIndex(p => p.profileId === id);
+    assert.ok(index >= 0);
+    profiles[index] = { profileId: id, maxTestedBytes: result.source.bytes, repeatableEvidence: evidence, maximumSizeEvidence: evidence };
+  }
   profiles.sort((a,b) => a.profileId.localeCompare(b.profileId));
   assert.deepEqual(current, { ...before, profiles });
   assert.equal(before.profiles.length, 403); assert.equal(current.profiles.length, 403);

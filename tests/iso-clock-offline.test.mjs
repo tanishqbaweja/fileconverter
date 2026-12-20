@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { auditStaticKeys } from "../scripts/lib/iso-clock-offline.mjs";
 import { replay } from "../scripts/lib/mkv-iso-clock-replay.mjs";
+import { checkDeliveredEngine } from "../scripts/lib/mkv-iso-release-evidence.mjs";
 
 test("offline cache is constrained to real app GETs and the selected engine pair", () => {
   const origin = "http://127.0.0.1:4567";
-  const engines = ["/engines/remux-qualification/within-mkv-iso-clock.mjs",
-    "/engines/remux-qualification/within-mkv-iso-clock.wasm"];
+  const engines = ["/engines/mkv-iso/within-mkv-iso-clock.mjs",
+    "/engines/mkv-iso/within-mkv-iso-clock.wasm"];
   const allowed = new Set(["/icon.svg", "/assets/ui.js", "/engines/remux/other.wasm", ...engines]);
   const shell = ["/", "/icon.svg", "/assets/ui.js"];
   const check = (paths, expected = engines) => auditStaticKeys(paths.map(item => typeof item === "string"
@@ -67,4 +68,19 @@ test("same MOV and 3GP conversions with a fresh worker, unreachable server and C
     assert.deepEqual(point.events, ["offline"]);
   }
   assert.equal(Math.max(...r.jobs.map(j => j.memory.incrementalPrivateMiB)), 179.171875);
+});
+
+test("production MOV and 3GP load the pinned public writer with the server stopped", async () => {
+  const r = await assertFilePairs("evidence/2026-12-20T20-43-41-142Z-mkv-iso-aac.json",
+    "2abb8e04afa64a02d14ae66d889e62d1ffdd81b9899eb663bfc66c01a4002169");
+  await checkDeliveredEngine(r);
+  assert.equal(r.status, "passed-release-mkv-iso-offline");
+  assert.ok(r.offline.pickerDetached);
+  assert.equal(r.offline.checkpoints.length, 8);
+  assert.deepEqual(r.offline.warm, r.offline.after);
+  assert.ok(!r.offline.after.some(p => p.includes("qualification")));
+  for (const point of r.offline.checkpoints) {
+    assert.equal(point.online, false);
+    assert.deepEqual(point.events, ["offline"]);
+  }
 });
