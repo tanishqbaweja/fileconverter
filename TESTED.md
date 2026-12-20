@@ -1,5 +1,22 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **Private H.264 → VP8 and VP9 clock correction**.
+[Comparison](evidence/2026-12-20T22-51-15-526Z-avc-webm-matrix-comparison.html) · [JSON](evidence/2026-12-20T22-51-15-526Z-avc-webm-matrix-comparison.json) · [CSV](evidence/2026-12-20T22-51-15-526Z-avc-webm-matrix-comparison.csv).
+Chrome 159 headless, decoded 96 input pictures, 24 fps. The earlier
+published encoders assumed 25 fps for these raw inputs. These experiments
+do not change the already shipped WebM engines.
+
+| Build | Result |
+| --- | --- |
+| 50688923822 | VP8 timing correct; VP9 missing superframe filter. Partial file removed. |
+| 50689560363 | Default VP8/VP9 timing correct; 101.520 MiB VP9 cleanup failed. Cap 15/30 passed separately at up to 249.801 MiB over blank. |
+| 50690598918 | Unshared JSPI, no pthread pool. All four cases passed in one session, peak 104.523 MiB over blank. |
+
+Every completed video lasted 4 s. Both 15 fps cap runs gave 60
+pictures, both 30 fps caps retained 96 without upconversion. One codec
+worker plus a direct writer. No native conversion. Recheck
+`node scripts/report-avc-webm.mjs --check` without recreating videos.
+
 2026-12-20 UTC **Raw H.264 → MP4 timing corrected**. Headless production
 Chrome 159.0.8154.110, real FFmpeg Wasm remux and a direct file handle
 in the repository-owned test profile. No native conversion or manual picker.

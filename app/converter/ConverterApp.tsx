@@ -152,6 +152,7 @@ interface ActiveBatch {
   correctedDirectMkvPipeline?: true;
   privateMkvMpeg4Aac?: true;
   privateIsoClock?: PrivateIsoClock;
+  privateAvcWebm?: true;
   runId: string;
   index: number;
   opfsNames: string[];
@@ -795,6 +796,7 @@ export function ConverterApp() {
         ...(batch.correctedDirectMkvPipeline ? { correctedDirectMkvPipeline: true } : {}),
         ...(batch.privateMkvMpeg4Aac ? { privateMkvMpeg4Aac: true } : {}),
         ...(batch.privateIsoClock ? { privateIsoClock: batch.privateIsoClock } : {}),
+        ...(batch.privateAvcWebm ? { privateAvcWebm: true } : {}),
         cancellationBuffer,
         testFault: batch.testFault,
       };
@@ -1384,6 +1386,8 @@ export function ConverterApp() {
       ...(testMkvPipeline && selectedProfile.id === CORRECTED_DIRECT_MKV_PROFILE ? { correctedDirectMkvPipeline: true } : {}),
       ...(testMkvMpeg4Aac && selectedProfile.id === MKV_MPEG4_AAC_PROFILE ? { privateMkvMpeg4Aac: true } : {}),
       ...(testHevcMov && selectedProfile.id === "mkv-to-mov" ? { privateIsoClock: "hevc-mov" as const } : {}),
+      ...(testDirectoryMode && new URLSearchParams(window.location.search).get("avc-webm") === "1" &&
+        ["h264-to-webm", "h264-to-webm-vp9"].includes(selectedProfile.id) ? { privateAvcWebm: true as const } : {}),
       outputNames: batchOutputNames(files, selectedProfile),
       destinationHandle,
       destinationDirectoryHandle: testDirectoryMode || (testMode && selectedProfile.id === MPEG2_JOB_PROFILE)

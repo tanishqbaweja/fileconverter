@@ -1,5 +1,34 @@
 # Remaining work audit
 
+2026-12-20 UTC M-03/P-06 — [first VP8 stress session rejected](evidence/2026-12-20T22-57-48-292Z-avc-webm-vp8-stress.json).
+The first output passed full decoding and time checks: 4,928,436 B,
+1,560 frames at 24 fps (65 s), SSIM 0.982971; 15.954 s worker.
+149 valid readings up to 202.297 MiB, cleanup +55.828 MiB. Sequence
+272 lost process-birth coverage ("Birth query process unavailable")
+as the observed count went 13 → 12. The sample is null, not zero.
+Do not count this as a memory pass. One fresh retry of this incomplete
+VP8 series only, keeping the zero-missing and original limits. No
+reason to recreate the passed VP9 or smaller test cases.
+
+2026-12-20 UTC M-03/T-04 — [private VP9 at published limit](evidence/2026-12-20T22-53-51-790Z-avc-webm-vp9-stress.json).
+Three same-page saves from 145,801,019 B (c6486a12…), each 3,382,922 B
+VP9 WebM, SHA-256 7ab42fe7…; 1,560/1,560 pictures, 24 fps, exactly
+65 s with maximum PTS rounding 1/3 ms. SSIM 0.981551 (worst 0.973165).
+Worker 22.105/21.759/21.847 s. Peaks 127.117/133.656/186.645 MiB.
+Cleanup 48.453/61.555/64.816 MiB above idle. No missing readings,
+forbidden requests, duplicate validation copies or remaining runtime.
+Separate VP8 gate running. These are not published artifacts.
+
+2026-12-20 UTC M-03/P-06 — [single-thread JSPI browser matrix passed](evidence/2026-12-20T22-51-15-526Z-avc-webm-matrix-comparison.html).
+Build 50690598918 (bb4413d7). VP8/9 default 24 fps 96 frames each;
+higher-quality cap 15 gave 60 and cap 30 gave 96 at 24. All 4 s.
+Worker 0.936/1.373/0.769/2.254 s; 93.906/104.523/83.605/99.309 MiB
+incremental peaks, worst cleanup +37.883 MiB. Max timestamp error
+1/3 ms, one direct destination operation. 166 checks, production
+build, lint, TypeScript and offline comparison passed. This replaces
+neither public engine until file-size stress, recovery, reproduction,
+packaging and privacy checks pass. Full byte limit next, VP9 first.
+
 2026-12-20 UTC T-04/M-05 — [private two-codec-thread caps](evidence/2026-12-20T22-43-35-232Z-avc-webm-caps.json)
 passed: 15 fps VP8 kept 60 of 96 frames; VP9 capped at 30 retained all
 96 frames at 24 fps, both 4 s. Verified every picture and packet.

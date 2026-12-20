@@ -158,6 +158,10 @@ export function inspectAvcSps(payload: Uint8Array) {
 // A progressive VUI time base gives a nominal cadence, not proof of
 // constant presentation intervals. Do not report a nominal rate as fixed.
 export function avcCopyClock(sps: Uint8Array) {
+  return avcClock(sps, true);
+}
+
+function avcClock(sps: Uint8Array, copying: boolean) {
   const { cadence, order, reader } = inspectAvcSps(sps);
   if (!cadence || cadence.scale < cadence.ticks || cadence.scale > 240 * cadence.ticks ||
       cadence.scale > 0x7fffffff) return null;
@@ -175,11 +179,30 @@ export function avcCopyClock(sps: Uint8Array) {
   if (read(1)) return null; // pic_struct could change the cadence per picture
   if (read(1)) {
     read(1); ue(16); ue(16); ue(16); ue(16);
-    if (ue(16) !== 0) return null;
+    const reorder = ue(16);
+    if (copying && reorder !== 0) return null;
     ue(16);
-  } else if (order !== 2) return null;
+  } else if (copying && order !== 2) return null;
   reader.marker();
   return cadence;
+}
+
+// Unlike packet copy, the decoder returns pictures in presentation order.
+// Pass a reduced rational through the native ABI, never a rounded UI rate.
+export async function avcEncoderClock(file: Blob): Promise<[number, number]> {
+  const bytes = new Uint8Array(await file.slice(0, MAX_ELEMENTARY_HEADER_BYTES).arrayBuffer());
+  const first = bytes.findIndex(byte => byte !== 0);
+  if (first >= 2 && bytes[first] === 1) {
+    for (const unit of units(bytes)) {
+      if ((unit[0] & 0x9f) !== 7 || !(unit[0] & 0x60)) continue;
+      const clock = avcClock(unit.subarray(1), false);
+      if (!clock) break;
+      let a = clock.scale, b = clock.ticks;
+      while (b) [a, b] = [b, a % b];
+      return [clock.scale / a, clock.ticks / a];
+    }
+  }
+  throw new Error("Raw H.264 needs a progressive sequence clock for WebM. Choose a timestamped container instead.");
 }
 
 export function annexBHeader(bytes: Uint8Array, format: "h264" | "hevc"): VideoHeader | null {

@@ -12,6 +12,7 @@ import { settleTree } from "./protected-mkv-mov.mjs";
 import { cancelBrowserConversionBeforeCleanup } from "./cancel-browser-conversion-before-cleanup.mjs";
 import { summarizeProtectedWindow } from "./mkv-protected-repeat-contract.mjs";
 import { clock24 } from "./avc-fixture-clock.mjs";
+import { checkWebmPictures, checkWebmTimeline } from "./avc-webm-validation.mjs";
 import { selectOwnedLocalBrowserFile } from "./select-owned-local-browser-file.mjs";
 import { bindOpfsOutputValidationBacking, bindLargeAudioOutputValidationBacking, assertOpfsOutputValidationBackingUnchanged } from "./opfs-output-validation-backing.mjs";
 
@@ -31,7 +32,7 @@ async function digest(file) {
 }
 async function probe(runtime, file) {
   const p = JSON.parse(await run(runtime, "ffprobe", ["-count_frames", "-show_entries",
-    "stream=codec_type,codec_name,width,height,nb_read_frames,avg_frame_rate,r_frame_rate,time_base,duration_ts:format=format_name,size", "-of", "json", file]));
+    "stream=codec_type,codec_name,width,height,nb_read_frames,avg_frame_rate,r_frame_rate,time_base,duration_ts:format=format_name,size,duration", "-of", "json", file]));
   assert.equal(p.streams.length, 1);
   assert.equal(p.streams[0].codec_type, "video");
   assert.ok(Number(p.streams[0].nb_read_frames) > 0);
@@ -103,13 +104,20 @@ export async function prepareElementaryVideo(root, runtime, h264Only = false, st
   return inputs;
 }
 
-async function validate(runtime, file, input, metrics) {
+async function validate(runtime, file, input, metrics, job) {
   const output = await probe(runtime, file);
   assert.ok(output.format_name.split(",").includes(input.container));
   assert.equal(Number(output.size), metrics.outputBytes);
   const sha256 = await digest(file);
   assert.notEqual(sha256, input.sha256);
   const decodedSha256 = await decode(runtime, file);
+  if (input.variant) {
+    const v = job.validation = { output, sha256, decodedSha256 };
+    assert.notEqual(decodedSha256, input.decodedSha256);
+    v.clock = await checkWebmTimeline(runtime, file, output, input, input.variant);
+    v.pictures = await checkWebmPictures(runtime, file, output, input, v.clock);
+    return v;
+  }
   assert.equal(output.nb_read_frames, input.expected.nb_read_frames);
   if (input.format === "hevc") {
     assert.deepEqual([output.codec_name, output.width, output.height, output.r_frame_rate], ["vp8", 640, 360, "25/1"]);
@@ -126,24 +134,32 @@ async function validate(runtime, file, input, metrics) {
 export async function checkElementaryVideo({ runtime, page, profile, report, samples, drain, baseURL }) {
   report.loaded = await settleTree(drain, samples);
   report.jobs = [];
+  const webm = report.avcWebm;
+  const repeated = webm?.endsWith("-stress");
+  const variants = webm === "matrix" ? ["default", "caps"] : [webm];
+  const cases = webm ? variants.flatMap(mode =>
+    (repeated ? Array(3).fill(mode.slice(0, 3)) : ["vp8", "vp9"]).map(codec => ({
+      ...report.inputs[0], profileId: codec === "vp9" ? "h264-to-webm-vp9" : "h264-to-webm", container: "webm",
+      variant: { codec, cap: mode === "caps" ? (codec === "vp8" ? 15 : 30) : 0, quality: mode === "caps" ? "higher" : "automatic" },
+    }))) : report.inputs;
   const actions = report.avcRejectOnly ? ["reject", "save"] :
     report.avcRecovery ? ["fresh", "cancel", "save", "reject", "save"] :
-    Array(report.avcStress ? 3 : report.inputs.length).fill("save");
+    Array(report.avcStress ? 3 : cases.length).fill("save");
   for (const [index, action] of actions.entries()) {
-    const input = report.inputs[report.avcStress ? 0 : index];
+    const input = cases[report.avcStress ? 0 : index];
     if (action === "reject" || actions[index - 1] === "reject") {
       await page.goto(baseURL + "/?test=1&directory=1" + (action === "reject" ? "&fault=write" : ""));
       await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
     }
     const file = path.join(runtime.directory, input.filename);
-    const job = { profileId: input.profileId, action };
+    const job = { profileId: input.profileId, action, variant: input.variant };
     report.jobs.push(job);
-    if (report.avcStress && report.jobs.length > 1) {
+    if ((report.avcStress || webm) && report.jobs.length > 1) {
       await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
       await page.getByTestId("file-input").evaluate(el => { el.value = ""; });
     }
     job.selection = await selectOwnedLocalBrowserFile(page, file, runtime.directory);
-    if (report.avcStress) await page.waitForFunction(() => window.__WITHIN_TEST__.getState().jobState === "idle");
+    if (report.avcStress || webm) await page.waitForFunction(() => window.__WITHIN_TEST__.getState().jobState === "idle");
     const panel = page.getByTestId("source-inspection");
     if (!await panel.evaluate(el => el.open)) await panel.locator("summary").click();
     await page.getByTestId("media-inspection-status").getByText(input.preview.notes[0], { exact: true }).waitFor();
@@ -154,14 +170,19 @@ export async function checkElementaryVideo({ runtime, page, profile, report, sam
     const fps = await panel.locator("dt").filter({ hasText: /^Frame rate$/ }).locator("..").locator("dd").innerText();
     assert.equal(fps, preview.frameRate === null ? "Unavailable" : preview.frameRate.toFixed(2) + " fps");
     await page.getByTestId("format-select").selectOption(input.profileId);
+    if (input.variant?.cap) {
+      await page.getByTestId("video-frame-rate-select").selectOption(String(input.variant.cap));
+      await page.getByTestId("video-quality-select").selectOption(input.variant.quality);
+    }
     const state = () => page.evaluate(() => window.__WITHIN_TEST__.getState());
     assert.equal((await state()).selectedProfileId, input.profileId);
     const plan = page.getByTestId("media-conversion-plan");
     await plan.waitFor({ state: "visible" });
     job.plan = await plan.innerText();
-    if (input.clock) assert.match(job.plan, /constant 24 fps/);
+    if (input.clock && !webm) assert.match(job.plan, /constant 24 fps/);
     assert.ok(job.plan.includes(preview.codec) && job.plan.includes("Timestamps are reconstructed"));
-    assert.match(job.plan, input.format === "hevc" ? /encoded as VP8.*reconstructed 25 fps/ : /copied/i);
+    assert.match(job.plan, webm ? new RegExp("encoded as " + input.variant.codec, "i") :
+      input.format === "hevc" ? /encoded as VP8.*reconstructed 25 fps/ : /copied/i);
     assert.ok(await page.getByTestId("convert-button").isEnabled());
     job.inspectionVerified = true;
     await drain();
@@ -223,8 +244,16 @@ export async function checkElementaryVideo({ runtime, page, profile, report, sam
       const binding = await bind(page, profile, final.batchOutputNames[0], m.outputBytes);
       job.binding = binding.proof;
       try {
-        job.validation = await validate(runtime, binding.file, input, m);
-        if (report.avcStress) assert.deepEqual(job.validation, report.jobs.find(item => item.state === "complete").validation);
+        job.validation = await validate(runtime, binding.file, input, m, job);
+        if (webm) {
+          const mode = "solo";
+          assert.equal(m.activeWorkerCount, 2);
+          assert.ok(m.sharedArrayBufferBytes > 0 && m.sharedArrayBufferBytes < 1048576);
+          for (const ext of ["mjs", "wasm"])
+            assert.ok(report.engineRequests.includes("/engines/remux-qualification/within-avc-webm-" + mode + "." + ext));
+          assert.ok(m.peakWasmMemoryBytes > 0 && m.peakWasmMemoryBytes <= 96 * 1048576);
+        }
+        if (report.avcStress || repeated) assert.deepEqual(job.validation, report.jobs.find(item => item.state === "complete").validation);
         if (report.avcRecovery)
           assert.equal(job.validation.sha256, "10bd254d7c42995bd7e0a02bd1926a41984d8a4f92683a2a6615654b10036445");
         for (const field of ["maxReadChunkBytes", "maxWriteChunkBytes", "peakQueuedBytes"])
@@ -246,7 +275,7 @@ export async function checkElementaryVideo({ runtime, page, profile, report, sam
       if (job.end) job.memory = summarizeProtectedWindow(samples, { start: job.start, end: job.end }, report.blank.privateBytes);
       job.cleanupAboveIdleMiB = (job.after.privateBytes - report.loaded.privateBytes) / 1048576;
       assert.ok(job.cleanupAboveIdleMiB <= 96);
-      if (report.avcStress && job.memory) assert.equal(job.memory.unavailableSamples, 0);
+      if ((report.avcStress || webm) && job.memory) assert.equal(job.memory.unavailableSamples, 0);
       assert.equal(await digest(file), input.sha256);
     }
   }

@@ -7,6 +7,7 @@ on:
       - ".github/workflows/avc-webm-clock.yml"
       - "scripts/build-avc-webm.mjs"
       - "scripts/lib/avc-webm-build.mjs"
+      - "scripts/verify-avc-webm-rebuild.mjs"
 
 permissions:
   contents: read
@@ -47,6 +48,8 @@ jobs:
           source "$TMPDIR/emsdk/emsdk_env.sh"
           "$runner_node" scripts/build-avc-webm.mjs
           git diff --exit-code HEAD -- public lib media
+      - name: Compare all six rebuilt files with the verified single-thread browser package
+        run: node scripts/verify-avc-webm-rebuild.mjs
       - name: Retain private engine and build proof only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

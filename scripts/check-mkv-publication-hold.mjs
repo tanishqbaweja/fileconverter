@@ -19,6 +19,7 @@ import { startClassifiedChromiumMemoryMonitor } from "./lib/birth-type-capture.m
 import { createChromiumBurstRoleWitness } from "./lib/chromium-burst-role-witness.mjs";
 import { checkedOriginal, checkProtectedMov, settleTree } from "./lib/protected-mkv-mov.mjs";
 import { checkElementaryVideo, prepareElementaryVideo } from "./lib/check-elementary-video.mjs";
+import { avcWebmQuery, stageAvcWebm, verifyAvcWebm } from "./lib/stage-avc-webm.mjs";
 import { checkMediaBatch, prepareMediaBatch } from "./lib/check-media-batch.mjs";
 import { checkWebmScale, prepareWebmScale } from "./lib/check-webm-scale.mjs";
 import { checkAvc, stageAvc, verifyAvc } from "./lib/check-avc-frame-feed.mjs";
@@ -49,7 +50,8 @@ const avcRejectOnly = process.argv[2] === "--avc-clock-write-recovery";
 const avcRecovery = avcRejectOnly || process.argv[2] === "--avc-clock-recovery";
 const avcStress = avcRecovery || process.argv[2] === "--avc-clock-stress";
 const avcCopy = avcStress || process.argv[2] === "--avc-clock";
-const elementary = avcCopy || process.argv[2] === "--elementary-video";
+const avcWebm = /^--avc-webm-(default|caps|matrix|vp8-stress|vp9-stress)$/.exec(process.argv[2] ?? "")?.[1];
+const elementary = !!avcWebm || avcCopy || process.argv[2] === "--elementary-video";
 const m4a = process.argv[2] === "--m4a-batch";
 const fresh = /^--m4a-clean=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
 const recovery = process.argv[2] === "--m4a-recovery";
@@ -72,14 +74,14 @@ const isoReference = /^--iso-clock-recovery=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3
 const isoStress = isoReference ? "recovery" : /^--iso-clock-(stress|fresh)$/.exec(process.argv[2] ?? "")?.[1];
 const isoClock = isoOffline || !!isoStress || isoVariable || process.argv[2] === "--iso-clock";
 const avc = /^--software-avc-(quality|realtime)(?:-4m)?$/.exec(process.argv[2] ?? "")?.[1];
-const privateSite = mpeg4 || videoFlac || hevcMov || avc;
+const privateSite = mpeg4 || videoFlac || hevcMov || avc || avcWebm;
 const isoAac = isoClock || process.argv[2] === "--iso-aac";
 const webmScale = /^--webm-scale-(control|5gb)$/.exec(process.argv[2] ?? "")?.[1];
 if (webmScale && (conversionProfiles.find(p => p.id === "mkv-to-webm-av1" && isPublishedProfile(p))?.maxTestedBytes ?? 0)
     < (webmScale === "5gb" ? 5376999627 : 265064448))
   throw new Error("Both large MKV to WebM fixtures exceed the enforced copy limit. Replay scripts/report-webm-scale.mjs --check. Do not repeat revision 6772dccd.");
 const videoCheck = avc || hevcMov || isoAac || videoFlac || elementary || mediaBatch || mpeg4 || !!subrip || !!webmScale;
-const suffix = avc ? "-software-avc" : webmScale ? "-webm-scale-" + webmScale :
+const suffix = avcWebm ? "-avc-webm-" + avcWebm : avc ? "-software-avc" : webmScale ? "-webm-scale-" + webmScale :
   isoAac ? "-mkv-iso-aac" : originalFlac ? "-video-flac-original" : videoFlac ? "-video-flac" : subrip ? "-mkv-subrip-" + subrip : fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
   hevcMov ? "-mkv-hevc-mov" + (hevcSeries ? "-" + hevcSeries : "") : longVideo ? "-mkv-mpeg4-original" : mpeg4 ? "-mkv-mpeg4-aac-" + (mpeg4Recovery ? "recovery-" : "") + decisions :
   m4a ? "-m4a-batch" : mediaBatch ? "-media-batch" : elementary ? "-elementary-video" : runMov ? "-mkv-original-mov" : "-mkv-publication-ui";
@@ -122,6 +124,10 @@ try {
     report.scope = "MKV AAC to M4A: independent compressed and decoded audio, first-packet trim and serialized edit check for both batch outputs. No release or stress claim.";
   }
   if (elementary) report.scope = "Published elementary video profiles: production preview, direct save, FFprobe and complete decode. Not stress or promotion evidence.";
+  if (avcWebm) {
+    report.avcWebm = avcWebm;
+    report.scope = "Private raw H.264 decoder to VP8/VP9 WebM clock qualification. Not released. " + avcWebm;
+  }
   if (avcStress) {
     report.avcStress = true;
     report.scope = "Raw H.264 to MP4: three same-session direct saves at the published byte limit. No MKV or transcode acceptance.";
@@ -267,11 +273,18 @@ try {
       } else await requireMpeg4Recovery(report);
     } else if (videoFlac) report.inputs = await prepareVideoFlac(root, runtime, mp4FlacOnly, flacRecovery);
     else report.inputs = mediaBatch || mpeg4 ? await prepareMediaBatch(root, runtime) :
-      await prepareElementaryVideo(root, runtime, avcCopy, avcStress);
+      await prepareElementaryVideo(root, runtime, avcCopy || !!avcWebm, avcStress || avcWebm?.endsWith("-stress"));
+    if (avcWebm) {
+      for (const file of ["scripts/lib/avc-webm-build.mjs", "scripts/lib/stage-avc-webm.mjs",
+        "scripts/lib/check-elementary-video.mjs", "scripts/lib/avc-webm-validation.mjs",
+        "lib/conversion-protocol.ts", "lib/media-native-arguments.ts", "media/ffmpeg/within_remux.c"])
+        report.sourcePins[file] = sha(await readFile(path.join(root, file)));
+      report.staged = await stageAvcWebm(root, runtime.directory);
+    }
     if (elementary) for (const file of ["lib/avc-fragment-clock.ts", "lib/fragmented-iso-output.ts",
       "scripts/lib/avc-fixture-clock.mjs", "scripts/lib/bounded-native-lines.mjs", "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
-    if (avcStress) {
+    if (avcStress || avcWebm) {
       report.preLaunch = await inspectStressHostMemory();
       assert.ok(report.preLaunch.safeToStart);
     }
@@ -287,7 +300,7 @@ try {
   server = await startOwnedProductionTestServer({ root, directory: runtime.directory, env: runtime.env, port: await port(), useOwnedMkvPackage: privateSite });
   report.serverLaunch = server.launchRecord;
   if (privateSite || isoClock) {
-    report.served = await (avc ? verifyAvc : isoClock || hevcMov ? verifyIsoClock : videoFlac ? verifyVideoFlac : verifyMpeg4)(server.baseURL, report.staged);
+    report.served = await (avcWebm ? verifyAvcWebm : avc ? verifyAvc : isoClock || hevcMov ? verifyIsoClock : videoFlac ? verifyVideoFlac : verifyMpeg4)(server.baseURL, report.staged);
     report.engineRequests = [];
   }
   const profile = path.join(runtime.directory, "profile");
@@ -316,7 +329,8 @@ try {
     const kind = classifyPrivateRequest({ method: request.method(), url: request.url(), postData: request.postData(), frameUrl,
       serviceWorkerUrl: request.serviceWorker?.()?.url() ?? null }, server.baseURL);
     const recoveryPage = (avcRecovery || flacRecovery || recovery || subrip === "recovery") && request.url() === server.baseURL + "/?test=1&directory=1&fault=write";
-    const specialistPage = hevcMov && (request.url() === server.baseURL + hevcMovQuery ||
+    const specialistPage = avcWebm && request.url() === server.baseURL + avcWebmQuery ||
+      hevcMov && (request.url() === server.baseURL + hevcMovQuery ||
       hevcSeries === "recovery" && request.url() === server.baseURL + hevcMovQuery + "&fault=write") ||
       isoClock && (request.url() === server.baseURL + isoQuery ||
       report.isoRecovery && request.url() === server.baseURL + isoQuery + "&fault=write") || mpeg4 && (request.url() === server.baseURL + specialistQuery ||
@@ -350,7 +364,7 @@ try {
     await context.addInitScript(`window.__WITHIN_AUDIO_VALIDATION_CHUNK__=(${encodeBoundedValidationChunk.toString()});`);
     const offline = isoOffline ? await prepareOfflineClock({ page, server, assets, report }) : null;
     await page.goto(server.baseURL + (mediaBatch || subrip === "picker" ? "/" :
-      hevcMov ? hevcMovQuery : isoClock ? isoQuery : mpeg4 ? specialistQuery : "/?test=1&directory=1"));
+      avcWebm ? avcWebmQuery : hevcMov ? hevcMovQuery : isoClock ? isoQuery : mpeg4 ? specialistQuery : "/?test=1&directory=1"));
     if (subrip === "picker") {
       await checkPublicSubrip({ page, profile, report, samples, drain, original, root, stamp });
       report.status = "passed-public-mkv-subrip-adapted-picker";
@@ -402,7 +416,7 @@ try {
         report.status = fresh ? "passed-m4a-original-clean" : recovery ? "passed-m4a-recovery" : "passed-m4a-original-three";
       } else if (elementary) {
         await checkElementaryVideo({ root, runtime, page, profile, report, samples, drain, baseURL: server.baseURL });
-        report.status = avcRejectOnly ? "passed-h264-clock-write-recovery" :
+        report.status = avcWebm ? "passed-private-avc-webm-" + avcWebm : avcRejectOnly ? "passed-h264-clock-write-recovery" :
           avcRecovery ? "passed-h264-clock-recovery" : avcStress ? "passed-h264-clock-repeat" : "passed-elementary-video-preview-and-save";
       } else {
         await checkProtectedMov({ page, profile, original, report, samples, drain, options: { cwd: root, env: runtime.env } });
@@ -602,6 +616,7 @@ finally {
   if (hevcMov && report.failures.length) report.status = "failed-private-hevc-mov";
   if (webmScale && report.failures.length) report.status = "failed-webm-scale-" + webmScale;
   if (avc && report.failures.length) report.status = "failed-software-avc";
+  if (avcWebm && report.failures.length) report.status = "failed-private-avc-webm";
   report.finishedAt = new Date().toISOString();
   const file = path.join(root, "evidence", stamp + suffix + ".json"); await writeFile(file, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
   console.log(JSON.stringify({ path: path.relative(root, file), status: report.status, failures: report.failures }));

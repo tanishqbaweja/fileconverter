@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>AVC → WebM | Timing and memory</title>
+<style>body{font:16px/1.5 system-ui;color:#183147;max-width:1080px;margin:5% auto;padding:0 1em}table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse}td,th{padding:.45em;border-bottom:1px solid #ccd;text-align:right}meter{min-width:110px}tr.fail{color:#942b28;background:#fff2ed}small{color:#526478}</style>
+<h1>H.264 → WebM · browser qualification</h1>
+<p>Private test only. All runs use one known 96-picture 24 fps H.264 elementary stream. The 15 fps cap should keep 60 pictures in four seconds; a higher ceiling must not add pictures.</p>
+<table><tr><th>Run</th><th>Codec</th><th>Cap</th><th>Frames</th><th>fps</th><th>SSIM</th><th>Worker s</th><th>Peak MiB</th><th>0–250 MiB</th><th>Cleanup Δ</th><th>Result</th></tr>
+<tr class=""><td>1</td><td>vp8</td><td>—</td><td>96</td><td>24</td><td>0.97120</td><td>0.576</td><td>214.305</td><td><meter max="250" value="214.3046875"></meter></td><td>28.785</td><td>validated</td></tr>
+<tr class="fail"><td>1</td><td>vp9</td><td>—</td><td>—</td><td>—</td><td>—</td><td>0.350</td><td>175.434</td><td><meter max="250" value="175.43359375"></meter></td><td>17.309</td><td>encoder error</td></tr>
+<tr class=""><td>2</td><td>vp8</td><td>—</td><td>96</td><td>24</td><td>0.97120</td><td>0.647</td><td>243.410</td><td><meter max="250" value="243.41015625"></meter></td><td>10.418</td><td>validated</td></tr>
+<tr class="fail"><td>2</td><td>vp9</td><td>—</td><td>96</td><td>24</td><td>0.97264</td><td>0.897</td><td>222.199</td><td><meter max="250" value="222.19921875"></meter></td><td>101.520</td><td>cleanup failed</td></tr>
+<tr class=""><td>3</td><td>vp8</td><td>15</td><td>60</td><td>15</td><td>0.98542</td><td>1.570</td><td>243.727</td><td><meter max="250" value="243.7265625"></meter></td><td>4.293</td><td>validated</td></tr>
+<tr class=""><td>3</td><td>vp9</td><td>30</td><td>96</td><td>24</td><td>0.97844</td><td>1.584</td><td>249.801</td><td><meter max="250" value="249.80078125"></meter></td><td>-18.469</td><td>validated</td></tr>
+<tr class=""><td>4</td><td>vp8</td><td>—</td><td>96</td><td>24</td><td>0.97684</td><td>0.936</td><td>93.906</td><td><meter max="250" value="93.90625"></meter></td><td>37.883</td><td>validated</td></tr>
+<tr class=""><td>4</td><td>vp9</td><td>—</td><td>96</td><td>24</td><td>0.97253</td><td>1.373</td><td>104.523</td><td><meter max="250" value="104.5234375"></meter></td><td>22.242</td><td>validated</td></tr>
+<tr class=""><td>4</td><td>vp8</td><td>15</td><td>60</td><td>15</td><td>0.98706</td><td>0.769</td><td>83.605</td><td><meter max="250" value="83.60546875"></meter></td><td>25.840</td><td>validated</td></tr>
+<tr class=""><td>4</td><td>vp9</td><td>30</td><td>96</td><td>24</td><td>0.97763</td><td>2.254</td><td>99.309</td><td><meter max="250" value="99.30859375"></meter></td><td>22.770</td><td>validated</td></tr>
+</table><p>Peak: full Chrome process tree above the original stable blank. Cleanup: MiB above loaded idle, limit 96. No background process was subtracted.</p>
+<small>1: initial build, missing VP9 filter. 2: corrected packaging with eight helper threads. 3: four helper threads and higher quality. 4: one unshared codec worker, no helper pool. Worker timings exclude browser setup and independent validation.</small></html>

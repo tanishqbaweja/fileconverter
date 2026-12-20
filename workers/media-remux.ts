@@ -121,6 +121,7 @@ export interface MediaRemuxOptions {
   correctedDirectMkvInputWindow?: boolean;
   privateMkvMpeg4Aac?: boolean;
   privateIsoClock?: PrivateIsoClock | false;
+  privateAvcWebm?: boolean;
   jobId: string;
   metrics: ConversionMetrics;
   startedAt: number;
@@ -166,6 +167,7 @@ export async function runMediaRemux({
   correctedDirectMkvInputWindow = false,
   privateMkvMpeg4Aac = false,
   privateIsoClock = false,
+  privateAvcWebm = false,
   jobId,
   metrics,
   startedAt,
@@ -231,6 +233,11 @@ export async function runMediaRemux({
       remuxProfile === 7 ||
       remuxProfile === 10 ||
       remuxProfile === 11);
+  if (privateAvcWebm && (!["h264-to-webm", "h264-to-webm-vp9"].includes(profileId) ||
+      (remuxProfile !== 5 && remuxProfile !== 10) || singleThreadVideoCore || lowMemoryVideoCore ||
+      webCodecsVp9Core || vpxDecoderCore || mpeg2SplitCore || aiffSpecialistCore))
+    throw new Error("Incompatible AVC clock engine selection.");
+  const avcWebm = privateAvcWebm ? "/engines/remux-qualification/within-avc-webm-solo" : null;
   const phase = videoFlac ? "Copying video and encoding FLAC audio" :
     webCodecsVp9Core
       ? "Encoding VP9 WebM (private WebCodecs encoder)"
@@ -380,7 +387,7 @@ export async function runMediaRemux({
       ? null
       : synchronousFileReader;
   const threadedWorkerPoolSize =
-    isoClock || videoFlac || privateMkvMpeg4Aac || webCodecsVp9Core || vpxDecoderCore || useSingleThreadVideoCore
+    privateAvcWebm || isoClock || videoFlac || privateMkvMpeg4Aac || webCodecsVp9Core || vpxDecoderCore || useSingleThreadVideoCore
       ? 0
       : useWebmQualityCore
       ? WEBM_QUALITY_WORKER_POOL_SIZE
@@ -739,7 +746,7 @@ export async function runMediaRemux({
       if (progress.mpeg2EncoderSettings) metrics.mpeg2EncoderSettings = { ...progress.mpeg2EncoderSettings };
       // Only the AVIO view tells us whether this private Wasm backing is
       // shared. The progress callback supplies a byte count, not its type.
-      const sharedHeap = !webCodecsVp9Core && (!(isoClock || videoFlac || correctedDirectMkv || privateMkvMpeg4Aac) || nativeInputBackingIsShared === true);
+      const sharedHeap = !webCodecsVp9Core && (!(privateAvcWebm || isoClock || videoFlac || correctedDirectMkv || privateMkvMpeg4Aac) || nativeInputBackingIsShared === true);
       metrics.sharedArrayBufferBytes =
         (sharedHeap ? progress.wasmMemoryBytes : 0) + writerSharedBytes + cancellationSharedBytes;
       metrics.peakWasmMemoryBytes = Math.max(
@@ -764,7 +771,10 @@ export async function runMediaRemux({
     outputBridge = withAvcFragmentClock(bridge);
   }
 
+  const avcClock = avcWebm ? await (await import("../lib/elementary-video-inspection")).avcEncoderClock(file) : null;
+  assertActive();
   const moduleUrl =
+    avcWebm ? avcWebm + ".mjs" :
     hevcMov ? HEVC_MOV_BASE + ".mjs" :
     isoClock ? ISO_CLOCK_BASE + ".mjs" :
     videoFlac ? VIDEO_FLAC_BASE + ".mjs" :
@@ -789,6 +799,7 @@ export async function runMediaRemux({
         ? VP9_MODULE_URL
         : REMUX_MODULE_URL;
   const wasmUrl =
+    avcWebm ? avcWebm + ".wasm" :
     hevcMov ? HEVC_MOV_BASE + ".wasm" :
     isoClock ? ISO_CLOCK_BASE + ".wasm" :
     videoFlac ? VIDEO_FLAC_BASE + ".wasm" :
@@ -870,6 +881,10 @@ export async function runMediaRemux({
       [audioOptions?.bitRateBps ?? 0, audioOptions?.sampleRateHz ?? 0, audioOptions?.channels ?? 0],
       [audioCodecCode(audioOptions?.codec ?? "automatic"), audioCompressionCode(audioOptions?.compression ?? "automatic"), qualityArgument.nativeCode],
       videoArguments, usesCertifiedSpecialistAbi ? "legacy-specialist-9" : "general-12");
+    if (avcClock) {
+      if (arguments_.length !== 9) throw new Error("Incompatible AVC WebM clock ABI.");
+      arguments_.push(...avcClock);
+    }
     // Record exactly the argument used by this call, not inferred encoder state.
     if (!usesCertifiedSpecialistAbi) metrics.audioQualityArgument = qualityArgument;
     if (mkvInputLifecycle) mkvInputLifecycle.nativeReadyAt = Date.now();
