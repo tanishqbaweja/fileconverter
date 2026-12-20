@@ -13,6 +13,7 @@ import { summarizeStaticBudgetFailure } from "./lib/mkv-large-scaling-repeat-rep
 import { requirePipelineOriginal } from "./lib/mkv-pipeline-original.mjs";
 import { pipeline5Gb, requirePipeline5Gb } from "./lib/mkv-pipeline-5gb.mjs";
 import { near10GbContentReference, readNear10GbContentReference } from "./lib/mkv-near10gb-content-reference.mjs";
+import { formatPipelineSizes, sessionDiagnostics, summarizePipelineSizes } from "./lib/mkv-pipeline-comparison.mjs";
 
 const root = path.resolve(import.meta.dirname, ".."), mib = 1048576, file = process.argv[2];
 assert.equal(process.argv.length, 3);
@@ -154,8 +155,26 @@ const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="v
 <h1>Served static MKV repeat gate</h1><p>${report.status}. Measurements use the original stable blank for each session. Jobs without a complete validated output do not count.</p>${chart}
 <section><table><thead><tr>${title.map(t => `<th scope="col">${t}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></section>
 ${rolesHtml}${edgeFailureHtml}<p>No substituted responses or public release acceptance. Archived report SHA-256: <code>${sha(bytes)}</code>.</p></html>\n`;
-for (const [ext, contents] of Object.entries({ csv, html })) {
-  const target = path.join(root, file.replace(/\.json$/, `.${ext}`));
+const outputs = { ".csv": csv, ".html": html };
+if (near) {
+  const original = JSON.parse(await read(report.pipelineOriginalReference.file));
+  const middle = JSON.parse(await read(pipeline5Gb.file));
+  // Aborted jobs may have no terminal metrics. Preserve the independent
+  // journal peak without inferring an output, throughput or cleanup value.
+  for (const entry of data) {
+    const job = report.arms[entry.session - 1].cases[entry.job - 1];
+    if (!job.memory) job.memory = { incrementalPrivateMiB: entry.delta };
+  }
+  const summary = summarizePipelineSizes(original, middle, report);
+  summary.receipts = [report.pipelineOriginalReference, pipeline5Gb, { file, sha256: sha(bytes) }];
+  const sessions = await sessionDiagnostics(read, [original, middle, report]);
+  summary.sessions = sessions;
+  outputs["-sessions.json"] = JSON.stringify({ receipts: summary.receipts, sessions }, null, 2) + "\n";
+  for (const [ext, contents] of Object.entries(formatPipelineSizes(summary)))
+    outputs["-comparison." + ext] = contents;
+}
+for (const [suffix, contents] of Object.entries(outputs)) {
+  const target = path.join(root, file.replace(/\.json$/, suffix));
   try { await writeFile(target, contents, { flag: "wx" }); }
   catch (error) { if (error.code !== "EEXIST") throw error; assert.equal(await readFile(target, "utf8"), contents); }
 }

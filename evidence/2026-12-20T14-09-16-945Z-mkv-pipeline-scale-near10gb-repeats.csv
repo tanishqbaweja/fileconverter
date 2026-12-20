@@ -1,0 +1,3 @@
+Session,Job,Terminal,Peak MiB,Valid samples,Unavailable samples,Conversion seconds,Verified output bytes,Validated,Cleanup over loaded idle MiB (limit 96)
+1,1,complete,203.344,944,0,102.810,9512261399,true,48.883
+1,2,cancelled,382.535,319,0,unavailable,unavailable,false,unavailable

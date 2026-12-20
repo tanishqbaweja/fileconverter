@@ -1,5 +1,31 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **Private near-10 GB pipeline repeat failed**.
+[Browser receipt](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats.json) · [Report](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats.html) · [Cross-size chart](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-comparison.html)
+· [CSV](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-comparison.csv) · [Session evidence](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-sessions.json).
+Headless normal Chrome 159.0.8154.110. [Refreshed harness recovery](evidence/2026-12-20T14-07-54-012Z-mkv-pipeline-small.json)
+passed five cases; product code and served component hashes unchanged.
+The real 9,507,509,956 B HEVC/AAC source was regenerated only after checking
+28 GiB free and replaying the original and 5.35 GB chains. Job 1 wrote
+9,512,261,399 B in 102.810 s (88.236 MiB/s), 9,602 acknowledged writes,
+24 MiB Wasm, 1,032,667 B peak queue, one pending operation. All output bytes
+match the independently decoded reference; fresh stream/edit checks passed.
+944 valid active samples, 203.344 MiB peak, cleanup 48.883 MiB over loaded.
+
+Job 2: 319 valid active samples; 9 over limit. A bounded CDP observation
+bracketed by native samples identified PID 28740, birth 134422496314635924,
+as on_device_model.mojom.OnDeviceModelService, started 180.158 s after
+the Chrome root. It used 265.184 MiB at the 382.535 MiB whole-tree peak.
+Normal cancellation after 1,751,839,288 acknowledged bytes. No output or
+speed credit, no stable cleanup sample for this job, no further jobs.
+No forbidden requests. All owned browser processes, data and profiles
+removed; test.mkv remains 2,958,573,265 B, SHA-256
+31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34.
+The separate 5.35 GB spike at browser age 183.201 s happened **between**
+jobs. No CDP role witness there; do not infer the role from timing.
+Across the three sizes: nine verified stream copies, one cancellation.
+No fresh full decode, release acceptance, headed coverage or speedup claim.
+
 2026-12-20 UTC **5.35 GB one-slot repeats passed, private**.
 [JSON](evidence/2026-12-20T13-58-53-240Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json) · [CSV](evidence/2026-12-20T13-58-53-240Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.csv) · [HTML](evidence/2026-12-20T13-58-53-240Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html).
 Generated 900-loop 5,347,972,392 B source, SHA-256 bound to the full native

@@ -4,13 +4,39 @@ Updated 2026-12-20 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
-## Large MKV: original and 5.35 GB 3+1 both passed; 9.51 GB next
+## Large MKV: near-10 GB repeat failed. Keep the lossless MP4 route private.
+
+[Comparison](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-comparison.html) · [Session replay](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-sessions.json) · [Raw result](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats.json).
+Normal Chrome 159 passed the first 9.51 GB save (102.810 s, 203.344 MiB)
+but the second exceeded 250 MiB. A birth-matched on-device model service
+used 265.184 MiB at the 382.535 MiB full-tree peak. The 5.35 GB run also
+had a separate unidentified spike to 347.004 MiB between conversions.
+The app's bounded queue and 24 MiB Wasm are not large enough to explain
+or fix the 132.535 MiB overage. Earlier blank control:
+[no selected media, earlier Chrome](evidence/2026-10-22-chromium-startup-model-service.json).
+The comparison does not establish what triggered the service.
+
+No unchanged repeats, browser hopping, timing workarounds, relaxed limits
+or service exclusions. Do not expose the old incorrect muxer. The exact
+tested assets still live under fixtures/qualification-tools and the pipeline
+is gated to localhost. Before any future release, require a material change
+addressing the service peak, repeat evidence on a normal browser, a separate
+auditable package, direct production handle routing, offline/privacy checks
+and registry/disclosure updates. Preserve the other remux profiles. Continue
+independent product work while that constraint remains. To recheck these
+receipts **without launching Chrome or writing media**:
+
+```text
+node --import ./scripts/lib/hidden-unit-subprocesses.mjs scripts/report-mkv-static-repeat.mjs evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats.json
+```
+
+## Earlier size gates: 3+1 active-window checks passed
 
 [5.35 GB data](evidence/2026-12-20T13-58-53-240Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json) · [Report](evidence/2026-12-20T13-58-53-240Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html).
 The same one-slot build passed three same-page saves plus a fresh session.
 Max peak 200.441 MiB; max cleanup 60.133 MiB. This supersedes the old
 5.35 GB rejection for this exact new build only. Do not rerun the passed
-sizes unchanged. Continue with the authenticated 9.51 GB source.
+sizes unchanged. The subsequent 9.51 GB run is recorded above.
 
 With isolated progress layout, the private one-slot writer passed four
 full saves in normal headless Chrome, peak 203.117 MiB and worst cleanup

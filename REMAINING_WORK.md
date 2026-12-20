@@ -1,5 +1,19 @@
 # Remaining work audit
 
+2026-12-20 UTC P-05/P-06/P-08/M-03/T-07 — **lossless HEVC/AAC MKV → MP4
+on the tested one-slot writer: intentionally unsupported for release**.
+[Three-size comparison](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-comparison.html) · [Session diagnostic](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-sessions.json).
+Four full originals and four 5.35 GB conversions passed both job gates.
+The 5.35 GB session nevertheless hit 347.004 MiB between jobs 2 and 3
+(20 over-limit samples, largest child unclassified). Near-10 GB job 1
+passed at 203.344 MiB. Job 2 failed at 382.535 MiB, nine active samples
+over 250 MiB; Chrome's on-device model service alone occupied 265.184 MiB.
+Not a renderer-only or Wasm-only fix. No job 3 or fresh session. No
+remaining copies. Do not rerun these exact builds, suppress the service,
+shift observation windows, or advertise a smaller size to bypass failure.
+The broader large-media goal is still partial; no public engine change.
+111 focused tests passed; changed-code lint and TypeScript passed.
+
 2026-12-20 UTC P-05/P-06/P-08/M-03/T-07 — near-10 GB runner added;
 [recovery](evidence/2026-12-20T14-07-54-012Z-mkv-pipeline-small.json) on the updated harness passed,
 149.605 MiB peak, 38.313 MiB above idle after cleanup. Before the 28 GiB

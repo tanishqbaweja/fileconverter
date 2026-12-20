@@ -1,0 +1,113 @@
+{
+  "receipts": [
+    {
+      "file": "evidence/2026-12-20T13-54-28-211Z-mkv-pipeline-original-repeats.json",
+      "sha256": "67d743b62f94141c307ea4db78b7bd9d56617f549731138a400a7b2615cfd16f"
+    },
+    {
+      "file": "evidence/2026-12-20T13-58-53-240Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json",
+      "sha256": "0c5b0a9fcb9e8c3655202926aa7b64edf63d3aa70cb3d6eb93e106218ca09f1e"
+    },
+    {
+      "file": "evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats.json",
+      "sha256": "798c685d4080dcbe2f36164d1dc49372f756f4dec87d0163d9a78a9178fd5d26"
+    }
+  ],
+  "sessions": [
+    {
+      "inputBytes": 2958573265,
+      "session": 1,
+      "validSamples": 1290,
+      "unavailableSamples": 1,
+      "activePeakMiB": 180.59765625,
+      "observedPeakMiB": 180.59765625,
+      "peakTimestamp": "2026-12-20T13:55:55.8513968Z",
+      "peakDuringJob": 2,
+      "activeOverLimitSamples": 0,
+      "outsideJobOverLimitSamples": 0,
+      "largestAtPeak": {
+        "pid": 11320,
+        "creationFileTime": "134422484871305148",
+        "browserAgeAtBirthMs": 5006,
+        "privateMiB": 139.484375,
+        "role": null
+      }
+    },
+    {
+      "inputBytes": 2958573265,
+      "session": 2,
+      "validSamples": 390,
+      "unavailableSamples": 0,
+      "activePeakMiB": 203.1171875,
+      "observedPeakMiB": 203.1171875,
+      "peakTimestamp": "2026-12-20T13:57:55.9581925Z",
+      "peakDuringJob": 1,
+      "activeOverLimitSamples": 0,
+      "outsideJobOverLimitSamples": 0,
+      "largestAtPeak": {
+        "pid": 31816,
+        "creationFileTime": "134422486504848421",
+        "browserAgeAtBirthMs": 4971,
+        "privateMiB": 133.09375,
+        "role": null
+      }
+    },
+    {
+      "inputBytes": 5347972392,
+      "session": 1,
+      "validSamples": 2532,
+      "unavailableSamples": 0,
+      "activePeakMiB": 171.51171875,
+      "observedPeakMiB": 347.00390625,
+      "peakTimestamp": "2026-12-20T14:02:28.4506121Z",
+      "peakDuringJob": null,
+      "activeOverLimitSamples": 0,
+      "outsideJobOverLimitSamples": 20,
+      "largestAtPeak": {
+        "pid": 15460,
+        "creationFileTime": "134422489454246308",
+        "browserAgeAtBirthMs": 180175,
+        "privateMiB": 269.2890625,
+        "role": null
+      }
+    },
+    {
+      "inputBytes": 5347972392,
+      "session": 2,
+      "validSamples": 473,
+      "unavailableSamples": 0,
+      "activePeakMiB": 200.44140625,
+      "observedPeakMiB": 200.44140625,
+      "peakTimestamp": "2026-12-20T14:05:02.4338240Z",
+      "peakDuringJob": 1,
+      "activeOverLimitSamples": 0,
+      "outsideJobOverLimitSamples": 0,
+      "largestAtPeak": {
+        "pid": 41744,
+        "creationFileTime": "134422490766636490",
+        "browserAgeAtBirthMs": 5113,
+        "privateMiB": 128.90625,
+        "role": null
+      }
+    },
+    {
+      "inputBytes": 9507509956,
+      "session": 1,
+      "validSamples": 1566,
+      "unavailableSamples": 1,
+      "activePeakMiB": 382.53515625,
+      "observedPeakMiB": 382.53515625,
+      "peakTimestamp": "2026-12-20T14:13:52.7405047Z",
+      "peakDuringJob": 2,
+      "activeOverLimitSamples": 9,
+      "outsideJobOverLimitSamples": 0,
+      "largestAtPeak": {
+        "pid": 28740,
+        "creationFileTime": "134422496314635924",
+        "browserAgeAtBirthMs": 180158,
+        "privateMiB": 265.18359375,
+        "role": "on_device_model.mojom.OnDeviceModelService"
+      }
+    }
+  ]
+}

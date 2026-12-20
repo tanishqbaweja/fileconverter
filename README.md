@@ -746,6 +746,16 @@ also passed three same-page runs and a fresh session, with peaks of
 Each 5,350,648,699-byte MP4 matched the independently decoded reference.
 These results do not establish support for arbitrary MKVs.
 
+The [three-size comparison](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-comparison.html)
+explains why lossless MKV → MP4 stays private. The first 9.51 GB remux
+passed at 203.344 MiB in 102.810 s. During job two, Chrome's on-device
+model service accounted for 265.184 MiB at a **382.535 MiB** whole-tree
+increase. The browser job was cancelled. The [session records](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-sessions.json)
+also show a separate 347.004 MiB increase *between* the second and third
+5.35 GB saves. The largest process there was not identified. No service
+is disabled or excluded from any measurement; repeated large-file memory
+compliance is not established.
+
 For a single MKV, the public selector waits for stream inspection. It can
 suggest a published container copy only if every detected video and audio
 track can be copied and the input is within the recorded test size. If no
