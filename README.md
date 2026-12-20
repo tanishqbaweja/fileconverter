@@ -1761,8 +1761,15 @@ copying compatible video and to falling back to an encoder. A generic
 WebM choice will not switch to an unverified larger copy; selecting
 compatible copy on an incompatible input will not start an oversized
 video-only encode. Review the stream plan and the tested size before saving.
-The two existing WebM copy profiles have different evidence limits:
-222,942,211 bytes from Matroska and 170,433,726 bytes from MP4.
+For MKV → WebM stream copy the selector and worker enforce a limit of
+222,942,211 bytes **per input**, including batches. A [5.38 GB test](evidence/2026-12-20T21-02-46-104Z-webm-scale-5gb-comparison.html)
+stopped after 3.63 GB of reported output at 265.32 MiB above blank.
+The browser removed the partial file. The on-device model service was
+included at the cutoff; it later occupied 271.97 MiB on its own. This
+doesn't establish a new limit for MP4 → WebM copy (tested to 170,433,726
+bytes) or for video re-encoding. The [earlier 265 MB experiment](evidence/2026-12-20T20-59-51-016Z-webm-scale-control.json)
+was a single run with an offline correction to its tag comparison,
+not the three repeats and recovery needed to change the MKV limit.
 
 Certified AV1, VP8, and VP9 Matroska input uses a lossless route: it
 skips the decoder-oriented stream-analysis pass and packet-copies every

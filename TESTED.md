@@ -1,5 +1,31 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **MKV → WebM copy: 5.38 GB rejected**.
+[Comparison](evidence/2026-12-20T21-02-46-104Z-webm-scale-5gb-comparison.html) · [Measurements](evidence/2026-12-20T21-02-46-104Z-webm-scale-5gb-comparison.json)
+· [CSV](evidence/2026-12-20T21-02-46-104Z-webm-scale-5gb-comparison.csv). Real 1280×720 VP8 + Opus Matroska, Chrome
+159 headless, one 256 KiB write, 32 MiB Wasm, selected-handle adapter.
+No re-encode, original-file substitution or increase to the public size.
+
+| Source bytes | Result | Worker time | Peak over blank | Cleanup over idle |
+| ---: | :--- | ---: | ---: | ---: |
+| 265,064,448 | 265,063,667 B saved, validation corrected offline | 8.272 s | 173.594 MiB | 3.184 MiB |
+| 5,376,999,627 | Cancelled, 3,629,961,720 B reported, no saved output | 142.399 s at last progress | 265.316 MiB at cutoff | 28.973 MiB |
+
+The smaller [receipt](evidence/2026-12-20T20-59-51-016Z-webm-scale-control.json) originally failed an absent vs
+empty tag dictionary check. Replay matches each packet, timestamp,
+decoded hash, stream language and disposition. The [large run](evidence/2026-12-20T21-02-46-104Z-webm-scale-5gb.json)
+recorded 1,303 valid readings through cutoff. The birth-matched model
+service used 135.098 MiB then peaked at 271.969 MiB after the cutoff.
+One later reading unavailable. No exclusions, no network violations,
+no output or profile left. Do not repeat these inputs unchanged.
+Replay `node scripts/report-webm-scale.mjs --check`.
+
+The [public guard](evidence/2026-12-20T21-15-48-499Z-mkv-publication-ui.json) kept WebM copy visible on the
+small file and removed it for the original 2,958,573,265 B HEVC input.
+The worker independently rejected before reading input, loading Wasm or
+opening a writer. No change to the separate VP8 or VP9 encode options.
+This tests size refusal, not a conversion of the original. Headless only.
+
 2026-12-20 UTC **Production H.264 MKV → MOV / 3GP: timing fix**.
 [Release report](evidence/2026-12-20T20-36-46-944Z-mkv-iso-aac-summary.html) · [MOV](evidence/2026-12-20T20-36-46-944Z-mkv-to-mov-stress.json) · [3GP](evidence/2026-12-20T20-36-46-944Z-mkv-to-3gp-stress.json).
 Three consecutive saves each, 1.659–1.841 s per 163,327,853-byte input.

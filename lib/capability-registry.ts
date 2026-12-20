@@ -1680,7 +1680,9 @@ function av1WebmProfile(
         : []),
       "The bounded live-WebM layout omits a duration field and cue index so muxer memory cannot grow with file duration; players can still decode sequentially but may need to scan before seeking accurately.",
     ],
-    fidelityLimitations: [],
+    fidelityLimitations: input === "mkv" ? [
+      "WebM stream copy from MKV is limited to the tested input size per file. A 5.38 GB run exceeded the 250 MiB browser memory limit.",
+    ] : [],
     maxTestedBytes: evidence,
     automatedTestStatus: evidence === null ? "pending" : "passed",
     public: evidence !== null,

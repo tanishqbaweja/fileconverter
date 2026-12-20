@@ -4,6 +4,24 @@ Updated 2026-12-20 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## MKV → WebM copy • size guard, not large-file acceptance
+
+[Size comparison](evidence/2026-12-20T21-02-46-104Z-webm-scale-5gb-comparison.html) · [Picker and worker](evidence/2026-12-20T21-15-48-499Z-mkv-publication-ui.json).
+Chrome 159 copied the 265 MB VP8/Opus input once. Replaying the validator
+fixed an omitted/empty tags comparison; the original failure is retained.
+At 5,376,999,627 B the same route stopped at 265.316 MiB above blank.
+The on-device model service was identified at the cutoff (135.098 MiB)
+and later reached 271.969 MiB. The partial file was removed. Do not
+repeat revision 6772dccd, relax the memory formula, or infer a speed
+gain from the partial output. Replay without media:
+`node scripts/report-webm-scale.mjs --check`.
+
+MKV → WebM stream copy is now restricted to 222,942,211 bytes per input,
+including batches and direct worker calls. The manual guard uses the same
+published evidence as the selector. Automatic switches in either direction
+also check the proposed route's file size for MKV and MP4. No change to
+video re-encode limits, the two lossless HEVC holds, or the 403 route count.
+
 ## Current Chrome 159 blank control • 258.301 MiB above blank with no converter
 
 [Comparison](evidence/2026-12-20T20-14-52-961Z-normal-blank-large-child-comparison.html) · [Native control](evidence/2026-12-20T20-14-52-961Z-normal-blank-large-child.json).

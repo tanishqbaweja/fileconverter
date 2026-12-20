@@ -3998,6 +3998,11 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
     let vpxDecoderCore: VpxDecoderCore | undefined;
     let mpeg2SplitCore: Mpeg2SplitCore | undefined;
     let requiredScratchBytes: number | undefined;
+    if (profileId === "mkv-to-webm-av1") {
+      const { mkvWebmCopyProblem } = await import("../lib/mkv-webm-limit");
+      const problem = mkvWebmCopyProblem([file]);
+      if (problem) throw new Error(problem);
+    }
     if (profileId === "mkv-to-hevc") {
       const { mkvHevcSizeProblem } = await import("../lib/mkv-hevc-limit");
       const problem = mkvHevcSizeProblem([file]);

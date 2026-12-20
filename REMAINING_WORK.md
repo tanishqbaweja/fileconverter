@@ -1,5 +1,30 @@
 # Remaining work audit
 
+2026-12-20 UTC M-02/T-03/U-04 — [WebM size guard](evidence/2026-12-20T21-15-48-499Z-mkv-publication-ui.json)
+passed in headless production Chrome 159. The 936,003 B control kept
+the copy option. The unchanged original had no copy choice for WebM;
+even a direct worker call failed before reads, writes or Wasm allocation.
+The catalogue marks the enforced 222,942,211 B maximum. MP4-source
+WebM and video re-encoding limits are separate. The same source cannot
+bypass the ceiling by appearing later in a batch. No forbidden requests.
+No user data retained; owned process births and scratch gone.
+
+Initial 504/506 regression: the historical catalogue test knew only one
+explicit limit. Added the second to the exact all-card comparison. Final
+507/507, changed-file zero-warning lint, TypeScript, production build,
+release Wasm audit, WebM receipt replay and 403/403 profiles passed.
+No multi-GB video approval. No release assumption based on a private
+route, a Chrome service exemption or the historical matrix.
+
+2026-12-20 UTC M-02/U-04 — WebM copy manual limit wired in the
+selector and worker. Build, TypeScript and lint passed. 114/115 focused
+checks: update v38 cache-expiry control for v39; 7/7 cache tests and
+403-profile evidence audit then passed. [UI attempt](evidence/2026-12-20T21-13-54-721Z-mkv-publication-ui.json)
+timed out waiting for the format list after selecting the small MKV.
+The observer queue overflowed during that wait. Source hash unchanged,
+owned profile gone. Require live worker readiness before server-rendered
+input selection; continuously drain UI observations. No conversion.
+
 2026-12-20 UTC M-02/T-03/T-07 — [WebM size comparison](evidence/2026-12-20T21-02-46-104Z-webm-scale-5gb-comparison.html)
 and [5.38 GB cutoff](evidence/2026-12-20T21-02-46-104Z-webm-scale-5gb.json). Deterministic VP8 and continuous
 Opus, 284 s. The size-aware automatic choice was blocked; manual MKV

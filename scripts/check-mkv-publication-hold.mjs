@@ -69,6 +69,9 @@ const isoClock = isoOffline || !!isoStress || isoVariable || process.argv[2] ===
 const privateSite = mpeg4 || videoFlac || hevcMov;
 const isoAac = isoClock || process.argv[2] === "--iso-aac";
 const webmScale = /^--webm-scale-(control|5gb)$/.exec(process.argv[2] ?? "")?.[1];
+if (webmScale && (conversionProfiles.find(p => p.id === "mkv-to-webm-av1" && isPublishedProfile(p))?.maxTestedBytes ?? 0)
+    < (webmScale === "5gb" ? 5376999627 : 265064448))
+  throw new Error("Both large MKV to WebM fixtures exceed the enforced copy limit. Replay scripts/report-webm-scale.mjs --check. Do not repeat revision 6772dccd.");
 const videoCheck = hevcMov || isoAac || videoFlac || elementary || mediaBatch || mpeg4 || !!subrip || !!webmScale;
 const suffix = webmScale ? "-webm-scale-" + webmScale :
   isoAac ? "-mkv-iso-aac" : originalFlac ? "-video-flac-original" : videoFlac ? "-video-flac" : subrip ? "-mkv-subrip-" + subrip : fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
@@ -80,6 +83,7 @@ const report = { schemaVersion: 1, startedAt: new Date().toISOString(), scope: "
 let runtime, server, child, browser, identity, monitor;
 const samples = [];
 let draining, journal, roleSession, roleWitness;
+let uiDrainTimer, uiDrainError;
 async function drain() {
   if (!monitor) return;
   draining ??= monitor.drain().then(async batch => {
@@ -239,7 +243,7 @@ try {
     if (m4a) for (const file of ["scripts/lib/mkv-mp4-timeline-boxes.mjs", "lib/m4a-aac-edits.ts", "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
   } else if (!runMov) {
-    for (const file of ["lib/mkv-hevc-limit.ts", "app/converter/PublishedFormatsCatalogue.tsx",
+    for (const file of ["lib/mkv-hevc-limit.ts", "lib/mkv-webm-limit.ts", "app/converter/PublishedFormatsCatalogue.tsx",
       "lib/media-source-inspection.ts", "lib/media-source-inspection-client.ts", "workers/media-source-inspection.worker.ts"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
     await copyFile(path.join(root, "fixtures/media/remux-source.mkv"), fixture);
@@ -289,7 +293,8 @@ try {
       await route.abort();
     } else await route.continue();
   });
-  const errors = []; page.on("pageerror", error => { if (errors.length < 16) errors.push(String(error).slice(0,1024)); });
+  const errors = report.pageErrors = [];
+  page.on("pageerror", error => { if (errors.length < 16) errors.push(String(error).slice(0,1024)); });
   await drain();
   if (runMov || videoCheck || fullM4a) {
     assert.equal(page.url(), "about:blank");
@@ -365,7 +370,16 @@ try {
       }
     }
   } else {
-  await page.goto(server.baseURL); await page.getByTestId("file-input").waitFor();
+  // A server-rendered file input may be visible before React has installed
+  // its change handler. Wait for the actual capability and worker handshake.
+  // A single Playwright timeout can span more than the 256-row native queue.
+  uiDrainTimer = setInterval(() => {
+    if (!draining && !uiDrainError) drain().catch(error => { uiDrainError = error; });
+  }, 2000);
+  await page.goto(server.baseURL);
+  await page.locator(".readiness.ready").filter({ hasText: /^Ready$/ }).waitFor({ state: "attached" });
+  report.publicWorkerReady = true;
+  await page.getByTestId("file-input").waitFor();
   assert.equal(await page.evaluate(() => crossOriginIsolated), true);
   report.publicSelection = await selectOwnedLocalBrowserFile(page, fixture, runtime.directory);
   const select = page.getByTestId("format-select"); await select.waitFor();
@@ -386,6 +400,7 @@ try {
   }
   report.publicOptionIds = await select.locator("option").evaluateAll(nodes => nodes.map(n => n.value));
   assert.ok(report.publicOptionIds.includes("mkv-to-hevc"));
+  assert.ok(report.publicOptionIds.includes("mkv-to-webm-av1"));
   assert.ok(!report.publicOptionIds.includes(held.id)); assert.ok(report.publicOptionIds.includes("mkv-to-mp4-mpeg4"));
   assert.equal(await page.evaluate(() => Boolean(window.__WITHIN_TEST__)), false);
   const search = page.getByRole("searchbox", { name: "Search supported formats", exact: true });
@@ -394,6 +409,11 @@ try {
   await hevcCard.waitFor();
   report.hevcCatalogue = await hevcCard.innerText();
   assert.match(report.hevcCatalogue, /input limit/);
+  await search.fill("mkv-to-webm-av1");
+  const webmCard = page.locator('#catalogue-results article[data-profile-id="mkv-to-webm-av1"]');
+  await webmCard.waitFor();
+  report.webmCatalogue = await webmCard.innerText();
+  assert.match(report.webmCatalogue, /input limit/);
   await search.fill("mkv-to-mp4");
   await page.waitForFunction(() => ![...document.querySelectorAll("#catalogue-results article")].some(n => n.dataset.profileId === "mkv-to-mp4"));
   assert.equal(await page.locator('#catalogue-results article[data-profile-id="mkv-to-mp4"]').count(), 0);
@@ -405,7 +425,10 @@ try {
   await page.getByTestId("mkv-mov-unavailable").filter({ hasText: /HEVC/ }).waitFor();
   await page.getByTestId("mkv-destination-choice").filter({ hasText: /No automatic copy choice/ }).waitFor();
   report.originalOptions = await select.locator("option").evaluateAll(nodes => nodes.map(n => n.value));
-  for (const id of ["mkv-to-mp4", "mkv-to-mov", "mkv-to-hevc"]) assert.ok(!report.originalOptions.includes(id));
+  for (const id of ["mkv-to-mp4", "mkv-to-mov", "mkv-to-hevc", "mkv-to-webm-av1"]) assert.ok(!report.originalOptions.includes(id));
+  assert.ok(report.originalOptions.includes("mkv-to-webm"));
+  report.webmRestriction = await page.getByTestId("mkv-webm-size-limit").innerText();
+  assert.match(report.webmRestriction, /222,942,211 bytes.*250 MiB/);
   const details = page.getByTestId("source-inspection");
   const wasOpen = await details.evaluate(node => node.open);
   if (!wasOpen) await details.locator("summary").first().click();
@@ -423,23 +446,28 @@ try {
   // worker: the source limit must fire before resolving any writer.
   const worker = page.workers().find(w => w.url().includes("/assets/conversion.worker-"));
   assert.ok(worker);
-  report.hevcWorkerRefusal = await page.evaluate(async url => {
+  const refuseBeforeSave = profileId => page.evaluate(async ({ url, id }) => {
     const file = document.querySelector('input[type="file"]').files[0];
     const probe = new Worker(url, { name: "within-size-refusal" });
     let timer;
     try {
       return await new Promise((resolve, reject) => {
-        timer = setTimeout(() => reject(new Error("HEVC refusal deadline")), 15000);
-        probe.onerror = () => reject(new Error("HEVC preflight worker failed"));
+        timer = setTimeout(() => reject(new Error(id + " refusal deadline")), 15000);
+        probe.onerror = () => reject(new Error(id + " preflight worker failed"));
         probe.onmessage = ({ data }) => {
-          if (data.type === "ready") probe.postMessage({ type: "start", jobId: "limit", profileId: "mkv-to-hevc",
+          if (data.type === "ready") probe.postMessage({ type: "start", jobId: "limit", profileId: id,
             file, destination: { mode: "handle" } });
           else if (data.type === "error") resolve(data);
-          else reject(new Error("HEVC worker passed the input gate"));
+          else reject(new Error(id + " worker passed the input gate"));
         };
       });
     } finally { clearTimeout(timer); probe.terminate(); }
-  }, worker.url());
+  }, { url: worker.url(), id: profileId });
+  report.webmWorkerRefusal = await refuseBeforeSave("mkv-to-webm-av1");
+  assert.equal(report.webmWorkerRefusal.message, report.webmRestriction);
+  for (const key of ["inputBytes", "outputBytes", "peakWasmMemoryBytes", "peakPendingOperations"])
+    assert.equal(report.webmWorkerRefusal.metrics[key], 0);
+  report.hevcWorkerRefusal = await refuseBeforeSave("mkv-to-hevc");
   assert.equal(report.hevcWorkerRefusal.message, report.hevcRestriction);
   assert.equal(report.hevcWorkerRefusal.metrics.outputBytes, 0);
   await drain();
@@ -479,13 +507,15 @@ try {
   report.privateQualificationRetained = true;
   report.status = "passed-headless-selector-only-not-conversion-acceptance";
   }
-  report.pageErrors = errors; assert.deepEqual(errors, []); assert.deepEqual(report.forbiddenRequests, []);
+  assert.deepEqual(errors, []); assert.deepEqual(report.forbiddenRequests, []);
 } catch (error) { report.failures.push(String(error.stack ?? error)); process.exitCode = 1; }
 finally {
+  clearInterval(uiDrainTimer);
   // A lost observation invalidates the evidence, never the obligation
   // to close the owned browser and reconcile its observed process births.
   try { await drain(); }
   catch (error) { report.failures.push("Final memory drain: " + error); process.exitCode = 1; }
+  if (uiDrainError) { report.failures.push("UI memory drain: " + uiDrainError); process.exitCode = 1; }
   try {
     if (roleWitness) report.burstRoleWitness = roleWitness.close();
   } catch { report.burstRoleWitnessUnavailable = true; }

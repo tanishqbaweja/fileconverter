@@ -13,6 +13,7 @@ import { isVideoFlac } from "../../lib/video-flac-qualification";
 import { privateHevcMovPreview, type PrivateIsoClock } from "../../lib/mkv-iso-clock-qualification";
 import { MKV_MPEG4_AAC_PROFILE, privateMkvMpeg4Preview } from "../../lib/mkv-mpeg4-aac-qualification";
 import { MKV_HEVC_ID, mkvHevcSizeProblem } from "../../lib/mkv-hevc-limit";
+import { MKV_WEBM_COPY_ID, mkvWebmCopyProblem } from "../../lib/mkv-webm-limit";
 import { runMpeg2QualificationJob, validateMpeg2QualificationRequest, type Mpeg2QualificationResult } from "../../lib/mpeg2-qualification-job";
 import { isVpxDecoderProfile } from "../../lib/vpx-decoder-policy";
 import { runVpxQualificationJob, validateVpxQualificationRequest } from "../../lib/vpx-qualification-job";
@@ -546,6 +547,8 @@ export function ConverterApp() {
   }, [inputFormat, testMode, inspections, mediaBatch]);
   const hevcSizeProblem = useMemo(() => inputFormat === "mkv"
     ? mkvHevcSizeProblem(batchFiles) : null, [inputFormat, batchFiles]);
+  const webmCopyProblem = useMemo(() => inputFormat === "mkv"
+    ? mkvWebmCopyProblem(batchFiles) : null, [inputFormat, batchFiles]);
   const subripTooLarge = inputFormat === "mkv" && !!file && file.size > MKV_SUBRIP_LIMIT;
   const profiles = useMemo(() => {
     const base = availableProfiles(inputFormat);
@@ -554,8 +557,9 @@ export function ConverterApp() {
     return available.filter(profile =>
       !(subripTooLarge && profile.id === MKV_SUBRIP_ID) &&
       !(movProblem && profile.id === "mkv-to-mov") &&
+      !(webmCopyProblem && profile.id === MKV_WEBM_COPY_ID) &&
       !(hevcSizeProblem && profile.id === MKV_HEVC_ID));
-  }, [availableProfiles, inputFormat, movProblem, hevcSizeProblem, subripTooLarge, testMkvMpeg4Aac, testHevcMov]);
+  }, [availableProfiles, inputFormat, movProblem, hevcSizeProblem, webmCopyProblem, subripTooLarge, testMkvMpeg4Aac, testHevcMov]);
   const requestedProfile = useMemo(() => {
     if (requestedRoute.id === null && inputFormat === "mkv" && mediaBatch && inspections)
       return initialMkvBatchProfile(profiles, inspections, batchFiles);
@@ -2012,6 +2016,9 @@ export function ConverterApp() {
           )) : null}
           {file && movProblem ? (
             <p className="warning" role="status" data-testid="mkv-mov-unavailable">{movProblem}</p>
+          ) : null}
+          {file && webmCopyProblem ? (
+            <p className="warning" role="status" data-testid="mkv-webm-size-limit">{webmCopyProblem}</p>
           ) : null}
           {file && hevcSizeProblem ? (
             <p className="warning" role="status" data-testid="mkv-hevc-size-limit">{hevcSizeProblem}</p>
