@@ -16,7 +16,13 @@ if (path.basename(scratch).startsWith("ci-"))
   assert.equal(process.env.WITHIN_CI_RUNTIME_OWNER, path.join(scratch, "ci-runtime-owner.json"));
 const dir = path.join(scratch, "avc-webm"), out = path.join(dir, "package");
 const ff = path.join(dir, "ffmpeg-8.1.2"), vpx = path.join(dir, "libvpx-1.16.0");
-const prefix = path.join(dir, "install");
+// libvpx embeds --prefix in vpx_codec_build_config(). Keep the logical
+// prefix of the first browser-tested build, but relocate all actual writes
+// into this run's private root. Never reuse the historical CI directory.
+const logicalPrefix = "/home/runner/work/fileconverter/fileconverter/work/ci-Nv9NO8/avc-webm/install";
+const sysroot = path.join(dir, "stage");
+const prefix = path.join(sysroot, logicalPrefix);
+assert.ok(prefix.startsWith(sysroot + path.sep));
 await mkdir(dir);
 await mkdir(out);
 
@@ -24,7 +30,8 @@ const run = async (cmd, args, cwd = dir) => {
   console.log(cmd, ...args);
   try {
     return (await promisify(execFile)(cmd, args, { cwd, windowsHide: true, maxBuffer: 16 * 1048576,
-      env: { ...process.env, EMCC_CORES: "4", PKG_CONFIG_LIBDIR: path.join(prefix, "lib/pkgconfig"), PKG_CONFIG_PATH: "" } })).stdout;
+      env: { ...process.env, EMCC_CORES: "4", PKG_CONFIG_LIBDIR: path.join(prefix, "lib/pkgconfig"),
+        PKG_CONFIG_PATH: "", PKG_CONFIG_SYSROOT_DIR: sysroot, WITHIN_VPX_DESTDIR: sysroot } })).stdout;
   } catch (error) {
     console.error(error.stderr?.slice(-3800));
     if (cmd === "emconfigure") console.error((await readFile(path.join(cwd, "ffbuild/config.log"), "utf8").catch(() => "")).slice(-3000));
@@ -43,13 +50,19 @@ await fetchArchive("ffmpeg.tar.xz", "https://ffmpeg.org/releases/ffmpeg-8.1.2.ta
 const source = name => readFile(path.join(root, "media/ffmpeg", name), "utf8");
 const vpxRecipe = await source("build-vpx.sh");
 assert.equal(sha(vpxRecipe), "11bb4bb4d9650e82ec47a3b7ae4f6ca0c45b21261fc306e012594cd880a7dc7c");
-const localRecipe = vpxRecipe.replace("/src/libvpx", "./libvpx-1.16.0")
+const firstRecipe = vpxRecipe.replace("/src/libvpx", "./libvpx-1.16.0")
   .replace("/src/install", '"$PWD/install"').replace('make -j"$(nproc)"', "make -j4")
   .replace("--enable-multithread", "--disable-multithread")
   .replace('LDFLAGS="-pthread" ', "").replace(" -pthread", "");
+assert.equal(sha(firstRecipe), "2f77cd453beaf28e1f9d54ab4debf5692111c4ab3f9f702b6329ecd628ef9241");
+const localRecipe = firstRecipe.replace('"$PWD/install"', logicalPrefix)
+  .replace("emmake make install", 'emmake make DESTDIR="$WITHIN_VPX_DESTDIR" install');
 assert.ok(localRecipe.includes("--disable-multithread") && !localRecipe.includes("-pthread"));
 await writeFile(path.join(dir, "vpx.sh"), localRecipe, { flag: "wx" });
 await run("bash", ["vpx.sh"]);
+assert.equal(await realpath(prefix), prefix);
+await mkdir(path.join(dir, "install/lib"), { recursive: true });
+await copyFile(path.join(prefix, "lib/libvpx.a"), path.join(dir, "install/lib/libvpx.a"));
 const wrapper = avcWebmSource(await source("within_remux.c"));
 await writeFile(path.join(ff, "specialist.c"), wrapper, { flag: "wx" });
 const config = [

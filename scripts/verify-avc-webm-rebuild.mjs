@@ -27,7 +27,11 @@ async function read(name) {
   return readFile(file);
 }
 const build = JSON.parse(await read("build.json"));
-for (const key of ["sdk", "ffPin", "vpxPin", "config", "links", "files", "wrapper", "vpxRecipe", "publicAcceptance"])
+// Reproduction uses a DESTDIR relocation. Pin both recipes separately;
+// configuration, linker arguments and every shipped byte must still match.
+assert.equal(reference.vpxRecipe, "2f77cd453beaf28e1f9d54ab4debf5692111c4ab3f9f702b6329ecd628ef9241");
+assert.equal(build.vpxRecipe, "aa1d4aab7fc2b6bbdd2852f4167ec25f48392cc84e2fb046fb9ee6b204f9bc50");
+for (const key of ["sdk", "ffPin", "vpxPin", "config", "links", "files", "wrapper", "publicAcceptance"])
   assert.deepEqual(build[key], reference[key], key);
 for (const [name, expected] of Object.entries(reference.files)) {
   const bytes = await read(name);

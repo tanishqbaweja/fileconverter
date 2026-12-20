@@ -1,5 +1,27 @@
 # Remaining work audit
 
+2026-12-20 UTC T-09 — exact rebuild 50692038802 failed after
+successful compilation: only the WASM differed. libvpx embeds its
+configure prefix. Replacing just the six differing UTF-8 path bytes
+in an in-memory diagnostic copy at offset 3474061 predicted the exact
+fresh 9ac674fb… hash from f1277013… . No file or package patched.
+Freeze the original logical configure prefix, use libvpx DESTDIR and a
+private pkg-config sysroot for installation. Pin both recipes separately,
+and require identical configuration, link flags and all six raw files.
+21 focused tests and lint passed. New clean CI comparison required.
+
+2026-12-20 UTC T-04/M-03 — [private clock stress at 145,801,019 B](evidence/2026-12-20T23-00-11-151Z-avc-webm-repeat-comparison.html)
+passed 3/3 per codec. One fresh VP8 series after sequence 272 was null:
+16.823/14.905/16.729 s. 4,928,436 B, 65.000 s, 1,560 frames,
+24 fps, 0.982971 SSIM (worst frame 0.973867). Max 218.289 MiB over
+blank, max cleanup +77.270 MiB. Zero missing samples in the new series.
+The six accepted saves (VP8 and VP9) have 1,059 valid active readings
+and no missing ones. Output hashes identical within each trio. All
+outputs removed. Replay with `node scripts/report-avc-webm-repeat.mjs --check`.
+No recovery, offline, public asset, competing speed winner or MKV claims.
+The new source rebuild at 53751b1e is distinct from the browser source
+build 50690598918 and must match its actual six-file inventory.
+
 2026-12-20 UTC M-03/P-06 — [first VP8 stress session rejected](evidence/2026-12-20T22-57-48-292Z-avc-webm-vp8-stress.json).
 The first output passed full decoding and time checks: 4,928,436 B,
 1,560 frames at 24 fps (65 s), SSIM 0.982971; 15.954 s worker.
