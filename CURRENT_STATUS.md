@@ -4,6 +4,32 @@ Updated 2026-12-20 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Raw H.264 → WebM • new private clock and recovery checks passed
+
+[Small inputs and caps](evidence/2026-12-20T22-51-15-526Z-avc-webm-matrix-comparison.html) · [Original reader repeats](evidence/2026-12-20T23-00-11-151Z-avc-webm-repeat-comparison.html) · [Recovery and final VP8 reader](evidence/2026-12-20T23-16-24-561Z-avc-webm-recovery-comparison.html) · [Source reproduction](evidence/2026-12-20-avc-webm-rebuild.json).
+Source build 50690598918, rebuilt byte-for-byte in 50692755401.
+Chrome headless, same full 145,801,019 B input, 1,560 pictures,
+65 seconds, 24 fps. Use the **unshared solo** engine, not the
+threaded versions. VP8 additionally needs the reusable input buffer.
+All three repeats and two interruption recoveries verified per codec.
+See [VP8 repeats](evidence/2026-12-20T23-13-10-960Z-avc-webm-vp8-stress.json) and [VP9 repeats](evidence/2026-12-20T22-53-51-790Z-avc-webm-vp9-stress.json).
+No new full movie test. No change to the HEVC memory hold.
+
+**Still private.** Shipped WebM encoders can use a 25 fps default on
+these raw 24 fps inputs. Next: stage the exact verified package,
+route these two profiles through it, update the plan, capability and
+CI declarations, and verify the delivered app online/offline and with
+the corrected duration tests. Preserve the 250/96 MiB gates and content
+checks. Do not rerun the private sessions unchanged. The one-day
+build artifacts may expire; rebuild with the recipe at 1294ab0b and
+compare the six hashes. Replay without Chrome:
+
+```text
+node scripts/report-avc-webm.mjs --check
+node scripts/report-avc-webm-repeat.mjs --check
+node scripts/report-avc-webm-recovery.mjs --check
+```
+
 ## Raw H.264 → MP4 • corrected playback and seeking
 
 [Three-run report](evidence/2026-12-20T22-15-41-962Z-h264-to-mp4-stress.html) · [Cancellation](evidence/2026-12-20T22-20-55-314Z-elementary-video.json) · [Write recovery](evidence/2026-12-20T22-23-28-661Z-elementary-video.json).
@@ -14,8 +40,8 @@ repeats; 230.230 MiB including recovery. The first recovery runner failed
 on navigation after the cancellation and next save; the missing write
 rejection was verified separately. Recheck with `node scripts/report-avc-clock.mjs --check`
 and `node --test tests/avc-fragment-clock.test.mjs`. Do not rerun those
-conversions. The separate WebM transcodes still have 3.84 s expectations
-and require independent timing validation. Neither is a fix for the
+conversions. The shipped WebM transcodes still have 3.84 s expectations;
+the private replacement is described above. Neither is a fix for the
 large HEVC MKV hold. The earlier hosted results below predate this change.
 
 ## Hosted tests • 1,014 browser cases passed across matching production inputs

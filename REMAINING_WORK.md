@@ -1,5 +1,43 @@
 # Remaining work audit
 
+2026-12-20 UTC M-03/T-04/T-05 — [final recovery checks](evidence/2026-12-20T23-16-24-561Z-avc-webm-recovery-comparison.html)
+passed on the private unshared engine, VP8 with one 256 KiB BYOB
+allocation and VP9 with bounded reads. Same full stress fixture,
+cancel and write rejection each followed by a full save. Maxima
+including repeat trials: VP8 173.020 MiB, VP9 208.059 MiB; all
+eight interruption/recovery windows met the original 250/96 MiB gates.
+Replayed pinned results in 173 focused checks. TypeScript, production
+build, targeted lint, compact evidence and original hash passed.
+No further private repetitions needed. See CURRENT_STATUS.md for
+the public package, asset verification and offline work remaining.
+
+2026-12-20 UTC P-08/T-05 — [VP8 one-buffer input](evidence/2026-12-20T23-13-10-960Z-avc-webm-vp8-stress.json)
+passed 3/3 on the same input, settings and native binary. All
+4,928,436 bytes identical by SHA. 14.848/14.503/14.538 s vs earlier
+16.823/14.905/16.729 s (median elapsed −13.1% in these sessions,
+not a guaranteed speedup). Worst peak 139.375 vs 218.289 MiB, cleanup
+−2.340 to −16.102 MiB. One explicit 256 KiB BYOB allocation; measured
+release of all readers. Only VP8 uses this change. Repeat the failed
+interruption gate once with this input path before retaining it.
+
+2026-12-20 UTC T-05/T-09 — VP9 [recovery passed](evidence/2026-12-20T23-08-29-628Z-avc-webm-vp9-recovery.json)
+with real cancellation, matching full save, rejected write, matching full
+save. Peak 208.059 MiB, cleanup +78.605 MiB, no missing readings. Do not
+repeat unchanged. Rebuild 50692755401 on 1294ab0b recompiled the six
+unchanged 50690598918 application files exactly and cleaned its SDK.
+VP8 only: implement and verify one BYOB input buffer, keeping the clock
+and codec binary fixed. No public promotion yet.
+
+2026-12-20 UTC P-06/T-05 — [VP8 recovery session failed](evidence/2026-12-20T23-04-48-697Z-avc-webm-vp8-recovery.json).
+Cancellation after 1,152,389 acknowledged bytes left no nonempty
+file. Next complete 65-second save matched the verified one, but
+cleanup was 105.438 MiB above loaded idle (limit 96) before the write
+test. PID 32764, type unknown, rose 42.33 → 138.11 MiB. No service
+attribution or exclusions. Next material change: replace synchronous
+per-slice input allocations with the existing single BYOB buffer and
+explicit reader release, then require new repeat and recovery proof.
+Keep the identical private JSPI binary. Do not retry this build unchanged.
+
 2026-12-20 UTC T-09 — exact rebuild 50692038802 failed after
 successful compilation: only the WASM differed. libvpx embeds its
 configure prefix. Replacing just the six differing UTF-8 path bytes
@@ -23550,7 +23588,7 @@ zero artifacts. This includes the corrected non-media inspection disclosure.
 | T-01 | Preserve and inspect the exact root `test.mkv`; use it for real browser remux, extraction, audio, and genuine video re-encode routes                                                        | Verified complete                                                                                    | Protected size/hash checks, FFprobe manifest, retained MKV route reports, and browser tests                                                                                                                                                                                                                                                                                                                                                                                | Re-check size/hash before and after future relevant large-media work.                                                                                                |
 | T-02 | At least one large browser output comparable to `test.mkv` and independent validation                                                                                                       | Verified complete                                                                                    | 2.958 GiB-class remux/re-encode evidence and 10 GiB remux output evidence                                                                                                                                                                                                                                                                                                                                                                                                  | Keep terminology explicit: remux is genuine container conversion, not codec re-encode.                                                                               |
 | T-03 | Valid progressively larger media up to approximately 10 GB through production Chromium | Partially implemented | The original and 5.35 GB [direct series](evidence/2026-12-20T13-58-53-240Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html) passed 3+1 active windows. At [9.51 GB](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-comparison.html), job 2 exceeded 250 MiB. Historical 6/10 GiB remux results and the 37 MB–2.958 GB encode in `evidence/size-independent-memory-audit-2026-09-07.json` do not qualify the corrected production pipeline. | The near-10 GB repeat, recovery and public delivery gates are open. No unchanged retries or service exclusions. |
-| T-04 | Deterministic fixtures for every supported category and correct independent validators | Partially implemented | Category fixtures and validators under `scripts/` and `tests/browser/`. The [raw AVC clock gate](evidence/2026-12-20T22-15-41-962Z-h264-to-mp4-stress.html) replaces the incorrect 25 fps assumption with packet checks for MP4. | The separate H.264 → VP8/VP9 WebM tests still expect 3.84 s. Determine the produced frame times against the same 4.000 s and 65.000 s source clocks; do not derive expected duration from the demuxer default. |
+| T-04 | Deterministic fixtures for every supported category and correct independent validators | Partially implemented | Category validators and [MP4 clocks](evidence/2026-12-20T22-15-41-962Z-h264-to-mp4-stress.html). [WebM source and output timing](evidence/2026-12-20T23-16-24-561Z-avc-webm-recovery-comparison.html) verified on private 65 s VP8/VP9 replacements. | Integrate replacements and verify public results, including updating the obsolete 3.84 s WebM tests to independently verified four-second expectations. |
 | T-05 | Success, unsupported/corrupt input, cancellation, repeated conversion, write failure, quota, permissions, Unicode, >4 GB, complex streams, batch, worker failure, reload, and cleanup tests | Verified complete                                                                                    | `evidence/requirement-test-index-2026-09-05.json` maps all 21 named scenarios to direct browser tests or retained production-browser reports. `tests/requirement-test-index.test.mjs` fails if a scenario, source anchor, committed exact-hash compact three-run report extract, 10 GiB validation, or complex-field proof disappears or contradicts the index. Additional real browser-origin quota evidence: `evidence/2026-10-26T10-20-39.819Z-audio-metadata-fidelity-result.json` records Chrome-enforced OPFS exhaustion after1043199 acknowledged output bytes, native read/write, empty partial storage and worker recovery without error injection; restored default quota then same-page exact PNG/25-tag/repeated/full96000PCM recovery at186.2734375MiB and all owned cleanup. This is browser-origin quota, not physical disk filling or OS permission revocation.                                                                                                                                        | Extend the index and its executable integrity check whenever the acceptance scenarios change.                                                                        |
 | T-06 | Headed manual review of real UI success, progress, destination, cancellation, understandable errors, and responsiveness | Partially implemented; historical headed subset verified | Earlier MKV success/direct/cancel/write-failure audit; `evidence/headed-usability-audit-2026-09-05.json` records eight representative success flows, batch, quota and permission failures, reload cleanup that preserves unrelated storage, mobile encoding controls and keyboard order. The current Save verifier and stale-pick checks are offline/headless proofs, not native picker sign-off. | A human must exercise the real Windows Save dialog and selected second location and record broader changed flows not covered by the accepted headed receipts. No unattended headed launch. Preserve the qualified historical subset, and keep non-observed behavior unverified. |
 | T-07 | Three-run same-session repeatability, cleanup recovery, clean-session repeats, and failure artifact retention for major profiles | Partially implemented | Two private JSPI MPEG-2 sessions passed six original-file jobs (`evidence/2026-10-20-jspi-cold-repeat-independent-analysis.json`); null samples and recovery drift retained. The later [production topology](evidence/2026-10-24-normal-opfs-original-analysis.json) failed at 434.852 MiB. The [H.264 MOV/3GP series](evidence/2026-12-20T20-36-46-944Z-mkv-iso-aac-summary.html) passed repeats and recovery within its bound, but the [full HEVC MOV repeat](evidence/2026-12-20T20-02-25-088Z-mkv-hevc-mov-repeats-summary.html) failed. Current M4A passed 3+1 and adverse recovery, not a video test. The private MKV MP4 repeat failure is retained in M-03. | Do not rerun unchanged. Require new-route scaling, actual production integration and cleanup evidence for each release candidate. Historical successes do not certify different binaries or topologies. |

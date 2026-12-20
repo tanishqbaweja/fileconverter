@@ -50,7 +50,8 @@ const avcRejectOnly = process.argv[2] === "--avc-clock-write-recovery";
 const avcRecovery = avcRejectOnly || process.argv[2] === "--avc-clock-recovery";
 const avcStress = avcRecovery || process.argv[2] === "--avc-clock-stress";
 const avcCopy = avcStress || process.argv[2] === "--avc-clock";
-const avcWebm = /^--avc-webm-(default|caps|matrix|vp8-stress|vp9-stress)$/.exec(process.argv[2] ?? "")?.[1];
+const avcWebm = /^--avc-webm-(default|caps|matrix|vp[89]-(?:stress|recovery))$/.exec(process.argv[2] ?? "")?.[1];
+const avcWebmRecovery = avcWebm?.endsWith("-recovery");
 const elementary = !!avcWebm || avcCopy || process.argv[2] === "--elementary-video";
 const m4a = process.argv[2] === "--m4a-batch";
 const fresh = /^--m4a-clean=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
@@ -273,7 +274,7 @@ try {
       } else await requireMpeg4Recovery(report);
     } else if (videoFlac) report.inputs = await prepareVideoFlac(root, runtime, mp4FlacOnly, flacRecovery);
     else report.inputs = mediaBatch || mpeg4 ? await prepareMediaBatch(root, runtime) :
-      await prepareElementaryVideo(root, runtime, avcCopy || !!avcWebm, avcStress || avcWebm?.endsWith("-stress"));
+      await prepareElementaryVideo(root, runtime, avcCopy || !!avcWebm, avcStress || avcWebmRecovery || avcWebm?.endsWith("-stress"));
     if (avcWebm) {
       for (const file of ["scripts/lib/avc-webm-build.mjs", "scripts/lib/stage-avc-webm.mjs",
         "scripts/lib/check-elementary-video.mjs", "scripts/lib/avc-webm-validation.mjs",
@@ -329,7 +330,8 @@ try {
     const kind = classifyPrivateRequest({ method: request.method(), url: request.url(), postData: request.postData(), frameUrl,
       serviceWorkerUrl: request.serviceWorker?.()?.url() ?? null }, server.baseURL);
     const recoveryPage = (avcRecovery || flacRecovery || recovery || subrip === "recovery") && request.url() === server.baseURL + "/?test=1&directory=1&fault=write";
-    const specialistPage = avcWebm && request.url() === server.baseURL + avcWebmQuery ||
+    const specialistPage = avcWebm && (request.url() === server.baseURL + avcWebmQuery ||
+      avcWebmRecovery && request.url() === server.baseURL + avcWebmQuery + "&fault=write") ||
       hevcMov && (request.url() === server.baseURL + hevcMovQuery ||
       hevcSeries === "recovery" && request.url() === server.baseURL + hevcMovQuery + "&fault=write") ||
       isoClock && (request.url() === server.baseURL + isoQuery ||

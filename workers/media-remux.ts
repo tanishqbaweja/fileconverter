@@ -335,10 +335,14 @@ export async function runMediaRemux({
   // MKV extraction reads the whole source even though it only writes audio.
   // Retire each seekable BYOB reader explicitly, including on failed saves.
   const m4aExtraction = profileId === "mkv-to-m4a" && remuxProfile === 2;
+  // With an unshared JSPI heap, the synchronous adapter still allocates a
+  // FileReaderSync ArrayBuffer for every AVIO slice. Reuse a single BYOB
+  // allocation and explicitly release each reader at seek or terminal exit.
+  const avcByob = privateAvcWebm && remuxProfile === 5;
   if (privateMkvMpeg4Aac && (profileId !== MKV_MPEG4_AAC_PROFILE || remuxProfile !== 4 || correctedDirectMkv ||
       vpxDecoderCore || webCodecsVp9Core || aiffSpecialistCore || mpeg2SplitCore || singleThreadVideoCore || lowMemoryVideoCore))
     throw new Error("The private MKV MPEG-4 + AAC core cannot substitute for another profile.");
-  const mkvInputLifecycle: ConversionMetrics["mkvInputLifecycle"] = isoClock || videoFlac || privateMkvMpeg4Aac || correctedDirectMkv || m4aExtraction ? {
+  const mkvInputLifecycle: ConversionMetrics["mkvInputLifecycle"] = avcByob || isoClock || videoFlac || privateMkvMpeg4Aac || correctedDirectMkv || m4aExtraction ? {
     opened: 0, released: 0, releaseFailures: 0, nativeReadyAt: null, nativeSettledAt: null, inputFinalizedAt: null,
   } : undefined;
   if (mkvInputLifecycle) metrics.mkvInputLifecycle = mkvInputLifecycle;
@@ -355,7 +359,7 @@ export async function runMediaRemux({
     try { await releaseMkvInputReader(reader, reason); mkvInputLifecycle.released++; }
     catch (error) { mkvInputLifecycle.releaseFailures++; throw error; }
   };
-  const persistentAudioInput = m4aExtraction || requiresPersistentVorbisInput(profileId, remuxProfile, file.size) || privateMkvMpeg4Aac || videoFlac || isoClock;
+  const persistentAudioInput = avcByob || m4aExtraction || requiresPersistentVorbisInput(profileId, remuxProfile, file.size) || privateMkvMpeg4Aac || videoFlac || isoClock;
   const audioInputTransport = persistentAudioInput ? {
     strategy: "persistent-byob" as const, maximumBufferBytes: MAX_AVIO_CHUNK, readCalls: 0, streamOpens: 0, seekReopens: 0,
     explicitBufferAllocations: 0, explicitAllocatedBufferBytes: 0, maximumReadBytes: 0, inFlight: 0, peakInFlight: 0,

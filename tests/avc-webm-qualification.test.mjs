@@ -1,10 +1,27 @@
 import assert from "node:assert/strict";
 import { openAsBlob } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import test from "node:test";
 import { avcEncoderClock, avcCopyClock, MAX_ELEMENTARY_HEADER_BYTES } from "../lib/elementary-video-inspection.ts";
 import { readAvcWebm, verifyAvcWebmJob } from "../scripts/lib/avc-webm-evidence.mjs";
 import { summarizeProtectedWindow } from "../scripts/lib/mkv-protected-repeat-contract.mjs";
+
+test("the staged source rebuild matched all six browser inputs; the previous random-prefix binary did not", async () => {
+  const proof = JSON.parse(await readFile("evidence/2026-12-20-avc-webm-rebuild.json"));
+  const { report } = await readAvcWebm(proof.originalBrowserReceipt, proof.originalBrowserReceiptSha256);
+  assert.equal(proof.release, false);
+  assert.equal(String(proof.original.run), report.staged.build.run);
+  assert.equal(proof.original.artifact.digest, "sha256:" + report.staged.archiveSha256);
+  assert.equal(proof.rebuild.run, "50692755401");
+  assert.ok(proof.rebuild.cleanup && proof.rebuild.outcome === "success");
+  assert.deepEqual(proof.identical, report.staged.build.files);
+  assert.equal(Object.keys(proof.identical).length, 6);
+  const name = "within-avc-webm-solo.wasm";
+  assert.deepEqual(proof.failedRebuild.changed, [name]);
+  assert.equal(proof.failedRebuild.outcome, "failure");
+  assert.notEqual(proof.failedRebuild.wasm.sha256, proof.identical[name].sha256);
+});
 
 function sps(units, scale, reorder = false) {
   // Minimal progressive SPS with VUI timing and explicit reorder bound.
@@ -73,6 +90,32 @@ test("both default encoders have the intended clock but VP9 does not clear the c
   assert.throws(() => verifyAvcWebmJob(report, samples, 1), /cleanupAboveIdleMiB/);
 });
 
+test("VP9 survives both full-size interruption paths and outputs the identical WebM after each", async () => {
+  const { report, samples } = await readAvcWebm("evidence/2026-12-20T23-08-29-628Z-avc-webm-vp9-recovery.json",
+    "c39a9209de9df835dcd6ba5755a96120109d793a1e08e6d059d7f22226a43815");
+  assert.equal(report.status, "passed-private-avc-webm-vp9-recovery");
+  assert.deepEqual(report.failures, []);
+  const { report: source } = await readAvcWebm(report.webmReference.file, report.webmReference.hash);
+  assert.deepEqual(report.staged.build, source.staged.build);
+  assert.deepEqual(report.inputs, source.inputs);
+  assert.notEqual(report.browserBirth.createdAt, source.browserBirth.createdAt);
+  assert.deepEqual(report.jobs.map(j => j.state), ["cancelled", "complete", "error", "complete"]);
+  for (const [i, job] of report.jobs.entries()) {
+    if (job.state === "complete") {
+      verifyAvcWebmJob(report, samples, i);
+      assert.deepEqual(job.validation, source.jobs[0].validation);
+      continue;
+    }
+    assert.deepEqual(summarizeProtectedWindow(samples, { start: job.start, end: job.end }, report.blank.privateBytes), job.memory);
+    assert.equal(job.memory.unavailableSamples, 0);
+    assert.ok(job.emptyOrAbsent && job.outputRemoved && job.after.stable);
+    assert.ok((job.after.privateBytes - report.loaded.privateBytes) / 1048576 <= 96);
+    assert.deepEqual([job.metrics.pendingOperations, job.metrics.queuedBytes], [0, 0]);
+    if (!i) assert.ok(job.acknowledged >= 1048576);
+    else assert.match(job.error, /destination rejected a bounded write/i);
+  }
+});
+
 test("a 15 fps cap drops 36 pictures, while a 30 fps ceiling does not duplicate input pictures", async () => {
   const { report, samples } = await readAvcWebm("evidence/2026-12-20T22-43-35-232Z-avc-webm-caps.json",
     "50c81d5b10dcf8d3d07c4d7602782f7e255c29c93331158f0dcac85a0654ae0b");
@@ -124,4 +167,37 @@ test("the first VP8 stress output passed picture checks but could not establish 
   assert.equal(unavailable.sampleError, "Birth query process unavailable");
   assert.ok(report.ownedRuntimeRemoved && job.outputRemoved && report.birthCleanup.allObservedBirthsAbsent);
   assert.throws(() => verifyAvcWebmJob(report, samples, 0));
+});
+
+test("six validated full-size WebM outputs have repeatable pictures and the full 65-second clock", () => {
+  const result = JSON.parse(execFileSync(process.execPath, ["scripts/report-avc-webm-repeat.mjs", "--check"],
+    { windowsHide: true, maxBuffer: 65536, timeout: 30000 }));
+  assert.deepEqual([result.outputs, result.frames, result.release], [6, 9360, false]);
+});
+
+test("the revised single-buffer VP8 and unshared VP9 trials recover with identical verified pictures", () => {
+  const result = JSON.parse(execFileSync(process.execPath, ["scripts/report-avc-webm-recovery.mjs", "--check"],
+    { windowsHide: true, maxBuffer: 65536, timeout: 30000 }));
+  assert.deepEqual([result.jobs, result.release], [8, false]);
+  assert.ok(Math.abs(result.elapsedReduction - 0.13097718131076064) < 1e-9);
+});
+
+test("VP8 cancellation disposed the file and the recovered video matched, but cleanup still disqualifies this series", async () => {
+  const { report, samples } = await readAvcWebm("evidence/2026-12-20T23-04-48-697Z-avc-webm-vp8-recovery.json",
+    "5e4686ea285d37bd5db8f026c3c9357952fa02982e919fed6bac8a0885da34be");
+  const reference = await readAvcWebm(report.webmReference.file, report.webmReference.hash);
+  assert.equal(report.status, "failed-private-avc-webm");
+  assert.match(report.failures[0], /cleanupAboveIdleMiB/);
+  assert.deepEqual(report.jobs.map(j => [j.action, j.state]), [["cancel", "cancelled"], ["save", "complete"]]);
+  const [cancel, save] = report.jobs;
+  assert.ok(cancel.emptyOrAbsent && cancel.acknowledged >= 1048576 && cancel.outputRemoved);
+  assert.deepEqual([cancel.metrics.pendingOperations, cancel.metrics.queuedBytes], [0, 0]);
+  assert.deepEqual(save.validation, reference.report.jobs[0].validation);
+  assert.ok(save.outputRemoved && report.ownedRuntimeRemoved && report.birthCleanup.allObservedBirthsAbsent);
+  for (const job of report.jobs) {
+    assert.deepEqual(summarizeProtectedWindow(samples, { start: job.start, end: job.end }, report.blank.privateBytes), job.memory);
+    assert.equal(job.memory.unavailableSamples, 0);
+  }
+  assert.equal((save.after.privateBytes - report.loaded.privateBytes) / 1048576, 105.4375);
+  assert.throws(() => verifyAvcWebmJob(report, samples, 1), /cleanupAboveIdleMiB/);
 });

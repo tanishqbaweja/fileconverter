@@ -1,5 +1,29 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **Private browser H.264 → WebM, 145,801,019 bytes**.
+[VP8/VP9 first repeats](evidence/2026-12-20T23-00-11-151Z-avc-webm-repeat-comparison.html) · [VP8 changed reader](evidence/2026-12-20T23-13-10-960Z-avc-webm-vp8-stress.json) · [Recovery graph](evidence/2026-12-20T23-16-24-561Z-avc-webm-recovery-comparison.html) · [CSV](evidence/2026-12-20T23-16-24-561Z-avc-webm-recovery-comparison.csv) · [JSON](evidence/2026-12-20T23-16-24-561Z-avc-webm-recovery-comparison.json) · [Independent rebuild](evidence/2026-12-20-avc-webm-rebuild.json).
+
+| Retained candidate | Three worker times (s) | Output B | SSIM | Worst peak including recovery | Worst cleanup above idle |
+| --- | --- | ---: | ---: | ---: | ---: |
+| VP8, one BYOB buffer | 14.848 / 14.503 / 14.538 | 4,928,436 | 0.982971 | 173.020 MiB | −0.711 MiB |
+| VP9, bounded slices | 22.105 / 21.759 / 21.847 | 3,382,922 | 0.981551 | 208.059 MiB | 78.605 MiB |
+
+Each completed save in these two series and four post-interruption
+saves had 1,560 pictures, 65.000 s at 24 fps. Per-codec output hashes
+matched. Each PTS/DTS within 1/3 ms plus floating-point rounding; SSIM
+checked across the full decoded video. Browser CPU/Wasm transcodes
+from the synthetic raw video, not a stream copy or the original MKV.
+One pending write; reads, writes and queue at most 256 KiB.
+
+[First VP8 measurement](evidence/2026-12-20T22-57-48-292Z-avc-webm-vp8-stress.json) excluded for one missing active sample.
+The [old VP8 recovery](evidence/2026-12-20T23-04-48-697Z-avc-webm-vp8-recovery.json) failed cleanup at 105.438 MiB; the
+changed reader used one allocation for 558 reads. Three-run median
+VP8 time fell 13.1% with the same engine, source, settings and output
+hash, across separate Chrome sessions. This is not a speed claim over
+the older 25 fps engine. No disposable media retained. Offline replay
+and 173 focused checks passed. The public worker still needs deployment
+and validation of this replacement.
+
 2026-12-20 UTC **Private H.264 → VP8 and VP9 clock correction**.
 [Comparison](evidence/2026-12-20T22-51-15-526Z-avc-webm-matrix-comparison.html) · [JSON](evidence/2026-12-20T22-51-15-526Z-avc-webm-matrix-comparison.json) · [CSV](evidence/2026-12-20T22-51-15-526Z-avc-webm-matrix-comparison.csv).
 Chrome 159 headless, decoded 96 input pictures, 24 fps. The earlier

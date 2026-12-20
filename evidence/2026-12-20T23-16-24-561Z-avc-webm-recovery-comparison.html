@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>AVC → WebM | Recovery</title>
+<style>body{margin:6% auto;max-width:960px;padding:0 18px;font:16px/1.55 system-ui;color:#162e48}td,th{text-align:right;border-bottom:1px solid #ccd;padding:8px}table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse}meter{width:100%;min-width:7em}</style>
+<h1>AVC → WebM · interruption checks</h1>
+<p>One fresh Chrome session per codec, with the same 145,801,019-byte source. Interruptions are intentional. The test requires no nonempty partial file, then a complete independently decoded 65-second video matching the earlier digest.</p>
+<table><tr><th>Codec</th><th>State</th><th>Worker s</th><th>Peak MiB</th><th>0–250 MiB</th><th>Cleanup Δ</th><th>Samples</th></tr>
+<tr><td>vp9</td><td>cancelled</td><td>9.501</td><td>147.473</td><td><meter max="250" value="147.47265625"></meter></td><td>14.949</td><td>44</td></tr>
+<tr><td>vp9</td><td>complete</td><td>22.982</td><td>141.090</td><td><meter max="250" value="141.08984375"></meter></td><td>41.781</td><td>110</td></tr>
+<tr><td>vp9</td><td>error</td><td>0.390</td><td>132.676</td><td><meter max="250" value="132.67578125"></meter></td><td>64.844</td><td>2</td></tr>
+<tr><td>vp9</td><td>complete</td><td>22.799</td><td>208.059</td><td><meter max="250" value="208.05859375"></meter></td><td>78.605</td><td>105</td></tr>
+<tr><td>vp8</td><td>cancelled</td><td>4.258</td><td>173.020</td><td><meter max="250" value="173.01953125"></meter></td><td>-16.590</td><td>42</td></tr>
+<tr><td>vp8</td><td>complete</td><td>15.508</td><td>126.613</td><td><meter max="250" value="126.61328125"></meter></td><td>-18.125</td><td>151</td></tr>
+<tr><td>vp8</td><td>error</td><td>0.485</td><td>136.938</td><td><meter max="250" value="136.9375"></meter></td><td>-0.711</td><td>6</td></tr>
+<tr><td>vp8</td><td>complete</td><td>14.684</td><td>168.328</td><td><meter max="250" value="168.328125"></meter></td><td>-2.129</td><td>137</td></tr>
+</table>
+<p>Whole process tree above blank, cleanup above idle in MiB. Headless direct handle in the test profile. No operating-system dialog or public release claim.</p>
+<h2>VP8 · three complete encodes per reader</h2>
+<table><tr><th>Input reads</th><th>Median worker s</th><th>Worst peak MiB</th><th>Worst cleanup Δ</th></tr>
+<tr><td>per-slice</td><td>16.729</td><td>218.289</td><td>77.270</td></tr>
+<tr><td>one BYOB</td><td>14.538</td><td>139.375</td><td>-2.340</td></tr>
+</table><p>Separate Chrome sessions, identical source and output hashes and engine bytes. The earlier per-slice reader failed post-cancellation cleanup at 105.438 MiB.</p></html>

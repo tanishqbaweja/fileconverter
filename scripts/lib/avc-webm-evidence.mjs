@@ -6,7 +6,7 @@ import { sha, ffPin, vpxPin } from "./avc-webm-build.mjs";
 import { summarizeProtectedWindow } from "./mkv-protected-repeat-contract.mjs";
 
 export async function readAvcWebm(file, pin) {
-  assert.match(file, /^evidence\/\d{4}-\d\d-\d\dT[\d-]+Z-avc-webm-(?:default|caps|matrix|vp[89]-stress)\.json$/);
+  assert.match(file, /^evidence\/\d{4}-\d\d-\d\dT[\d-]+Z-avc-webm-(?:default|caps|matrix|vp[89]-(?:stress|recovery))\.json$/);
   const data = await readFile(new URL("../../" + file, import.meta.url));
   assert.equal(sha(data), pin, file);
   const r = JSON.parse(data);
@@ -18,7 +18,7 @@ export async function readAvcWebm(file, pin) {
 
 export function verifyAvcWebmJob(r, samples, index) {
   const source = r.inputs[0], j = r.jobs[index], m = j.metrics, variant = j.variant;
-  const large = r.avcWebm.endsWith("-stress");
+  const large = /-(?:stress|recovery)$/.test(r.avcWebm);
   assert.ok(r.blank.stable && r.loaded.stable && r.ownedRuntimeRemoved && r.birthCleanup.allObservedBirthsAbsent);
   assert.deepEqual([r.pageErrors, r.forbiddenRequests], [[], []]);
   assert.ok(r.headless && r.windowsHide && !r.wholeGoalComplete && !r.publicEngineReplacement);

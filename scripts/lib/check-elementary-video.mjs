@@ -13,6 +13,8 @@ import { cancelBrowserConversionBeforeCleanup } from "./cancel-browser-conversio
 import { summarizeProtectedWindow } from "./mkv-protected-repeat-contract.mjs";
 import { clock24 } from "./avc-fixture-clock.mjs";
 import { checkWebmPictures, checkWebmTimeline } from "./avc-webm-validation.mjs";
+import { avcWebmQuery } from "./stage-avc-webm.mjs";
+import { readAvcWebm, verifyAvcWebmJob } from "./avc-webm-evidence.mjs";
 import { selectOwnedLocalBrowserFile } from "./select-owned-local-browser-file.mjs";
 import { bindOpfsOutputValidationBacking, bindLargeAudioOutputValidationBacking, assertOpfsOutputValidationBackingUnchanged } from "./opfs-output-validation-backing.mjs";
 
@@ -131,24 +133,47 @@ async function validate(runtime, file, input, metrics, job) {
   return { output, sha256, decodedSha256, clock };
 }
 
+async function referenceWebmSave(report) {
+  const [file, hash] = report.avcWebm === "vp8-recovery" ?
+    ["evidence/2026-12-20T23-13-10-960Z-avc-webm-vp8-stress.json", "a49d8288afc6858148f01f6fa708df3aa8676271119ba758394964c872bdd3c4"] :
+    ["evidence/2026-12-20T22-53-51-790Z-avc-webm-vp9-stress.json", "a8ce8bbb02a04cff9ff065c1b536f93e26a3acff0ea9533295352cce8459fd07"];
+  const { report: prior, samples } = await readAvcWebm(file, hash);
+  assert.deepEqual([prior.failures, prior.jobs.length], [[], 3]);
+  assert.deepEqual(report.inputs, prior.inputs);
+  assert.deepEqual(report.staged.build, prior.staged.build);
+  assert.deepEqual(report.browser, prior.browser);
+  assert.notEqual(report.browserBirth.createdAt, prior.browserBirth.createdAt);
+  for (const key of ["app/converter/ConverterApp.tsx", "workers/media-remux.ts", "workers/conversion.worker.ts",
+    "lib/elementary-video-inspection.ts", "scripts/lib/avc-webm-validation.mjs"])
+    assert.equal(report.sourcePins[key], prior.sourcePins[key]);
+  for (let i = 0; i < 3; i++) {
+    verifyAvcWebmJob(prior, samples, i);
+    assert.deepEqual(prior.jobs[i].validation, prior.jobs[0].validation);
+  }
+  report.webmReference = { file, hash };
+  return prior.jobs[0].validation;
+}
+
 export async function checkElementaryVideo({ runtime, page, profile, report, samples, drain, baseURL }) {
   report.loaded = await settleTree(drain, samples);
   report.jobs = [];
   const webm = report.avcWebm;
   const repeated = webm?.endsWith("-stress");
+  const recovery = webm?.endsWith("-recovery");
+  const reference = recovery ? await referenceWebmSave(report) : null;
   const variants = webm === "matrix" ? ["default", "caps"] : [webm];
   const cases = webm ? variants.flatMap(mode =>
-    (repeated ? Array(3).fill(mode.slice(0, 3)) : ["vp8", "vp9"]).map(codec => ({
+    (recovery || repeated ? Array(recovery ? 4 : 3).fill(mode.slice(0, 3)) : ["vp8", "vp9"]).map(codec => ({
       ...report.inputs[0], profileId: codec === "vp9" ? "h264-to-webm-vp9" : "h264-to-webm", container: "webm",
       variant: { codec, cap: mode === "caps" ? (codec === "vp8" ? 15 : 30) : 0, quality: mode === "caps" ? "higher" : "automatic" },
     }))) : report.inputs;
-  const actions = report.avcRejectOnly ? ["reject", "save"] :
+  const actions = recovery ? ["cancel", "save", "reject", "save"] : report.avcRejectOnly ? ["reject", "save"] :
     report.avcRecovery ? ["fresh", "cancel", "save", "reject", "save"] :
     Array(report.avcStress ? 3 : cases.length).fill("save");
   for (const [index, action] of actions.entries()) {
     const input = cases[report.avcStress ? 0 : index];
     if (action === "reject" || actions[index - 1] === "reject") {
-      await page.goto(baseURL + "/?test=1&directory=1" + (action === "reject" ? "&fault=write" : ""));
+      await page.goto(baseURL + (recovery ? avcWebmQuery : "/?test=1&directory=1") + (action === "reject" ? "&fault=write" : ""));
       await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
     }
     const file = path.join(runtime.directory, input.filename);
@@ -222,11 +247,11 @@ export async function checkElementaryVideo({ runtime, page, profile, report, sam
         if (action === "cancel") assert.ok(job.acknowledged >= 1048576);
         else assert.match(job.error, /destination rejected a bounded write/i);
         assert.deepEqual([m.queuedBytes, m.pendingOperations], [0, 0]);
-        job.emptyOrAbsent = await page.evaluate(async () => {
+        job.emptyOrAbsent = await page.evaluate(async expected => {
           for await (const [name, entry] of (await navigator.storage.getDirectory()).entries())
-            if (name !== "within-test-raw-h264.mp4" || entry.kind !== "file" || (await entry.getFile()).size !== 0) return false;
+            if (name !== expected || entry.kind !== "file" || (await entry.getFile()).size !== 0) return false;
           return true;
-        });
+        }, recovery ? "within-test-raw-h264.webm" : "within-test-raw-h264.mp4");
         assert.ok(job.emptyOrAbsent);
         continue;
       }
@@ -246,9 +271,17 @@ export async function checkElementaryVideo({ runtime, page, profile, report, sam
       try {
         job.validation = await validate(runtime, binding.file, input, m, job);
         if (webm) {
+          if (reference) assert.deepEqual(job.validation, reference);
           const mode = "solo";
           assert.equal(m.activeWorkerCount, 2);
           assert.ok(m.sharedArrayBufferBytes > 0 && m.sharedArrayBufferBytes < 1048576);
+          if (input.variant.codec === "vp8") {
+            const t = m.audioInputTransport, life = m.mkvInputLifecycle;
+            assert.deepEqual([t.strategy, t.explicitBufferAllocations, t.explicitAllocatedBufferBytes],
+              ["persistent-byob", 1, 262144]);
+            assert.deepEqual([t.peakInFlight, t.inFlight], [1, 0]);
+            assert.ok(life.opened && life.opened === life.released && !life.releaseFailures);
+          }
           for (const ext of ["mjs", "wasm"])
             assert.ok(report.engineRequests.includes("/engines/remux-qualification/within-avc-webm-" + mode + "." + ext));
           assert.ok(m.peakWasmMemoryBytes > 0 && m.peakWasmMemoryBytes <= 96 * 1048576);
@@ -280,4 +313,5 @@ export async function checkElementaryVideo({ runtime, page, profile, report, sam
     }
   }
   if (report.avcStress) assert.equal(report.conversions, report.avcRejectOnly ? 1 : 3);
+  if (recovery) assert.equal(report.conversions, 2);
 }

@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<title>Private raw AVC → WebM | 145.8 MB trials</title>
+<style>body{font:16px/1.55 system-ui;max-width:1060px;margin:6% auto;padding:0 1em;color:#17374d}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:.5em;border-bottom:1px solid #d2dedf}meter{width:100%;min-width:6em}small{color:#40586a}</style>
+<h1>H.264 to WebM · 145,801,019 bytes</h1>
+<p>CPU-only browser encoding. Six independently decoded outputs, 1,560 pictures each. All 65 seconds at 24 fps. No audio in the original elementary stream. One fresh headless Chrome session per codec. No release approval.</p>
+<table><tr><th>Profile</th><th>Save</th><th>Worker s</th><th>MiB/s</th><th>Output B</th><th>SSIM</th><th>Peak MiB</th><th>0–250 MiB</th><th>Cleanup Δ</th></tr>
+<tr><td>h264-to-webm-vp9</td><td>1</td><td>22.105</td><td>6.29</td><td>3382922</td><td>0.98155</td><td>127.117</td><td><meter max="250" value="127.1171875"></meter></td><td>48.453</td></tr>
+<tr><td>h264-to-webm-vp9</td><td>2</td><td>21.759</td><td>6.39</td><td>3382922</td><td>0.98155</td><td>133.656</td><td><meter max="250" value="133.65625"></meter></td><td>61.555</td></tr>
+<tr><td>h264-to-webm-vp9</td><td>3</td><td>21.847</td><td>6.36</td><td>3382922</td><td>0.98155</td><td>186.645</td><td><meter max="250" value="186.64453125"></meter></td><td>64.816</td></tr>
+<tr><td>h264-to-webm</td><td>1</td><td>16.823</td><td>8.27</td><td>4928436</td><td>0.98297</td><td>208.172</td><td><meter max="250" value="208.171875"></meter></td><td>11.063</td></tr>
+<tr><td>h264-to-webm</td><td>2</td><td>14.905</td><td>9.33</td><td>4928436</td><td>0.98297</td><td>195.301</td><td><meter max="250" value="195.30078125"></meter></td><td>77.270</td></tr>
+<tr><td>h264-to-webm</td><td>3</td><td>16.729</td><td>8.31</td><td>4928436</td><td>0.98297</td><td>218.289</td><td><meter max="250" value="218.2890625"></meter></td><td>27.945</td></tr>
+</table><p>Peak private memory above clean blank Chrome, complete process tree. Cleanup relative to loaded idle in MiB. Reads, writes and queues ≤256 KiB. At most one outstanding write. No converted files kept.</p>
+<small>Worker time excludes setup, independent validation and cleanup. SSIM is measured on every decoded frame after scaling the reference. Handled timestamps have rounding errors below 0.5 ms.</small></html>
