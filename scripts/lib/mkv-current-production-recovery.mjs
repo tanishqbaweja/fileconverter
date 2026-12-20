@@ -82,6 +82,17 @@ export function readCurrentMkvProductionRecovery(bytes, currentTools, currentSou
   return readServedMkvProductionRecovery(bytes, currentTools, currentSourcePins, currentMkvProductionRecovery);
 }
 
+export function assertPipelineProgress(arm, pins) {
+  const sheet = Object.keys(pins).filter(file => /^dist\/client\/assets\/[\w-]+\.css$/.test(file));
+  assert.equal(sheet.length, 1);
+  assert.match(pins[sheet[0]], hashPattern);
+  assert.match(pins["app/globals.css"], hashPattern);
+  assert.deepEqual(arm.progressDisplay, {
+    sheet: sheet[0].slice("dist/client".length), percent: "100", fill: "scaleX(1)",
+    transition: "transform", fullWidth: true, isolation: ["inline-size", "layout"],
+  });
+}
+
 export function readPipelineMkvRecovery(bytes, currentTools, currentSourcePins, reference, installedChrome) {
   assert.match(reference.file, /^evidence\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-mkv-pipeline-small\.json$/);
   const proof = readServedMkvProductionRecovery(bytes, currentTools, currentSourcePins, reference);
@@ -91,6 +102,16 @@ export function readPipelineMkvRecovery(bytes, currentTools, currentSourcePins, 
   assert.equal(arm.status, "passed-loop-source-fidelity-control");
   assert.deepEqual(arm.failures, []);
   assert.deepEqual(report.failures, []);
+  // Historical receipts predate the progress change. A new build must never
+  // inherit an earlier recovery by matching just the converter JS and worker.
+  if ("app/globals.css" in currentSourcePins || "app/globals.css" in report.sourcePins) {
+    assertPipelineProgress(arm, report.sourcePins);
+    assertPipelineProgress(arm, currentSourcePins);
+    for (const file of ["app/globals.css", "dist/client" + arm.progressDisplay.sheet])
+      assert.equal(currentSourcePins[file], report.sourcePins[file], file);
+    assert.match(currentSourcePins["scripts/lib/mkv-pipeline-original.mjs"] ?? "", hashPattern);
+    assert.equal(currentSourcePins["scripts/lib/mkv-pipeline-original.mjs"], report.sourcePins["scripts/lib/mkv-pipeline-original.mjs"]);
+  }
   for (const file of ["workers/mkv-output-pipeline.ts", "lib/conversion-protocol.ts",
     "scripts/lib/mkv-current-production-recovery.mjs", "scripts/qualify-mkv-direct-reuse.mjs"]) {
     assert.match(currentSourcePins[file] ?? "", hashPattern);
@@ -150,6 +171,15 @@ export function assertMkvRecoveryPage(binding, recovery) {
 /** Historical reports may resolve only explicitly named, hash-pinned receipts. */
 export async function replayMkvProductionRecovery(report, read) {
   const { file } = report.productionDirectRecoveryReference;
+  if (/^evidence\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-mkv-pipeline-small\.json$/.test(file)) {
+    const { sha256, browserPin } = report.productionDirectRecoveryReference;
+    for (const arm of report.arms) {
+      assert.equal(arm.schedule, "pipeline");
+      assertTimedTextBrowserPinsEqual("chrome", browserPin, arm.browser);
+      if (arm.progressDisplay || arm.status !== "failed-not-acceptance") assertPipelineProgress(arm, report.sourcePins);
+    }
+    return readPipelineMkvRecovery(await read(file), report.candidateBuild, report.sourcePins, { file, sha256 }, browserPin);
+  }
   if (file === currentEdgeMkvProductionRecovery.file) {
     assert.equal(report.browserId, "edge", "An Edge recovery cannot certify a different Chromium distribution");
     const priorPin = report.productionDirectRecoveryReference.browserPin;

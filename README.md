@@ -17,7 +17,9 @@ meaningful estimate, the UI leaves the ETA unavailable. When a format requires
 a staged output, the final copy reports its own bytes, throughput and estimated
 copy time. It shows finalization with no ETA while committing the destination.
 Reaching input EOF or writing the last chunk doesn't show 100%; only a
-successful save does.
+successful save does. The progress bar scales a fixed-width fill rather than
+animating the layout width, and exposes a numeric value to assistive technology
+only when the percentage is known. The live metrics keep their natural height.
 
 PDF input, PDF output, and PDF tooling are intentionally out of scope.
 

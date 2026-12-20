@@ -759,14 +759,25 @@ h1 em {
   height: 0.35rem;
   margin: 0.75rem 0 0.85rem;
   overflow: hidden;
+  position: relative;
 }
 
 .progress-track span {
   background: var(--coral);
   display: block;
   height: 100%;
-  min-width: 0.2rem;
-  transition: width 160ms linear;
+  width: 100%;
+  transform-origin: left center;
+  transition: transform 160ms linear;
+}
+
+/* Retain the leading marker without changing layout on every animation frame. */
+.progress-track::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0.2rem;
+  background: var(--coral);
 }
 
 .live-metrics {
@@ -777,6 +788,7 @@ h1 em {
 }
 
 .live-metrics div {
+  contain: inline-size layout;
   min-width: 0;
 }
 

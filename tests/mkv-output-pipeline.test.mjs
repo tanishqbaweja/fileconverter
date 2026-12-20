@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { summarizeProtectedWindow } from "../scripts/lib/mkv-protected-repeat-contract.mjs";
+import { readPipelineMkvRecovery } from "../scripts/lib/mkv-current-production-recovery.mjs";
+import { requirePipelineOriginal } from "../scripts/lib/mkv-pipeline-original.mjs";
 import { headerProtectedReference, readHeaderProtectedReference } from "../scripts/lib/mkv-header-protected-reference.mjs";
 import { build } from "esbuild";
 import test from "node:test";
@@ -88,6 +90,26 @@ test("cancellation during backpressure prevents a second write", async () => {
   await assert.rejects(next, { name: "AbortError" });
   await queue.drain();
   assert.equal(calls.length, 1);
+});
+
+test("pipeline recovery binds the served progress display and the stylesheet, not only the worker", async () => {
+  const file = "evidence/2026-12-20T13-53-05-165Z-mkv-pipeline-small.json";
+  const bytes = await readFile(file), r = JSON.parse(bytes), [a] = r.arms;
+  const ref = { file, sha256: "f5b27ba8fe3100d3bd08b8819391fb14f9a0d64e1ca2e8ba62ae833f2c6f02c4" };
+  const verify = (pins, value = bytes, reference = ref) =>
+    readPipelineMkvRecovery(value, r.candidateBuild, pins, reference, a.browser);
+  assert.ok(verify(r.sourcePins).pipelineChecked);
+  for (const key of ["app/globals.css", "dist/client" + a.progressDisplay.sheet])
+    assert.throws(() => verify({ ...r.sourcePins, [key]: "0".repeat(64) }));
+  a.progressDisplay.transition = "width";
+  const changed = Buffer.from(JSON.stringify(r));
+  assert.throws(() => verify(r.sourcePins, changed, { file, sha256: createHash("sha256").update(changed).digest("hex") }));
+});
+
+test("the earlier four correct outputs cannot authorize scaling after failed cold cleanup", async () => {
+  const file = "evidence/2026-12-20T13-35-24-978Z-mkv-pipeline-original-repeats.json";
+  await assert.rejects(requirePipelineOriginal(file, "3c0769072ba83d11747dad031aa7737d406b7a3cb0b3806d1607b1ce022c5044"), /No scaling/);
+  await assert.rejects(requirePipelineOriginal(file, "0".repeat(64)));
 });
 
 test("all four complete MP4s match, but retained full-tree memory still rejects the pipeline", async () => {

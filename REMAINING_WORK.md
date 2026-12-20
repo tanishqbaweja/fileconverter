@@ -1,5 +1,14 @@
 # Remaining work audit
 
+2026-12-20 UTC P-05/P-06/P-08/M-03/T-07 — [composited progress recovery](evidence/2026-12-20T13-53-05-165Z-mkv-pipeline-small.json).
+The served UI now scales the progress fill and isolates changing metric cells.
+No reduced reporting frequency or service change. Small success, positive-write
+cancel, recovery, write rejection and final save passed, 169.531 MiB peak
+and 43.277 MiB cleanup. Exact source, built CSS and actual terminal styles
+are bound in addition to the existing page, worker, inspector and native pins.
+The previous cold cleanup failure cannot unlock 5.35 GB: re-audit all four
+full-original outputs and their native process samples first.
+
 2026-12-20 UTC P-05/P-06/P-08/M-03/T-07 — [full 3+1 direct-pipeline result](evidence/2026-12-20T13-35-24-978Z-mkv-pipeline-original-repeats.json).
 After the chooser fix the full 3+1 sequence ran; every selection was
 inspected and all four 2,962,151,594 B MP4s matched the complete independent

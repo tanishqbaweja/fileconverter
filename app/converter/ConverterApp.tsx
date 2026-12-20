@@ -2544,8 +2544,13 @@ export function ConverterApp() {
                     <strong>{phase}</strong>
                     <span>{activelySaving ? committing ? "Finalizing save" : progress === null ? "Saving" : `Saving ${progressText}` : progressText}</span>
                   </div>
-                  <div className="progress-track" aria-hidden="true">
-                    <span style={{ width: `${progress ?? 0}%` }} />
+                  <div
+                    className="progress-track"
+                    role="progressbar"
+                    aria-label={activelySaving ? "Save progress" : "Conversion progress"}
+                    aria-valuenow={progress ?? undefined}
+                  >
+                    <span style={{ transform: `scaleX(${(progress ?? 0) / 100})` }} />
                   </div>
                   <dl className="live-metrics">
                     <div>
