@@ -159,7 +159,8 @@ try {
     if (m4a) for (const file of ["scripts/lib/mkv-mp4-timeline-boxes.mjs", "lib/m4a-aac-edits.ts", "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
   } else if (!runMov) {
-    for (const file of ["lib/mkv-hevc-limit.ts", "app/converter/PublishedFormatsCatalogue.tsx"])
+    for (const file of ["lib/mkv-hevc-limit.ts", "app/converter/PublishedFormatsCatalogue.tsx",
+      "lib/media-source-inspection.ts", "lib/media-source-inspection-client.ts", "workers/media-source-inspection.worker.ts"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
     await copyFile(path.join(root, "fixtures/media/remux-source.mkv"), fixture);
     report.fixture = { bytes: (await lstat(fixture)).size, sha256: sha(await readFile(fixture)), reusableSourceModified: false };
@@ -281,6 +282,13 @@ try {
   await page.getByTestId("mkv-destination-choice").filter({ hasText: /No automatic copy choice/ }).waitFor();
   report.originalOptions = await select.locator("option").evaluateAll(nodes => nodes.map(n => n.value));
   for (const id of ["mkv-to-mp4", "mkv-to-mov", "mkv-to-hevc"]) assert.ok(!report.originalOptions.includes(id));
+  const details = page.getByTestId("source-inspection");
+  const wasOpen = await details.evaluate(node => node.open);
+  if (!wasOpen) await details.locator("summary").first().click();
+  report.attachmentPreview = await page.getByTestId("media-attachment-0").innerText();
+  assert.match(report.attachmentPreview, /PNG \(declared\).*25,923 bytes/);
+  assert.equal(await page.getByTestId("media-attachment-1").count(), 0);
+  if (!wasOpen) await details.locator("summary").first().click();
   const restriction = page.getByTestId("mkv-hevc-size-limit");
   report.hevcRestriction = await restriction.innerText();
   assert.match(report.hevcRestriction, /148,952,609 bytes.*250 MiB/);
@@ -320,7 +328,18 @@ try {
   assert.match(report.publicWarning, /382\.5 MiB.*9\.51 GB.*without audio/);
   report.publishedAudioPlan = await page.getByTestId("media-plan-stream-1").innerText();
   assert.match(report.publishedAudioPlan, /exclude.*AAC/is);
+  const picture = page.getByTestId("media-plan-attachment-0");
+  report.mp4AttachmentPlan = await picture.innerText();
+  assert.match(report.mp4AttachmentPlan, /exclude.*PNG.*source file only/is);
+  await select.selectOption("mkv-to-flac");
+  await picture.filter({ hasText: /first valid JPEG or PNG/ }).waitFor({ timeout: 10000 });
+  report.flacAttachmentPlan = await picture.innerText();
+  assert.match(report.flacAttachmentPlan, /native check.*PNG/is);
+  await page.getByTestId("media-conversion-plan").screenshot({ path: path.join(screenshots, "attachment-plan.png") });
+  report.attachmentScreenshot = path.relative(root, path.join(screenshots, "attachment-plan.png"));
   await select.selectOption("mkv-to-m4a");
+  report.m4aAttachmentPlan = await picture.innerText();
+  assert.match(report.m4aAttachmentPlan, /exclude.*PNG.*source file only/is);
   await page.getByText(/Startup trim is preserved when declared/).first().waitFor({ state: "attached" });
   report.audioTrimLimitationShown = true;
   await page.goto(server.baseURL + "/?test=1&directory=1");

@@ -2,6 +2,7 @@ import { isVideoFlac } from "./video-flac-qualification.ts";
 import type { ConversionProfile } from "./capability-registry";
 import { assertMpeg2Options, MPEG2_JOB_PROFILE } from "./mpeg2-stage-policy.ts";
 import type {
+  MatroskaAttachment,
   MediaSourceInspection,
   SourceStreamInspection,
 } from "./media-source-inspection";
@@ -27,6 +28,7 @@ export interface MediaStreamPlan {
 
 export interface MediaConversionPlan {
   streams: readonly MediaStreamPlan[];
+  attachments?: readonly (MatroskaAttachment & { action: "exclude" | "verify"; detail: string })[];
   blockingReasons: readonly string[];
   metadataSummary: string;
 }
@@ -140,6 +142,26 @@ function planItem(
     action,
     detail,
   };
+}
+
+// Attachments are not tracks. Their declared media type is not proof of
+// image validity, dimensions, or selection as the first supported cover.
+function planAttachments(profile: ConversionProfile, inspection: MediaSourceInspection): Pick<MediaConversionPlan, "attachments"> {
+  if (!inspection.matroskaAttachments?.length) return {};
+  return { attachments: inspection.matroskaAttachments.map(item => {
+    if (isVideoFlac(profile.id))
+      return { ...item, action: "verify", detail: "Only bounded JPEG or PNG pictures can be copied. An unsupported attachment stops this conversion." };
+    if (profile.output === "mkv" || profile.id === MPEG2_JOB_PROFILE)
+      return { ...item, action: "verify", detail: "The converter checks whether the destination supports this attachment and warns if it is excluded." };
+    if (profile.output === "mp3" || profile.output === "flac") {
+      if (item.bytes > 4 * 1024 * 1024)
+        return { ...item, action: "exclude", detail: "This attachment exceeds the 4 MiB cover limit." };
+      if (item.kind === "font")
+        return { ...item, action: "exclude", detail: "Font attachments are not included in the audio file." };
+      return { ...item, action: "verify", detail: "Only the first valid JPEG or PNG cover within the size and dimension limits can be copied. Other attachments stay in the source." };
+    }
+    return { ...item, action: "exclude", detail: "This conversion leaves the attachment in the source file only." };
+  }) };
 }
 
 function metadataSummary(inspection: MediaSourceInspection): string {
@@ -854,8 +876,9 @@ export function planMediaConversion(
   audioOptions?: AudioConversionOptions,
   videoOptions?: VideoConversionOptions,
 ): MediaConversionPlan | null {
-  if (isVideoFlac(profile.id)) return videoFlacPlan(inspection);
-  if (profile.id === MPEG2_JOB_PROFILE) return planMpeg2Conversion(inspection, audioOptions, videoOptions);
+  if (isVideoFlac(profile.id)) return { ...videoFlacPlan(inspection), ...planAttachments(profile, inspection) };
+  if (profile.id === MPEG2_JOB_PROFILE)
+    return { ...planMpeg2Conversion(inspection, audioOptions, videoOptions), ...planAttachments(profile, inspection) };
   if (
     profile.engine !== "ffmpeg-remux" &&
     profile.engine !== "ffmpeg-audio" &&
@@ -942,6 +965,7 @@ export function planMediaConversion(
   }
   return {
     streams: blockingReasons.length ? plannedStreams : plannedStreams.map((plan) => withPresentationNotes(profile, streams[plan.streamIndex], plan)),
+    ...planAttachments(profile, inspection),
     blockingReasons: [...new Set(blockingReasons)],
     metadataSummary: VIDEO_ELEMENTARY_OUTPUTS.has(profile.input)
       ? "Raw video has no container metadata or audio tracks to carry over. Timestamps are reconstructed; check the selected destination's timing and descriptor limitations."
@@ -986,7 +1010,8 @@ export function planMediaBatch(
     plans.push(plan);
   }
   const affected = (action: MediaPlanAction) =>
-    plans.filter(plan => plan.streams.some(stream => stream.action === action)).length;
+    plans.filter(plan => plan.streams.some(stream => stream.action === action) ||
+      plan.attachments?.some(item => item.action === action)).length;
   const rejected = plans.filter(plan => plan.blockingReasons.length > 0);
   return {
     plans,

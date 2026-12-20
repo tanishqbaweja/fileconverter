@@ -573,6 +573,9 @@ test(
       assert.ok(result.inspectedBytes <= MAX_MATROSKA_INSPECTION_BYTES);
       assert.ok(reads.slice(2).length >= 2 && reads.slice(2).every(([start, end]) => start > 2 ** 31 && end - start <= 8));
       assert.ok(result.metadataSignals.includes("Indexed attachments header"));
+      assert.deepEqual(result.matroskaAttachments, [{ kind: "PNG", bytes: 25923 }]);
+      assert.ok(result.inspectedBytes < 17 * 1024);
+      assert.ok(reads.length <= 24);
       assert.ok(!result.metadataSignals.some(signal => /chapters/i.test(signal)));
       assert.ok(result.metadataSignals.includes("Indexed tags header"));
     } finally {

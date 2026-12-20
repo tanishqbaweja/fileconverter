@@ -1,0 +1,125 @@
+{
+  "beforeCoalescing": {
+    "scope": "node-file-backed-source-inspection-only",
+    "initial": {
+      "bytes": 2958573265,
+      "sha256": "31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34"
+    },
+    "originalUnchanged": true,
+    "baseline": "03773e0f2dc0669cc289d82eadce19b139ddfe90",
+    "before": {
+      "parserSha256": "4b0bb1e50e989b4c95723c0929e6a77565f6f9777e56e8d64dc77900353aa86d",
+      "bytes": 65524,
+      "calls": 5,
+      "medianMs": 1.030999999999949,
+      "milliseconds": [
+        1.2058000000001812,
+        1.0356000000001586,
+        0.9940000000001419,
+        0.9841999999998734,
+        1.0049000000003616,
+        3.1480999999998858,
+        1.7066999999997279,
+        1.117200000000139,
+        1.1159999999999854,
+        1.032799999999952,
+        0.9094999999997526,
+        0.9827000000000226,
+        1.0291999999999462,
+        1.053899999999885,
+        0.948399999999765,
+        0.7285000000001673
+      ]
+    },
+    "after": {
+      "parserSha256": "aad8fe3382636c489248c889aa5e4a27f2b9a7143dd23c19539fd908ed3c63dc",
+      "bytes": 16432,
+      "calls": 20,
+      "medianMs": 3.3282999999998992,
+      "milliseconds": [
+        3.395599999999831,
+        3.1131000000000313,
+        3.1621000000000095,
+        3.0493999999998778,
+        3.0913000000000466,
+        4.411000000000058,
+        3.5,
+        4.547599999999875,
+        4.040199999999913,
+        3.2609999999999673,
+        3.8629000000000815,
+        4.034599999999955,
+        4.0479999999997744,
+        2.649000000000342,
+        2.7339999999999236,
+        2.452299999999923
+      ]
+    },
+    "trackFactsIdentical": true,
+    "order": "one warmup each, then ABBA eight times",
+    "conversions": 0,
+    "browserSpeedMeasured": false
+  },
+  "afterCoalescing": {
+    "scope": "node-file-backed-source-inspection-only",
+    "initial": {
+      "bytes": 2958573265,
+      "sha256": "31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34"
+    },
+    "originalUnchanged": true,
+    "baseline": "03773e0f2dc0669cc289d82eadce19b139ddfe90",
+    "before": {
+      "parserSha256": "4b0bb1e50e989b4c95723c0929e6a77565f6f9777e56e8d64dc77900353aa86d",
+      "bytes": 65524,
+      "calls": 5,
+      "medianMs": 0.6456000000000586,
+      "milliseconds": [
+        0.8208999999997104,
+        0.7269999999998618,
+        0.6979000000001179,
+        0.573500000000422,
+        0.6541999999999462,
+        1.0217000000002372,
+        0.6667999999999665,
+        0.5548000000003412,
+        0.42359999999962383,
+        0.6255000000001019,
+        0.637000000000171,
+        0.5257000000001426,
+        0.5390999999999622,
+        1.414299999999912,
+        0.6835999999998421,
+        0.5506000000000313
+      ]
+    },
+    "after": {
+      "parserSha256": "becb3f975bbeba919a73a21d1b4806d631efe0811de44a1ff1f10a2bbab3b0fd",
+      "bytes": 16432,
+      "calls": 15,
+      "medianMs": 1.1601000000000568,
+      "milliseconds": [
+        1.7173999999999978,
+        1.4780000000000655,
+        1.2161999999998443,
+        1.3467999999998028,
+        1.311699999999746,
+        1.4100000000003092,
+        1.0926999999996951,
+        1.3504000000002634,
+        1.0865999999996347,
+        1.070600000000013,
+        1.1905000000001564,
+        1.0435999999999694,
+        1.129699999999957,
+        0.9103000000000065,
+        1.091399999999794,
+        1.045100000000275
+      ]
+    },
+    "trackFactsIdentical": true,
+    "order": "one warmup each, then ABBA eight times",
+    "conversions": 0,
+    "browserSpeedMeasured": false
+  },
+  "note": "Independent file-backed ABBA comparisons with the same old baseline. Do not infer browser or conversion speed from host timings; input and outputs unchanged. A declaration is not validation of a media payload."
+}

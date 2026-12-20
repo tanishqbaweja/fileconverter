@@ -88,6 +88,8 @@ export interface MediaSourceInspection {
   height?: number | null;
   frameRate?: number | null;
   streams?: readonly SourceStreamInspection[];
+  /** Declared attachment types and lengths only. No filenames or payloads. */
+  matroskaAttachments?: readonly MatroskaAttachment[];
   metadataSignals: readonly string[];
   notes: readonly string[];
   inspectedBytes: number;
@@ -1984,6 +1986,96 @@ function readMatroskaVideoPresentation(
   return Object.keys(facts).length ? facts : undefined;
 }
 
+// RFC 9559 §5.1.6.1. This is a declaration inventory, not a decoder.
+// Only visit sibling headers, short media types and UIDs. In particular,
+// do not request the contents of FileName, FileDescription or FileData.
+// An incomplete section never becomes a partial or empty inventory.
+export interface MatroskaAttachment {
+  kind: "PNG" | "JPEG" | "font" | "other";
+  bytes: number;
+}
+
+async function inspectAttachedFiles(
+  span: EbmlSpan,
+  read: (start: number, end: number) => Promise<Uint8Array | undefined>,
+): Promise<MatroskaAttachment[] | undefined> {
+  const attachments: MatroskaAttachment[] = [];
+  const seen = new Set<bigint>();
+  let elements = 0;
+  // At most 64 headers (2–12 bytes each), 8 UIDs and 8 media types.
+  // All attachment fields use a two-byte ID. Fetch that and the first
+  // size byte together. Only a one-byte global (Void or CRC) can be shorter.
+  async function header(start: number, end: number) {
+    if (++elements > 64 || end - start < 2) return;
+    const first = await read(start, Math.min(start + 3, end));
+    if (!first?.[0]) return;
+    const width = Math.clz32(first[0]) - 23;
+    if (width > 2 || width >= first.length) return;
+    const bytes = new Uint8Array(12);
+    bytes.set(first);
+    if (!bytes[width]) return;
+    const sizeWidth = Math.clz32(bytes[width]) - 23;
+    const data = start + width + sizeWidth;
+    if (data > end) return;
+    if (data > start + first.length) {
+      const rest = await read(start + first.length, data);
+      if (!rest) return;
+      bytes.set(rest, first.length);
+    }
+    const id = ebmlVint(bytes, 0, false)?.value;
+    const size = ebmlVint(bytes, width, true)?.value;
+    if (!id || size == null || size > end - data) return;
+    return { id, data, end: data + size, size };
+  }
+
+  const global = (id: number) => id === 0xec || id === 0xbf; // Void, CRC-32
+  for (let at = span.start; at < span.end;) {
+    const item = await header(at, span.end);
+    if (!item) return;
+    at = item.end;
+    if (global(item.id)) continue;
+    if (item.id !== 0x61a7 || attachments.length >= 8) return;
+    const fields = new Set<number>();
+    let kind: MatroskaAttachment["kind"] | undefined, bytes = 0;
+    for (let next = item.data; next < item.end;) {
+      const field = await header(next, item.end);
+      if (!field) return;
+      next = field.end;
+      const { id, size, data } = field;
+      if (global(id)) continue;
+      if (fields.has(id)) return;
+      fields.add(id);
+      if (id === 0x465c) bytes = size;
+      if (id === 0x466e && size === 0) return;
+      if (id === 0x46ae) {
+        if (!size || size > 8) return;
+        const uid = await read(data, field.end);
+        if (!uid) return;
+        let value = BigInt(0);
+        for (const byte of uid) value = value * BigInt(256) + BigInt(byte);
+        if (value === BigInt(0) || seen.has(value)) return;
+        seen.add(value);
+      }
+      if (id === 0x4660) {
+        if (!size || size > 64) return;
+        let mime = "";
+        for (let pos = data; pos < field.end; pos += 8) {
+          const part = await read(pos, Math.min(pos + 8, field.end));
+          if (!part) return;
+          mime += String.fromCharCode(...part);
+        }
+        mime = mime.replace(/\0+$/u, "").toLowerCase();
+        if (!/^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/.test(mime)) return;
+        kind = mime === "image/png" ? "PNG" : mime === "image/jpeg" ? "JPEG"
+          : /^(?:font\/|application\/(?:x-truetype-font|x-font-ttf|vnd\.ms-opentype)$)/.test(mime) ? "font" : "other";
+      }
+    }
+    if (!kind || !bytes || !fields.has(0x466e) || !fields.has(0x46ae)) return;
+    attachments.push({ kind, bytes });
+  }
+  return attachments.length ? attachments : undefined;
+}
+
 async function inspectMatroska(file: Blob): Promise<MediaSourceInspection> {
   let inspectedBytes = Math.min(file.size, MATROSKA_SCOUT_BYTES);
   if (inspectedBytes < 8) {
@@ -1999,6 +2091,7 @@ async function inspectMatroska(file: Blob): Promise<MediaSourceInspection> {
   const tracks: MatroskaTrack[] = [];
   let segment: { start: number; end: number } | undefined;
   let firstCluster: { start: number; end: number | null } | undefined;
+  let attachmentSpan: (EbmlSpan & { offset: number }) | null | undefined;
   const seekHints = new Map<number, number | null>();
 
   const integer = (start: number, length: number): number | null => {
@@ -2089,6 +2182,11 @@ async function inspectMatroska(file: Blob): Promise<MediaSourceInspection> {
       const complete = declaredEnd <= end;
       const elementId = id.value;
 
+      if (directSegment && elementId === 0x1941a469) {
+        attachmentSpan = attachmentSpan === undefined && size.value !== null && segment &&
+          size.value <= segment.end - dataStart ? { offset, start: dataStart, end: declaredEnd } : null;
+        if (attachmentSpan) metadataSignals.add("Attachments");
+      }
       if (elementId === 0x1f43b675) {
         if (directSegment) firstCluster = { start: offset, end: size.value === null ? null : declaredEnd };
         break;
@@ -2180,19 +2278,21 @@ async function inspectMatroska(file: Blob): Promise<MediaSourceInspection> {
   }
   parseChildren(0, bytes.byteLength, 0, null);
   const prefixEnd = Math.min(file.size, MAX_MATROSKA_INSPECTION_BYTES - MATROSKA_SEEK_HEADER_BYTES * seekHints.size);
-  if (prefixEnd > inspectedBytes && (!firstCluster || !tracks.some(track => track.codecId && (track.type === 1 || track.type === 2)))) {
+  const prefixSteps = seekHints.has(0x1941a469) && prefixEnd > 16384 ? [16384, prefixEnd] : [prefixEnd];
+  for (const step of prefixSteps) {
+    if (step <= inspectedBytes || (firstCluster && tracks.some(track => track.codecId && (track.type === 1 || track.type === 2)))) break;
     // Slow fallback only when the scout did not find the normal leading tracks
     // and first Cluster boundary. Do not re-read any part of the scout.
-    const prefix = new Uint8Array(prefixEnd);
+    const prefix = new Uint8Array(step);
     prefix.set(bytes);
-    prefix.set(new Uint8Array(await file.slice(inspectedBytes, prefixEnd).arrayBuffer()), inspectedBytes);
-    bytes = prefix; view = new DataView(bytes.buffer); inspectedBytes = prefixEnd;
+    prefix.set(new Uint8Array(await file.slice(inspectedBytes, step).arrayBuffer()), inspectedBytes);
+    bytes = prefix; view = new DataView(bytes.buffer); inspectedBytes = step;
     elementCount = 0; docType = null; timecodeScaleNs = 1_000_000; durationUnits = null;
-    tracks.length = 0; metadataSignals.clear(); seekHints.clear(); segment = undefined; firstCluster = undefined;
+    tracks.length = 0; metadataSignals.clear(); seekHints.clear(); segment = undefined; firstCluster = undefined; attachmentSpan = undefined;
     parseChildren(0, bytes.byteLength, 0, null);
   }
-  // Only three optional top-level element types, never follow another SeekHead
-  // or inspect metadata content. Treat the index as a hint, not proof.
+  // Only three optional top-level element types. Do not follow another
+  // SeekHead. Treat the index as a hint, not proof.
   const indexedSegment = segment as { start: number; end: number } | undefined;
   const cluster = firstCluster as { start: number; end: number | null } | undefined;
   const readHintBytes = async (start: number, end: number) => {
@@ -2230,6 +2330,8 @@ async function inspectMatroska(file: Blob): Promise<MediaSourceInspection> {
       }
       const size = ebmlVint(sizeBytes, 0, true);
       if (!size?.value || size.value > indexedSegment.end - sizeEnd) continue;
+      if (elementId === 0x1941a469 && attachmentSpan === undefined)
+        attachmentSpan = { offset, start: sizeEnd, end: sizeEnd + size.value };
       metadataSignals.add(`Indexed ${label.toLowerCase()} header`);
     }
   }
@@ -2290,6 +2392,11 @@ async function inspectMatroska(file: Blob): Promise<MediaSourceInspection> {
   if (!primary) {
     throw new Error("The bounded Matroska scan did not find a complete media track.");
   }
+  const attachment = attachmentSpan as (EbmlSpan & { offset: number }) | null | undefined;
+  const hint = seekHints.get(0x1941a469);
+  const matroskaAttachments = attachment && indexedSegment && attachment.end - attachment.start >= 20 &&
+    (hint === undefined || hint === attachment.offset - indexedSegment.start)
+    ? await inspectAttachedFiles(attachment, readHintBytes) : undefined;
   return {
     mediaType: primary.mediaType as "audio" | "video",
     container:
@@ -2307,6 +2414,7 @@ async function inspectMatroska(file: Blob): Promise<MediaSourceInspection> {
     height: primary.height,
     frameRate: primary.frameRate,
     streams,
+    ...(matroskaAttachments ? { matroskaAttachments } : {}),
     metadataSignals: [...metadataSignals],
     notes: [
       "Primary bitrate is the average whole-file rate; bounded Matroska track headers do not declare per-track encoded byte totals.",

@@ -323,6 +323,22 @@ The [headless production check](evidence/2026-12-11T23-12-19-240Z-ogg-comment-de
 independently verified both tagged files and confirmed that neither picture
 value was read by the inspector.
 
+## Matroska attachment preview
+
+Before conversion, the MKV/WebM preview can list up to eight attachments
+by declared type and size. It uses a leading section or a verified
+[Matroska attachment header](https://www.rfc-editor.org/rfc/rfc9559.html#section-5.1.6)
+at the indexed offset. No filename or image is displayed. The 64 KiB
+total inspection budget includes at most 64 section elements. The
+attachment parser skips over filenames and file bodies; a leading
+header window may already contain some of those bytes. An incomplete,
+conflicting or over-budget list is omitted, not reported as empty.
+
+In the [public preview check](evidence/2026-12-20T18-48-06-737Z-mkv-publication-ui.json), the original
+video declared a 25,923-byte PNG. MPEG-4 Part 2 and M4A leave it in the
+source only. FLAC and MP3 check the picture before copying the first
+eligible cover; a declared type alone does not guarantee preservation.
+
 ## Track languages in source inspection
 
 The source panel lists declared languages by inspected stream. Matroska and

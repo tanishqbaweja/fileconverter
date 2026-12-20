@@ -147,10 +147,64 @@ test("a Matroska scan cut within a track avoids claiming a legacy language witho
 });
 
 const chapterId = "1043a770", tagsId = "1254c367", attachmentId = "1941a469";
+function attached(uid, mime, data, ...other) {
+  return ebml("61a7", ebml("466e", Buffer.from("private-file-name")), ebml("4660", Buffer.from(mime)),
+    ebml("465c", data), ebml("46ae", Buffer.from(uid)), ...other);
+}
+
+test("indexed attachments skip file names and payloads, even when the UID comes after a large body", async () => {
+  const tracks = ebml("1654ae6b", mkvAudio());
+  const cluster = ebml("1f43b675", Buffer.alloc(80000));
+  const head = n => ebml("114d9b74", seek(attachmentId, n));
+  const image = Buffer.alloc(500000, 0x7a), font = Buffer.alloc(200000, 0x65);
+  const list = ebml(attachmentId, ebml("bf", Buffer.alloc(4)),
+    attached([255, 255, 255, 255, 255, 255, 255, 255], "IMAGE/PNG", image),
+    attached([255, 255, 255, 255, 255, 255, 255, 254], "font/ttf", font));
+  const input = Buffer.concat([ebml("1a45dfa3", ebml("4282", Buffer.from("matroska"))),
+    ebml("18538067", head(head(0).length + tracks.length + cluster.length), tracks, cluster, list)]);
+  const source = observedBlob(input);
+  const inspection = await inspectMediaSource(source, "mkv");
+  assert.deepEqual(inspection.matroskaAttachments, [{ kind: "PNG", bytes: image.length }, { kind: "font", bytes: font.length }]);
+  for (const field of [Buffer.from("private-file-name"), image, font]) {
+    const index = input.indexOf(field);
+    assert.ok(index > 4096);
+    for (const [start, end] of source.reads) assert.ok(end <= index || start >= index + field.length);
+  }
+  assert.ok(!JSON.stringify(inspection).includes("private-file-name"));
+  assert.ok(source.reads.slice(1).every(([a, b]) => b - a <= 8));
+  assert.equal(inspection.inspectedBytes, source.reads.reduce((n, [a, b]) => n + b - a, 0));
+  assert.ok(inspection.inspectedBytes < 4300);
+});
 function seek(id, relative, extra = []) {
   const offset = Buffer.alloc(4); offset.writeUInt32BE(relative);
   return ebml("4dbb", ebml("53ab", Buffer.from(id, "hex")), ebml("53ac", offset), ...extra);
 }
+test("Matroska does not claim a partial, ambiguous or excessive attachment inventory", async () => {
+  const image = attached([1], "image/jpeg", Buffer.alloc(3));
+  const malformed = [
+    attached([0], "image/png", Buffer.alloc(4)),
+    attached([0, 1], "image/png", Buffer.alloc(5)), // same numeric UID as image
+    attached([2], "image/png", Buffer.alloc(0)),
+    attached([2], "image/png", Buffer.alloc(2), ebml("465c", Buffer.alloc(3))),
+    attached([2], "image/png", Buffer.alloc(2), ebml("4660", Buffer.from("font/ttf"))),
+    attached([2], "image/png\0bad", Buffer.alloc(2)),
+    attached([2], "image/" + "a".repeat(65), Buffer.alloc(2)),
+    ebml("61a7", ebml("465c", Buffer.alloc(8))),
+    Buffer.from("61a7ff", "hex"),
+    Buffer.from("61a740ff", "hex"),
+    Buffer.concat(Array.from({ length: 8 }, (_, i) => attached([i + 2], "image/png", Buffer.alloc(5)))),
+    Buffer.concat(Array.from({ length: 65 }, () => ebml("ec"))),
+  ];
+  for (const bad of malformed) {
+    const file = observedBlob(ebml("1a45dfa3", ebml("4282", Buffer.from("matroska"))),
+      ebml("18538067", ebml("1654ae6b", mkvAudio()), ebml(attachmentId, image, bad)));
+    const inspection = await inspectMediaSource(file, "mkv");
+    assert.ok(inspection.metadataSignals.includes("Attachments"));
+    assert.equal(inspection.matroskaAttachments, undefined);
+    assert.equal(inspection.streams.length, 1);
+  }
+});
+
 function lateMetadata({ badOffset, conflict = false, badSize = false, unknownCluster = false } = {}) {
   const tracks = ebml("1654ae6b", mkvAudio(legacy("eng"), ebml(attachmentId, Buffer.from([1]))));
   const realCluster = ebml("1f43b675", Buffer.alloc(70_000));

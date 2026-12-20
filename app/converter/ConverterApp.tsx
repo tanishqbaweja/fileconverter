@@ -1806,6 +1806,12 @@ export function ConverterApp() {
                           : "None found in bounded scan"}
                       </dd>
                     </div>
+                    {sourceMediaInspection.matroskaAttachments?.map((item, index) => (
+                      <div key={index} data-testid={`media-attachment-${index}`}>
+                        <dt>Attachment {index + 1}</dt>
+                        <dd>{item.kind} (declared) · {item.bytes.toLocaleString("en-US")} bytes</dd>
+                      </div>
+                    ))}
                     <div>
                       <dt>Inspection read</dt>
                       <dd>
@@ -2491,9 +2497,10 @@ export function ConverterApp() {
                     <div className="batch-plan" data-testid="media-batch-plan">
                       <p role="status">
                         {batchPlan.plans.length} files checked · {batchPlan.exclusions} with excluded streams
+                        {batchPlan.plans.some(p => p.attachments?.length) ? " or attachments" : ""}
                         {" · "}{batchPlan.reencoded} with re-encoding
                         {batchPlan.trimChanges ? ` · ${batchPlan.trimChanges} with audio trim changes` : ""}
-                        {batchPlan.deferred ? ` · ${batchPlan.deferred} need a codec check during conversion` : ""}
+                        {batchPlan.deferred ? ` · ${batchPlan.deferred} need a compatibility check during conversion` : ""}
                       </p>
                       {batchPlan.rejected ? (
                         <p className="warning" role="alert" data-testid="media-batch-blocked">
@@ -2509,7 +2516,7 @@ export function ConverterApp() {
                               {index + 1}. {batchFiles[index].name}
                               {plan.blockingReasons.length ? " — Incompatible" : ""}
                               {plan.streams.some(s => s.dropsAudioTrim) ? " — Audio trim changes" : ""}
-                              {plan.streams.some(s => s.action === "exclude") ? " — Exclusions" : ""}
+                              {plan.streams.some(s => s.action === "exclude") || plan.attachments?.some(a => a.action === "exclude") ? " — Exclusions" : ""}
                               {plan.streams.some(s => s.action === "re-encode") ? " — Re-encode" : ""}
                             </option>
                           ))}
@@ -2548,6 +2555,17 @@ export function ConverterApp() {
                               {stream.presentationNotes.join(" ")}
                             </small>
                           ) : null}
+                        </span>
+                      </li>
+                    ))}
+                    {mediaConversionPlan.attachments?.map((item, index) => (
+                      <li key={`attachment-${index}`} data-testid={`media-plan-attachment-${index}`}>
+                        <span className={`plan-action plan-action-${item.action}`}>
+                          {mediaPlanActionLabel(item.action)}
+                        </span>
+                        <span>
+                          <strong>Attachment {index + 1}: {item.kind} (declared) · {formatBytes(item.bytes)}</strong>
+                          {item.detail}
                         </span>
                       </li>
                     ))}

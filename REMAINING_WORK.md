@@ -1,5 +1,45 @@
 # Remaining work audit
 
+2026-12-20 UTC M-03 — 412/412 media, lifecycle, routing and evidence
+checks passed, changed-file lint clean. Replay both public checks and
+the read comparison via `node --test tests/matroska-attachment-evidence.test.mjs`.
+Attachment preservation remains conditional; no change to media encoding
+or memory holds. No reason to repeat this preview on the same revision.
+
+2026-12-20 UTC M-03/P-08 — [final public preview](evidence/2026-12-20T18-48-06-737Z-mkv-publication-ui.json)
+and [two paired node parser benchmarks](evidence/2026-12-20-matroska-attachment-inspection.json).
+Coalesced Matroska field ID and first length byte: 15 instead of 20
+calls, 16,432 B, same attachment summary; 1.160 ms median vs 0.646 ms
+for the no-inventory baseline in this second ABBA comparison. Accept
+the measured ~0.51 ms inspection cost for the new disclosure. No browser
+speed or conversion performance claim. 96 checks, typecheck, lint and
+production build passed. Full protected input selected, no conversion or
+forbidden requests, 14 PIDs gone, profile deleted, original unchanged.
+
+2026-12-20 UTC M-03/P-08 — node file-backed parser A/B at 03773e0f
+versus first inventory candidate. One warmup each + ABBA x8. Median
+1.031 ms/5 reads (no inventory) vs 3.328 ms/20 reads with inventory.
+Not a speedup. Reducing extra range calls without reading past the
+attachment field headers into names or payloads. Lint flagged the
+benchmark's reserved variable name; changed to api.
+
+2026-12-20 UTC M-03 [Chrome attachment preview](evidence/2026-12-20T18-44-43-828Z-mkv-publication-ui.json)
+passed on the complete original. One 25,923 B PNG, no payload decoding.
+The MPEG-4 Part 2 and M4A plans explicitly exclude the picture; FLAC
+requires a bounded native artwork check. Batch summaries count attachment
+exclusions and checks without treating them as playable tracks. 96 checks,
+typecheck, lint and production build passed. No conversion, forbidden
+request or forced stop. 33 observed browser PIDs absent; test profile gone,
+source hash unchanged. No change to the 403 published profiles.
+
+2026-12-20 UTC M-03 — attachment inventory parser. A tracked positional
+read of the protected file went from 65,524 B/5 requests to 16,432 B/20
+requests. No elapsed-speed claim. 25,923 B declared PNG. The complex
+fixture returned a 33 B other attachment; no entries on remux-source.
+45 existing source checks passed. Initial typecheck caught bigint literal
+syntax at the project target; use BigInt constructors for 64-bit UIDs.
+Pending plan/UI, malformed-file controls and actual production preview.
+
 2026-12-20 UTC N-07/T-07 — [graceful close verification](evidence/2026-12-20T18-37-02-513Z-mkv-publication-ui.json)
 passed on installed headless Chrome. Root identity matched; graceful CDP
 close, 14 observed PIDs gone, no kill, new runtime removed. Public hold

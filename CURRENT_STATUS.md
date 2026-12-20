@@ -4,6 +4,15 @@ Updated 2026-12-20 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Matroska attachment preview • 403 public profiles unchanged
+
+[Public headless check](evidence/2026-12-20T18-48-06-737Z-mkv-publication-ui.json).
+Source details and the conversion plan now separate declared attachments
+from playable streams. On test.mkv, the preview reports one PNG, 25,923 B.
+The 64 KiB ceiling remains. 16,432 B read, compared with 65,524 B before
+the change. Separate [parser timings](evidence/2026-12-20-matroska-attachment-inspection.json)
+show a small cost for the extra range requests. Not a conversion test.
+
 ## Private video with FLAC audio • 403 public profiles unchanged
 
 Two [MKV saves before an MP4 routing failure](evidence/2026-12-20T18-15-14-615Z-video-flac.json),

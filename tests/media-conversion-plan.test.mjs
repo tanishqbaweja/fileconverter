@@ -18,6 +18,27 @@ function profile(id) {
   return result;
 }
 
+test("attachments are not streams and follow the chosen cover policy, including batch counts", () => {
+  const source = inspection([stream("audio", "AAC")]);
+  const picture = { ...source, matroskaAttachments: [{ kind: "PNG", bytes: 25923 }] };
+  const oversized = { ...source, matroskaAttachments: [{ kind: "JPEG", bytes: 4194305 }] };
+  const font = { ...source, matroskaAttachments: [{ kind: "font", bytes: 6443 }] };
+  const m4a = profile("mkv-to-m4a"), flac = profile("mkv-to-flac");
+  const m = planMediaConversion(m4a, picture);
+  assert.equal(m.streams.length, 1);
+  assert.equal(m.attachments[0].action, "exclude");
+  const f = planMediaConversion(flac, picture);
+  assert.equal(f.attachments[0].action, "verify");
+  assert.match(f.attachments[0].detail, /first valid JPEG or PNG/);
+  assert.equal(planMediaConversion(flac, oversized).attachments[0].action, "exclude");
+  assert.equal(planMediaConversion(flac, font).attachments[0].action, "exclude");
+  assert.equal(planMediaConversion(profile("webm-to-mkv"), font).attachments[0].action, "verify");
+  const batch = planMediaBatch(flac, [source, picture, oversized, font]);
+  assert.equal(batch.exclusions, 2);
+  assert.equal(batch.deferred, 1);
+  assert.equal(batch.rejected, 0);
+});
+
 function stream(mediaType, codec) {
   return {
     mediaType,

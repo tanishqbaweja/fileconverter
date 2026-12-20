@@ -1,5 +1,27 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **MKV/WebM attachment preview.** 403 public profiles.
+[First browser result](evidence/2026-12-20T18-44-43-828Z-mkv-publication-ui.json) ·
+[Combined reads](evidence/2026-12-20T18-48-06-737Z-mkv-publication-ui.json) ·
+[File-backed timings](evidence/2026-12-20-matroska-attachment-inspection.json).
+
+Headless production Chrome selected the intact 2,958,573,265 B MKV
+and found a declared 25,923 B PNG. MPEG-4 Part 2 and M4A explicitly
+exclude it; FLAC requires a cover check. One inventory of up to eight
+entries is separate from stream numbers. Unsupported names/types cannot
+put arbitrary attachment text into the UI. Both browser previews made
+zero conversions, zero forbidden requests, exited without forced stops
+and removed their own runtime directories. No artwork-copy claim.
+
+In a local Node file-backed ABBA comparison (16 observations per arm)
+the final preview read 16,432 B in 15 requests vs 65,524 B in five
+requests for the old track-only baseline. Median 1.160 vs 0.646 ms;
+not a conversion speedup. The first inventory variant needed 20
+requests. Tests cover overlapping numeric UIDs, unknown sizes, conflicting
+fields, budget exhaustion, late bodies and per-file batch disclosures.
+412 checks passed including receipt replay. TypeScript, lint and production
+build passed. Source size and SHA-256 unchanged.
+
 2026-12-20 UTC **Full original, video copy + FLAC: reject for release.**
 [Memory graph](evidence/2026-12-20T18-30-18-460Z-video-flac-original-summary.html) ·
 [CSV](evidence/2026-12-20T18-30-18-460Z-video-flac-original-summary.csv) ·
