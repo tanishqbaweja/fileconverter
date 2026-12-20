@@ -72,20 +72,30 @@ const videoFixturePath = path.join(
 
 test.use({ channel: "chrome" });
 
-async function waitForCompletedConversion(page: Page): Promise<NonNullable<Awaited<ReturnType<NonNullable<typeof window.__WITHIN_TEST__>["getState"]>>>> {
+async function waitForCompletedConversion(page: Page, timeout = 120_000) {
   await expect(page.locator('[data-testid="convert-button"]')).toBeEnabled({
     timeout: 15_000,
   });
-  await page.locator('[data-testid="convert-button"]').click();
-  await page.waitForFunction(
-    () => {
-      const jobState = window.__WITHIN_TEST__?.getState().jobState;
-      return jobState !== undefined && jobState !== "idle" && jobState !== "running";
-    },
-    undefined,
-    { timeout: 120_000 },
-  );
-  const state = await page.evaluate(() => window.__WITHIN_TEST__?.getState());
+  // OPFS preflight can leave the bridge on idle or the previous "complete".
+  // Worker completion publishes fresh metrics even when the name, settings
+  // and all metric values repeat. Compare identity in the page, not by value.
+  const previous = await page.evaluateHandle(() => window.__WITHIN_TEST__!.getState().metrics);
+  let state;
+  try {
+    await page.locator('[data-testid="convert-button"]').click();
+    const result = await page.waitForFunction(
+      (priorMetrics) => {
+        const current = window.__WITHIN_TEST__!.getState();
+        if (current.jobState === "error" || current.jobState === "cancelled") return current;
+        if (current.jobState === "complete" && current.metrics && current.metrics !== priorMetrics) return current;
+        return null;
+      },
+      previous,
+      { timeout },
+    );
+    try { state = await result.jsonValue(); }
+    finally { await result.dispose(); }
+  } finally { await previous.dispose(); }
   if (!state) throw new Error("The browser test bridge returned no state.");
   expect(state.jobState, state.error ?? state.phase).toBe("complete");
   expect(state.metrics?.maxReadChunkBytes).toBeLessThanOrEqual(256 * 1024);
@@ -927,27 +937,9 @@ test("native MP3 conversion honors the selected bitrate, sample rate, and channe
   await page.locator('[data-testid="audio-sample-rate-select"]').selectOption("44100");
   await page.locator('[data-testid="audio-channels-select"]').selectOption("1");
 
-  const convertButton = page.locator('[data-testid="convert-button"]');
-  await expect(convertButton).toBeEnabled({ timeout: 15_000 });
-  await convertButton.click();
-  await expect
-    .poll(
-      () => page.evaluate(() => window.__WITHIN_TEST__?.getState().jobState),
-      { timeout: 60_000 },
-    )
-    .not.toBe("running");
-
-  const state = await page.evaluate(() => window.__WITHIN_TEST__?.getState());
-  expect(state?.jobState, state?.error ?? state?.phase).toBe("complete");
-  expect(state?.opfsName).toBeTruthy();
-  expect(state?.metrics?.maxReadChunkBytes).toBeLessThanOrEqual(256 * 1024);
-  expect(state?.metrics?.maxWriteChunkBytes).toBeLessThanOrEqual(256 * 1024);
-  expect(state?.metrics?.peakQueuedBytes).toBeLessThanOrEqual(256 * 1024);
-  expect(state?.metrics?.peakPendingOperations).toBeLessThanOrEqual(1);
-  expect(state?.metrics?.pendingOperations).toBe(0);
-  expect(state?.metrics?.queuedBytes).toBe(0);
-
-  await copyAndDeleteSmallBrowserOutput(page, state!.opfsName!, customMp3Path);
+  const state = await waitForCompletedConversion(page, 60_000);
+  expect(state.opfsName).toBeTruthy();
+  await copyAndDeleteSmallBrowserOutput(page, state.opfsName!, customMp3Path);
 
   const { stdout } = await execFileAsync(
     "ffprobe",

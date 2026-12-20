@@ -4,6 +4,14 @@ import test from "node:test";
 import { readPreRecoveryCi } from "./helpers/historical-recovery-ci.mjs";
 import { makeFocusedMediaRegressionWorkflow, FOCUSED_MEDIA_GREP } from "../scripts/lib/focused-media-regression-workflow.mjs";
 const source = await readFile("tests/browser/media-remux.spec.ts", "utf8");
+test("media controls wait for fresh worker metrics, including consecutive same-name saves", async () => {
+  const controls = await readFile("tests/browser/media-options.spec.ts", "utf8");
+  assert.doesNotMatch(controls, /\.not\.toBe\("running"\)/);
+  assert.match(controls, /const previous = await page\.evaluateHandle\([^\n]+getState\(\)\.metrics\);[\s\S]*?\.click\(\);[\s\S]*?page\.waitForFunction\(/);
+  assert.ok(controls.includes('current.jobState === "complete" && current.metrics && current.metrics !== priorMetrics'));
+  assert.ok(controls.includes('current.jobState === "error" || current.jobState === "cancelled"'));
+  assert.ok(controls.includes("const state = await waitForCompletedConversion(page, 60_000);"));
+});
 test("media completion polling requires an actual terminal state, never initial idle/running/unknown", () => {
   const waits = [...source.matchAll(/\.toMatch\((\/\^\(complete\|error\|cancelled\)\$\/)\)/g)];
   assert.equal(waits.length, 4); assert.ok(!source.includes('.not.toBe("running")'));
