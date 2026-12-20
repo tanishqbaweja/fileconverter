@@ -1,5 +1,18 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **64 MiB private MPEG-4 + AAC, installed headless Chrome**.
+[Shared writer](evidence/2026-12-20T16-25-42-049Z-mkv-mpeg4-aac-bframesrd.json):
+[recovery](evidence/2026-12-20T16-27-20-470Z-mkv-mpeg4-aac-recovery-bframesrd.json) lacked a required worker-close event.
+[Single-use worker](evidence/2026-12-20T16-30-39-731Z-mkv-mpeg4-aac-bframesrd.json):
+direct asynchronous output gave identical fixture bytes in 0.904/7.079 s,
+worst 167.164 MiB above blank. [Recovery](evidence/2026-12-20T16-32-09-268Z-mkv-mpeg4-aac-recovery-bframesrd.json):
+cancel after 1,580,230 acknowledged bytes and separate write failure on
+the original both left empty/absent output. Two subsequent HEVC fixture
+saves (6.987/7.094 s) matched. Four worker closes, 236 valid active
+samples, 174.570 MiB peak, +12.078 MiB worst cleanup, +4.156 MiB final.
+No complete-original save here. Media removed. 289 checks, typecheck,
+production build and scoped lint passed.
+
 2026-12-20 UTC **Private MKV with AAC → MP4 rate and picture gate**.
 Default settings, source dimensions, 24 fps, 2,000,000 bit/s video.
 One session per build, one save per fixture. Acceptable video in this
@@ -15,14 +28,29 @@ not a repeatable speed benchmark.
 | [Add trellis](evidence/2026-12-20T15-48-32-081Z-mkv-mpeg4-aac-trellis.json) | 2,226,250 · 0.995860 · 1.040 | 2,042,719 · 0.978743 · 8.569 | 200.801 |
 | [Four motion vectors](evidence/2026-12-20T16-00-35-749Z-mkv-mpeg4-aac-motion.json) | 2,223,967 · 0.993277 · 0.573 | 2,048,832 · 0.977668 · 4.250 | 198.273 |
 | [Four vectors + B](evidence/2026-12-20T16-02-06-993Z-mkv-mpeg4-aac-bidir.json) | 2,101,652 · 0.994567 · 0.816 | 1,974,140 · 0.979427 · 6.175 | 215.402 |
+| [Single vector + B](evidence/2026-12-20T16-09-24-952Z-mkv-mpeg4-aac-bframes.json) | 2,107,061 · 0.994739 · 0.656 | 1,973,356 · 0.979182 · 5.097 | 224.254 |
+| [Single vector + B + RD](evidence/2026-12-20T16-10-47-963Z-mkv-mpeg4-aac-bframesrd.json) | 2,087,548 · 0.996130 · 0.892 | 1,981,795 · 0.983001 · 6.986 | 210.332 |
 
-The first row failed rate control. Subsequent rows failed HEVC quality.
-No promotion or full-length attempt. Every row: 96 + 288 video frames
+The first row failed rate control. Rows 2–7 failed HEVC quality. Only
+the last passes both inputs. No promotion. Every row: 96 + 288 video frames
 matched presentation timestamps exactly, and 189 + 564 AAC packets
 matched payloads, initial trim and decoded PCM. No unavailable active
 samples or forbidden requests. All media and owned profiles removed.
-Replay: `node --test tests/mkv-mpeg4-aac-evidence.test.mjs`. The recovery
-runner requires a passing receipt from the exact candidate. It did not run.
+[Graph](evidence/2026-12-20T16-10-47-963Z-mkv-mpeg4-aac-bframesrd-comparison.html) · [CSV](evidence/2026-12-20T16-10-47-963Z-mkv-mpeg4-aac-bframesrd-comparison.csv) ·
+[JSON](evidence/2026-12-20T16-10-47-963Z-mkv-mpeg4-aac-bframesrd-comparison.json). Verify with
+`node scripts/report-mkv-mpeg4-aac.mjs --check` and
+`node --test tests/mkv-mpeg4-aac-evidence.test.mjs`.
+
+96 MiB build follow-up: [command parse failure](evidence/2026-12-20T16-12-22-534Z-mkv-publication-ui.json)
+before launch, then [fresh session](evidence/2026-12-20T16-13-18-662Z-mkv-mpeg4-aac-bframesrd.json) matched both files byte-for-byte.
+[First recovery](evidence/2026-12-20T16-14-53-363Z-mkv-mpeg4-aac-recovery-bframesrd.json) stopped on page readiness after a
+successful original cancellation and recovery. [Second recovery](evidence/2026-12-20T16-17-59-207Z-mkv-mpeg4-aac-recovery-bframesrd.json)
+cancelled at 1,580,230 acknowledged bytes and rejected a write on the original,
+both times with empty/absent output. Both subsequent HEVC fixture saves
+matched the validated file. All active windows passed, but final cleanup
+was **119.125 MiB over loaded idle**, failing the 96 MiB maximum.
+No complete-original conversion claim. The live ranges include 222 active
+samples with none missing. Total process increase is not Wasm allocation.
 
 2026-12-20 UTC **MKV MPEG-4 Part 2 + AAC private browser experiment**.
 Headless installed Chrome 159, without browser service changes. No Docker.

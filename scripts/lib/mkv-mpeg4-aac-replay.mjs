@@ -7,31 +7,7 @@ import { summarizeProtectedWindow } from "./mkv-protected-repeat-contract.mjs";
 const read = file => readFile(new URL("../../" + file, import.meta.url));
 const sha = data => createHash("sha256").update(data).digest("hex");
 
-// The successful cold proof predates the wait for the test bridge on reload.
-// Require a byte-for-byte reversible, two-place observer change. Never omit a
-// production, validator or packaging pin, or reinterpret the failed recovery.
-export async function verifyReadinessChange(before, current) {
-  const file = "scripts/lib/check-mkv-mpeg4-aac.mjs";
-  const bytes = await read(file);
-  assert.equal(sha(bytes), current[file]);
-  if (before[file] === current[file]) {
-    assert.deepEqual(current, before);
-    return { changed: false };
-  }
-  const old = "53bef1a0816f7b98941f75e2bfc86caec166a1a41c84a3fb86f63e48c3196536";
-  const fixed = "26a537cae22d5b8322aeb6e6ffbeef52302501c36590562945913b739fe0d029";
-  assert.equal(current[file], fixed);
-  const original = bytes.toString("utf8")
-    .replace('  const { verifyReadinessChange } = await import("./mkv-mpeg4-aac-replay.mjs");\n' +
-      '  report.recoverySourceProof = await verifyReadinessChange(prior.sourcePins, report.sourcePins);',
-      '  assert.deepEqual(prior.sourcePins, report.sourcePins);')
-    .replace("window.__WITHIN_TEST__?.getState().workerStatus", "window.__WITHIN_TEST__.getState().workerStatus");
-  assert.equal(sha(original), old);
-  assert.deepEqual({ ...current, [file]: old }, before);
-  return { changed: true, file, old, fixed, reversedExactly: true, observerSha256: sha(await read("scripts/lib/mkv-mpeg4-aac-replay.mjs")) };
-}
-
-export async function replay(file, pin) {
+async function recordedSession(file, pin) {
   const bytes = await read(file);
   assert.equal(sha(bytes), pin);
   const r = JSON.parse(bytes);
@@ -43,17 +19,31 @@ export async function replay(file, pin) {
     assert.equal(item.sha256, r.staged.build.files[item.relative.split("/").at(-1)].sha256);
     assert.ok(item.securityHeadersVerified && r.engineRequests.includes("/" + item.relative));
   }
+  assert.equal(r.archive.file, file.replace(".json", "-native.json.gz"));
   const gz = await read(r.archive.file);
   assert.equal(sha(gz), r.archive.sha256);
   const samples = JSON.parse(gunzipSync(gz, { maxOutputLength: 16 * 1048576 }));
+  return { r, samples };
+}
+
+function observedJob(r, j, samples) {
+  assert.deepEqual(j.memory, summarizeProtectedWindow(samples, { start: j.start, end: j.end }, r.blank.privateBytes));
+  assert.equal(j.memory.unavailableSamples, 0);
+  assert.equal(j.cleanupAboveIdleMiB, (j.after.privateBytes - r.loaded.privateBytes) / 1048576);
+  assert.ok(j.outputRemoved && j.after.stable);
+  assert.ok([64, 96].includes(r.staged.build.heapBytes / 1048576));
+  assert.equal(j.metrics.peakWasmMemoryBytes, r.staged.build.heapBytes);
+  if (r.staged.build.heapBytes === 64 * 1048576)
+    assert.ok(j.workerClosedAt >= j.start && j.workerClosedAt <= Date.parse(j.after.lastTimestamp));
+}
+
+export async function replay(file, pin) {
+  const { r, samples } = await recordedSession(file, pin);
   assert.equal(r.jobs.length, 2);
   for (const [i, j] of r.jobs.entries()) {
     const input = r.inputs[i].facts;
-    assert.deepEqual(j.memory, summarizeProtectedWindow(samples, { start: j.start, end: j.end }, r.blank.privateBytes));
-    assert.equal(j.memory.unavailableSamples, 0);
-    assert.equal(j.cleanupAboveIdleMiB, (j.after.privateBytes - r.loaded.privateBytes) / 1048576);
-    assert.ok(j.outputRemoved && j.cleanupAboveIdleMiB <= 96);
-    assert.equal(j.metrics.peakWasmMemoryBytes, 96 * 1048576);
+    observedJob(r, j, samples);
+    assert.ok(j.cleanupAboveIdleMiB <= 96);
     assert.ok(j.metrics.peakQueuedBytes <= 262144 && j.metrics.peakPendingOperations === 1);
     const v = j.validation;
     if (!v) continue;
@@ -66,6 +56,38 @@ export async function replay(file, pin) {
     assert.equal(v.timeline.tracks[1].edits[0].mediaTimeTicks, String(input.skipSamples));
   }
   return r;
+}
+
+export async function recoverySession(file, pin) {
+  const { r, samples } = await recordedSession(file, pin);
+  const parent = await replay(r.prior.file, r.prior.sha256);
+  assert.equal(parent.status, "passed-private-mkv-mpeg4-aac-fixtures");
+  assert.deepEqual(parent.staged.build, r.staged.build);
+  assert.deepEqual(parent.browser, r.browser);
+  assert.deepEqual(parent.inputs, r.inputs);
+  assert.deepEqual(r.originalBefore, {
+    bytes: 2958573265, sha256: "31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34",
+  });
+  assert.deepEqual(r.originalAfter, r.originalBefore);
+  const jobs = r.jobs.filter(j => j.end);
+  assert.ok(jobs.length > 0 && jobs.length <= 4);
+  for (const [i, j] of jobs.entries()) {
+    observedJob(r, j, samples);
+    assert.equal(j.state, ["cancelled", "complete", "error", "complete"][i]);
+    const life = j.metrics.mkvInputLifecycle;
+    assert.ok(life.opened && life.opened === life.released && !life.releaseFailures);
+    assert.deepEqual([j.metrics.pendingOperations, j.metrics.queuedBytes], [0, 0]);
+    if (i % 2) {
+      assert.deepEqual(j.validation, parent.jobs[1].validation);
+    } else {
+      assert.ok(j.protectedOriginal && j.selection.completeOriginalSelected && j.emptyOrAbsent);
+      if (i === 0) assert.ok(j.acknowledged >= 1048576);
+      else assert.match(j.error, /destination rejected a bounded write/i);
+    }
+  }
+  const passed = jobs.length === 4 && jobs.every(j => j.cleanupAboveIdleMiB <= 96);
+  assert.equal(r.status === "passed-private-mkv-mpeg4-aac-recovery", passed);
+  return { report: r, samples };
 }
 
 export function sameSettings(a, b) {

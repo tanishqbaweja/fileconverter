@@ -37,8 +37,8 @@ const fresh = /^--m4a-clean=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64
 const recovery = process.argv[2] === "--m4a-recovery";
 const fullM4a = !!fresh || recovery || process.argv[2] === "--m4a-original";
 const mediaBatch = m4a || process.argv[2] === "--media-batch";
-const mpeg4Recovery = /^--mpeg4-aac-recovery-(bframes|bframesrd)=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
-const decisions = mpeg4Recovery?.[1] ?? /^--mpeg4-aac-(bframes|bframesrd)$/.exec(process.argv[2] ?? "")?.[1];
+const mpeg4Recovery = /^--mpeg4-aac-recovery-(bframesrd)=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
+const decisions = mpeg4Recovery?.[1] ?? /^--mpeg4-aac-(bframesrd)$/.exec(process.argv[2] ?? "")?.[1];
 const mpeg4 = !!decisions;
 const videoCheck = elementary || mediaBatch || mpeg4;
 const suffix = fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
@@ -253,6 +253,7 @@ finally {
   } catch (error) { report.failures.push("Browser cleanup: " + error); process.exitCode = 1; }
   try {
     await finishOwnedCleanup([async () => monitor?.close(), async () => server?.close()]);
+    if (mpeg4 && monitor) report.observer = monitor.ownershipSummary();
     assert.ok(!identity || report.birthCleanup?.allObservedBirthsAbsent, "Keep active profile for safe diagnosis");
     await runtime?.close(); report.ownedRuntimeRemoved = Boolean(runtime);
     for (const [file, hash] of Object.entries(report.sourcePins)) assert.equal(sha(await readFile(path.join(root, file))), hash, file);

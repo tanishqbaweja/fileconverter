@@ -7,18 +7,17 @@ specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complet
 ## Video with sound: keep private MPEG-4 + AAC builds out of the selector
 
 [Measured results](TESTED.md) · [public warning](evidence/2026-12-20T15-36-38-482Z-mkv-publication-ui.json).
-All four builds preserved timing and AAC on two fixtures. The first
-overshot 2 Mbit/s. The clock fix restored rate control but HEVC SSIM
-fell to 0.978161. RD and RD+trellis were slower and also below 0.98.
-Do not run these on the full original, repeat them unchanged, change the
-target to obtain a pass or expose them. Replay without media via
-`node --test tests/mkv-mpeg4-aac-evidence.test.mjs`. Recovery is gated
-on both fixture passes, not performed. The public Part 2 route is silent.
+Seven builds missed rate or quality. Single-vector B pictures with RD
+passed the fixture thresholds, but the 96 MiB build failed recovery
+cleanup. The [64 MiB single-worker build](evidence/2026-12-20T16-30-39-731Z-mkv-mpeg4-aac-bframesrd.json)
+matched both outputs exactly and [passed recovery](evidence/2026-12-20T16-32-09-268Z-mkv-mpeg4-aac-recovery-bframesrd.json).
+Both interruptions on the original left empty or absent output. The
+recovery saves were 12-second fixtures, **not the full movie**. Test only
+this build on the full source. Replay without media via
+`node --test tests/mkv-mpeg4-aac-evidence.test.mjs`. The public Part 2 route is silent.
 The [older six MPEG-2 passes](evidence/2026-10-20-jspi-cold-repeat-independent-analysis.json)
 were a different implementation; [normal production](evidence/2026-10-24-normal-opfs-original-analysis.json)
-failed at 434.852 MiB. Future large-video work requires a distinct change
-to the production memory or encoder strategy, not a fresh wait for the
-same service. No change to the lossless hold below.
+failed at 434.852 MiB. No change to the lossless hold below.
 
 ## MKV → M4A: corrected audio timing, no new public route
 

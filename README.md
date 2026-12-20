@@ -769,15 +769,19 @@ The [private MPEG-4 + AAC experiment](evidence/2026-12-20T15-32-21-017Z-mkv-mpeg
 uses the production worker with a separately compiled CPU-only engine.
 The worker decodes H.264 or HEVC and encodes MPEG-4 Part 2; FFmpeg
 interleaves the original AAC packets with the encoded video in fragmented
-MP4. Its 96 MiB Wasm memory cannot grow. One 256 KiB input buffer is
+MP4. Its fixed Wasm memory was reduced from 96 to 64 MiB. One 256 KiB input buffer is
 reused through seeks, with one outstanding destination operation. This
 requires JSPI and is restricted to localhost, a test directory and a
 separately staged static package. It cannot select the public engine as
 a fallback. The initial files passed timing and audio validation but
 exceeded the 2 Mbit/s video target. Correcting the time units restored
 rate control but the 720p HEVC fixture fell below the fixed picture
-quality threshold. Two more expensive modes failed the same check.
-See the [measured comparison](TESTED.md). This is not a public profile.
+quality threshold. [Eight encoder settings](evidence/2026-12-20T16-10-47-963Z-mkv-mpeg4-aac-bframesrd-comparison.html)
+were tested. Only the last met both targets on both fixtures. The
+[single-worker version](evidence/2026-12-20T16-30-39-731Z-mkv-mpeg4-aac-bframesrd.json)
+matched both validated files and [recovered from cancellation and write failure](evidence/2026-12-20T16-32-09-268Z-mkv-mpeg4-aac-recovery-bframesrd.json).
+Neither interrupted run establishes full-movie quality or memory use.
+This is not a public profile.
 
 MKV → MOV is restricted to H.264 video and AAC audio. On the full original
 the HEVC writer produced a real 2,962,151,451-byte QuickTime file, but shifted

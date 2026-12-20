@@ -3969,6 +3969,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
   metrics.sharedArrayBufferBytes = cancellationSignal?.byteLength ?? 0;
   const startedAt = performance.now();
   let destination: Destination | null = null;
+  let singleUseMpeg4Worker = false;
 
   try {
     const isMpeg2Job = profileId === MPEG2_JOB_PROFILE;
@@ -3979,6 +3980,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
       : undefined;
     const correctedDirectMkv = requireCorrectedDirectMkvQualification(message.correctedDirectMkv, workerScope.location.hostname, profileId, message.destination.mode);
     const privateMkvMpeg4Aac = qualifyMkvMpeg4Aac(message.privateMkvMpeg4Aac, workerScope.location.hostname, profileId, message.destination.mode);
+    singleUseMpeg4Worker = privateMkvMpeg4Aac;
     const correctedDirectMkvInputWindow = requireCorrectedDirectMkvInputWindow(message.correctedDirectMkvInputWindow, correctedDirectMkv);
     const borrowedMkvWrites = requireCorrectedDirectMkvBorrowedWrites(message.correctedDirectMkvBorrowedWrites, correctedDirectMkv, correctedDirectMkvInputWindow);
     const pipelineMkv = requireMkvOutputPipeline(message.correctedDirectMkvPipeline, correctedDirectMkv, correctedDirectMkvInputWindow, borrowedMkvWrites);
@@ -4256,7 +4258,9 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
             profileId === "zip-to-tar-xz"
           ? ARCHIVE_WASM_WRITE_CHUNK
           : MAX_WRITE_CHUNK,
-        profileId === "avi-to-flv" || profileId === "mkv-to-mp4" || profileId === "docx-to-html" || isTimedTextJob,
+        // This JSPI encoder can suspend while the actual file stream writes.
+        // It does not need a child worker, blocking Atomics or a shared payload.
+        privateMkvMpeg4Aac || profileId === "avi-to-flv" || profileId === "mkv-to-mp4" || profileId === "docx-to-html" || isTimedTextJob,
       );
     }
     if (profileId === "svg-to-png") {
@@ -5331,6 +5335,9 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
     activeJobId = null;
     cancelled = false;
     cancellationSignal = null;
+    // Only after the destination settled and the terminal message was sent.
+    // The page still terminates its worker and owns the next job's bootstrap.
+    if (singleUseMpeg4Worker) workerScope.close();
   }
 }
 

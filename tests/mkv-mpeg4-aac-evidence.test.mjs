@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
-import { replay, sameSettings } from "../scripts/lib/mkv-mpeg4-aac-replay.mjs";
+import { recoverySession, replay, sameSettings } from "../scripts/lib/mkv-mpeg4-aac-replay.mjs";
 import { checkDecodeOrder, checkMpeg4RateAndQuality, compareDisplayedFrames } from "../scripts/lib/check-mkv-mpeg4-aac.mjs";
 
 test("the recovery command accepts a real timestamp including seconds and a complete receipt pin", async () => {
@@ -44,6 +44,47 @@ const baseline = () => replay("evidence/2026-12-20T15-32-21-017Z-mkv-mpeg4-aac.j
   "0d98a82298482f300791d528101ba08619662f5f89744c378462bf30f874ff93");
 const corrected = () => replay("evidence/2026-12-20T15-39-37-795Z-mkv-mpeg4-aac.json",
   "bf8f54cc3c08a50a94e786560b20e1c9cf410c810fcfa1d5f4d55492691bcdae");
+const bframesRd = () => replay("evidence/2026-12-20T16-10-47-963Z-mkv-mpeg4-aac-bframesrd.json",
+  "cf30726e5b4486848ffaffbff4e5cd3a24c1b7073358b3c191df7679829383c6");
+
+test("B pictures plus RD reach quality at target rate, identical across two clean sessions", async () => {
+  const [control, simple, rd, cold] = await Promise.all([
+    corrected(), replay("evidence/2026-12-20T16-09-24-952Z-mkv-mpeg4-aac-bframes.json", "a3aafb0679c49d0c8afa37d774bfc59599f33d646e7a182ff7f3eae4b451da99"),
+    bframesRd(), replay("evidence/2026-12-20T16-13-18-662Z-mkv-mpeg4-aac-bframesrd.json", "d7fed07d5dac974e2af7bc614b7986f06fc642ce9be7efcadffbb134257871c1"),
+  ]);
+  sameSettings(control, simple);
+  sameSettings(simple, rd);
+  assert.equal(simple.jobs[1].validation.quality.ssimAtLeast098, false);
+  assert.equal(simple.status, "failed-private-mkv-mpeg4-aac");
+  assert.deepEqual(rd.staged.build, cold.staged.build);
+  assert.notEqual(rd.browserBirth.pid, cold.browserBirth.pid);
+  assert.equal(rd.status, "passed-private-mkv-mpeg4-aac-fixtures");
+  assert.equal(cold.status, rd.status);
+  for (const [i, { validation: v }] of rd.jobs.entries()) {
+    assert.deepEqual(v, cold.jobs[i].validation);
+    assert.deepEqual(v.quality, checkMpeg4RateAndQuality(v.structure.streams[0], v.ssim));
+    assert.ok(v.quality.rateWithin15Percent && v.quality.ssimAtLeast098);
+    assert.equal(v.pictures.output.longestBRun, 2);
+  }
+});
+
+test("interrupted-original reports retain the failed setup and later excessive memory even after correct saves", async () => {
+  const first = await recoverySession("evidence/2026-12-20T16-14-53-363Z-mkv-mpeg4-aac-recovery-bframesrd.json",
+    "f57253688e6af2546e37a5db8292e313994efbe999920c49ad9e3822d70fd878");
+  assert.match(first.report.failures[0], /getState/);
+  assert.equal(first.report.conversions, 1);
+  const { report: r, samples } = await recoverySession("evidence/2026-12-20T16-17-59-207Z-mkv-mpeg4-aac-recovery-bframesrd.json",
+    "3e8718d8d7f350f0f2255cd2804ff9d46c83c9e066a3e76916ffea440d5d1e6c");
+  assert.equal(r.conversions, 2);
+  assert.match(r.failures[0], /cleanupAboveIdleMiB/);
+  assert.equal(r.jobs[3].cleanupAboveIdleMiB, 119.125);
+  assert.equal(Math.max(...r.jobs.map(j => j.memory.incrementalPrivateMiB)), 207.828125);
+  const median = window => samples.find(s => s.timestamp >= window.firstTimestamp &&
+    s.timestamp <= window.lastTimestamp && s.privateBytes === window.privateBytes);
+  const before = median(r.loaded).processes.find(p => p.pid === 39908);
+  const after = median(r.jobs[3].after).processes.find(p => p.pid === before.pid && p.creationFileTime === before.creationFileTime);
+  assert.equal((after.privateBytes - before.privateBytes) / 1048576, 153.34375);
+});
 
 
 test("rate fix corrects both bitrates but the 720p re-encode still misses the picture gate", async () => {
@@ -80,6 +121,37 @@ test("rate accuracy and picture quality are independent gates", () => {
   assert.equal(checkMpeg4RateAndQuality({ bit_rate: "2300001" }, 1).rateWithin15Percent, false);
   assert.throws(() => checkMpeg4RateAndQuality({ bit_rate: "N/A" }, 1));
   assert.throws(() => checkMpeg4RateAndQuality({ bit_rate: "2000000" }, NaN));
+});
+
+test("the 64 MiB direct writer closes all four workers and repeats the same verified encode after interruptions", async () => {
+  const [parent, twoWorkers, single, recovered] = await Promise.all([
+    bframesRd(),
+    replay("evidence/2026-12-20T16-25-42-049Z-mkv-mpeg4-aac-bframesrd.json", "9b49d2ef557bfeaa0761469b9b6e682198a99ec54aaf4664a97c747d2febd28b"),
+    replay("evidence/2026-12-20T16-30-39-731Z-mkv-mpeg4-aac-bframesrd.json", "1eed9139cc2adbc2f2e1033550ec8c27e3c6a639dc8ffaff86fcf36567995680"),
+    recoverySession("evidence/2026-12-20T16-32-09-268Z-mkv-mpeg4-aac-recovery-bframesrd.json", "4afe8f030718a7a30cb2af82f60a1a0911f9f4bbf2f278546b3ee9eaf9da09d4"),
+  ]);
+  assert.deepEqual(twoWorkers.staged.build, single.staged.build);
+  assert.equal(parent.staged.build.wrapper, single.staged.build.wrapper);
+  for (const [i, j] of single.jobs.entries()) {
+    assert.deepEqual(j.validation, parent.jobs[i].validation);
+    assert.deepEqual(j.validation, twoWorkers.jobs[i].validation);
+    assert.equal(twoWorkers.jobs[i].metrics.activeWorkerCount, 2);
+  }
+  const { report: r, samples } = recovered;
+  assert.equal(r.status, "passed-private-mkv-mpeg4-aac-recovery");
+  assert.deepEqual(r.sourcePins, single.sourcePins);
+  assert.equal(samples.length, 829);
+  assert.equal(r.jobs.reduce((n, j) => n + j.memory.validSamples, 0), 236);
+  assert.equal(Math.max(...r.jobs.map(j => j.cleanupAboveIdleMiB)), 12.078125);
+  assert.equal(Math.max(...r.jobs.map(j => j.memory.incrementalPrivateMiB)), 174.5703125);
+  for (const j of [...r.jobs, ...single.jobs]) {
+    const m = j.metrics;
+    assert.deepEqual([m.activeWorkerCount, m.sharedArrayBufferBytes, m.peakWasmMemoryBytes], [1, 4, 67108864]);
+    assert.ok(m.peakQueuedBytes <= 262144 && m.peakPendingOperations === 1);
+    assert.ok(j.workerClosedAt >= m.mkvInputLifecycle.inputFinalizedAt);
+  }
+  await assert.rejects(recoverySession("evidence/2026-12-20T16-27-20-470Z-mkv-mpeg4-aac-recovery-bframesrd.json",
+    "335726cc94fe0cdb07ba333059e506d70348f001f73a9833fb384e0e08fcc4af"), /workerClosedAt/);
 });
 
 test("the four-vector comparison measured real packet reordering, not just a configured flag", async () => {
