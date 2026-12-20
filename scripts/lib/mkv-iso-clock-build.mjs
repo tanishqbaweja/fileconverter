@@ -1,8 +1,9 @@
-// Isolate the H.264 MKV timing change from all released wrappers.
+// Isolate MKV timing changes from all released wrappers.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { makeMkvExactAacMovSource } from "../../media/ffmpeg/mkv-exact-aac-timeline-candidate.mjs";
 import { h264StartupPrefixSha256 } from "../../media/ffmpeg/mkv-h264-startup-candidate.mjs";
+import { makeHevcKnownDtsPrefix } from "../../media/ffmpeg/mkv-hevc-known-dts-candidate.mjs";
 import { readWasmMemoryLimits } from "./wasm-memory-limits.mjs";
 
 const sha = data => createHash("sha256").update(data).digest("hex");
@@ -13,9 +14,10 @@ export function isoMuxer(base, patch) {
   return generated.replace(old, "const int exact_aac_priming = (mov->mode == MODE_MOV || mov->mode == MODE_3GP) &&");
 }
 
-export function isoSource(master, prefix) {
+export function isoSource(master, prefix, hevc = false) {
   assert.equal(sha(master), "ae501a2e7b435b246a1056959ae93b7e573f1548b1729171eec5b215e0683068");
   assert.equal(sha(prefix), h264StartupPrefixSha256);
+  if (hevc) prefix = makeHevcKnownDtsPrefix(Buffer.from(prefix)).generated;
   const start = master.indexOf("EMSCRIPTEN_KEEPALIVE\nint within_remux(");
   const end = master.indexOf("static int within_audio_transcode(");
   assert.ok(start > end && end > 0);
@@ -97,21 +99,36 @@ export function isoSource(master, prefix) {
       output_stream->codecpar->initial_padding = (int)skip;
     }
 `);
+  if (hevc) {
+    // MOV only. Read the validated reorder depth from HEVC SPS headers,
+    // never synthesize a nominal frame clock or allocate decoded frames.
+    replace("if ((profile != 25 && profile != 26) ||", "if (profile != 26 ||");
+    replace("if (profile == 25 || profile == 26) {", "if (profile == 26) {");
+    replace("if (s->codecpar->codec_id != AV_CODEC_ID_H264)", "if (s->codecpar->codec_id != AV_CODEC_ID_HEVC)");
+    replace('        result = av_dict_set(&opts[i], "threads", "1", 0);\n        if (result < 0) break;',
+      "        /* Decoder-free header parser; no codec options. */");
+  }
   replace("  avio_flush(output_io);", `  avio_flush(output_io);
   if (output_io->error < 0) { result = output_io->error; goto cleanup; }`);
   return source;
 }
 
-export function checkComponents(header) {
+export function checkComponents(header, hevc = false) {
   const enabled = [...header.matchAll(/^#define CONFIG_(\w+_(?:DECODER|ENCODER|DEMUXER|MUXER|PROTOCOL)) 1$/gm)]
     .map(match => match[1]);
-  assert.deepEqual(enabled.sort(), ["H264_DECODER", "MATROSKA_DEMUXER", "MOV_MUXER", "TGP_MUXER"]);
+  if (hevc) {
+    assert.deepEqual(enabled.sort(), ["MATROSKA_DEMUXER", "MOV_MUXER"]);
+    assert.match(header, /^#define CONFIG_HEVC_PARSER 1$/m);
+    assert.match(header, /^#define CONFIG_AAC_PARSER 1$/m);
+  } else assert.deepEqual(enabled.sort(), ["H264_DECODER", "MATROSKA_DEMUXER", "MOV_MUXER", "TGP_MUXER"]);
 }
 
 export const heapBytes = 32 * 1048576;
-export function checkBinary(wasm, glue) {
+export const hevcHeapBytes = 24 * 1048576;
+export function checkBinary(wasm, glue, hevc = false) {
+  const pages = (hevc ? hevcHeapBytes : heapBytes) / 65536;
   assert.deepEqual(readWasmMemoryLimits(wasm), [{
-    imported: true, initialPages: heapBytes / 65536, maximumPages: heapBytes / 65536, shared: false,
+    imported: true, initialPages: pages, maximumPages: pages, shared: false,
   }]);
   assert.ok(WebAssembly.validate(wasm));
   assert.ok(glue.includes("WebAssembly.Suspending") && glue.includes("WebAssembly.promising"));

@@ -6,7 +6,14 @@ import { copyFile, mkdir, readFile, realpath, writeFile } from "node:fs/promises
 import path from "node:path";
 import { promisify } from "node:util";
 import { h264StartupHeaderSha256 } from "../media/ffmpeg/mkv-h264-startup-candidate.mjs";
-import { isoMuxer, isoSource, checkBinary, checkComponents, heapBytes } from "./lib/mkv-iso-clock-build.mjs";
+import { isoMuxer, isoSource, checkBinary, checkComponents, heapBytes as h264HeapBytes, hevcHeapBytes } from "./lib/mkv-iso-clock-build.mjs";
+import { makeHevcKnownDtsParser } from "../media/ffmpeg/mkv-hevc-known-dts-candidate.mjs";
+import { makeHevcMatroskaHeaderParser } from "../media/ffmpeg/mkv-hevc-header-parser-candidate.mjs";
+
+const hevc = process.argv[2] === "--hevc-mov";
+assert.deepEqual(process.argv.slice(2), hevc ? ["--hevc-mov"] : []);
+const heapBytes = hevc ? hevcHeapBytes : h264HeapBytes;
+const stem = hevc ? "within-mkv-hevc-mov" : "within-mkv-iso-clock";
 
 const root = path.resolve(import.meta.dirname, ".."), scratch = process.env.TMPDIR;
 assert.equal(process.platform, "linux");
@@ -41,15 +48,26 @@ await writeFile(file, muxer);
 const header = await text("h264-startup-dts.h");
 assert.equal(sha(header), h264StartupHeaderSha256);
 await writeFile(path.join(ff, "h264-startup-dts.h"), header, { flag: "wx" });
-const wrapper = isoSource(master, await text("h264-startup-prefix.inc"));
+const patches = {};
+if (hevc) {
+  for (const [relative, derive] of [["libavformat/matroskadec.c", makeHevcMatroskaHeaderParser],
+    ["libavcodec/hevc/parser.c", makeHevcKnownDtsParser]]) {
+    const source = path.join(ff, relative);
+    const { generated, proof } = derive(await readFile(source));
+    await writeFile(source, generated);
+    patches[relative] = proof;
+  }
+}
+const wrapper = isoSource(master, await text("h264-startup-prefix.inc"), hevc);
 await writeFile(path.join(ff, "specialist.c"), wrapper, { flag: "wx" });
 const config = [
   "--cc=emcc", "--cxx=em++", "--ar=emar", "--ranlib=emranlib", "--nm=emnm", "--arch=wasm", "--target-os=none",
   "--enable-cross-compile",
   "--disable-everything", "--disable-autodetect", "--disable-programs", "--disable-doc", "--disable-debug", "--disable-network",
   "--disable-devices", "--disable-avdevice", "--disable-avfilter", "--enable-avformat", "--enable-avcodec",
-  "--enable-avutil", "--disable-swscale", "--enable-swresample", "--enable-demuxer=matroska", "--enable-decoder=h264",
-  "--enable-parser=h264,aac", "--enable-bsf=aac_adtstoasc", "--enable-muxer=mov,tgp",
+  "--enable-avutil", "--disable-swscale", "--enable-swresample", "--enable-demuxer=matroska",
+  ...(hevc ? ["--enable-parser=hevc,aac"] : ["--enable-decoder=h264", "--enable-parser=h264,aac"]),
+  "--enable-bsf=aac_adtstoasc", hevc ? "--enable-muxer=mov" : "--enable-muxer=mov,tgp",
   "--disable-pthreads", "--disable-w32threads", "--disable-os2threads", "--disable-asm", "--disable-runtime-cpudetect",
   "--disable-iconv", "--disable-zlib", "--disable-bzlib", "--disable-lzma", "--extra-cflags=-O3 -fno-math-errno -msimd128", "--extra-ldflags=-O3",
 ];
@@ -62,13 +80,14 @@ try {
 }
 const libraries = ["avformat", "avcodec", "swresample", "avutil"].map(name => "lib" + name + "/lib" + name + ".a");
 await run("emmake", ["make", "-j4", ...libraries], ff);
-const link = ["specialist.c", "-I.", "-DWITHIN_VIDEO_THREADS=1", ...libraries,
+const link = ["specialist.c", "-I.", "-DWITHIN_VIDEO_THREADS=1",
+  ...(hevc ? ["-DWITHIN_AVIO_OUTPUT_BUFFER_SIZE=1048576"] : []), ...libraries,
   "-O3", "-flto", "-msimd128", "-sMALLOC=emmalloc", "-sFILESYSTEM=0", "-sMODULARIZE=1", "-sEXPORT_ES6=1",
   "-sENVIRONMENT=worker", "-sASSERTIONS=0", "-sWASM_BIGINT=1", "-sJSPI=1", '-sJSPI_EXPORTS=["within_remux"]',
   '-sJSPI_IMPORTS=["within_input_read","within_output_write","within_output_truncate","within_output_flush","within_output_rotate"]',
   "-sALLOW_MEMORY_GROWTH=0", "-sIMPORTED_MEMORY=1", "-sINITIAL_MEMORY=" + heapBytes, "-sMAXIMUM_MEMORY=" + heapBytes,
   "-sSTACK_SIZE=1048576", '-sEXPORTED_FUNCTIONS=["_within_remux"]', '-sEXPORTED_RUNTIME_METHODS=["ccall"]',
-  "-Wl,--no-entry", "-o", "../package/within-mkv-iso-clock.mjs"];
+  "-Wl,--no-entry", "-o", "../package/" + stem + ".mjs"];
 await run("emcc", link, ff);
 await copyFile(path.join(ff, "COPYING.LGPLv2.1"), path.join(out, "LICENSE.LGPLv2.1"));
 await copyFile(path.join(ff, "config_components.h"), path.join(out, "config_components.h"));
@@ -77,10 +96,10 @@ const files = {}, read = async name => {
   files[name] = { sha256: sha(data), bytes: data.length };
   return data;
 };
-checkBinary(await read("within-mkv-iso-clock.wasm"), (await read("within-mkv-iso-clock.mjs")).toString());
+checkBinary(await read(stem + ".wasm"), (await read(stem + ".mjs")).toString(), hevc);
 await read("LICENSE.LGPLv2.1");
-checkComponents((await read("config_components.h")).toString());
-const proof = { head: process.env.GITHUB_SHA, run: process.env.GITHUB_RUN_ID, sdk, release, config, link, files,
+checkComponents((await read("config_components.h")).toString(), hevc);
+const proof = { head: process.env.GITHUB_SHA, run: process.env.GITHUB_RUN_ID, sdk, release, config, link, files, patches,
   wrapper: sha(wrapper), muxer: sha(muxer), header: sha(header), heapBytes, publicAcceptance: false };
 await writeFile(path.join(out, "build.json"), JSON.stringify(proof, null, 2) + "\n", { flag: "wx" });
 console.log(JSON.stringify(proof));

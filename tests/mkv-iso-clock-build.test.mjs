@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { isoSource, checkComponents, heapBytes } from "../scripts/lib/mkv-iso-clock-build.mjs";
+import { isoSource, checkComponents, heapBytes, hevcHeapBytes } from "../scripts/lib/mkv-iso-clock-build.mjs";
+import { createHash } from "node:crypto";
 
 const read = file => readFile(new URL("../media/ffmpeg/" + file, import.meta.url), "utf8");
 test("MOV and 3GP specialist preserves known clocks and only infers verified startup DTS", async () => {
   const master = await read("within_remux.c"), prefix = await read("h264-startup-prefix.inc");
   const source = isoSource(master, prefix);
+  assert.equal(createHash("sha256").update(source).digest("hex"), "2dc784257137d33a2d598f551b96de775825b3d9c93eb13233e11196a70e6987");
   assert.throws(() => isoSource(master + " ", prefix));
   assert.throws(() => isoSource(master, prefix + " "));
   assert.match(source, /profile != 25 && profile != 26/);
@@ -17,6 +19,21 @@ test("MOV and 3GP specialist preserves known clocks and only infers verified sta
   assert.doesNotMatch(source, /packet_frame_rate|within_video_reencode|within_audio_transcode/);
   assert.match(source, /output_io->error/);
   assert.equal(heapBytes, 32 * 1048576);
+});
+test("HEVC MOV specialist admits only profile 26, reads the bounded SPS reorder depth and links no decoder", async () => {
+  const source = isoSource(await read("within_remux.c"), await read("h264-startup-prefix.inc"), true);
+  assert.match(source, /if \(profile != 26 \|\| audio_bit_rate/);
+  assert.match(source, /s->codecpar->codec_id != AV_CODEC_ID_HEVC/);
+  assert.match(source, /par->codec_id == AV_CODEC_ID_HEVC\) &&/);
+  assert.match(source, /within_h264_startup_dts\(count, par->video_delay/);
+  assert.match(source, /initial_padding = \(int\)skip/);
+  assert.doesNotMatch(source, /packet_frame_rate|within_video_reencode|within_audio_transcode/);
+  const config = ["HEVC_PARSER", "AAC_PARSER", "MATROSKA_DEMUXER", "MOV_MUXER"].map(k => "#define CONFIG_" + k + " 1\n").join("");
+  checkComponents(config, true);
+  assert.throws(() => checkComponents(config.replace("HEVC_PARSER", "H264_PARSER"), true));
+  for (const key of ["HEVC_DECODER", "AAC_DECODER", "TGP_MUXER", "H264_ENCODER", "HTTP_PROTOCOL"])
+    assert.throws(() => checkComponents(config + "#define CONFIG_" + key + " 1\n", true));
+  assert.equal(hevcHeapBytes, 25165824);
 });
 test("only H264 probing, Matroska demux and MOV/3GP mux are linked", () => {
   const config = ["H264_DECODER", "MATROSKA_DEMUXER", "MOV_MUXER", "TGP_MUXER"].map(k => "#define CONFIG_" + k + " 1\n").join("");

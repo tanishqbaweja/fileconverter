@@ -1,5 +1,16 @@
 # Remaining work audit
 
+2026-12-20 UTC M-03/P-08 — HEVC → MOV new strategy, NOT a retry
+of the failed public writer. Reuse the verified Matroska reader and
+SPS reorder metadata patches with bounded startup reconstruction and
+QuickTime sample-accurate edits, decode-free 24 MiB unshared JSPI and
+1 MiB output callback. Full 2,958,573,265 B original hash confirmed.
+12 source/contract tests and lint passed. CPU matrix also rebuilds
+the unchanged H.264 specialist independently for byte comparison.
+No browser claims yet. Prior MP4 near-10 GB failure and public MOV
+hold remain. No altered browser features, larger baseline or process
+exclusions.
+
 2026-12-20 UTC M-03/P-05/P-08/T-07 — [combined comparison](evidence/2026-12-20T19-11-45-653Z-mkv-iso-aac-summary.html)
 and JSON/CSV replay passed with 341/341 active readings, max 172.074 MiB.
 59 focused checks; broader 425/425 checks, no skips; changed-file lint,

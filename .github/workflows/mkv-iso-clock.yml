@@ -1,4 +1,4 @@
-name: Build private H264 Matroska MOV and 3GP clock specialist
+name: Build private Matroska MOV and 3GP clock specialists
 
 on:
   push:
@@ -8,6 +8,8 @@ on:
       - "scripts/build-mkv-iso-clock.mjs"
       - "scripts/lib/mkv-iso-clock-build.mjs"
       - "tests/mkv-iso-clock-build.test.mjs"
+      - "media/ffmpeg/mkv-hevc-known-dts-candidate.mjs"
+      - "media/ffmpeg/mkv-hevc-header-parser-candidate.mjs"
 
 permissions:
   contents: read
@@ -16,6 +18,10 @@ jobs:
   mkv-iso-clock:
     if: github.ref == 'refs/heads/media-options'
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [iso-clock, hevc-mov]
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -46,12 +52,16 @@ jobs:
         run: |
           runner_node="$(command -v node)"
           source "$TMPDIR/emsdk/emsdk_env.sh"
-          "$runner_node" scripts/build-mkv-iso-clock.mjs
+          if [[ "${{ matrix.variant }}" == "hevc-mov" ]]; then
+            "$runner_node" scripts/build-mkv-iso-clock.mjs --hevc-mov
+          else
+            "$runner_node" scripts/build-mkv-iso-clock.mjs
+          fi
           git diff --exit-code HEAD -- public lib media
       - name: Retain private engine and build proof only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: private-mkv-iso-clock-${{ github.run_id }}
+          name: private-mkv-${{ matrix.variant }}-${{ github.run_id }}
           path: ${{ env.TMPDIR }}/isoclock/package/
           if-no-files-found: error
           retention-days: 1
