@@ -11,28 +11,37 @@ import { burstRoleLimits } from "./lib/chromium-burst-role-witness.mjs";
 import { replayChromiumBurstRoles, sameChromiumBirth } from "./lib/replay-chromium-burst-role.mjs";
 import { summarizeStaticBudgetFailure } from "./lib/mkv-large-scaling-repeat-report.mjs";
 import { requirePipelineOriginal } from "./lib/mkv-pipeline-original.mjs";
+import { pipeline5Gb, requirePipeline5Gb } from "./lib/mkv-pipeline-5gb.mjs";
+import { near10GbContentReference, readNear10GbContentReference } from "./lib/mkv-near10gb-content-reference.mjs";
 
 const root = path.resolve(import.meta.dirname, ".."), mib = 1048576, file = process.argv[2];
 assert.equal(process.argv.length, 3);
-assert.match(file, /^evidence\/\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z-mkv-hevc-header-core-production-static-scale-5gb-repeats\.json$/);
+assert.match(file, /^evidence\/\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z-mkv-(?:hevc-header-core-production-static-scale-5gb|pipeline-scale-near10gb)-repeats\.json$/);
+const near = file.endsWith("-mkv-pipeline-scale-near10gb-repeats.json");
 const sha = b => createHash("sha256").update(b).digest("hex"), fmt = n => n == null ? "unavailable" : n.toFixed(3);
 const bytes = await readFile(path.join(root, file)), report = JSON.parse(bytes);
-assert.ok(["failed-not-acceptance", "passed-production-static-5gb-repeats-not-public-acceptance"].includes(report.status));
-const passed = report.status === "passed-production-static-5gb-repeats-not-public-acceptance";
+const passed = report.status === (near ? "passed-pipeline-near10gb-repeats-not-public-acceptance" : "passed-production-static-5gb-repeats-not-public-acceptance");
+assert.ok(passed || report.status === "failed-not-acceptance");
 assert.equal(report.staticDelivery.responseBodiesOverridden, false);
 assert.equal(report.peakLimitMiB, 250); assert.equal(report.cleanupLimitMiB, 96);
 for (const key of ["headed", "browserServicesDisabled", "nativeConversionUsed", "productionFilesReplaced", "publicAcceptance", "speedGainProven"])
   assert.equal(report[key], false);
 assert.deepEqual(report.originalBefore, report.originalAfter);
 const read = relative => readFile(path.join(root, relative));
-const expected = readLargeScalingReference(await read(largeScalingReference.file), report.candidateBuild);
+const expected = near ? readNear10GbContentReference(await read(near10GbContentReference.file), report.candidateBuild)
+  : readLargeScalingReference(await read(largeScalingReference.file), report.candidateBuild);
 assert.deepEqual(report.productionDirectScaleContentReference, expected);
 assert.equal(report.fixture.sha256, expected.sourceSha256);
 assert.equal(report.fixture.bytes, expected.sourceBytes);
 const recovery = await replayMkvProductionRecovery(report, read);
 assert.deepEqual(report.productionDirectRecoveryReference, recovery);
 const pipeline = recovery.pipelineChecked === true;
-if (pipeline) {
+if (near) {
+  assert.ok(pipeline && report.fixtureRuntimeRemoved);
+  assert.deepEqual(report.pipeline5GbReference, pipeline5Gb);
+  assert.equal(report.sourcePins[pipeline5Gb.file], pipeline5Gb.sha256);
+  assert.deepEqual(report.pipelineOriginalReference, await requirePipeline5Gb(read, report));
+} else if (pipeline) {
   const original = report.pipelineOriginalReference;
   assert.equal(report.sourcePins[original.file], original.sha256);
   assert.deepEqual(await requirePipelineOriginal(original.file, original.sha256), recovery);

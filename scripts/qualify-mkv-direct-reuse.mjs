@@ -79,6 +79,7 @@ import { CORRECTED_DIRECT_MKV_BORROW_QUERY_VALUE, CORRECTED_DIRECT_MKV_WINDOW_QU
 import { CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE } from "../lib/mkv-corrected-direct-qualification.ts";
 import { assertPipelineProgress, readPipelineMkvRecovery } from "./lib/mkv-current-production-recovery.mjs";
 import { requirePipelineOriginal } from "./lib/mkv-pipeline-original.mjs";
+import { pipeline5Gb, requirePipeline5Gb } from "./lib/mkv-pipeline-5gb.mjs";
 
 assert.equal(process.platform, "win32");
 const stagedDiagnostic = process.argv[2] === "--staged-clock-diagnostic";
@@ -98,7 +99,8 @@ const headerStagedOriginalRepeats = process.argv[2] === "--hevc-header-parser-pr
 const pipelineSmall = process.argv[2] === "--mkv-pipeline-small-cache";
 const pipelineAb = /^--mkv-pipeline-original-(?:ab|repeats)=(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
 const pipelineRepeats = !!pipelineAb && process.argv[2].startsWith("--mkv-pipeline-original-repeats=");
-const pipelineScale = /^--mkv-pipeline-scale-5gb-repeats=(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
+const pipelineScale = /^--mkv-pipeline-scale-(?:5gb|near10gb)-repeats=(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
+const pipelineNear = !!pipelineScale && process.argv[2].startsWith("--mkv-pipeline-scale-near10gb-repeats=");
 const pipelineCheck = pipelineSmall || !!pipelineAb || !!pipelineScale;
 if (pipelineCheck) assert.equal(process.argv.length, 5, "Only installed Chrome and the exact native core");
 const pipelineOrder = pipelineRepeats ? ["pipeline", "pipeline"] : ["serial", "pipeline", "pipeline", "serial"];
@@ -124,10 +126,11 @@ if (borrowWriteAb) assert.ok(unsharedJspi && headerProductionStaticSuspensionAb,
 if (headerProductionStaticSuspensionAb) assert.ok(braveQualification && jspiArtifact, "The matched diagnostic requires installed Brave and an exact hosted JSPI build");
 if (traceSuspensionCleanup) assert.ok(headerProductionStaticSuspensionAb && jspiArtifact, "Cleanup trace requires the sustained private JSPI harness");
 if (inputWindowAb) assert.ok(headerProductionStaticSuspensionAb && jspiArtifact, "Input-window comparison requires the sustained private JSPI harness");
-const originalReceipt = pipelineScale && { file: `evidence/${pipelineScale[1]}-mkv-pipeline-original-repeats.json`, sha256: pipelineScale[2] };
+const originalReceipt = !pipelineNear && pipelineScale && { file: `evidence/${pipelineScale[1]}-mkv-pipeline-original-repeats.json`, sha256: pipelineScale[2] };
 const priorPipeline = originalReceipt && await requirePipelineOriginal(originalReceipt.file, originalReceipt.sha256);
+const pipelineRecovery = pipelineNear ? pipelineScale : pipelineAb;
 const boundSmallRecovery = priorPipeline ? { file: priorPipeline.file, sha256: priorPipeline.sha256 }
-  : pipelineAb ? { file: `evidence/${pipelineAb[1]}-mkv-pipeline-small.json`, sha256: pipelineAb[2] }
+  : pipelineRecovery ? { file: `evidence/${pipelineRecovery[1]}-mkv-pipeline-small.json`, sha256: pipelineRecovery[2] }
   : edgeQualification ? currentEdgeMkvProductionRecovery : braveQualification ? currentBraveMkvProductionRecovery : currentMkvProductionRecovery;
 const inspectQualificationBrowser = edgeQualification ? async () => {
   const timeoutMs = headerProductionStaticRepeats ? 15000 : 5000, start = Date.now();
@@ -150,7 +153,7 @@ const largeScalingRepeats = headerProductionStaticRepeats || process.argv[2] ===
 const headerProductionDirectReadAb = process.argv[2] === "--hevc-header-parser-production-direct-scale-5gb-read-ab-cache";
 const headerProductionDirectNear10GbIoProfile = process.argv[2] === "--hevc-header-parser-production-direct-scale-near10gb-io-profile-cache";
 const headerProductionDirectIoProfile = headerProductionDirectNear10GbIoProfile || headerProductionDirectReadAb;
-const headerProductionDirectNear10Gb = headerProductionDirectNear10GbIoProfile || process.argv[2] === "--hevc-header-parser-production-direct-scale-near10gb-cache";
+const headerProductionDirectNear10Gb = pipelineNear || headerProductionDirectNear10GbIoProfile || process.argv[2] === "--hevc-header-parser-production-direct-scale-near10gb-cache";
 const headerProductionDirectScaling = headerProductionStaticRepeats || headerProductionStaticRetention || headerProductionDirectNear10Gb || headerProductionDirectReadAb || process.argv[2] === "--hevc-header-parser-production-direct-scale-5gb-cache";
 const near10GbScaling = headerProductionDirectNear10Gb || process.argv[2] === "--hevc-header-parser-scale-near10gb";
 const headerStagedCachedCore = headerStagedOriginalRepeats || process.argv[2] === "--hevc-header-parser-production-staged-cache";
@@ -326,7 +329,9 @@ const hashFile = async file => {
   return hash.digest("hex");
 };
 const prefix = headerProductionStaticSuspensionAb ? `evidence/${stamp}-mkv-hevc-header-core-production-static-suspension-${traceSuspensionCleanup ? "cleanup" : inputWindowAb ? "input-window-ab" : "ab"}` : `evidence/${stamp}-mkv-${headerProductionStatic ? `hevc-header-core-production-static-${headerProductionStaticSmall ? "small" : headerProductionStaticRetention ? "scale-5gb-renderer-diagnostic" : "scale-5gb-repeats"}` : headerProductionDirect ? `hevc-header-core-production-direct-${headerProductionDirectOriginal ? "original-repeats" : headerProductionDirectScaling ? `scale-${near10GbScaling ? "near10gb" : "5gb"}${headerProductionDirectReadAb ? "-read-ab" : headerProductionDirectIoProfile ? "-io-profile" : ""}` : "small"}` : headerStagedOriginalRepeats ? "hevc-header-core-production-staged-original-repeats" : headerStagedIntegration ? "hevc-header-core-production-staged" : near10GbScaling ? "hevc-header-core-scale-near10gb" : largeScaling ? `hevc-header-core-scale-5gb${largeScalingRepeats ? "-repeats" : ""}` : headerProtected ? `hevc-header-core-protected${headerProtectedRetention ? "-retention-diagnostic" : headerProtectedRepeats ? "-repeats" : ""}` : headerH264Regression ? `hevc-header-core-${headerH264Regression}` : hevcHeaderParser ? "hevc-header-parser-loop-source-control" : hevcKnownDts ? "hevc-known-dts-loop-source-control" : scalingLoopControl ? "startup-core-loop-source-control" : startupProtectedRepeats ? "startup-core-protected-repeats" : startupProtected ? "startup-core-protected" : startupHevcControl ? "startup-core-hevc-control" : startupSimpleControl ? "startup-core-no-b-control" : fixedHevcBaseline ? "fixed-input-hevc-baseline" : probeHevcControl ? "probe-decoder-hevc-control" : positiveStartCandidate ? "startup-dts-positive" : startupCandidate ? "startup-dts-bframes" : bframeControl ? "probe-decoder-bframes" : complexTimeline ? "exact-aac-complex" : protectedFullDecode ? "exact-aac-protected-full-decode" : protectedRepeats ? "exact-aac-protected-repeats" : protectedMode ? "exact-aac-protected" : sustained ? "exact-aac-sustained" : compareDestinations ? "exact-aac-destination-control" : exactAacCandidate ? "edit-list-aac-candidate" : editListCandidate ? "edit-list-candidate" : stagedDiagnostic ? "staged-clock" : "direct-reuse"}`;
-const experimentPrefix = pipelineAb || pipelineSmall ? `evidence/${stamp}-mkv-pipeline-${pipelineRepeats ? "original-repeats" : pipelineAb ? "original-ab" : "small"}` :
+if (pipelineNear) report.scope = "9.51 GB normal Chrome static pipeline. Three same-page remuxes and a fresh session with exact full-content hash and structural validation. No public or speed claim.";
+const experimentPrefix = pipelineNear ? `evidence/${stamp}-mkv-pipeline-scale-near10gb-repeats` :
+  pipelineAb || pipelineSmall ? `evidence/${stamp}-mkv-pipeline-${pipelineRepeats ? "original-repeats" : pipelineAb ? "original-ab" : "small"}` :
   borrowWriteAb ? `evidence/${stamp}-mkv-unshared-borrow-write-ab` :
   borrowedSmall ? `evidence/${stamp}-mkv-unshared-borrow-small` : prefix;
 const borrowRecoveryFile = borrowWriteAb ? `evidence/${borrowWriteAb[1]}-mkv-unshared-borrow-small.json` : null;
@@ -1537,6 +1542,8 @@ try {
     assert.equal(styles.length, 1);
     sourceFiles.push("app/globals.css", "dist/client" + styles[0], "lib/conversion-protocol.ts", "workers/mkv-output-pipeline.ts",
       "scripts/lib/mkv-current-production-recovery.mjs", "scripts/lib/mkv-pipeline-original.mjs");
+    sourceFiles.push("scripts/lib/mkv-pipeline-5gb.mjs");
+    if (pipelineNear) sourceFiles.push(pipeline5Gb.file);
     if (originalReceipt) sourceFiles.push(originalReceipt.file);
   }
   if (borrowWriteAb) sourceFiles.push("scripts/lib/mkv-suspension-cleanup.mjs", suspensionCleanupReference.file, borrowRecoveryFile);
@@ -1614,6 +1621,13 @@ try {
     if (pipelineAb || pipelineScale) {
       report.productionDirectRecoveryReference = readPipelineMkvRecovery(recoveryBytes, candidate.proof, report.sourcePins,
         boundSmallRecovery, await inspectInstalledChromePin());
+      if (pipelineNear) {
+        assert.equal(report.sourcePins[pipeline5Gb.file], pipeline5Gb.sha256);
+        const small = JSON.parse(recoveryBytes);
+        assert.equal(small.sourcePins["scripts/lib/mkv-pipeline-5gb.mjs"], report.sourcePins["scripts/lib/mkv-pipeline-5gb.mjs"]);
+        report.pipelineOriginalReference = await requirePipeline5Gb(file => readFile(path.join(root, file)), report);
+        report.pipeline5GbReference = pipeline5Gb;
+      }
       if (originalReceipt) {
         assert.equal(report.sourcePins[originalReceipt.file], originalReceipt.sha256);
         assert.deepEqual(report.productionDirectRecoveryReference, priorPipeline);
@@ -1737,7 +1751,7 @@ try {
     const reference = largeScalingRepeats || near10GbScaling || headerProductionDirectScaling
       ? readLargeScalingReference(await readFile(path.join(root, largeScalingReference.file)), candidate.proof) : null;
     if (near10GbScaling) report.prior5GBScalingReference = reference;
-    if (largeScalingRepeats) {
+    if (largeScalingRepeats && !near10GbScaling) {
       assert.equal(created.bytes, reference.sourceBytes); assert.equal(report.fixture.sha256, reference.sourceSha256);
       report.largeScalingReference = reference;
     }
@@ -1786,7 +1800,9 @@ try {
     assert.equal(await hashFile(created.file), report.fixture.sha256);
     assertQualificationBrowserPinsEqual(await inspectQualificationBrowser(), baseline.browser);
     if (largeScalingRepeats) assert.deepEqual(report.arms.map(a => a.cases.length), [3, 1]);
-    if (headerProductionDirectReadAb) {
+    if (pipelineNear) {
+      report.status = "passed-pipeline-near10gb-repeats-not-public-acceptance";
+    } else if (headerProductionDirectReadAb) {
       assert.equal(report.readAb.result.comparable, true, "A/B incomplete; not optimization evidence");
       report.status = "completed-production-direct-5gb-read-ab-not-acceptance";
     } else report.status = headerProductionStaticRetention ? "completed-production-static-5gb-renderer-diagnostic-not-acceptance" : headerProductionStaticRepeats ? "passed-production-static-5gb-repeats-not-public-acceptance" : headerProductionDirectIoProfile ? "completed-production-direct-near10gb-io-attribution-not-acceptance" : headerProductionDirectScaling ? "passed-unmodified-production-direct-scaling-not-repeats-or-public-acceptance" : near10GbScaling ? "passed-first-real-near10gb-scaling-not-repeats-or-public-acceptance" : largeScalingRepeats ? "passed-real-5gb-scaling-repeats-not-public-acceptance" : "passed-first-real-5gb-scaling-not-repeats-or-public-acceptance";

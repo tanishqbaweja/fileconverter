@@ -5,6 +5,7 @@ import { gunzipSync } from "node:zlib";
 import { summarizeProtectedWindow } from "../scripts/lib/mkv-protected-repeat-contract.mjs";
 import { readPipelineMkvRecovery } from "../scripts/lib/mkv-current-production-recovery.mjs";
 import { requirePipelineOriginal } from "../scripts/lib/mkv-pipeline-original.mjs";
+import { pipeline5Gb, requirePipeline5Gb } from "../scripts/lib/mkv-pipeline-5gb.mjs";
 import { headerProtectedReference, readHeaderProtectedReference } from "../scripts/lib/mkv-header-protected-reference.mjs";
 import { build } from "esbuild";
 import test from "node:test";
@@ -111,6 +112,16 @@ test("the progress build passes full-original validation and both memory gates b
     "67d743b62f94141c307ea4db78b7bd9d56617f549731138a400a7b2615cfd16f");
   assert.equal(proof.file, "evidence/2026-12-20T13-53-05-165Z-mkv-pipeline-small.json");
   assert.ok(proof.pipelineChecked);
+});
+
+test("near-10 GB requires 5.35 GB repeats with all original samples and the same production code", async () => {
+  const r = JSON.parse(await readFile(pipeline5Gb.file));
+  assert.deepEqual(await requirePipeline5Gb(readFile, r), r.pipelineOriginalReference);
+  const altered = { ...r, sourcePins: { ...r.sourcePins, "workers/media-remux.ts": "0".repeat(64) } };
+  await assert.rejects(requirePipeline5Gb(readFile, altered), /media-remux/);
+  await assert.rejects(requirePipeline5Gb(file => file === r.arms[1].archive.file ? Buffer.from("missing") : readFile(file), r));
+  const next = { ...r.productionDirectRecoveryReference, workerSha256: "0".repeat(64) };
+  await assert.rejects(requirePipeline5Gb(readFile, { ...r, productionDirectRecoveryReference: next }));
 });
 
 test("the earlier four correct outputs cannot authorize scaling after failed cold cleanup", async () => {

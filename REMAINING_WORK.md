@@ -1,5 +1,14 @@
 # Remaining work audit
 
+2026-12-20 UTC P-05/P-06/P-08/M-03/T-07 — near-10 GB runner added;
+[recovery](evidence/2026-12-20T14-07-54-012Z-mkv-pipeline-small.json) on the updated harness passed,
+149.605 MiB peak, 38.313 MiB above idle after cleanup. Before the 28 GiB
+disk preflight and fixture creation, require the pinned 5.35 GB 3+1 data,
+replay native samples and the full-original chain, check all shared production
+sources and delivered hashes, and match the entire browser pin. No change
+to the production code. The release selector still points to the held old
+profile; the tested new core is private and requires separate packaging.
+
 2026-12-20 UTC P-05/P-06/P-08/M-03/T-07 — [5.35 GB pipeline 3+1](evidence/2026-12-20T13-58-53-240Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html)
 **passed** on the original-qualified build. All four 5,350,648,699 B files
 match the authenticated decode reference. Peak 200.441 MiB; max cleanup
