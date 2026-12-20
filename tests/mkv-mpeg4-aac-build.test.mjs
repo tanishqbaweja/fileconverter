@@ -6,6 +6,14 @@ import { specialistSource, heapBytes, checkBinary } from "../scripts/lib/mkv-mpe
 
 const master = await readFile(new URL("../media/ffmpeg/within_remux.c", import.meta.url), "utf8");
 const source = specialistSource(master);
+test("both private block-decision variants keep the exact AAC, timing and video configuration", () => {
+  const rd = specialistSource(master, "rd"), trellis = specialistSource(master, "trellis");
+  assert.equal(rd.replace("  encoder->mb_decision = FF_MB_DECISION_RD;\n", ""), source);
+  assert.equal(trellis.replace("  encoder->trellis = 1;\n", ""), rd);
+  assert.notEqual(source, rd);
+  assert.notEqual(rd, trellis);
+  assert.throws(() => specialistSource(master, "unknown"));
+});
 test("private video+AAC wrapper is deterministic and pinned to an unmodified release source", () => {
   assert.equal(createHash("sha256").update(source).digest("hex"), "8b2c5f853d71702182f3bd67e46ff376f6039ca0199b13d4c8d00d5b57f5aca6");
   assert.throws(() => specialistSource(master + "\n"));

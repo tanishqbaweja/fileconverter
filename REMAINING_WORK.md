@@ -1,5 +1,22 @@
 # Remaining work audit
 
+2026-12-20 UTC M-03/M-04/P-08 — [rate-control fix](evidence/2026-12-20T15-39-37-795Z-mkv-mpeg4-aac.json)
+on [build 50644692727](https://github.com/tanishqbaweja/fileconverter/actions/runs/50644692727):
+both video bitrates now within the pre-set ±15% pilot gate, at 2,217,007
+and 2,048,276 bit/s. H.264 SSIM 0.992943 passes; HEVC 0.978161 **fails**
+0.98. Timing and AAC preserved, full-tree peaks 196.234 and 192.547 MiB.
+Reject this combination. Compare RD macroblock decisions with and without
+trellis using the same one-thread library, clocks, bitrate, fixture, speed,
+quality and memory gates. No passing-speed claim.
+
+2026-12-20 UTC P-05/M-03 — [release selector check](evidence/2026-12-20T15-36-38-482Z-mkv-publication-ui.json)
+passed in installed normal headless Chrome. The 9.51 GB failure and silent
+public alternative are disclosed. Original selection: no incompatible MOV
+or lossless MP4, no default, explicit fallback marked EXCLUDE AAC; M4A
+trim caveat present under destination limitations. Original unchanged.
+402 public profiles, no new conversion acceptance. Reviewed the headless
+warning screenshot. Private fixture replay separates bitrate and quality.
+
 2026-12-20 UTC M-03/M-04/P-08 — [private A/V baseline](evidence/2026-12-20T15-32-21-017Z-mkv-mpeg4-aac.json)
 two files independently decoded. 96 + 288 exact video PTS, SSIM
 0.995634 / 0.997057 and 189 + 564 AAC packet, trim and complete PCM

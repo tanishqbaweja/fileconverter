@@ -34,7 +34,7 @@ await run("curl", ["-fsSL", "--retry", "3", "--max-time", "120", "https://ffmpeg
 assert.equal(sha(await readFile(path.join(dir, "ffmpeg.tar.xz"))), release);
 await run("tar", ["-xf", "ffmpeg.tar.xz"]);
 const text = file => readFile(path.join(root, "media/ffmpeg", file), "utf8");
-const wrapper = specialistSource(await text("within_remux.c"));
+const master = await text("within_remux.c");
 const muxPath = path.join(ff, "libavformat/movenc.c");
 const mov = makeVpxTimelineMuxSource(await readFile(muxPath, "utf8"), await text("patches/mov-fragmented-aac-exact-priming.patch"));
 await writeFile(muxPath, mov.generated);
@@ -45,7 +45,6 @@ for (const name of ["ratecontrol.c", "ratecontrol.h"]) {
   rateControl[name] = sha(changed);
   await writeFile(file, changed);
 }
-await writeFile(path.join(ff, "specialist.c"), wrapper, { flag: "wx" });
 const config = [
   "--cc=emcc", "--cxx=em++", "--ar=emar", "--ranlib=emranlib", "--nm=emnm", "--arch=wasm", "--target-os=none",
   "--enable-cross-compile",
@@ -72,18 +71,26 @@ const link = ["specialist.c", "-I.", "-DWITHIN_VIDEO_THREADS=1", ...libraries,
   "-sALLOW_MEMORY_GROWTH=0", "-sIMPORTED_MEMORY=1", "-sINITIAL_MEMORY=" + heapBytes, "-sMAXIMUM_MEMORY=" + heapBytes,
   "-sSTACK_SIZE=1048576", '-sEXPORTED_FUNCTIONS=["_within_remux"]', '-sEXPORTED_RUNTIME_METHODS=["ccall"]',
   "-Wl,--no-entry", "-o", "../package/within-mkv-mpeg4.mjs"];
-await run("emcc", link, ff);
-await copyFile(path.join(ff, "COPYING.LGPLv2.1"), path.join(out, "LICENSE.LGPLv2.1"));
-await copyFile(path.join(ff, "config_components.h"), path.join(out, "config_components.h"));
-const files = {}, read = async name => {
-  const data = await readFile(path.join(out, name));
-  files[name] = { sha256: sha(data), bytes: data.length };
-  return data;
-};
-checkBinary(await read("within-mkv-mpeg4.wasm"), (await read("within-mkv-mpeg4.mjs")).toString());
-await read("LICENSE.LGPLv2.1");
-await read("config_components.h");
-const proof = { head: process.env.GITHUB_SHA, run: process.env.GITHUB_RUN_ID, sdk, release, config, link, files,
-  wrapper: sha(wrapper), mov: sha(mov.generated), rateControl, heapBytes, publicAcceptance: false };
-await writeFile(path.join(out, "build.json"), JSON.stringify(proof, null, 2) + "\n", { flag: "wx" });
-console.log(JSON.stringify(proof));
+// Identical libraries and encoder settings; only vary the block decisions.
+for (const decisions of ["rd", "trellis"]) {
+  const output = path.join(out, decisions);
+  await mkdir(output);
+  const wrapper = specialistSource(master, decisions);
+  await writeFile(path.join(ff, "specialist.c"), wrapper, { flag: decisions === "rd" ? "wx" : "w" });
+  const args = [...link.slice(0, -1), "../package/" + decisions + "/within-mkv-mpeg4.mjs"];
+  await run("emcc", args, ff);
+  await copyFile(path.join(ff, "COPYING.LGPLv2.1"), path.join(output, "LICENSE.LGPLv2.1"));
+  await copyFile(path.join(ff, "config_components.h"), path.join(output, "config_components.h"));
+  const files = {}, read = async name => {
+    const data = await readFile(path.join(output, name));
+    files[name] = { sha256: sha(data), bytes: data.length };
+    return data;
+  };
+  checkBinary(await read("within-mkv-mpeg4.wasm"), (await read("within-mkv-mpeg4.mjs")).toString());
+  await read("LICENSE.LGPLv2.1");
+  await read("config_components.h");
+  const proof = { head: process.env.GITHUB_SHA, run: process.env.GITHUB_RUN_ID, sdk, release, config, link: args, files,
+    decisions, wrapper: sha(wrapper), mov: sha(mov.generated), rateControl, heapBytes, publicAcceptance: false };
+  await writeFile(path.join(output, "build.json"), JSON.stringify(proof, null, 2) + "\n", { flag: "wx" });
+  console.log(JSON.stringify(proof));
+}

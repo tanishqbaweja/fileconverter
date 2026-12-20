@@ -8,6 +8,19 @@ import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
 const profile = conversionProfiles.find(p => p.id === "mkv-to-mp4");
 const gate = JSON.parse(await readFile("evidence/2026-11-16-mkv-publication-hold.json"));
+test("production Chrome rendered the current hold, video-only fallback and trim limitation", async () => {
+  const bytes = await readFile("evidence/2026-12-20T15-36-38-482Z-mkv-publication-ui.json");
+  assert.equal(sha(bytes), "aca51f2069860aba0480071def5f1cc49d2cbf6e36a59b19a9a73e494986c7e9");
+  const r = JSON.parse(bytes);
+  assert.equal(r.status, "passed-headless-selector-only-not-conversion-acceptance");
+  assert.ok(r.publicWarning.includes(profile.publicationHold.reason));
+  assert.match(r.publishedAudioPlan, /^EXCLUDE[\s\S]*AAC/);
+  assert.ok(r.audioTrimLimitationShown && r.originalMovBlocked && r.ownedRuntimeRemoved);
+  assert.deepEqual(r.originalBefore, r.originalAfter);
+  assert.deepEqual(r.forbiddenRequests, []);
+  assert.equal(r.publishedRoutes, conversionProfiles.filter(isPublishedProfile).length);
+  assert.equal(r.conversions, 0);
+});
 test("timestamp-defective MKV copy route is withheld but remains available to explicit private qualification", () => {
   assert.equal(profile.public, false); assert.equal(profile.automatedTestStatus, "failed");
   assert.equal(profile.maxTestedBytes, gate.historicalPublicEvidence.maxTestedBytes);

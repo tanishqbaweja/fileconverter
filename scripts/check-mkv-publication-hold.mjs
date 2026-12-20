@@ -208,6 +208,13 @@ try {
   assert.ok(await page.getByTestId("convert-button").isDisabled());
   await select.selectOption("mkv-to-mp4-mpeg4");
   assert.equal(await select.inputValue(), "mkv-to-mp4-mpeg4");
+  report.publicWarning = await notice.innerText();
+  assert.match(report.publicWarning, /382\.5 MiB.*9\.51 GB.*without audio/);
+  report.publishedAudioPlan = await page.getByTestId("media-plan-stream-1").innerText();
+  assert.match(report.publishedAudioPlan, /exclude.*AAC/is);
+  await select.selectOption("mkv-to-m4a");
+  await page.getByText(/Startup trim is preserved when declared/).first().waitFor({ state: "attached" });
+  report.audioTrimLimitationShown = true;
   await page.goto(server.baseURL + "/?test=1&directory=1");
   await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
   report.privateSelection = await selectOwnedLocalBrowserFile(page, fixture, runtime.directory);

@@ -760,8 +760,21 @@ For a single MKV, the public selector waits for stream inspection. It can
 suggest a published container copy only if every detected video and audio
 track can be copied and the input is within the recorded test size. If no
 such suggestion is available, choose the destination explicitly and review
-the exclusions. MP4 with MPEG-4 Part 2 re-encodes the video; audio extraction
-omits it. Neither is a lossless substitute for MKV → MP4.
+the exclusions. The public MPEG-4 Part 2 MP4 re-encodes the first video
+stream **without audio**. M4A extracts AAC **without video**. Neither is
+a lossless substitute for MKV → MP4. The [selector check](evidence/2026-12-20T15-36-38-482Z-mkv-publication-ui.json)
+verifies these disclosures against the full original.
+
+The [private MPEG-4 + AAC experiment](evidence/2026-12-20T15-32-21-017Z-mkv-mpeg4-aac.json)
+uses the production worker with a separately compiled CPU-only engine.
+The worker decodes H.264 or HEVC and encodes MPEG-4 Part 2; FFmpeg
+interleaves the original AAC packets with the encoded video in fragmented
+MP4. Its 96 MiB Wasm memory cannot grow. One 256 KiB input buffer is
+reused through seeks, with one outstanding destination operation. This
+requires JSPI and is restricted to localhost, a test directory and a
+separately staged static package. It cannot select the public engine as
+a fallback. The initial files passed timing and audio validation but
+exceeded the 2 Mbit/s video target. This is not a public profile.
 
 MKV → MOV is restricted to H.264 video and AAC audio. On the full original
 the HEVC writer produced a real 2,962,151,451-byte QuickTime file, but shifted

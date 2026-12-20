@@ -21,7 +21,16 @@ export const specialistQuery = "/?test=1&directory=1&mkv-direct=mpeg4-aac";
 const sha = data => createHash("sha256").update(data).digest("hex");
 const assets = ["within-mkv-mpeg4.mjs", "within-mkv-mpeg4.wasm"];
 const prefix = "engines/remux-qualification/";
-const run = "50643700411", head = "d71d9377fc46a7a421f517df2e66553f4912fe22";
+// Diagnostic for these two fixed, busy sources at default settings. The
+// bitrate is a video-stream target, never inferred from total MP4 bytes.
+export function checkMpeg4RateAndQuality(video, ssim) {
+  const target = 2_000_000, actual = Number(video.bit_rate);
+  assert.ok(Number.isSafeInteger(actual) && actual > 0);
+  assert.ok(Number.isFinite(ssim) && ssim >= 0 && ssim <= 1);
+  const rateError = Math.abs(actual - target) / target;
+  return { target, actual, rateError, rateWithin15Percent: rateError <= 0.15, ssimAtLeast098: ssim >= 0.98 };
+}
+const run = "50644692727", head = "be18fb3d2a3f05fc99ef5bc64f00f7e63f1597b1";
 export async function stageMpeg4(root, directory) {
   const cache = path.join(root, "work", "mkv-mpeg4-" + run);
   assert.equal(await realpath(cache), cache);
@@ -32,8 +41,12 @@ export async function stageMpeg4(root, directory) {
     return readFile(file);
   }
   const manifest = await bounded("build.json", 16384);
-  assert.equal(sha(manifest), "0735b35f4f5b2b8a095495ea0568d6701156f6386383151008d2635a34b18dfd");
+  assert.equal(sha(manifest), "28e8cdd8a4ce4799c0bfc08d33ad837e4284f1c5f8be9871e89236b719870df0");
   const build = JSON.parse(manifest);
+  assert.deepEqual(build.rateControl, {
+    "ratecontrol.c": "aaea6b7ac7a85f1422d3469658c2e8b6ca593434ca95ef58ccd358ebb2b4ee04",
+    "ratecontrol.h": "93393b87915844908a5ac2415bab61da6627c40934346fa68ea569a6e08d45b7",
+  });
   assert.deepEqual([build.run, build.head, build.heapBytes, build.publicAcceptance], [run, head, heapBytes, false]);
   assert.equal(sha(specialistSource(await readFile(path.join(root, "media/ffmpeg/within_remux.c"), "utf8"))), build.wrapper);
   assert.equal(build.mov, "26b81d801f494d98e17300e78aa6fed8d84085e175556ad14f0cff8f07c88feb");
@@ -108,8 +121,8 @@ async function validate(runtime, original, input, file, job) {
   assert.equal(v.pts.count, Number(vin.nb_read_packets));
   assert.equal(v.pts.count, Number(video.nb_read_frames));
   assert.ok(v.pts.maxErrorSeconds <= 0.001 + 1e-12);
-  assert.ok(v.ssim >= 0.98, "Decoded video SSIM below 0.98");
-  v.passed = true;
+  v.quality = checkMpeg4RateAndQuality(video, v.ssim);
+  v.passed = v.quality.rateWithin15Percent && v.quality.ssimAtLeast098;
 }
 
 export async function checkMpeg4({ page, profile, runtime, report, samples, drain }) {
@@ -182,5 +195,11 @@ export async function checkMpeg4({ page, profile, runtime, report, samples, drai
       job.cleanupAboveIdleMiB = (job.after.privateBytes - report.loaded.privateBytes) / 1048576;
       assert.ok(job.cleanupAboveIdleMiB <= 96);
     }
+  }
+  // Keep independent quality failures for both cases. Safety, privacy,
+  // cleanup and structural assertions still abort the run immediately.
+  for (const j of report.jobs) {
+    assert.ok(j.validation.passed, j.sourceCodec + ": bitrate or decoded picture quality failed: " +
+      JSON.stringify({ ssim: j.validation.ssim, ...j.validation.quality }));
   }
 }

@@ -1,5 +1,29 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **MKV MPEG-4 Part 2 + AAC private browser experiment**.
+Headless installed Chrome 159, without browser service changes. No Docker.
+Shipping video-only route unchanged. [Public check](evidence/2026-12-20T15-36-38-482Z-mkv-publication-ui.json)
+confirms the final 9.51 GB failure notice, AAC exclusion, M4A trim
+limitation, protected source identity and 402 public profiles.
+
+- [Failed configure](https://github.com/tanishqbaweja/fileconverter/actions/runs/50643439849):
+  no engine. [Explicit cross-compile](https://github.com/tanishqbaweja/fileconverter/actions/runs/50643700411)
+  succeeded. Private JSPI FFmpeg 8.1.2, one codec thread, 96 MiB fixed.
+- [Initial check](evidence/2026-12-20T15-30-31-400Z-mkv-mpeg4-aac.json): complete H.264 case;
+  HEVC file exceeded the 8 MiB small-output validator. No credit. Added
+  a separate two-filename, 32 MiB binding using the same identity and
+  sampled byte checks and existing bounded timeline reader.
+- [Two actual saves](evidence/2026-12-20T15-32-21-017Z-mkv-mpeg4-aac.json): 640×360 H.264 and
+  1280×720 HEVC to MPEG-4 Part 2 at source dimensions; 96/288 decoded
+  pictures, zero PTS error, 0.995634/0.997057 SSIM. AAC: original
+  payloads, timing within one source tick, 1,024-sample skip and complete
+  PCM hashes for both tracks. 0.427/3.089 s; complete-tree private
+  increases 201.566/200.938 MiB. **Rejected despite the fixture pass
+  label**: FFprobe measured video at 2,964,907/9,516,515 bit/s for
+  2,000,000 requested. The private 60 kHz clock was treated as a frame
+  count by [the pinned rate controller](https://github.com/FFmpeg/FFmpeg/blob/n8.1.2/libavcodec/ratecontrol.c).
+  No rate or public acceptance. No retained media, no forbidden requests.
+
 2026-12-20 UTC **MKV → M4A, AAC stream copy with a declared initial delay**.
 [Graph](evidence/2026-12-20T15-05-59-196Z-m4a-original-summary.html) ·
 [CSV](evidence/2026-12-20T15-05-59-196Z-m4a-original-summary.csv) ·

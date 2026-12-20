@@ -30,7 +30,8 @@ export function rateControlClock(file, source) {
   return source.replace(before, () => after);
 }
 
-export function specialistSource(master) {
+export function specialistSource(master, decisions = "simple") {
+  assert.ok(["simple", "rd", "trellis"].includes(decisions));
   const parent = makeVpxTimelineSource(master, { masterSource: true });
   assert.equal(parent.generatedSha256, "447d8d0d2e666dcc489f077babe9f32f8ca360d9bca6f276238f192de3c6df43");
   const entry = parent.generated.indexOf("EMSCRIPTEN_KEEPALIVE\nint within_remux(");
@@ -41,6 +42,11 @@ export function specialistSource(master) {
     assert.equal(source.split(before).length, 2, before);
     source = source.replace(before, () => after);
   };
+  if (decisions !== "simple") {
+    replace("  encoder->max_b_frames = 0;",
+      "  encoder->max_b_frames = 0;\n  encoder->mb_decision = FF_MB_DECISION_RD;" +
+      (decisions === "trellis" ? "\n  encoder->trellis = 1;" : ""));
+  }
   replace("  output_stream->sample_aspect_ratio = encoder->sample_aspect_ratio;",
     `  output_stream->sample_aspect_ratio = encoder->sample_aspect_ratio;
   output_stream->disposition = input_stream->disposition;
