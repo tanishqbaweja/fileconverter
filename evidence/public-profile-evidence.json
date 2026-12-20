@@ -3424,6 +3424,24 @@
       }
     },
     {
+      "profileId": "mkv-to-srt",
+      "maxTestedBytes": 2958573265,
+      "repeatableEvidence": {
+        "report": "2026-12-20T17-40-34-029Z-mkv-to-srt-stress.json",
+        "reportSha256": "b05f62a54f9f4aa7231a3e8a056724d6fb8925c5abb06e8b1434ba8d9c9c0d6d",
+        "runs": 3,
+        "sourceBytes": 2958573265,
+        "incrementalPrivateMiB": 164.0390625
+      },
+      "maximumSizeEvidence": {
+        "report": "2026-12-20T17-40-34-029Z-mkv-to-srt-stress.json",
+        "reportSha256": "b05f62a54f9f4aa7231a3e8a056724d6fb8925c5abb06e8b1434ba8d9c9c0d6d",
+        "runs": 3,
+        "sourceBytes": 2958573265,
+        "incrementalPrivateMiB": 164.0390625
+      }
+    },
+    {
       "profileId": "mkv-to-wav",
       "maxTestedBytes": 2958573265,
       "repeatableEvidence": {

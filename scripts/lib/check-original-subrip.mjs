@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
+import { mkdir } from "node:fs/promises";
+import path from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { boundedNativeLines } from "./bounded-native-lines.mjs";
 import { bindProtectedSubripBacking, assertOpfsOutputValidationBackingUnchanged } from "./opfs-output-validation-backing.mjs";
@@ -211,4 +213,101 @@ export async function checkOriginalSubrip({ runtime, original, baseURL, page, pr
     console.log(JSON.stringify({ job: i + 1, elapsedMs: job.metrics.elapsedMs, bytes: job.metrics.outputBytes,
       peak: job.observedPeakMiB, cleanup: job.cleanupAboveIdleMiB, validated: job.validation.passed }));
   }
+}
+
+// Normal selector, no test query parameters or test state. Only the OS
+// save dialog is replaced by a handle in the owned local browser profile.
+export async function checkPublicSubrip({ page, profile, report, samples, drain, original, root, stamp }) {
+  await page.getByTestId("file-input").waitFor();
+  assert.equal(new URL(page.url()).search, "");
+  assert.equal(await page.evaluate(() => typeof window.__WITHIN_TEST__), "undefined");
+  report.loaded = await settleTree(drain, samples);
+  const job = { selection: await selectExactLocalOriginal(page, original) };
+  report.jobs = [job];
+  await page.getByTestId("mkv-destination-choice").waitFor();
+  const select = page.getByTestId("format-select"), button = page.getByTestId("convert-button");
+  assert.equal(await select.inputValue(), "");
+  await select.selectOption("mkv-to-srt");
+  const track = page.getByTestId("timed-text-track-select");
+  await track.waitFor();
+  job.choices = await track.locator("option").allTextContents();
+  assert.deepEqual(job.choices, ["Choose a track", "Stream 3 · track 3 · en"]);
+  assert.equal(await track.inputValue(), "");
+  assert.ok(await button.isDisabled());
+  await track.selectOption("3");
+  assert.ok(await button.isDisabled());
+  await page.getByText("This saves subtitles only.", { exact: false }).waitFor();
+  const search = page.getByRole("searchbox", { name: "Search supported formats", exact: true });
+  await search.fill("mkv-to-srt");
+  const card = page.locator('#catalogue-results article[data-profile-id="mkv-to-srt"]');
+  report.catalogue = await card.innerText();
+  assert.match(report.catalogue, /SubRip|SRT/i);
+  const picker = page.getByRole("button", { name: /Choose destination file/ });
+  await page.evaluate(async n => {
+    const dir = await navigator.storage.getDirectory();
+    if (!(await dir.entries().next()).done) throw new Error("Unexpected existing output in owned profile");
+    let attempts = 0;
+    Object.defineProperty(window, "showSaveFilePicker", { configurable: true, value: async options => {
+      if (!options.suggestedName.endsWith(".srt")) throw new Error("Wrong file type");
+      if (++attempts === 1) throw new DOMException("Picker cancelled", "AbortError");
+      return dir.getFileHandle(n, { create: true });
+    } });
+  }, name);
+  try {
+    await picker.click();
+    assert.ok(await button.isDisabled());
+    await picker.click();
+    await page.getByRole("button", { name: /test\.srt/ }).waitFor();
+    assert.ok(await button.isEnabled());
+    report.retriedPicker = true;
+    const dir = path.join(root, "output/playwright", stamp + "-subrip");
+    await mkdir(dir, { recursive: true });
+    await track.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(dir, "track.png") });
+    report.screenshot = path.relative(root, path.join(dir, "track.png"));
+    await drain();
+    job.start = Date.now();
+    await button.click();
+    for (;;) {
+      await pause(175);
+      const before = samples.length;
+      await drain();
+      for (const s of samples.slice(before)) if (Date.parse(s.timestamp) >= job.start)
+        assert.ok(s.processes && s.privateBytes - report.blank.privateBytes <= 250 * 1048576);
+      if (/Convert again/.test(await button.innerText())) break;
+      assert.ok(Date.now() - job.start < 60000);
+    }
+    job.end = Date.now();
+    report.conversions++;
+    const binding = await bindProtectedSubripBacking(page, profile, name, 186087);
+    job.binding = binding.proof;
+    try {
+      const hash = createHash("sha256");
+      for await (const data of createReadStream(binding.file, { highWaterMark: 16384 })) hash.update(data);
+      job.sha256 = hash.digest("hex");
+      assert.equal(job.sha256, "1a99be62f6be4c826fd18c01324b2226ed788ada80e9b0857356a6bd05d2d130");
+    } finally { await assertOpfsOutputValidationBackingUnchanged(binding); }
+  } finally {
+    if (job.start && !job.end) {
+      const cancel = page.getByRole("button", { name: "Cancel safely", exact: true });
+      if (await cancel.isVisible()) {
+        await cancel.click();
+        await cancel.waitFor({ state: "hidden", timeout: 15000 });
+      }
+    }
+    job.outputRemoved = await page.evaluate(async n => {
+      const dir = await navigator.storage.getDirectory();
+      for await (const [key, entry] of dir.entries()) {
+        if (key !== n || entry.kind !== "file") throw new Error("Unexpected output");
+        await dir.removeEntry(n);
+      }
+      return (await dir.entries().next()).done;
+    }, name);
+    assert.ok(job.outputRemoved);
+    job.after = await settleTree(drain, samples);
+    job.cleanupAboveIdleMiB = (job.after.privateBytes - report.loaded.privateBytes) / 1048576;
+    if (job.end) job.memory = summarizeProtectedWindow(samples, job, report.blank.privateBytes);
+    assert.ok(job.cleanupAboveIdleMiB <= 96);
+  }
+  assert.equal(job.memory.unavailableSamples, 0);
 }

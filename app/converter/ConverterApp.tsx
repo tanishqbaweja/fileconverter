@@ -7,7 +7,7 @@ import { createVpxCompiledCoreSlot } from "../../lib/vpx-compiled-core";
 import { createMpeg2CompiledCoreSlot } from "../../lib/mpeg2-compiled-core";
 import { MPEG2_JOB_PROFILE } from "../../lib/mpeg2-stage-policy";
 import { acquireOpfsActivity, batchUsesOpfs, describeOpfsSweep, sweepOpfsTemporaryStorage, usesStagedOutput } from "../../lib/opfs-activity";
-import { isTimedTextPickerQualification, isTimedTextQualification, timedTextTrackChoices, TIMED_TEXT_QUALIFICATION_INPUTS } from "../../lib/timed-text-qualification";
+import { isTimedTextPickerQualification, isTimedTextQualification, MKV_SUBRIP_ID, MKV_SUBRIP_LIMIT, timedTextTrackChoices, TIMED_TEXT_QUALIFICATION_INPUTS } from "../../lib/timed-text-qualification";
 import { CORRECTED_DIRECT_MKV_BORROW_QUERY_VALUE, CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE, CORRECTED_DIRECT_MKV_PROFILE, CORRECTED_DIRECT_MKV_QUERY, CORRECTED_DIRECT_MKV_WINDOW_QUERY_VALUE } from "../../lib/mkv-corrected-direct-qualification";
 import { MKV_MPEG4_AAC_PROFILE, privateMkvMpeg4Preview } from "../../lib/mkv-mpeg4-aac-qualification";
 import { MKV_HEVC_ID, mkvHevcSizeProblem } from "../../lib/mkv-hevc-limit";
@@ -542,13 +542,15 @@ export function ConverterApp() {
   }, [inputFormat, testMode, inspections, mediaBatch]);
   const hevcSizeProblem = useMemo(() => inputFormat === "mkv"
     ? mkvHevcSizeProblem(batchFiles) : null, [inputFormat, batchFiles]);
+  const subripTooLarge = inputFormat === "mkv" && !!file && file.size > MKV_SUBRIP_LIMIT;
   const profiles = useMemo(() => {
     const base = availableProfiles(inputFormat);
     const available = testMkvMpeg4Aac ? base.map(privateMkvMpeg4Preview) : base;
     return available.filter(profile =>
+      !(subripTooLarge && profile.id === MKV_SUBRIP_ID) &&
       !(movProblem && profile.id === "mkv-to-mov") &&
       !(hevcSizeProblem && profile.id === MKV_HEVC_ID));
-  }, [availableProfiles, inputFormat, movProblem, hevcSizeProblem, testMkvMpeg4Aac]);
+  }, [availableProfiles, inputFormat, movProblem, hevcSizeProblem, subripTooLarge, testMkvMpeg4Aac]);
   const requestedProfile = useMemo(() => {
     if (requestedRoute.id === null && inputFormat === "mkv" && mediaBatch && inspections)
       return initialMkvBatchProfile(profiles, inspections, batchFiles);
@@ -568,7 +570,8 @@ export function ConverterApp() {
   const selectedProfile = automaticRoute?.profile ?? requestedProfile;
   const profileId = selectedProfile?.id ?? null;
   const automaticRouteNotice = automaticRoute?.reason ?? null;
-  const isTimedTextJob = timedTextQualification && isTimedTextQualification(selectedProfile?.id);
+  const isTimedTextJob = selectedProfile?.id === MKV_SUBRIP_ID ||
+    (timedTextQualification && isTimedTextQualification(selectedProfile?.id));
   const timedTextChoices = timedTextSource && timedTextSource.file === file ? timedTextSource.choices : [];
   const selectedTimedTextTrackId = isTimedTextJob && timedTextSelection && timedTextSelection.file === file &&
     timedTextChoices.some(choice => choice.id === timedTextSelection.id) ? timedTextSelection.id : undefined;
@@ -654,8 +657,8 @@ export function ConverterApp() {
         if (cancelled) return;
         const inspection = results?.[0];
         setMediaInspection(results ? { files: batchFiles, results } : null);
-        if (timedTextQualification && inspection?.streams &&
-            (inputFormat === "mkv" || TIMED_TEXT_QUALIFICATION_INPUTS.some(format => format === inputFormat)))
+        if (inspection?.streams && (inputFormat === "mkv" ||
+            (timedTextQualification && TIMED_TEXT_QUALIFICATION_INPUTS.some(format => format === inputFormat))))
           setTimedTextSource({ file, choices: timedTextTrackChoices(inspection.streams, inputFormat === "mkv") });
         setSourceStructuredInspection(structuredInspection);
         setSourceImageInspection(imageInspection);
@@ -1463,7 +1466,7 @@ export function ConverterApp() {
     selectedProfile?.engine === "ffmpeg-audio" ||
     selectedProfile?.engine === "ffmpeg-video";
   const { percent: progress, estimatedRemainingMs, saving, committing, saveBytesPerSecond } = describeJobProgress({
-    metrics, state: jobState, kind: mediaProfile ? "media" : isTimedTextJob ? "unknown" : "bytes",
+    metrics, state: jobState, kind: mediaProfile ? "media" : isTimedTextJob && profileId !== MKV_SUBRIP_ID ? "unknown" : "bytes",
     sourceBytes: file?.size, savedFiles: batchCompleted, totalFiles: batchFiles.length,
   });
   const progressText = progress === null
@@ -2000,6 +2003,9 @@ export function ConverterApp() {
           {file && hevcSizeProblem ? (
             <p className="warning" role="status" data-testid="mkv-hevc-size-limit">{hevcSizeProblem}</p>
           ) : null}
+          {subripTooLarge ? (
+            <p className="warning" role="status">SRT subtitle extraction is limited to one MKV up to 2,958,573,265 bytes.</p>
+          ) : null}
 
           {file && svgRasterizationWithheld ? (
             <div className="honesty-note" role="status" data-testid="svg-qualification-notice">
@@ -2440,6 +2446,7 @@ export function ConverterApp() {
               {isTimedTextJob ? (
                 <fieldset className="conversion-plan">
                   <legend>{inputFormat === "mkv" ? "Matroska SubRip track" : "MPEG-4 Timed Text track"}</legend>
+                  {inputFormat === "mkv" ? <p>This saves subtitles only. Video, audio, other tracks and attachments stay in the original file.</p> : null}
                   {batchFiles.length !== 1 ? <p>Choose one source file for subtitle extraction.</p>
                     : sourceInspectionStatus === "inspecting" ? <p>Inspecting subtitle tracks…</p>
                     : timedTextChoices.length ? (

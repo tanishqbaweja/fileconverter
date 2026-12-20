@@ -19,7 +19,7 @@ import {
   DEFAULT_VIDEO_CONVERSION_OPTIONS,
 } from "../lib/media-conversion-options";
 import { MPEG2_JOB_PROFILE, estimateMpeg2StageBytes } from "../lib/mpeg2-stage-policy";
-import { isTimedTextQualification, MKV_SUBRIP_ID, requirePrivateTimedTextSelection } from "../lib/timed-text-qualification";
+import { isTimedTextQualification, MKV_SUBRIP_ID, requirePrivateTimedTextSelection, requireSubripSelection } from "../lib/timed-text-qualification";
 import { requireCorrectedDirectMkvBorrowedWrites, requireCorrectedDirectMkvInputWindow, requireCorrectedDirectMkvQualification, requireMkvOutputPipeline } from "../lib/mkv-corrected-direct-qualification";
 import { qualifyMkvMpeg4Aac } from "../lib/mkv-mpeg4-aac-qualification";
 import { isVpxDecoderProfile, validateVpxVideoOptions, assertVpxSource, estimateVpxStageBytes } from "../lib/vpx-decoder-policy";
@@ -3974,8 +3974,10 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
   try {
     const isMpeg2Job = profileId === MPEG2_JOB_PROFILE;
     const isVpxJob = isVpxDecoderProfile(profileId);
-    const isTimedTextJob = isTimedTextQualification(profileId);
-    const timedTextTrackId = isTimedTextJob
+    const isTimedTextJob = profileId === MKV_SUBRIP_ID || isTimedTextQualification(profileId);
+    const timedTextTrackId = profileId === MKV_SUBRIP_ID
+      ? requireSubripSelection(message.timedTextTrackId, file.size, message.destination.mode)
+      : isTimedTextJob
       ? requirePrivateTimedTextSelection(workerScope.location.hostname, message.timedTextTrackId, message.destination.mode)
       : undefined;
     const correctedDirectMkv = requireCorrectedDirectMkvQualification(message.correctedDirectMkv, workerScope.location.hostname, profileId, message.destination.mode);

@@ -1,5 +1,31 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **MKV → SubRip (SRT) published, 403 profiles.**
+[Graph](evidence/2026-12-20T17-40-34-029Z-mkv-to-srt-stress.html) · [CSV](evidence/2026-12-20T17-40-34-029Z-mkv-to-srt-stress.csv) ·
+[Stress JSON](evidence/2026-12-20T17-40-34-029Z-mkv-to-srt-stress.json) · [Public-page save](evidence/2026-12-20T17-52-09-651Z-mkv-subrip-picker.json).
+
+- At `e8266902` three same-session saves, two recovery saves and one fresh
+  save on 2,958,573,265 B: all 186,087 B, 2.484–5.922 s. Seven total
+  saves including the later normal-page picker check. No video output.
+- All 2,590 physical cue payloads and clocks match FFprobe source packets,
+  including 902 CR bytes. Separate parsed SRT verification matches
+  the corresponding LF-normalized reader view. Only hashes are retained.
+- The first build rejected seven trailing zero bytes; next normalized
+  CRLF incorrectly; the unwindowed byte-preserving build stalled with
+  incomplete memory coverage. All three failures remain in REMAINING_WORK.
+  Updated reader: 8 MiB physical slices, one 256 KiB BYOB buffer, one
+  ≤32 KiB write, no Wasm. Cancellation after 32,746 B and rejected write
+  left empty or absent files. Both recovery saves matched.
+- 235 active samples, none missing, 164.039 MiB peak, worst stable
+  cleanup +60.234 MiB. Public page: picker cancellation/retry and save
+  in 5.131 s click to UI completion, 47 valid samples, 183.801 MiB,
+  cleanup +45.773 MiB. No forbidden requests or retained outputs.
+  Headless Chrome 159 using an owned picker adapter. Original hash intact.
+  Offline replay: `node scripts/report-mkv-subrip.mjs --check`.
+- Release checks: production build, TypeScript, scoped lint (zero
+  warnings), 345 regression checks, public manifest and complete retained
+  evidence audit passed. Not a rerun of every historical Chrome profile.
+
 2026-12-20 UTC **MKV → raw HEVC release guard**. [Chrome 159](evidence/2026-12-20T17-20-04-267Z-mkv-publication-ui.json)
 confirmed the earlier 148,952,609-byte size is an enforced limit. The
 selector omits this option for the original and explains the limit.
@@ -16051,8 +16077,8 @@ Updated 2026-11-16 from the capability registry, retained successful Chrome stre
 
 ## Current totals
 
-- Public passed conversion profiles: **402**
-- Public profiles with retained successful Chrome stress evidence: **402**
+- Public passed conversion profiles: **403**
+- Public profiles with retained successful Chrome stress evidence: **403**
 - PDF profiles: **0** (intentionally prohibited)
 
 ## Active optimization log
@@ -16721,6 +16747,7 @@ or unchanged native rebuild. See evidence/2026-10-22-vpx-first-volume-observer-f
 | mkv-to-ogg | 222,125,242 | 3 | 106,739 | 0.39 s–0.70 s | 191.1 MiB | 32.0 MiB | read 262,144 B / write 3,533 B | passed |
 | mkv-to-ogv | 136,906,650 | 3 | 137,218,724 | 1.13 s–1.16 s | 211.3 MiB | 32.0 MiB | read 262,144 B / write 64,258 B | passed |
 | mkv-to-opus | 222,942,211 | 3 | 922,267 | 0.40 s–0.74 s | 207.8 MiB | 32.0 MiB | read 262,144 B / write 15,406 B | passed |
+| mkv-to-srt | 2,958,573,265 | 3 | 186,087 | 2.48 s–4.09 s | 156.1 MiB | 0 MiB | read 262,144 B / write ≤32,768 B | passed |
 | mkv-to-wav | 2,958,573,265 | 3 | 7,107,834,734 | 156.72 s–161.53 s | 178.0 MiB | 32.0 MiB | read 262,144 B / write 24,576 B | passed |
 | mkv-to-webm | 2,958,573,265 | 3 | 921,524,214 | 2682.01 s–2687.09 s | 208.8 MiB | 80.0 MiB | read 262,144 B / write 262,144 B | passed |
 | mkv-to-webm-av1 | 170,427,228 | 3 | 170,426,113 | 1.42 s–1.79 s | 206.7 MiB | 32.0 MiB | read 262,144 B / write 262,144 B | passed |
@@ -17237,6 +17264,7 @@ These are not public passed profiles. Historical measurements are retained, not 
 | mkv-to-ogg | video | ffmpeg-remux | stream-copy | 222,125,242 B | 3-run Chrome report |
 | mkv-to-ogv | video | ffmpeg-remux | stream-copy | 136,906,650 B | 3-run Chrome report |
 | mkv-to-opus | video | ffmpeg-remux | stream-copy | 222,942,211 B | 3-run Chrome report |
+| mkv-to-srt | video | subtitle-stream | stream | 2,958,573,265 B | 3-run Chrome report |
 | mkv-to-wav | video | ffmpeg-audio | re-encode | 2,958,573,265 B | 3-run Chrome report |
 | mkv-to-webm | video | ffmpeg-video | re-encode | 2,958,573,265 B | 3-run Chrome report |
 | mkv-to-webm-av1 | video | ffmpeg-remux | stream-copy | 222,942,211 B | 3-run Chrome report |

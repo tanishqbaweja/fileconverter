@@ -2,7 +2,8 @@ import type { SourceStreamInspection } from "./media-source-inspection";
 
 export const TIMED_TEXT_QUALIFICATION_INPUTS = ["mp4", "mov", "3gp"] as const;
 export const MKV_SUBRIP_ID = "mkv-to-srt";
-export const TIMED_TEXT_QUALIFICATION_PROFILES = [...TIMED_TEXT_QUALIFICATION_INPUTS.map(input => `${input}-to-vtt`), MKV_SUBRIP_ID];
+export const MKV_SUBRIP_LIMIT = 2_958_573_265;
+export const TIMED_TEXT_QUALIFICATION_PROFILES = TIMED_TEXT_QUALIFICATION_INPUTS.map(input => `${input}-to-vtt`);
 
 function isLoopback(hostname: string): boolean {
   return hostname === "127.0.0.1" || hostname === "localhost" || hostname === "[::1]";
@@ -21,6 +22,14 @@ export function isTimedTextQualification(profileId?: string | null): boolean {
 
 export function isTimedTextTrackId(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value > 0 && value <= 0xffffffff;
+}
+
+export function requireSubripSelection(value: unknown, bytes: number, destination: string): number {
+  if (!Number.isSafeInteger(bytes) || bytes < 8 || bytes > MKV_SUBRIP_LIMIT)
+    throw new Error("SubRip extraction requires one MKV file up to 2,958,573,265 bytes.");
+  if (!isTimedTextTrackId(value)) throw new Error("Choose a SubRip track from this Matroska file.");
+  if (destination !== "handle" && destination !== "opfs-test") throw new Error("SubRip extraction requires a direct destination.");
+  return value;
 }
 
 export function requirePrivateTimedTextSelection(hostname: string, value: unknown, destinationMode: string): number {

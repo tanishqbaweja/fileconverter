@@ -20,7 +20,7 @@ import { checkedOriginal, checkProtectedMov, settleTree } from "./lib/protected-
 import { checkElementaryVideo, prepareElementaryVideo } from "./lib/check-elementary-video.mjs";
 import { checkMediaBatch, prepareMediaBatch } from "./lib/check-media-batch.mjs";
 import { checkOriginalM4a } from "./lib/check-original-m4a.mjs";
-import { checkOriginalSubrip } from "./lib/check-original-subrip.mjs";
+import { checkOriginalSubrip, checkPublicSubrip } from "./lib/check-original-subrip.mjs";
 import { checkMpeg4, stageMpeg4, verifyMpeg4, specialistQuery } from "./lib/check-mkv-mpeg4-aac.mjs";
 import { checkOriginalMpeg4, originalJournal, requireMpeg4Recovery } from "./lib/check-mkv-mpeg4-original.mjs";
 import { selectExactLocalOriginal } from "./lib/mpeg2-original-gate.mjs";
@@ -33,7 +33,7 @@ import { isCompatibilityStaticPath } from "./lib/installed-compatibility-plan.mj
 const root = path.resolve(import.meta.dirname, ".."), stamp = new Date().toISOString().replaceAll(/[:.]/g, "-");
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
 const runMov = process.argv[2] === "--original-mov";
-const subrip = /^--subrip-(original|fresh|recovery)$/.exec(process.argv[2] ?? "")?.[1];
+const subrip = /^--subrip-(original|fresh|recovery|picker)$/.exec(process.argv[2] ?? "")?.[1];
 const elementary = process.argv[2] === "--elementary-video";
 const m4a = process.argv[2] === "--m4a-batch";
 const fresh = /^--m4a-clean=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
@@ -185,8 +185,11 @@ try {
     assert.equal(page.url(), "about:blank");
     report.blank = await settleTree(drain, samples);
     await context.addInitScript(`window.__WITHIN_AUDIO_VALIDATION_CHUNK__=(${encodeBoundedValidationChunk.toString()});`);
-    await page.goto(server.baseURL + (mediaBatch ? "/" : mpeg4 ? specialistQuery : "/?test=1&directory=1"));
-    if (mediaBatch) {
+    await page.goto(server.baseURL + (mediaBatch || subrip === "picker" ? "/" : mpeg4 ? specialistQuery : "/?test=1&directory=1"));
+    if (subrip === "picker") {
+      await checkPublicSubrip({ page, profile, report, samples, drain, original, root, stamp });
+      report.status = "passed-public-mkv-subrip-adapted-picker";
+    } else if (mediaBatch) {
       await checkMediaBatch({ runtime, page, profile, report, samples, drain, baseURL: server.baseURL });
       report.status = "passed-media-batch-preflight-and-save";
     } else {
@@ -237,7 +240,7 @@ try {
   await search.fill("mkv-to-mp4");
   await page.waitForFunction(() => ![...document.querySelectorAll("#catalogue-results article")].some(n => n.dataset.profileId === "mkv-to-mp4"));
   assert.equal(await page.locator('#catalogue-results article[data-profile-id="mkv-to-mp4"]').count(), 0);
-  report.publishedRoutes = conversionProfiles.filter(isPublishedProfile).length; assert.equal(report.publishedRoutes, 402);
+  report.publishedRoutes = conversionProfiles.filter(isPublishedProfile).length; assert.equal(report.publishedRoutes, 403);
   const screenshots = path.join(root, "output/playwright", stamp + "-mkv-publication-hold"); await mkdir(screenshots, { recursive: true });
   await notice.scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(screenshots, "public-hold.png") });
   report.screenshot = path.relative(root, path.join(screenshots, "public-hold.png")); await drain();

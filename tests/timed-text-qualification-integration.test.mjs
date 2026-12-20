@@ -23,7 +23,7 @@ test("timed-text sidecar routes remain absent from the public and automatic prof
   assert.equal(isTimedTextQualification("srt-to-vtt"), false);
 });
 
-test("loopback picker adds only private ISO and Matroska subtitles without altering defaults", () => {
+test("loopback picker adds only private ISO subtitles without altering defaults", () => {
   for (const host of ["127.0.0.1", "localhost", "[::1]"]) {
     assert.equal(isTimedTextPickerQualification(host, "?timed-text-picker=1"), true);
     for (const search of ["", "?timed-text-picker=0", "?test=1", "?test=1&timed-text-picker=1"]) {
@@ -38,7 +38,7 @@ test("loopback picker adds only private ISO and Matroska subtitles without alter
     const offered = timedTextPickerProfilesFor(input);
     assert.deepEqual(offered.slice(0, existing.length), existing);
     assert.deepEqual(offered.slice(existing.length).map(profile => profile.id),
-      ["mp4", "mov", "3gp"].includes(input) ? [`${input}-to-vtt`] : input === "mkv" ? ["mkv-to-srt"] : []);
+      ["mp4", "mov", "3gp"].includes(input) ? [`${input}-to-vtt`] : []);
     assert.equal(preferredProfileFor(input, offered), preferredProfileFor(input, existing));
   }
 });

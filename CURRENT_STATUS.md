@@ -4,6 +4,17 @@ Updated 2026-12-20 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## MKV → SRT now available • 403 profiles
+
+[Stress checks](evidence/2026-12-20T17-40-34-029Z-mkv-to-srt-stress.html) · [normal-page picker](evidence/2026-12-20T17-52-09-651Z-mkv-subrip-picker.json).
+One explicit UTF-8 SubRip track from an MKV up to 2,958,573,265 B.
+Six verified saves plus the normal-page picker-adapter save. All
+186,087 B with 2,590 matching cues. Worst peak including normal page
+183.801 MiB. Two successful recovery cases, no output retained. Replay
+`node scripts/report-mkv-subrip.mjs --check` before considering any
+additional media run. No ISO timed-text promotion, native dialog test
+or new large-video conversion claim. Older counts below are historical.
+
 ## MKV → raw HEVC: enforce the verified size, not the failed large experiment
 
 [Comparison](evidence/2026-12-20T17-12-00-451Z-mkv-hevc-repeat-comparison.html) · [Chrome refusal](evidence/2026-12-20T17-20-04-267Z-mkv-publication-ui.json).

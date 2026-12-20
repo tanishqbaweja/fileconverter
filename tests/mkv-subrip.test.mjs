@@ -1,10 +1,37 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { extractMkvSubRip, SUBRIP_READ_BYTES, SUBRIP_WRITE_BYTES } from "../workers/mkv-subrip.ts";
 import { publicProfilesFor, timedTextPickerProfilesFor } from "../lib/capability-registry.ts";
-import { timedTextTrackChoices } from "../lib/timed-text-qualification.ts";
+import { timedTextTrackChoices, requireSubripSelection, MKV_SUBRIP_LIMIT } from "../lib/timed-text-qualification.ts";
 import { inspectMediaSource } from "../lib/media-source-inspection.ts";
 import { compareSubtitlePackets, savedCues } from "../scripts/lib/check-original-subrip.mjs";
+
+test("all six qualification saves and the public picker use the same independently verified SRT", async () => {
+  const { stdout } = await promisify(execFile)(process.execPath, ["scripts/report-mkv-subrip.mjs", "--check"],
+    { windowsHide: true, timeout: 30000 });
+  const result = JSON.parse(stdout);
+  assert.deepEqual([result.jobs, result.saves, result.incrementalPrivateMiB], [8, 6, 164.0390625]);
+  const manifest = JSON.parse(await readFile("evidence/public-profile-evidence.json", "utf8"));
+  const entry = manifest.profiles.find(p => p.profileId === "mkv-to-srt");
+  const digest = bytes => createHash("sha256").update(bytes).digest("hex");
+  assert.equal("evidence/" + entry.repeatableEvidence.report, result.stressFile);
+  const stress = await readFile(result.stressFile);
+  assert.equal(digest(stress), entry.repeatableEvidence.reportSha256);
+  const picker = await readFile("evidence/2026-12-20T17-52-09-651Z-mkv-subrip-picker.json");
+  assert.equal(digest(picker), "3a1695ffb3c0ef12629c7b12af6669a92919292b4c74880d4049180049b59fb0");
+  const r = JSON.parse(picker), j = r.jobs[0];
+  assert.equal(r.status, "passed-public-mkv-subrip-adapted-picker");
+  assert.deepEqual(r.forbiddenRequests, []);
+  assert.deepEqual(r.originalAfter, r.originalBefore);
+  assert.ok(r.retriedPicker && j.outputRemoved && r.ownedRuntimeRemoved && r.birthCleanup.allObservedBirthsAbsent);
+  assert.equal(j.sha256, JSON.parse(stress).runs[0].sha256);
+  assert.ok(j.memory.validSamples > 0 && !j.memory.unavailableSamples && j.memory.incrementalPrivateMiB <= 250);
+  assert.ok(j.cleanupAboveIdleMiB <= 96);
+});
 
 test("physical cue verification is stricter than line-ending-normalized reader playback", async () => {
   const cues = (eol, view) => savedCues([Buffer.from("1\n00:00:01,000 --> 00:00:02,000\nA" + eol + "B\n"), Buffer.from("\n")], view);
@@ -117,10 +144,16 @@ test("abort wakes a pending BYOB read even when no source bytes arrive", { timeo
   assert.ok(cancelled && !stream.locked);
 });
 
-test("only the local picker offers MKV extraction and duplicate IDs are not selectable", () => {
-  assert.equal(publicProfilesFor("mkv").some(p => p.id === "mkv-to-srt"), false);
-  const p = timedTextPickerProfilesFor("mkv").find(p => p.id === "mkv-to-srt");
-  assert.equal(p.public, false);
+test("public extraction accepts an explicit track only up to the verified input limit", () => {
+  const p = publicProfilesFor("mkv").find(p => p.id === "mkv-to-srt");
+  assert.equal(p.public, true);
+  assert.equal(p.maxTestedBytes, 2958573265);
+  assert.equal(p.maxTestedBytes, MKV_SUBRIP_LIMIT);
+  assert.equal(timedTextPickerProfilesFor("mkv").filter(x => x.id === p.id).length, 1);
+  assert.equal(requireSubripSelection(3, p.maxTestedBytes, "handle"), 3);
+  assert.throws(() => requireSubripSelection(3, p.maxTestedBytes + 1, "handle"));
+  assert.throws(() => requireSubripSelection(3, 1024, "staged-handle"));
+  for (const id of [0, undefined, 1.1, -1, NaN]) assert.throws(() => requireSubripSelection(id, 1024, "handle"));
   const stream = { matroskaTrackNumber: 9, mediaType: "subtitle", codec: "SubRip subtitle" };
   assert.deepEqual(timedTextTrackChoices([stream, stream], true), []);
   assert.deepEqual(timedTextTrackChoices([stream]), []);

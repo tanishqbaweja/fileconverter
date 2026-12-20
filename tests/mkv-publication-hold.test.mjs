@@ -18,7 +18,8 @@ test("production Chrome rendered the current hold, video-only fallback and trim 
   assert.ok(r.audioTrimLimitationShown && r.originalMovBlocked && r.ownedRuntimeRemoved);
   assert.deepEqual(r.originalBefore, r.originalAfter);
   assert.deepEqual(r.forbiddenRequests, []);
-  assert.equal(r.publishedRoutes, conversionProfiles.filter(isPublishedProfile).length);
+  assert.equal(r.publishedRoutes, 402);
+  assert.equal(r.publishedRoutes, conversionProfiles.filter(p => isPublishedProfile(p) && p.id !== "mkv-to-srt").length);
   assert.equal(r.conversions, 0);
 });
 test("timestamp-defective MKV copy route is withheld but remains available to explicit private qualification", () => {
@@ -51,14 +52,21 @@ test("hold is supported by exact retained failure receipts and unchanged shippin
   assert.equal(gate.qualifiedLosslessMkvMp4StillRequiredByGoal, true);
   for (const key of ["wholeGoalComplete", "publicEngineReplacement", "fidelityMemoryPrivacyOrCleanupThresholdsWeakened", "otherPublicProfilesOrNativeEnginesChanged"]) assert.equal(gate[key], false);
 });
-test("active evidence changes only by removing held route; full historical entry remains recoverable", async () => {
+test("active evidence removes held route and adds only the proven MKV SubRip entry", async () => {
   const beforeBytes = readArchivedGitSource("149e6241be68dbd8dbfdff25627c14ebb99f302f", "evidence/public-profile-evidence.json");
   assert.equal(sha(beforeBytes), gate.historicalPublicManifestSha256);
   const before = JSON.parse(beforeBytes), current = JSON.parse(await readFile("evidence/public-profile-evidence.json"));
   assert.deepEqual(gate.historicalPublicEvidence, before.profiles.find(p => p.profileId === profile.id));
-  assert.deepEqual(current, { ...before, profiles: before.profiles.filter(p => p.profileId !== profile.id) });
-  assert.equal(before.profiles.length, 403); assert.equal(current.profiles.length, 402);
-  assert.equal(conversionProfiles.filter(isPublishedProfile).length, 402);
+  const report = "2026-12-20T17-40-34-029Z-mkv-to-srt-stress.json";
+  const proof = await readFile("evidence/" + report);
+  assert.equal(sha(proof), "b05f62a54f9f4aa7231a3e8a056724d6fb8925c5abb06e8b1434ba8d9c9c0d6d");
+  const row = { report, reportSha256: sha(proof), runs: 3, sourceBytes: 2958573265, incrementalPrivateMiB: 164.0390625 };
+  const profiles = before.profiles.filter(p => p.profileId !== profile.id);
+  profiles.push({ profileId: "mkv-to-srt", maxTestedBytes: row.sourceBytes, repeatableEvidence: row, maximumSizeEvidence: row });
+  profiles.sort((a,b) => a.profileId.localeCompare(b.profileId));
+  assert.deepEqual(current, { ...before, profiles });
+  assert.equal(before.profiles.length, 403); assert.equal(current.profiles.length, 403);
+  assert.equal(conversionProfiles.filter(isPublishedProfile).length, 403);
 });
 
 test("historical registry adapter reverses only exact reviewed hold; unrelated mutations remain rejected", async () => {

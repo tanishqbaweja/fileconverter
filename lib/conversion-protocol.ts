@@ -132,7 +132,7 @@ export interface StartConversionMessage {
     | { mode: "opfs-test"; name: string };
   audioOptions?: AudioConversionOptions;
   videoOptions?: VideoConversionOptions;
-  /** Explicit on-disk ISO track ID or Matroska TrackNumber for local qualification. */
+  /** Explicit on-disk ISO track ID (local only) or Matroska TrackNumber. */
   timedTextTrackId?: number;
   /** Localhost-only corrected-core MKV direct-destination qualification. */
   correctedDirectMkv?: true;
