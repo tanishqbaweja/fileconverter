@@ -12,6 +12,7 @@ export function privateIsoClockPreview(profile: ConversionProfile): ConversionPr
   if (!isMkvIsoCopy(profile.id)) return profile;
   const pending = {
     ...profile, privateIsoClock: true, public: false, maxTestedBytes: null, automatedTestStatus: "pending",
+    browserRequirements: [...new Set([...profile.browserRequirements, "WebAssembly JSPI", "Web Workers", "BYOB byte streams"])],
     fidelityLimitations: ["Private check: retain declared AAC startup trim and verified video timestamps. Not released."],
   } satisfies ConversionProfile & { privateIsoClock: true };
   return pending;
@@ -23,6 +24,7 @@ export function privateHevcMovPreview(profile: ConversionProfile): ConversionPro
     ...privateIsoClockPreview(profile), privateHevcMov: true,
     metadataLimitations: [
       "Private HEVC and AAC packet copy to MOV. Subtitles, attachments, artwork, chapters and unsupported metadata are excluded.",
+      "Track titles become QuickTime names. Custom website tags and the original encoder label are not retained. Players may ignore forced track flags.",
     ],
   } satisfies ConversionProfile & { privateHevcMov: true };
   return pending;

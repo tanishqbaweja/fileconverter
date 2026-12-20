@@ -54,8 +54,13 @@ Fresh Chrome, cancellation and rejected-write recovery passed.
 [Combined graph and data](evidence/2026-12-20T19-11-45-653Z-mkv-iso-aac-summary.html).
 One input, 12 saves, 4 interruptions, 341 active full-tree samples;
 172.074 MiB peak. Replay via `node scripts/report-mkv-iso-clock.mjs --check`.
-Next gate: clean reproduction, controlled asset delivery, JSPI
-availability and offline/network verification before public adoption.
+Clean H.264 reproduction (50670220650 and 50671372852), explicit JSPI
+and BYOB requirements, [server-stopped conversion](evidence/2026-12-20T20-25-16-590Z-mkv-iso-aac.json)
+and bounded asset integrity checks passed. The private test shell
+was reloaded online; this is not a cold offline app launch.
+Next gate: production packaging and licensing, release manifest,
+fresh delivery/cache testing with the final asset URLs, and evidence
+and matrix consistency before changing the public registry.
 Do not transfer these results to the public engine, HEVC, the original
 file or a re-encode. No new public engine, codec or maximum.
 

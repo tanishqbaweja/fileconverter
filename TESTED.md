@@ -1,5 +1,17 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **H.264 MKV → MOV and 3GP: offline conversions**.
+[First attempt](evidence/2026-12-20T20-22-24-136Z-mkv-iso-aac.json) · [Retained picker session](evidence/2026-12-20T20-25-16-590Z-mkv-iso-aac.json).
+Both attempts produced byte-identical online and server-stopped pairs.
+The first failed the final offline-state assertion. In the second, after
+reloading the picker online and verifying both engine hashes, the owned
+server exited and connections were refused. Normal Chrome 159 stayed
+offline (eight checkpoints and no online event), with no new network
+requests. Both files passed full packet, edit-list and decode checks.
+14 static cache entries unchanged, 179.172 MiB peak above blank. All
+owned data removed. Private delivery test only, not a public release.
+Replay via `node --test tests/iso-clock-offline.test.mjs`.
+
 2026-12-20 UTC **Same-version Chrome control, no converter or selected media.**
 [Recorded session](evidence/2026-12-20T20-14-52-961Z-normal-blank-large-child.json) ·
 [Comparison](evidence/2026-12-20T20-14-52-961Z-normal-blank-large-child-comparison.html) · [Data](evidence/2026-12-20T20-14-52-961Z-normal-blank-large-child-comparison.json).

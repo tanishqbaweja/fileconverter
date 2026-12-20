@@ -6,10 +6,10 @@ import { lstat, realpath } from "node:fs/promises";
 import path from "node:path";
 const canonical = value => process.platform === "win32" ? value.toLowerCase() : value;
 const identity = info => [info.dev, info.ino, info.size, info.birthtimeNs, info.mtimeNs].map(String);
-export async function selectOwnedLocalBrowserFile(page, file, ownedDirectory) {
-  return selectOwnedLocalBrowserFiles(page, [file], ownedDirectory);
+export async function selectOwnedLocalBrowserFile(page, file, ownedDirectory, retainedSession) {
+  return selectOwnedLocalBrowserFiles(page, [file], ownedDirectory, retainedSession);
 }
-export async function selectOwnedLocalBrowserFiles(page, paths, ownedDirectory) {
+export async function selectOwnedLocalBrowserFiles(page, paths, ownedDirectory, retainedSession) {
   assert.ok(Array.isArray(paths) && paths.length >= 1 && paths.length <= 256);
   const files = paths.map(file => path.resolve(file));
   ownedDirectory = path.resolve(ownedDirectory);
@@ -29,7 +29,7 @@ export async function selectOwnedLocalBrowserFiles(page, paths, ownedDirectory) 
   }
   let session, primaryFailure = false;
   try {
-    session = await page.context().newCDPSession(page);
+    session = retainedSession ?? await page.context().newCDPSession(page);
     const { root } = await session.send("DOM.getDocument", { depth: 0 });
     const { nodeId } = await session.send("DOM.querySelector", { nodeId: root.nodeId, selector: '[data-testid="file-input"]' });
     assert.ok(Number.isSafeInteger(nodeId) && nodeId > 0, "Actual production file input required");
@@ -40,7 +40,7 @@ export async function selectOwnedLocalBrowserFiles(page, paths, ownedDirectory) 
       contentPayloadsSent: 0, nodeFileContentsRead: false, productionInputElementUsed: true, fileMetadataUnchanged: true };
   } catch (error) { primaryFailure = true; throw error; }
   finally {
-    try { await session?.detach(); }
+    try { if (!retainedSession) await session?.detach(); }
     catch (error) { if (!primaryFailure) throw error; }
   }
 }

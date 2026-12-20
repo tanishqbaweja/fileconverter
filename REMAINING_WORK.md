@@ -1,5 +1,33 @@
 # Remaining work audit
 
+2026-12-20 UTC verification — 466/466 media, memory, lifecycle, role
+and offline tests passed. Changed-file lint, TypeScript, production build
+(existing plugin/source-map warnings) and 403-entry public manifest
+check passed. No new public engine or size limit. No need to repeat
+the four-minute blank control or the private offline pair on this build.
+
+2026-12-20 UTC P-05/T-07 — [private MOV and 3GP offline control](evidence/2026-12-20T20-25-16-590Z-mkv-iso-aac.json)
+passed. H.264 with 96 video and 189 AAC packets. Using one local
+CDP chooser session through the offline phase, Chrome reported offline
+at all eight checkpoints, no return-online event. Warmed on the actual
+app, verified static JS and Wasm hashes in <=64 KiB blocks, reloaded
+the picker, stopped the server, checked connection refused. Both files
+matched online SHA-256 and decoded content. 14 static keys unchanged;
+29 total requests, none additional after disconnect, none forbidden.
+Peak 179.172 MiB; 15/15 active readings; 36 observed births and owned
+files removed. No assertion changed. Not offline test-page boot, public
+engine replacement, HEVC or another multi-GB memory qualification.
+
+2026-12-20 UTC P-05/T-07 — [offline timing engine attempt](evidence/2026-12-20T20-22-24-136Z-mkv-iso-aac.json)
+failed last navigator.onLine check. Four independently validated saves;
+both offline files matched warm ones to every byte, test server shut
+down and connection refused before offline work, request count steady
+at 29, zero forbidden. Cache assets matched the pinned JS and Wasm
+hashes. Online flag was false after setOffline but true on the final
+page check, so no offline pass. 38 observed births and outputs gone.
+Instrument the actual transition and keep picker CDP session attached
+through offline conversion. Don't weaken the network checks.
+
 2026-12-20 UTC P-08 — [Chrome 159 blank control](evidence/2026-12-20T20-14-52-961Z-normal-blank-large-child.json)
 and [nine-session comparison](evidence/2026-12-20T20-14-52-961Z-normal-blank-large-child-comparison.html). Same installed
 Chrome library as the full MOV. Normal services, headless, about:blank

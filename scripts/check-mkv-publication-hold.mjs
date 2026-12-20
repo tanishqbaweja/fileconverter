@@ -21,6 +21,7 @@ import { checkedOriginal, checkProtectedMov, settleTree } from "./lib/protected-
 import { checkElementaryVideo, prepareElementaryVideo } from "./lib/check-elementary-video.mjs";
 import { checkMediaBatch, prepareMediaBatch } from "./lib/check-media-batch.mjs";
 import { checkIsoAac, prepareIsoAac } from "./lib/check-mkv-iso-aac.mjs";
+import { prepareOfflineClock } from "./lib/iso-clock-offline.mjs";
 import { hevcMovQuery, isoQuery, stageIsoClock, verifyIsoClock } from "./lib/stage-mkv-iso-clock.mjs";
 import { checkOriginalHevcMov } from "./lib/check-original-hevc-mov.mjs";
 import { checkHevcMovRepeats } from "./lib/check-hevc-mov-repeats.mjs";
@@ -60,8 +61,9 @@ const hevcMov = !!hevcSeries || process.argv[2] === "--hevc-mov";
 const journaled = longVideo || originalFlac || (hevcMov && !hevcSeries);
 const videoFlac = originalFlac || flacRecovery || mp4FlacOnly || process.argv[2] === "--video-flac";
 const isoVariable = process.argv[2] === "--iso-clock-vfr";
+const isoOffline = process.argv[2] === "--iso-clock-offline";
 const isoStress = /^--iso-clock-(stress|fresh|recovery)$/.exec(process.argv[2] ?? "")?.[1];
-const isoClock = !!isoStress || isoVariable || process.argv[2] === "--iso-clock";
+const isoClock = isoOffline || !!isoStress || isoVariable || process.argv[2] === "--iso-clock";
 const privateSite = mpeg4 || videoFlac || isoClock || hevcMov;
 const isoAac = isoClock || process.argv[2] === "--iso-aac";
 const videoCheck = hevcMov || isoAac || videoFlac || elementary || mediaBatch || mpeg4 || !!subrip;
@@ -140,7 +142,7 @@ try {
       "lib/m4a-aac-edits.ts", "lib/media-source-inspection.ts", "workers/random-access-destination.ts",
       "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
-    report.inputs = await prepareIsoAac(root, runtime, isoVariable, !!isoStress);
+    report.inputs = await prepareIsoAac(root, runtime, isoVariable, !!isoStress, isoOffline);
     if (isoVariable) {
       for (const file of ["mkv-gap-aware-video-fidelity", "mkv-complex-presentation-timeline", "mkv-complex-fidelity",
         "mkv-direct-packet-clocks", "copied-audio-timing"]) {
@@ -155,6 +157,12 @@ try {
         "lib/mkv-iso-clock-qualification.ts", "lib/conversion-protocol.ts", "media/ffmpeg/within_remux.c"])
         report.sourcePins[file] = sha(await readFile(path.join(root, file)));
       report.staged = await stageIsoClock(root, runtime.directory);
+      if (isoOffline) {
+        report.scope = "Private H.264 + AAC MOV/3GP: online vs server-stopped offline; headless picker, not release.";
+        for (const file of ["scripts/lib/iso-clock-offline.mjs", "scripts/lib/select-owned-local-browser-file.mjs",
+          "public/sw.js", "lib/browser-capabilities.ts"])
+          report.sourcePins[file] = sha(await readFile(path.join(root, file)));
+      }
       if (isoStress) {
         report.scope = "Private H.264 and stereo AAC synthetic 720p direct saves, not original HEVC or release. " + isoStress;
         report.isoRounds = isoStress === "stress" ? 3 : 1;
@@ -285,6 +293,7 @@ try {
       } catch { report.burstRoleWitnessUnavailable = true; }
     }
     await context.addInitScript(`window.__WITHIN_AUDIO_VALIDATION_CHUNK__=(${encodeBoundedValidationChunk.toString()});`);
+    const offline = isoOffline ? await prepareOfflineClock({ page, server, assets, report }) : null;
     await page.goto(server.baseURL + (mediaBatch || subrip === "picker" ? "/" :
       hevcMov ? hevcMovQuery : isoClock ? isoQuery : mpeg4 ? specialistQuery : "/?test=1&directory=1"));
     if (subrip === "picker") {
@@ -304,9 +313,12 @@ try {
         for (const asset of report.served) assert.ok(report.engineRequests.includes("/" + asset.relative));
         report.status = hevcSeries ? "passed-private-hevc-mov-" + hevcSeries : "passed-single-private-hevc-mov";
       } else if (isoAac) {
-        await checkIsoAac({ runtime, page, profile, report, samples, drain, baseURL: server.baseURL });
+        try {
+          await checkIsoAac({ runtime, page, profile, report, samples, drain, baseURL: server.baseURL, offline });
+          if (offline) await offline.verify();
+        } finally { await offline?.close(); }
         if (isoClock) for (const asset of report.served) assert.ok(report.engineRequests.includes("/" + asset.relative));
-        report.status = isoStress ? "passed-private-mkv-iso-" + isoStress :
+        report.status = isoOffline ? "passed-private-mkv-iso-offline" : isoStress ? "passed-private-mkv-iso-" + isoStress :
           isoVariable ? "passed-private-mkv-iso-vfr-timelines" : isoClock ? "passed-private-mkv-iso-clock" : "passed-mkv-iso-aac";
       } else if (videoFlac) {
         if (originalFlac) await checkOriginalVideoFlac({ runtime, page, profile, report, samples, drain, original, journal });

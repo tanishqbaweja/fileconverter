@@ -135,6 +135,9 @@ test("AAC preroll is not silently dropped by an automatic MKV video choice", () 
     assert.match(changed[2].presentationNotes[0], /21\.333 ms.*out of sync/);
     const preview = privateIsoClockPreview(published);
     assert.equal(preview.public, false);
+    assert.ok(preview.browserRequirements.includes("WebAssembly JSPI"));
+    assert.ok(preview.browserRequirements.includes("BYOB byte streams"));
+    assert.ok(published.browserRequirements.every(required => preview.browserRequirements.includes(required)));
     const trial = planMediaConversion(preview, delayed).streams[2];
     assert.match(trial.presentationNotes[0], /Private timing test/);
     assert.equal(trial.dropsAudioTrim, undefined);
@@ -159,6 +162,9 @@ test("only the separate local HEVC MOV engine can plan the protected codec and r
   const video = stream("video", "HEVC/H.265"), audio = { ...stream("audio", "AAC"), codecDelayNs: 105375000 };
   const tracks = inspection([video, audio, stream("subtitle", "SubRip")]);
   assert.equal(candidate.public, false);
+  assert.ok(candidate.browserRequirements.includes("WebAssembly JSPI"));
+  assert.ok(candidate.browserRequirements.includes("BYOB byte streams"));
+  assert.match(candidate.metadataLimitations.join(" "), /website tags.*not retained/);
   assert.ok(planMediaConversion(original, tracks).blockingReasons.length);
   assert.ok(planMediaConversion(privateIsoClockPreview(original), tracks).blockingReasons.length);
   const plan = planMediaConversion(candidate, tracks);

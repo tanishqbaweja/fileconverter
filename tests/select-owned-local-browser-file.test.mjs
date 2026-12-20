@@ -42,6 +42,24 @@ test("owned local selector sends only actual absolute file path through native D
     assert.doesNotMatch(source, /(?:readFile|createReadStream|arrayBuffer|readFileSync|\.setInputFiles)\s*\(/);
   } finally { await runtime.close(); }
 });
+test("offline picker borrows one session without detaching between selections or skipping path checks", async () => {
+  const runtime = await createOwnedRuntimeScratch("local-chooser-offline-");
+  try {
+    const file = path.join(runtime.directory, "fixture.mkv");
+    await writeFile(file, "x", { flag: "wx" });
+    const mock = mockPage(), session = await mock.page.context().newCDPSession();
+    try {
+      await assert.rejects(selectOwnedLocalBrowserFile(mock.page, "test.mkv", runtime.directory, session));
+      assert.equal(mock.commands.length, 0);
+      for (let i = 0; i < 2; i++) {
+        const s = await selectOwnedLocalBrowserFile(mock.page, file, runtime.directory, session);
+        assert.equal(s.contentPayloadsSent, 0);
+        assert.equal(mock.detached, 0);
+      }
+    } finally { await session.detach(); }
+    assert.equal(mock.detached, 1);
+  } finally { await runtime.close(); }
+});
 test("missing input/native selection failures release session and preserve primary error even if detach also fails", async () => {
   const runtime = await createOwnedRuntimeScratch("local-file-selection-test-");
   try {

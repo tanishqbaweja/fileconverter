@@ -90,11 +90,12 @@ async function stressSource(runtime) {
   return [{ name, recipe, fixture: "synthetic-720p-stereo", sha256: await hashFile(file), facts, stress: true }];
 }
 
-export async function prepareIsoAac(root, runtime, variable = false, stress = false) {
+export async function prepareIsoAac(root, runtime, variable = false, stress = false, offline = false) {
+  assert.ok(!offline || (!variable && !stress));
   if (stress) return stressSource(runtime);
   const inputs = [];
   const pinned = [complexMkvFixture, bframeMkvFixture, positiveBFrameMkvFixture];
-  const fixtures = variable ? pinned.map(f => path.basename(f.file, ".mkv")) :
+  const fixtures = offline ? ["remux-source"] : variable ? pinned.map(f => path.basename(f.file, ".mkv")) :
     ["remux-source", "complex-remux-source", "within-test-h264-bframes"];
   for (const fixture of fixtures) {
     const name = "within-test-timing-" + inputs.length + ".mkv";
@@ -242,15 +243,17 @@ async function verifiedStress(report) {
   return prior.jobs;
 }
 
-export async function checkIsoAac({ runtime, page, profile, report, samples, drain, baseURL }) {
+export async function checkIsoAac({ runtime, page, profile, report, samples, drain, baseURL, offline }) {
   const reference = report.isoRecovery ? await verifiedStress(report) : null;
   report.loaded = await settleTree(drain, samples);
   report.jobs = [];
   const rounds = report.isoRounds ?? 1;
   assert.ok(rounds === 1 || rounds === 3);
-  const sequence = reference ? ["fresh", "cancel", "save", "reject", "save"] : Array(rounds).fill("save");
+  const sequence = offline ? ["online", "offline"] :
+    reference ? ["fresh", "cancel", "save", "reject", "save"] : Array(rounds).fill("save");
   for (const [index, action] of sequence.entries()) for (const input of report.inputs) for (const extension of ["mov", "3gp"]) {
     const round = index + 1;
+    if (action === "offline" && extension === "mov") await offline.disconnect();
     if (reference && index >= 3 && extension === "mov")
       await page.goto(baseURL + isoQuery + (action === "reject" ? "&fault=write" : ""));
     const source = path.join(runtime.directory, input.name);
@@ -258,10 +261,11 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
     const job = { round, action, fixture: input.fixture, extension, id: "mkv-to-" + extension };
     report.jobs.push(job);
     await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
-    if (input.stress && report.jobs.length > 1) {
+    if ((input.stress || offline) && report.jobs.length > 1) {
       await page.getByTestId("file-input").evaluate(node => { node.value = ""; });
     }
-    job.selection = await selectOwnedLocalBrowserFile(page, source, runtime.directory);
+    job.selection = await selectOwnedLocalBrowserFile(page, source, runtime.directory, offline?.picker);
+    if (action === "offline") await offline.checkPhase(extension + " selected");
     await page.getByTestId("media-inspection-status").getByText(/These stream facts came from bounded local header reads/).waitFor({ state: "attached" });
     await page.getByTestId("format-select").selectOption(job.id);
     assert.equal(await page.getByTestId("format-select").inputValue(), job.id);
@@ -269,6 +273,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
     assert.match(job.plan, /copy.*AAC/is);
     const button = page.getByTestId("convert-button");
     assert.ok(await button.isEnabled());
+    if (action === "offline") await offline.checkPhase(extension + " ready");
     await drain();
     job.start = Date.now();
     try {
@@ -296,6 +301,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
         assert.ok(Date.now() - job.start < 60000);
       } while (!job.end);
       job.warnings = state.warnings;
+      if (action === "offline") await offline.checkPhase(extension + " terminal");
       if (action === "cancel" || action === "reject") {
         assert.equal(job.state, action === "cancel" ? "cancelled" : "error", job.error ?? "Missing interruption");
         if (action === "reject") assert.match(job.error, /destination rejected a bounded write/i);
@@ -340,6 +346,11 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
           assert.deepEqual(await checkIndexes(binding.file, m.outputBytes), control.validation.index);
           job.validation = { sha256, identicalToDecodedControl: true, timelineAndIndexVerified: true, errors: [] };
         } else await validate(job, runtime, input, source, binding.file);
+        if (offline) {
+          job.validation.sha256 = await hashFile(binding.file);
+          const first = report.jobs.find(j => j.extension === extension);
+          assert.equal(job.validation.sha256, first.validation.sha256);
+        }
         if (reference) assert.equal(job.validation.sha256, control.validation.sha256);
       }
       finally { await assertOpfsOutputValidationBackingUnchanged(binding); }
@@ -366,6 +377,6 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
     }
   }
   const completed = report.jobs.filter(j => j.state === "complete");
-  assert.equal(completed.length, reference ? 6 : rounds * report.inputs.length * 2);
+  assert.equal(completed.length, reference ? 6 : sequence.length * report.inputs.length * 2);
   assert.deepEqual(completed.flatMap(j => j.validation.errors.map(error => j.fixture + ":" + j.extension + ": " + error)), []);
 }
