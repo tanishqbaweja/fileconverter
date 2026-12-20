@@ -1,0 +1,5 @@
+Session,Job,Writer,Saved,Delta MiB,Loaded over blank MiB,Peak over loaded MiB,Seconds,Output bytes,Valid,Unavailable,Cleanup over loaded MiB,Both memory gates passed
+1,1,pipeline,true,240.113,41.430,198.684,12.230,2962151594,112,0,36.672,true
+1,2,pipeline,true,180.355,41.430,138.926,15.107,2962151594,143,0,43.625,true
+1,3,pipeline,true,203.188,41.430,161.758,13.785,2962151594,135,0,54.723,true
+2,1,pipeline,true,221.617,24.359,197.258,11.974,2962151594,110,0,130.410,false

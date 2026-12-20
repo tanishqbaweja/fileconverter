@@ -1,4 +1,9 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { gunzipSync } from "node:zlib";
+import { summarizeProtectedWindow } from "../scripts/lib/mkv-protected-repeat-contract.mjs";
+import { headerProtectedReference, readHeaderProtectedReference } from "../scripts/lib/mkv-header-protected-reference.mjs";
 import { build } from "esbuild";
 import test from "node:test";
 import { requireMkvOutputPipeline, CORRECTED_DIRECT_MKV_WRITE_BYTES } from "../lib/mkv-corrected-direct-qualification.ts";
@@ -83,4 +88,54 @@ test("cancellation during backpressure prevents a second write", async () => {
   await assert.rejects(next, { name: "AbortError" });
   await queue.drain();
   assert.equal(calls.length, 1);
+});
+
+test("all four complete MP4s match, but retained full-tree memory still rejects the pipeline", async () => {
+  const sha = bytes => createHash("sha256").update(bytes).digest("hex");
+  const bytes = await readFile("evidence/2026-12-20T13-35-24-978Z-mkv-pipeline-original-repeats.json");
+  assert.equal(sha(bytes), "3c0769072ba83d11747dad031aa7737d406b7a3cb0b3806d1607b1ce022c5044");
+  const r = JSON.parse(bytes);
+  assert.equal(r.status, "failed-not-acceptance");
+  assert.deepEqual(r.originalAfter, r.originalBefore);
+  const ref = readHeaderProtectedReference(await readFile(headerProtectedReference.file), r.candidateBuild);
+  assert.deepEqual(r.arms.map(a => a.cases.length), [3, 1]);
+  const retention = [];
+  let valid = 0;
+  for (const a of r.arms) {
+    assert.equal(a.mediaInspection.created, a.cases.length);
+    assert.equal(a.mediaInspection.closed, a.mediaInspection.created);
+    assert.ok(a.ownedRuntimeRemoved && a.serverCleanup.ownedRootAbsent);
+    assert.deepEqual(a.forbiddenRequests, []);
+    const packed = await readFile(a.archive.file);
+    assert.equal(sha(packed), a.archive.sha256);
+    const rows = JSON.parse(gunzipSync(packed, { maxOutputLength: 32 * 1048576 }));
+    const medianRow = baseline => rows.find(row => row.timestamp >= baseline.firstTimestamp &&
+      row.timestamp <= baseline.lastTimestamp && row.privateBytes === baseline.privateBytes);
+    for (const [i, job] of a.cases.entries()) {
+      assert.equal(job.selection.reselected, i !== 0);
+      assert.equal(job.validation.outputSha256, ref.outputSha256);
+      assert.equal(job.metrics.outputBytes, ref.outputBytes);
+      assert.ok(job.outputRemoved && job.metrics.mkvOutputTransfer.pipeline.readsDuringWrite > 0);
+      const replay = summarizeProtectedWindow(rows, job.conversionWindow, a.blank.privateBytes);
+      assert.deepEqual(replay, job.memory);
+      assert.equal(replay.unavailableSamples, 0);
+      valid += replay.validSamples;
+      const before = medianRow(a.loaded), after = medianRow(job.cleanupStable);
+      const increase = (after.privateBytes - before.privateBytes) / 1048576;
+      retention.push(increase);
+      if (increase <= r.cleanupLimitMiB) continue;
+      const sameBirth = (x, y) => x.pid === y.pid && x.parentPid === y.parentPid &&
+        x.creationFileTime === y.creationFileTime && x.createdAt === y.createdAt;
+      const changes = after.processes.map(p => {
+        const prior = before.processes.find(b => sameBirth(b, p));
+        const role = a.observer.birthTypeCapture.records.find(b => sameBirth(b, p));
+        return [role?.type, prior ? (p.privateBytes - prior.privateBytes) / 1048576 : null];
+      }).filter(([, change]) => change !== null).sort((x, y) => y[1] - x[1]);
+      assert.deepEqual(changes.slice(0, 2), [["renderer", 115.5390625], ["browser", 21.9296875]]);
+    }
+  }
+  assert.equal(valid, 500);
+  assert.deepEqual(retention, [36.671875, 43.625, 54.72265625, 130.41015625]);
+  assert.equal(r.cleanupLimitMiB, 96);
+  assert.equal(r.publicAcceptance, false);
 });

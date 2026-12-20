@@ -1,5 +1,15 @@
 # Remaining work audit
 
+2026-12-20 UTC P-05/P-06/P-08/M-03/T-07 — [full 3+1 direct-pipeline result](evidence/2026-12-20T13-35-24-978Z-mkv-pipeline-original-repeats.json).
+After the chooser fix the full 3+1 sequence ran; every selection was
+inspected and all four 2,962,151,594 B MP4s matched the complete independent
+reference. Same-session peak increments 240.113/180.355/203.188 MiB,
+cleanup 36.672/43.625/54.723. Fresh peak 221.617 MiB, **cleanup 130.410 MiB**.
+The fresh session fails the unchanged +96 MiB gate; private only. Retained
+renderer memory is the next target, not queue size, timing of measurement,
+or another browser. No 5.35 GB advancement or speed claim. Archived replay
+and worker inventory included in 83 passing focused checks.
+
 2026-12-20 UTC M-03/T-07 [first pipeline session](evidence/2026-12-20T13-31-00-456Z-mkv-pipeline-original-repeats.json)
 saved and validated three exact full originals (242.008/182.988/174.016 MiB).
 This attempt failed its inspector count, not content or memory: one inspection

@@ -1,5 +1,36 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **MKV → MP4, production one-slot write overlap (private)**.
+The outer AVIO callback can resume only after the existing writer snapshots
+the whole bounded write. Subsequent handoff, truncate, flush and native
+exit drain the previous operation. No additional copy slot. Native progress
+is distinct from acknowledged output. On Chrome 159.0.8154.110 with normal
+services, [recovery](evidence/2026-12-20T13-25-23-670Z-mkv-pipeline-small.json)
+passed content, cancellation after payload, rejection and reuse. The
+[serial control](evidence/2026-12-20T13-27-19-972Z-mkv-pipeline-original-ab.json)
+failed at 260.043 MiB before it could finish. The candidate therefore has
+no matched speedup claim. [Renewed recovery](evidence/2026-12-20T13-29-37-509Z-mkv-pipeline-small.json)
+passed on the standalone runner. The [first session](evidence/2026-12-20T13-31-00-456Z-mkv-pipeline-original-repeats.json)
+had three identical saves but only one source inspection. Resetting only the
+previous DOM picker value restored genuine selection events without page
+reload, worker resets or a changed baseline.
+
+[Final headless 3+1](evidence/2026-12-20T13-35-24-978Z-mkv-pipeline-original-repeats.html)
+· [CSV](evidence/2026-12-20T13-35-24-978Z-mkv-pipeline-original-repeats.csv)
+· [JSON](evidence/2026-12-20T13-35-24-978Z-mkv-pipeline-original-repeats.json).
+Entire original 2,958,573,265 B; output 2,962,151,594 B in 12.230, 15.107,
+13.785 and 11.974 seconds. Stream copy, no re-encode. Every output SHA-256
+64f8a3c3fc8812857ec0c0fd2ec446622100e389e8377911d6d1e0b976fc7b36 matched
+the independently packet-, PCM- and video-validated reference; fresh structure,
+edit-list, trim and byte checks, not a new full decode. Four inspectors
+started and retired. Each save used one write at a time, 4,740 completed
+writes, 256 KiB reads, ≤1 MiB queued, no staging. No forbidden requests.
+500 valid full-tree active samples, none missing. All peaks ≤240.113 MiB.
+Fresh-session cleanup failed at 130.410 MiB over idle. Replayed median
+rows identify same-birth renderer growth of 115.539 MiB and root growth of
+21.930 MiB. No allocator cause inferred. Original size/hash unchanged,
+owned browsers and servers gone, all generated media and profiles removed.
+
 2026-12-20 UTC **18 CPU jobs at 6ffb10c2**. [Original results](evidence/2026-12-20T12-56-36-813Z-colab-cpu-jobs.json)
 and [reconciliation](evidence/2026-12-20-colab-browser-reconciliation.json).
 17 results, 10 strict green jobs. Six remux partitions passed 554/554,

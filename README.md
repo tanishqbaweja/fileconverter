@@ -724,6 +724,13 @@ rule out a Wasm-only fix. These implementations are rejected for release;
 this is not a claim that the format pair is inherently impossible.
 See the [original withdrawal](evidence/2026-11-16-mkv-publication-hold.json).
 
+A [private pipelined direct writer](evidence/2026-12-20T13-35-24-978Z-mkv-pipeline-original-repeats.html)
+overlaps packet processing with a single pending 1 MiB write. Four complete
+2.96 GB saves matched the independently decoded MP4 and peaked at or below
+240.113 MiB. The cold session retained 130.410 MiB above idle after cleanup
+(96 MiB maximum), so this version is also withheld. The 11.974–15.107 s
+times are for remuxing, not video encoding or a measured relative speedup.
+
 For a single MKV, the public selector waits for stream inspection. It can
 suggest a published container copy only if every detected video and audio
 track can be copied and the input is within the recorded test size. If no

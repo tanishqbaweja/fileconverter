@@ -4,6 +4,24 @@ Updated 2026-12-20 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Large MKV: four correct pipeline saves; cold cleanup still fails
+
+The new private one-slot pipeline completed three same-page conversions of
+the original, then one in a fresh normal Chrome 159 session. Each wrote an
+identical 2,962,151,594-byte MP4 in 11.974–15.107 s. All four peaks were
+under 250 MiB. **Do not publish or scale this build**: cleanup in the fresh
+session was 130.410 MiB above loaded idle (limit 96). The same renderer
+grew by 115.539 MiB from loaded to cleanup, browser root by 21.930 MiB.
+This is a process attribution, not proof of retained video buffers.
+
+The serial comparison stopped at 260.043 MiB, so no relative speedup is
+established. Do not retry these builds, extend the observation period, or
+revisit the old staged writer-lock or read-ahead variants. For the next
+large-video attempt, require a concrete reduction in retained renderer
+memory on the direct pipeline first. The separate 5.35 GB background-service
+failure remains relevant. [Report](evidence/2026-12-20T13-35-24-978Z-mkv-pipeline-original-repeats.html)
+· [Data](evidence/2026-12-20T13-35-24-978Z-mkv-pipeline-original-repeats.json).
+
 ## CPU verification — 1,006 distinct browser checks covered across platforms
 
 At `6ffb10c2`, 18 parallel CPU-only Colab jobs dispatched, 17 returned
