@@ -20,6 +20,7 @@ import { checkedOriginal, checkProtectedMov, settleTree } from "./lib/protected-
 import { checkElementaryVideo, prepareElementaryVideo } from "./lib/check-elementary-video.mjs";
 import { checkMediaBatch, prepareMediaBatch } from "./lib/check-media-batch.mjs";
 import { checkIsoAac, prepareIsoAac } from "./lib/check-mkv-iso-aac.mjs";
+import { isoQuery, stageIsoClock, verifyIsoClock } from "./lib/stage-mkv-iso-clock.mjs";
 import { checkOriginalM4a } from "./lib/check-original-m4a.mjs";
 import { checkOriginalSubrip, checkPublicSubrip } from "./lib/check-original-subrip.mjs";
 import { stageVideoFlac, verifyVideoFlac, prepareVideoFlac, checkVideoFlac } from "./lib/check-video-flac.mjs";
@@ -53,8 +54,11 @@ const flacRecovery = process.argv[2] === "--video-flac-recovery";
 const originalFlac = process.argv[2] === "--video-flac-original";
 const journaled = longVideo || originalFlac;
 const videoFlac = originalFlac || flacRecovery || mp4FlacOnly || process.argv[2] === "--video-flac";
-const privateSite = mpeg4 || videoFlac;
-const isoAac = process.argv[2] === "--iso-aac";
+const isoVariable = process.argv[2] === "--iso-clock-vfr";
+const isoStress = /^--iso-clock-(stress|fresh|recovery)$/.exec(process.argv[2] ?? "")?.[1];
+const isoClock = !!isoStress || isoVariable || process.argv[2] === "--iso-clock";
+const privateSite = mpeg4 || videoFlac || isoClock;
+const isoAac = isoClock || process.argv[2] === "--iso-aac";
 const videoCheck = isoAac || videoFlac || elementary || mediaBatch || mpeg4 || !!subrip;
 const suffix = isoAac ? "-mkv-iso-aac" : originalFlac ? "-video-flac-original" : videoFlac ? "-video-flac" : subrip ? "-mkv-subrip-" + subrip : fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
   longVideo ? "-mkv-mpeg4-original" : mpeg4 ? "-mkv-mpeg4-aac-" + (mpeg4Recovery ? "recovery-" : "") + decisions :
@@ -104,7 +108,7 @@ try {
   if (subrip) report.scope = "Headless full MKV subtitle extraction to SRT; not video output or a release claim. " + subrip;
   const disk = await statfs(root);
   report.availableBytes = disk.bavail * disk.bsize;
-  assert.ok(report.availableBytes >= (journaled ? 24 : runMov || fullM4a || mpeg4Recovery || flacRecovery ? 8 : 1) * 1024 ** 3);
+  assert.ok(report.availableBytes >= (journaled ? 24 : isoStress || runMov || fullM4a || mpeg4Recovery || flacRecovery ? 8 : 1) * 1024 ** 3);
   if (!videoCheck || mpeg4Recovery || journaled || subrip || flacRecovery) report.originalBefore = await checkedOriginal(original);
   report.host = await inspectStressHostMemory(); assert.equal(report.host.safeToStart, true);
   for (const file of ["scripts/check-mkv-publication-hold.mjs", "app/converter/ConverterApp.tsx", "lib/capability-registry.ts", "lib/published-catalogue.ts", "evidence/public-profile-evidence.json",
@@ -125,7 +129,27 @@ try {
       "lib/m4a-aac-edits.ts", "lib/media-source-inspection.ts", "workers/random-access-destination.ts",
       "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
-    report.inputs = await prepareIsoAac(root, runtime);
+    report.inputs = await prepareIsoAac(root, runtime, isoVariable, !!isoStress);
+    if (isoVariable) {
+      for (const file of ["mkv-gap-aware-video-fidelity", "mkv-complex-presentation-timeline", "mkv-complex-fidelity",
+        "mkv-direct-packet-clocks", "copied-audio-timing"]) {
+        const pathName = "scripts/lib/" + file + ".mjs";
+        report.sourcePins[pathName] = sha(await readFile(path.join(root, pathName)));
+      }
+      report.inspectVariableIntervals = true;
+    }
+    if (isoClock) {
+      report.scope = "Private delayed H.264 MOV and 3GP writer, same inputs and validation as the public baseline. Not release or HEVC evidence.";
+      for (const file of ["scripts/lib/stage-mkv-iso-clock.mjs", "scripts/lib/mkv-iso-clock-build.mjs",
+        "lib/mkv-iso-clock-qualification.ts", "lib/conversion-protocol.ts", "media/ffmpeg/within_remux.c"])
+        report.sourcePins[file] = sha(await readFile(path.join(root, file)));
+      report.staged = await stageIsoClock(root, runtime.directory);
+      if (isoStress) {
+        report.scope = "Private H.264 and stereo AAC synthetic 720p direct saves, not original HEVC or release. " + isoStress;
+        report.isoRounds = isoStress === "stress" ? 3 : 1;
+        report.isoRecovery = isoStress === "recovery";
+      }
+    }
   } else if (fullM4a) {
     for (const file of ["scripts/lib/check-original-m4a.mjs", "scripts/lib/mkv-mp4-timeline-boxes.mjs",
       "scripts/lib/mkv-sustained-aac-fidelity.mjs", "lib/m4a-aac-edits.ts", "lib/media-source-inspection.ts",
@@ -178,7 +202,7 @@ try {
   server = await startOwnedProductionTestServer({ root, directory: runtime.directory, env: runtime.env, port: await port(), useOwnedMkvPackage: privateSite });
   report.serverLaunch = server.launchRecord;
   if (privateSite) {
-    report.served = await (videoFlac ? verifyVideoFlac : verifyMpeg4)(server.baseURL, report.staged);
+    report.served = await (isoClock ? verifyIsoClock : videoFlac ? verifyVideoFlac : verifyMpeg4)(server.baseURL, report.staged);
     report.engineRequests = [];
   }
   const profile = path.join(runtime.directory, "profile");
@@ -207,7 +231,8 @@ try {
     const kind = classifyPrivateRequest({ method: request.method(), url: request.url(), postData: request.postData(), frameUrl,
       serviceWorkerUrl: request.serviceWorker?.()?.url() ?? null }, server.baseURL);
     const recoveryPage = (flacRecovery || recovery || subrip === "recovery") && request.url() === server.baseURL + "/?test=1&directory=1&fault=write";
-    const specialistPage = mpeg4 && (request.url() === server.baseURL + specialistQuery ||
+    const specialistPage = isoClock && (request.url() === server.baseURL + isoQuery ||
+      report.isoRecovery && request.url() === server.baseURL + isoQuery + "&fault=write") || mpeg4 && (request.url() === server.baseURL + specialistQuery ||
       mpeg4Recovery && request.url() === server.baseURL + specialistQuery + "&fault=write");
     if (privateSite && report.served.some(f => request.url() === server.baseURL + "/" + f.relative))
       report.engineRequests.push(new URL(request.url()).pathname);
@@ -220,9 +245,12 @@ try {
   await drain();
   if (runMov || videoCheck || fullM4a) {
     assert.equal(page.url(), "about:blank");
-    report.blank = await settleTree(drain, samples);
+    // Allow startup processes time to finish, without changing stableWindow
+    // or choosing between baselines. Stop at the first stable window.
+    if (report.isoRecovery) report.blankTimeoutMs = 90000;
+    report.blank = await settleTree(drain, samples, report.blankTimeoutMs);
     await context.addInitScript(`window.__WITHIN_AUDIO_VALIDATION_CHUNK__=(${encodeBoundedValidationChunk.toString()});`);
-    await page.goto(server.baseURL + (mediaBatch || subrip === "picker" ? "/" : mpeg4 ? specialistQuery : "/?test=1&directory=1"));
+    await page.goto(server.baseURL + (mediaBatch || subrip === "picker" ? "/" : isoClock ? isoQuery : mpeg4 ? specialistQuery : "/?test=1&directory=1"));
     if (subrip === "picker") {
       await checkPublicSubrip({ page, profile, report, samples, drain, original, root, stamp });
       report.status = "passed-public-mkv-subrip-adapted-picker";
@@ -234,8 +262,10 @@ try {
       assert.equal(await page.evaluate(() => typeof window.__WITHIN_AUDIO_VALIDATION_CHUNK__), "function");
       assert.equal(await page.evaluate(() => crossOriginIsolated), true);
       if (isoAac) {
-        await checkIsoAac({ runtime, page, profile, report, samples, drain });
-        report.status = "passed-mkv-iso-aac";
+        await checkIsoAac({ runtime, page, profile, report, samples, drain, baseURL: server.baseURL });
+        if (isoClock) for (const asset of report.served) assert.ok(report.engineRequests.includes("/" + asset.relative));
+        report.status = isoStress ? "passed-private-mkv-iso-" + isoStress :
+          isoVariable ? "passed-private-mkv-iso-vfr-timelines" : isoClock ? "passed-private-mkv-iso-clock" : "passed-mkv-iso-aac";
       } else if (videoFlac) {
         if (originalFlac) await checkOriginalVideoFlac({ runtime, page, profile, report, samples, drain, original, journal });
         else await checkVideoFlac({ runtime, page, profile, report, samples, drain, original, baseURL: server.baseURL, recovery: flacRecovery });
@@ -271,8 +301,18 @@ try {
   const notice = page.locator('[data-testid="withheld-profile-notice"][data-profile-id="mkv-to-mp4"]'); await notice.waitFor();
   assert.equal(await notice.locator("strong").textContent(), held.publicationHold.title);
   assert.equal(await notice.locator("span").textContent(), held.publicationHold.reason);
-  await page.waitForFunction(() => document.querySelector('[data-testid="format-select"]')?.value === "mkv-to-mov");
+  await page.getByTestId("mkv-destination-choice").filter({ hasText: /No automatic copy choice/ }).waitFor();
   report.compatibleDefault = await select.inputValue();
+  assert.equal(report.compatibleDefault, "");
+  assert.ok(await page.getByTestId("convert-button").isDisabled());
+  report.isoTimingWarnings = {};
+  for (const ext of ["mov", "3gp"]) {
+    await select.selectOption("mkv-to-" + ext);
+    const timing = page.getByTestId("media-plan-presentation-1").filter({ hasText: /drops the 21\.333 ms AAC startup skip/ });
+    await timing.waitFor();
+    report.isoTimingWarnings[ext] = await timing.innerText();
+    assert.match(report.isoTimingWarnings[ext], /out of sync/);
+  }
   report.publicOptionIds = await select.locator("option").evaluateAll(nodes => nodes.map(n => n.value));
   assert.ok(report.publicOptionIds.includes("mkv-to-hevc"));
   assert.ok(!report.publicOptionIds.includes(held.id)); assert.ok(report.publicOptionIds.includes("mkv-to-mp4-mpeg4"));

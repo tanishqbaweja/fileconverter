@@ -1375,6 +1375,9 @@ const containerThreeGpEvidence = {
   "avi-to-3gp": 159_500_442,
 } as const satisfies Record<string, number | null>;
 
+const mkvIsoTimingLimit =
+  "When copying from MKV, this writer drops declared AAC startup trim and can change the first video frame’s duration. Playback may be out of sync. Files declaring this trim need an explicit format choice.";
+
 function containerThreeGpProfile(
   input: "mkv" | "mp4" | "mov" | "mpeg-ts" | "flv" | "avi",
 ): ConversionProfile {
@@ -1407,7 +1410,7 @@ function containerThreeGpProfile(
         ? ["Direct saves stage the converted 3GP in browser-private storage, then copy it to the selected destination through one 256 KiB buffer and delete the temporary file on success, cancellation, or failure. Sufficient temporary storage quota is required."]
         : []),
     ],
-    fidelityLimitations: [],
+    fidelityLimitations: input === "mkv" ? [mkvIsoTimingLimit] : [],
     maxTestedBytes: evidence,
     automatedTestStatus: evidence === null ? "pending" : "passed",
     public: evidence !== null,
@@ -1454,7 +1457,7 @@ function containerMovProfile(
       "When a media type has no source-default track, the bounded MOV muxer marks its first compatible track as default; compressed payloads are unchanged.",
       "The bounded fragmented-QuickTime layout avoids duration-sized muxer indexes. Some players may need to scan fragments before displaying an accurate duration or seeking.",
     ],
-    fidelityLimitations: [],
+    fidelityLimitations: input === "mkv" ? [mkvIsoTimingLimit] : [],
     maxTestedBytes: evidence,
     automatedTestStatus: evidence === null ? "pending" : "passed",
     public: evidence !== null,

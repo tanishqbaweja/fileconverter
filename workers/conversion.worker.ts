@@ -22,6 +22,7 @@ import { MPEG2_JOB_PROFILE, estimateMpeg2StageBytes } from "../lib/mpeg2-stage-p
 import { isTimedTextQualification, MKV_SUBRIP_ID, requirePrivateTimedTextSelection, requireSubripSelection } from "../lib/timed-text-qualification";
 import { requireCorrectedDirectMkvBorrowedWrites, requireCorrectedDirectMkvInputWindow, requireCorrectedDirectMkvQualification, requireMkvOutputPipeline } from "../lib/mkv-corrected-direct-qualification";
 import { qualifyVideoFlac } from "../lib/video-flac-qualification";
+import { requireIsoClock } from "../lib/mkv-iso-clock-qualification";
 import { qualifyMkvMpeg4Aac } from "../lib/mkv-mpeg4-aac-qualification";
 import { isVpxDecoderProfile, validateVpxVideoOptions, assertVpxSource, estimateVpxStageBytes } from "../lib/vpx-decoder-policy";
 import type { VpxDecoderCore } from "./vpx-core-loader";
@@ -3984,6 +3985,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
     const correctedDirectMkv = requireCorrectedDirectMkvQualification(message.correctedDirectMkv, workerScope.location.hostname, profileId, message.destination.mode);
     const privateMkvMpeg4Aac = qualifyMkvMpeg4Aac(message.privateMkvMpeg4Aac, workerScope.location.hostname, profileId, message.destination.mode);
     const videoFlac = qualifyVideoFlac(workerScope.location.hostname, profileId, message.destination.mode);
+    const privateIsoClock = requireIsoClock(message.privateIsoClock, workerScope.location.hostname, profileId, message.destination.mode);
     singleUseMpeg4Worker = privateMkvMpeg4Aac;
     const correctedDirectMkvInputWindow = requireCorrectedDirectMkvInputWindow(message.correctedDirectMkvInputWindow, correctedDirectMkv);
     const borrowedMkvWrites = requireCorrectedDirectMkvBorrowedWrites(message.correctedDirectMkvBorrowedWrites, correctedDirectMkv, correctedDirectMkvInputWindow);
@@ -4269,7 +4271,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
           : MAX_WRITE_CHUNK,
         // This JSPI encoder can suspend while the actual file stream writes.
         // It does not need a child worker, blocking Atomics or a shared payload.
-        videoFlac || privateMkvMpeg4Aac || profileId === "avi-to-flv" || profileId === "mkv-to-mp4" || profileId === "docx-to-html" || isTimedTextJob,
+        privateIsoClock || videoFlac || privateMkvMpeg4Aac || profileId === "avi-to-flv" || profileId === "mkv-to-mp4" || profileId === "docx-to-html" || isTimedTextJob,
       );
     }
     if (profileId === "svg-to-png") {
@@ -5082,6 +5084,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
         correctedDirectMkv,
         correctedDirectMkvInputWindow,
         privateMkvMpeg4Aac,
+        privateIsoClock,
         lowMemoryVideoCore:
           profileId === "hevc-to-webm",
         singleThreadVideoCore: profileId === "hevc-to-webm-vp9",

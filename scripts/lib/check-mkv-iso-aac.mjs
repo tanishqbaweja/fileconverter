@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFile, open } from "node:fs/promises";
+import { copyFile, open, readFile } from "node:fs/promises";
 import { createReadStream } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -12,11 +12,15 @@ import { settleTree } from "./protected-mkv-mov.mjs";
 import { summarizeProtectedWindow } from "./mkv-protected-repeat-contract.mjs";
 import { selectOwnedLocalBrowserFile } from "./select-owned-local-browser-file.mjs";
 import { cancelBrowserConversionBeforeCleanup } from "./cancel-browser-conversion-before-cleanup.mjs";
-import { assertOpfsOutputValidationBackingUnchanged, bindOpfsOutputValidationBacking } from "./opfs-output-validation-backing.mjs";
+import { assertOpfsOutputValidationBackingUnchanged, bindOpfsOutputValidationBacking, bindLargeAudioOutputValidationBacking } from "./opfs-output-validation-backing.mjs";
 import { readMkvMp4TimelineBoxes } from "./mkv-mp4-timeline-boxes.mjs";
 import { boundedNativeLines, parseCompactAacPacket } from "./bounded-native-lines.mjs";
 import { compareMkvSustainedAac } from "./mkv-sustained-aac-fidelity.mjs";
 import { probeMkvVideoPackets, compareMkvVideoPackets } from "./mkv-streaming-video-fidelity.mjs";
+import { complexMkvFixture, bframeMkvFixture, positiveBFrameMkvFixture, assertBFrameMkvSource } from "./mkv-complex-fidelity.mjs";
+import { compareMkvGapAwareVideoPackets } from "./mkv-gap-aware-video-fidelity.mjs";
+import { validateComplexFragmentedTimeline } from "./mkv-complex-presentation-timeline.mjs";
+import { isoQuery } from "./stage-mkv-iso-clock.mjs";
 
 const options = runtime => ({ cwd: runtime.directory, env: runtime.env, windowsHide: true, timeout: 30000, maxBuffer: 131072 });
 async function inspect(runtime, input) {
@@ -68,16 +72,40 @@ const hashFile = async file => {
   return hash.digest("hex");
 };
 
-export async function prepareIsoAac(root, runtime) {
+async function stressSource(runtime) {
+  // Deterministic signals only. No native user-file or output conversion.
+  const name = "within-test-timing-stress.mkv", file = path.join(runtime.directory, name);
+  const recipe = ["-v", "error", "-nostdin", "-n", "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=25:duration=72",
+    "-f", "lavfi", "-i", "aevalsrc=0.25*sin(440*2*PI*t)|0.4*sin(740*2*PI*t):s=48000:d=72",
+    "-c:v", "libx264", "-threads:v", "1", "-preset", "ultrafast", "-bf", "0", "-g", "25", "-sc_threshold", "0",
+    "-b:v", "18M", "-minrate", "18M", "-maxrate", "18M", "-bufsize", "36M", "-x264-params", "nal-hrd=cbr:force-cfr=1",
+    "-c:a", "aac", "-threads:a", "1", "-b:a", "192k", "-metadata:s:a:0", "language=eng",
+    "-fflags", "+bitexact", "-f", "matroska"];
+  await promisify(execFile)("ffmpeg", [...recipe, file], { ...options(runtime), timeout: 120000 });
+  const facts = await inspect(runtime, file);
+  assert.deepEqual(facts.codecs, ["h264", "aac"]);
+  assert.equal(facts.streams[1].startup.skip, 1024);
+  assert.equal(Number(facts.streams[0].nb_read_packets), 1800);
+  assert.ok(Number(facts.format.size) > 147131073 && Number(facts.format.size) <= 256 * 1048576);
+  return [{ name, recipe, fixture: "synthetic-720p-stereo", sha256: await hashFile(file), facts, stress: true }];
+}
+
+export async function prepareIsoAac(root, runtime, variable = false, stress = false) {
+  if (stress) return stressSource(runtime);
   const inputs = [];
-  for (const fixture of ["remux-source", "complex-remux-source", "within-test-h264-bframes"]) {
+  const pinned = [complexMkvFixture, bframeMkvFixture, positiveBFrameMkvFixture];
+  const fixtures = variable ? pinned.map(f => path.basename(f.file, ".mkv")) :
+    ["remux-source", "complex-remux-source", "within-test-h264-bframes"];
+  for (const fixture of fixtures) {
     const name = "within-test-timing-" + inputs.length + ".mkv";
     const file = path.join(runtime.directory, name);
     await copyFile(path.join(root, "fixtures/media", fixture + ".mkv"), file);
+    const sha256 = await hashFile(file);
+    if (variable) assert.equal(sha256, pinned[inputs.length].sha256);
     const facts = await inspect(runtime, file);
-    assert.deepEqual(facts.streams.map(s => s.codec_name), inputs.length ? ["h264", "aac", "aac"] : ["h264", "aac"]);
+    assert.deepEqual(facts.streams.map(s => s.codec_name), variable || inputs.length ? ["h264", "aac", "aac"] : ["h264", "aac"]);
     for (const s of facts.streams.slice(1)) assert.equal(s.startup.skip, 1024);
-    inputs.push({ name, fixture, sha256: await hashFile(file), facts });
+    inputs.push({ name, fixture, sha256, facts, variable });
   }
   return inputs;
 }
@@ -115,17 +143,65 @@ async function checkIndexes(file, size) {
   } finally { await reader.close(); }
 }
 
+async function verifyVariableTimeline(runtime, input, source, file, job) {
+  // This separate check is limited to the existing hash-pinned 72-frame
+  // two-track audio fixtures. No file-sized buffers or general VFR waiver.
+  const v = job.validation;
+  const opts = { ...options(runtime), maxBuffer: 512 * 1024 };
+  const probe = async (name, args) => JSON.parse((await promisify(execFile)("ffprobe",
+    ["-v", "error", ...args, "-of", "json", name], opts)).stdout);
+  const facts = f => probe(f, ["-show_format", "-show_streams", "-show_chapters"]);
+  const packets = async f => (await probe(f, ["-show_packets", "-show_entries",
+    "packet=stream_index,pts_time,dts_time,duration_time,data_hash:packet_side_data=side_data_type,skip_samples,discard_padding",
+    "-show_data_hash", "sha256"])).packets.filter(p => p.stream_index < 3);
+  const hashes = f => f.streams.map(s => s.index + "," + s.codec_type[0] + ",SHA256=" + s.decoded).join("\n");
+  const sourceProbe = await facts(source), outputProbe = await facts(file);
+  const sourcePackets = await packets(source), outputPackets = await packets(file);
+  if (input.sha256 !== complexMkvFixture.sha256) assertBFrameMkvSource(sourceProbe, sourcePackets);
+  assert.equal(sourceProbe.streams[0].has_b_frames, outputProbe.streams[0].has_b_frames);
+  v.intervals = await compareMkvGapAwareVideoPackets(probeMkvVideoPackets(source, 0, opts), probeMkvVideoPackets(file, 0, opts),
+    { sourceIndex: 0, outputIndex: 0, sourceReorderDepth: sourceProbe.streams[0].has_b_frames });
+  v.presentation = validateComplexFragmentedTimeline({
+    sourceProbe, outputProbe, sourcePackets, outputPackets, sourceDecodedHashes: hashes(input.facts), outputDecodedHashes: hashes(v),
+    serializedTimeline: v.timeline, requirePositiveStart: input.sha256 === positiveBFrameMkvFixture.sha256,
+  });
+  for (const k of ["pix_fmt", "display_aspect_ratio", "sample_aspect_ratio", "color_range",
+    "color_space", "color_transfer", "color_primaries", "chroma_location"])
+    assert.equal(sourceProbe.streams[0][k], outputProbe.streams[0][k]);
+  for (const k of ["subtitle", "attachment", "chapter"])
+    assert.ok(job.warnings.some(w => w.toLowerCase().includes(k)));
+  assert.deepEqual(outputProbe.chapters, []);
+  assert.deepEqual(outputProbe.streams.slice(1).map(s => s.disposition.default), [1, 0]);
+  if (job.extension === "mov") {
+    assert.equal(outputProbe.format.tags.title, "Within complex remux fixture");
+    assert.equal(outputProbe.format.tags.comment, "Deterministic multi-stream metadata");
+  }
+}
+
 async function validate(job, runtime, input, source, file) {
   const v = job.validation = await inspect(runtime, file);
   const expected = input.facts.streams;
   assert.equal(Number(v.format.size), job.metrics.outputBytes);
   assert.deepEqual(v.codecs, expected.map(s => s.codec_name));
   assert.match(v.format.tags.major_brand, job.extension === "mov" ? /^qt  $/ : /^3g/);
-  v.timeline = await readMkvMp4TimelineBoxes(file);
+  v.timeline = await readMkvMp4TimelineBoxes(file, { sustained: Boolean(input.stress) });
+  if (input.stress) {
+    assert.ok(job.metrics.outputBytes > 147131073);
+    assert.ok(Math.abs(Number(v.format.duration) - Number(input.facts.format.duration)) < 0.05);
+    v.sha256 = await hashFile(file);
+  }
   v.index = await checkIndexes(file, Number(v.format.size));
   assert.deepEqual(v.index.tracks.map(t => t.id), v.timeline.tracks.map(t => t.id));
   v.errors = [];
   const opts = options(runtime);
+  if (input.variable) await verifyVariableTimeline(runtime, input, source, file, job);
+  for (const [label, input] of [["before", source], ["after", file]]) {
+    const preview = v[label] = [];
+    for await (const { pts, dts, duration } of probeMkvVideoPackets(input, 0, opts)) {
+      preview.push([pts, dts, duration]);
+      if (preview.length === 8) break;
+    }
+  }
   for (const [i, before] of expected.entries()) {
     const after = v.streams[i];
     for (const key of ["index", "width", "height", "sample_rate", "channels", "nb_read_packets", "aac", "decoded"])
@@ -134,6 +210,13 @@ async function validate(job, runtime, input, source, file) {
     if ((before.side_data_list?.[0]?.rotation ?? 0) !== (after.side_data_list?.[0]?.rotation ?? 0)) v.errors.push("Changed rotation");
     if (i && v.timeline.tracks[i].edits.at(-1)?.mediaTimeTicks !== String(before.startup.skip))
       v.errors.push("Stream " + i + ": missing AAC edit");
+    if (i === 0 && input.variable) {
+      // The validated physical decode intervals and terminal presentation
+      // end above are mandatory. Also retain the nominal-field difference.
+      assert.ok(v.presentation && v.intervals.everyOutputIntervalCheckedAgainstAdjacentDts);
+      v.nominalDurationDifferenceUs = v.intervals.maximumDefaultDurationDifferenceUs;
+      continue;
+    }
     try {
       after.packetProof = i ? await compareMkvSustainedAac(audioPackets(source, i, opts), audioPackets(file, i, opts))
         : await compareMkvVideoPackets(probeMkvVideoPackets(source, 0, opts), probeMkvVideoPackets(file, 0, opts), { sourceIndex: 0, outputIndex: 0 });
@@ -141,15 +224,43 @@ async function validate(job, runtime, input, source, file) {
   }
 }
 
-export async function checkIsoAac({ runtime, page, profile, report, samples, drain }) {
+async function verifiedStress(report) {
+  const file = "evidence/2026-12-20T19-11-45-653Z-mkv-iso-aac.json";
+  const data = await readFile(new URL("../../" + file, import.meta.url));
+  const digest = createHash("sha256").update(data).digest("hex");
+  assert.equal(digest, "b96622dfc5109b05b6419ea2ce64e95a1c541ea8b940a2b7dc8b520982bfb094");
+  const prior = JSON.parse(data);
+  assert.equal(prior.status, "passed-private-mkv-iso-stress");
+  assert.deepEqual(report.inputs, prior.inputs);
+  assert.deepEqual(report.staged.build, prior.staged.build);
+  assert.deepEqual(report.browser, prior.browser);
+  assert.notEqual(report.browserBirth.createdAt, prior.browserBirth.createdAt);
+  for (const path of ["workers/conversion.worker.ts", "workers/media-remux.ts", "app/converter/ConverterApp.tsx",
+    "lib/media-conversion-plan.ts", "lib/mkv-iso-clock-qualification.ts"])
+    assert.equal(report.sourcePins[path], prior.sourcePins[path]);
+  report.stressReference = { file, digest };
+  return prior.jobs;
+}
+
+export async function checkIsoAac({ runtime, page, profile, report, samples, drain, baseURL }) {
+  const reference = report.isoRecovery ? await verifiedStress(report) : null;
   report.loaded = await settleTree(drain, samples);
   report.jobs = [];
-  for (const input of report.inputs) for (const extension of ["mov", "3gp"]) {
+  const rounds = report.isoRounds ?? 1;
+  assert.ok(rounds === 1 || rounds === 3);
+  const sequence = reference ? ["fresh", "cancel", "save", "reject", "save"] : Array(rounds).fill("save");
+  for (const [index, action] of sequence.entries()) for (const input of report.inputs) for (const extension of ["mov", "3gp"]) {
+    const round = index + 1;
+    if (reference && index >= 3 && extension === "mov")
+      await page.goto(baseURL + isoQuery + (action === "reject" ? "&fault=write" : ""));
     const source = path.join(runtime.directory, input.name);
     const name = input.name.replace(/mkv$/, extension);
-    const job = { fixture: input.fixture, extension, id: "mkv-to-" + extension };
+    const job = { round, action, fixture: input.fixture, extension, id: "mkv-to-" + extension };
     report.jobs.push(job);
     await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
+    if (input.stress && report.jobs.length > 1) {
+      await page.getByTestId("file-input").evaluate(node => { node.value = ""; });
+    }
     job.selection = await selectOwnedLocalBrowserFile(page, source, runtime.directory);
     await page.getByTestId("media-inspection-status").getByText(/These stream facts came from bounded local header reads/).waitFor({ state: "attached" });
     await page.getByTestId("format-select").selectOption(job.id);
@@ -162,6 +273,16 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
     job.start = Date.now();
     try {
       await button.click({ timeout: 10000 });
+      if (action === "cancel") {
+        const observed = await page.waitForFunction(() => {
+          const s = window.__WITHIN_TEST__.getState();
+          const saved = (s.metrics?.outputBytes ?? 0) - (s.metrics?.queuedBytes ?? 0);
+          return s.jobState === "running" && saved >= 1048576 ? saved : null;
+        }, undefined, { timeout: 10000 });
+        job.acknowledged = await observed.jsonValue();
+        await observed.dispose();
+        await page.getByRole("button", { name: "Cancel safely", exact: true }).click({ timeout: 5000 });
+      }
       let state;
       do {
         await pause(300);
@@ -175,18 +296,57 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
         assert.ok(Date.now() - job.start < 60000);
       } while (!job.end);
       job.warnings = state.warnings;
+      if (action === "cancel" || action === "reject") {
+        assert.equal(job.state, action === "cancel" ? "cancelled" : "error", job.error ?? "Missing interruption");
+        if (action === "reject") assert.match(job.error, /destination rejected a bounded write/i);
+        else assert.ok(job.acknowledged >= 1048576);
+        assert.deepEqual([job.metrics.queuedBytes, job.metrics.pendingOperations], [0, 0]);
+        const life = job.metrics.mkvInputLifecycle;
+        assert.ok(life.opened && life.opened === life.released && !life.releaseFailures);
+        job.emptyOrAbsent = await page.evaluate(async n => {
+          for await (const [entry, handle] of (await navigator.storage.getDirectory()).entries())
+            if (entry !== n || handle.kind !== "file" || (await handle.getFile()).size !== 0) return false;
+          return true;
+        }, name);
+        assert.ok(job.emptyOrAbsent);
+        continue;
+      }
       assert.equal(job.state, "complete", job.error ?? "Conversion incomplete");
       assert.deepEqual(state.batchOutputNames, [name]);
       assert.equal(state.opfsName, null);
       report.conversions++;
       const m = job.metrics;
+      if (report.staged) {
+        assert.deepEqual([m.peakWasmMemoryBytes, m.activeWorkerCount, m.sharedArrayBufferBytes], [32 * 1048576, 1, 4]);
+        const life = m.mkvInputLifecycle;
+        assert.ok(life.opened && life.opened === life.released && !life.releaseFailures);
+        assert.deepEqual([m.audioInputTransport.peakInFlight, m.audioInputTransport.inFlight], [1, 0]);
+      }
       assert.deepEqual([m.peakPendingOperations, m.queuedBytes, m.pendingOperations], [1, 0, 0]);
       for (const k of ["maxReadChunkBytes", "maxWriteChunkBytes", "peakQueuedBytes"])
         assert.ok(m[k] > 0 && m[k] <= 262144);
-      const binding = await bindOpfsOutputValidationBacking(page, profile, name, m.outputBytes);
+      const bind = input.stress ? bindLargeAudioOutputValidationBacking : bindOpfsOutputValidationBacking;
+      const binding = await bind(page, profile, name, m.outputBytes);
       job.binding = binding.proof;
-      try { await validate(job, runtime, input, source, binding.file); }
+      const control = reference?.find(j => j.extension === extension);
+      try {
+        if (reference && action === "save") {
+          // Only after a fully decoded fresh run. Check every byte, the edits
+          // and all index offsets again without decoding identical bytes.
+          assert.equal(m.outputBytes, control.metrics.outputBytes);
+          const sha256 = await hashFile(binding.file);
+          assert.equal(sha256, control.validation.sha256);
+          assert.deepEqual(await readMkvMp4TimelineBoxes(binding.file, { sustained: true }), control.validation.timeline);
+          assert.deepEqual(await checkIndexes(binding.file, m.outputBytes), control.validation.index);
+          job.validation = { sha256, identicalToDecodedControl: true, timelineAndIndexVerified: true, errors: [] };
+        } else await validate(job, runtime, input, source, binding.file);
+        if (reference) assert.equal(job.validation.sha256, control.validation.sha256);
+      }
       finally { await assertOpfsOutputValidationBackingUnchanged(binding); }
+      if (input.stress) {
+        assert.deepEqual(job.validation.errors, []);
+        assert.equal(job.validation.sha256, report.jobs.find(item => item.extension === extension).validation.sha256);
+      }
     } finally {
       job.cleanup = await cancelBrowserConversionBeforeCleanup(page);
       job.outputRemoved = await page.evaluate(async name => {
@@ -205,5 +365,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
       if (job.memory) assert.equal(job.memory.unavailableSamples, 0);
     }
   }
-  assert.deepEqual(report.jobs.flatMap(j => j.validation.errors.map(error => j.fixture + ":" + j.extension + ": " + error)), []);
+  const completed = report.jobs.filter(j => j.state === "complete");
+  assert.equal(completed.length, reference ? 6 : rounds * report.inputs.length * 2);
+  assert.deepEqual(completed.flatMap(j => j.validation.errors.map(error => j.fixture + ":" + j.extension + ": " + error)), []);
 }

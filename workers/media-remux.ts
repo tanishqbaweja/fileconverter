@@ -19,6 +19,7 @@ import { requiresPersistentVorbisInput } from "../lib/audio-input-policy";
 import { createMediaTimelineObserver } from "../lib/media-progress";
 import { CORRECTED_DIRECT_MKV_CORE, CORRECTED_DIRECT_MKV_PROFILE, CORRECTED_DIRECT_MKV_WRITE_BYTES } from "../lib/mkv-corrected-direct-qualification";
 import { VIDEO_FLAC_BASE, isVideoFlac } from "../lib/video-flac-qualification";
+import { ISO_CLOCK_BASE, isMkvIsoCopy } from "../lib/mkv-iso-clock-qualification";
 import { MKV_MPEG4_AAC_BASE, MKV_MPEG4_AAC_PROFILE } from "../lib/mkv-mpeg4-aac-qualification";
 import { releaseMkvInputReader } from "./mkv-input-reader-lifecycle";
 import { createMkvWindowedInput } from "./mkv-windowed-input";
@@ -119,6 +120,7 @@ export interface MediaRemuxOptions {
   correctedDirectMkv?: boolean;
   correctedDirectMkvInputWindow?: boolean;
   privateMkvMpeg4Aac?: boolean;
+  privateIsoClock?: boolean;
   jobId: string;
   metrics: ConversionMetrics;
   startedAt: number;
@@ -163,6 +165,7 @@ export async function runMediaRemux({
   correctedDirectMkv = false,
   correctedDirectMkvInputWindow = false,
   privateMkvMpeg4Aac = false,
+  privateIsoClock = false,
   jobId,
   metrics,
   startedAt,
@@ -181,6 +184,10 @@ export async function runMediaRemux({
     throw new Error("VPX requires its explicit private video profile and general12-argument core.");
   }
   const videoFlac = isVideoFlac(profileId);
+  if (privateIsoClock && (!isMkvIsoCopy(profileId) || remuxProfile !== (profileId === "mkv-to-mov" ? 26 : 25) ||
+      writable.writeSync || correctedDirectMkv || correctedDirectMkvInputWindow || privateMkvMpeg4Aac ||
+      webCodecsVp9Core || vpxDecoderCore || mpeg2SplitCore || aiffSpecialistCore || singleThreadVideoCore || lowMemoryVideoCore))
+    throw new Error("The private MOV and 3GP clock engine requires a matching direct MKV job.");
   if (videoFlac !== (remuxProfile === 41) || (videoFlac && (!forceAsynchronousInput || writable.writeSync ||
       privateMkvMpeg4Aac || vpxDecoderCore || webCodecsVp9Core || mpeg2SplitCore || aiffSpecialistCore ||
       correctedDirectMkv || correctedDirectMkvInputWindow || singleThreadVideoCore || lowMemoryVideoCore)))
@@ -319,7 +326,7 @@ export async function runMediaRemux({
   if (privateMkvMpeg4Aac && (profileId !== MKV_MPEG4_AAC_PROFILE || remuxProfile !== 4 || correctedDirectMkv ||
       vpxDecoderCore || webCodecsVp9Core || aiffSpecialistCore || mpeg2SplitCore || singleThreadVideoCore || lowMemoryVideoCore))
     throw new Error("The private MKV MPEG-4 + AAC core cannot substitute for another profile.");
-  const mkvInputLifecycle: ConversionMetrics["mkvInputLifecycle"] = videoFlac || privateMkvMpeg4Aac || correctedDirectMkv || m4aExtraction ? {
+  const mkvInputLifecycle: ConversionMetrics["mkvInputLifecycle"] = privateIsoClock || videoFlac || privateMkvMpeg4Aac || correctedDirectMkv || m4aExtraction ? {
     opened: 0, released: 0, releaseFailures: 0, nativeReadyAt: null, nativeSettledAt: null, inputFinalizedAt: null,
   } : undefined;
   if (mkvInputLifecycle) metrics.mkvInputLifecycle = mkvInputLifecycle;
@@ -336,7 +343,7 @@ export async function runMediaRemux({
     try { await releaseMkvInputReader(reader, reason); mkvInputLifecycle.released++; }
     catch (error) { mkvInputLifecycle.releaseFailures++; throw error; }
   };
-  const persistentAudioInput = m4aExtraction || requiresPersistentVorbisInput(profileId, remuxProfile, file.size) || privateMkvMpeg4Aac || videoFlac;
+  const persistentAudioInput = m4aExtraction || requiresPersistentVorbisInput(profileId, remuxProfile, file.size) || privateMkvMpeg4Aac || videoFlac || privateIsoClock;
   const audioInputTransport = persistentAudioInput ? {
     strategy: "persistent-byob" as const, maximumBufferBytes: MAX_AVIO_CHUNK, readCalls: 0, streamOpens: 0, seekReopens: 0,
     explicitBufferAllocations: 0, explicitAllocatedBufferBytes: 0, maximumReadBytes: 0, inFlight: 0, peakInFlight: 0,
@@ -368,7 +375,7 @@ export async function runMediaRemux({
       ? null
       : synchronousFileReader;
   const threadedWorkerPoolSize =
-    videoFlac || privateMkvMpeg4Aac || webCodecsVp9Core || vpxDecoderCore || useSingleThreadVideoCore
+    privateIsoClock || videoFlac || privateMkvMpeg4Aac || webCodecsVp9Core || vpxDecoderCore || useSingleThreadVideoCore
       ? 0
       : useWebmQualityCore
       ? WEBM_QUALITY_WORKER_POOL_SIZE
@@ -727,7 +734,7 @@ export async function runMediaRemux({
       if (progress.mpeg2EncoderSettings) metrics.mpeg2EncoderSettings = { ...progress.mpeg2EncoderSettings };
       // Only the AVIO view tells us whether this private Wasm backing is
       // shared. The progress callback supplies a byte count, not its type.
-      const sharedHeap = !webCodecsVp9Core && (!(videoFlac || correctedDirectMkv || privateMkvMpeg4Aac) || nativeInputBackingIsShared === true);
+      const sharedHeap = !webCodecsVp9Core && (!(privateIsoClock || videoFlac || correctedDirectMkv || privateMkvMpeg4Aac) || nativeInputBackingIsShared === true);
       metrics.sharedArrayBufferBytes =
         (sharedHeap ? progress.wasmMemoryBytes : 0) + writerSharedBytes + cancellationSharedBytes;
       metrics.peakWasmMemoryBytes = Math.max(
@@ -749,6 +756,7 @@ export async function runMediaRemux({
   }
 
   const moduleUrl =
+    privateIsoClock ? ISO_CLOCK_BASE + ".mjs" :
     videoFlac ? VIDEO_FLAC_BASE + ".mjs" :
     privateMkvMpeg4Aac ? MKV_MPEG4_AAC_BASE + ".mjs" :
     correctedDirectMkv
@@ -771,6 +779,7 @@ export async function runMediaRemux({
         ? VP9_MODULE_URL
         : REMUX_MODULE_URL;
   const wasmUrl =
+    privateIsoClock ? ISO_CLOCK_BASE + ".wasm" :
     videoFlac ? VIDEO_FLAC_BASE + ".wasm" :
     privateMkvMpeg4Aac ? MKV_MPEG4_AAC_BASE + ".wasm" :
     correctedDirectMkv

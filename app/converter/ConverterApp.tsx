@@ -10,6 +10,7 @@ import { acquireOpfsActivity, batchUsesOpfs, describeOpfsSweep, sweepOpfsTempora
 import { isTimedTextPickerQualification, isTimedTextQualification, MKV_SUBRIP_ID, MKV_SUBRIP_LIMIT, timedTextTrackChoices, TIMED_TEXT_QUALIFICATION_INPUTS } from "../../lib/timed-text-qualification";
 import { CORRECTED_DIRECT_MKV_BORROW_QUERY_VALUE, CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE, CORRECTED_DIRECT_MKV_PROFILE, CORRECTED_DIRECT_MKV_QUERY, CORRECTED_DIRECT_MKV_WINDOW_QUERY_VALUE } from "../../lib/mkv-corrected-direct-qualification";
 import { isVideoFlac } from "../../lib/video-flac-qualification";
+import { isMkvIsoCopy, privateIsoClockPreview } from "../../lib/mkv-iso-clock-qualification";
 import { MKV_MPEG4_AAC_PROFILE, privateMkvMpeg4Preview } from "../../lib/mkv-mpeg4-aac-qualification";
 import { MKV_HEVC_ID, mkvHevcSizeProblem } from "../../lib/mkv-hevc-limit";
 import { runMpeg2QualificationJob, validateMpeg2QualificationRequest, type Mpeg2QualificationResult } from "../../lib/mpeg2-qualification-job";
@@ -149,6 +150,7 @@ interface ActiveBatch {
   correctedDirectMkvBorrowedWrites?: true;
   correctedDirectMkvPipeline?: true;
   privateMkvMpeg4Aac?: true;
+  privateIsoClock?: true;
   runId: string;
   index: number;
   opfsNames: string[];
@@ -520,6 +522,7 @@ export function ConverterApp() {
   const testBorrowedDirectMkv = requestedDirectMkv === CORRECTED_DIRECT_MKV_BORROW_QUERY_VALUE;
   const testMkvPipeline = requestedDirectMkv === CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE;
   const testMkvMpeg4Aac = testDirectoryMode && requestedDirectMkv === "mpeg4-aac";
+  const testIsoClock = testDirectoryMode && requestedDirectMkv === "iso-clock";
   const testCorrectedDirectMkv = testDirectoryMode && (requestedDirectMkv === "1" || testWindowedDirectMkv || testBorrowedDirectMkv || testMkvPipeline);
   const testCleanupMode =
     testMode &&
@@ -546,12 +549,13 @@ export function ConverterApp() {
   const subripTooLarge = inputFormat === "mkv" && !!file && file.size > MKV_SUBRIP_LIMIT;
   const profiles = useMemo(() => {
     const base = availableProfiles(inputFormat);
-    const available = testMkvMpeg4Aac ? base.map(privateMkvMpeg4Preview) : base;
+    const available = testIsoClock ? base.map(privateIsoClockPreview) :
+      testMkvMpeg4Aac ? base.map(privateMkvMpeg4Preview) : base;
     return available.filter(profile =>
       !(subripTooLarge && profile.id === MKV_SUBRIP_ID) &&
       !(movProblem && profile.id === "mkv-to-mov") &&
       !(hevcSizeProblem && profile.id === MKV_HEVC_ID));
-  }, [availableProfiles, inputFormat, movProblem, hevcSizeProblem, subripTooLarge, testMkvMpeg4Aac]);
+  }, [availableProfiles, inputFormat, movProblem, hevcSizeProblem, subripTooLarge, testMkvMpeg4Aac, testIsoClock]);
   const requestedProfile = useMemo(() => {
     if (requestedRoute.id === null && inputFormat === "mkv" && mediaBatch && inspections)
       return initialMkvBatchProfile(profiles, inspections, batchFiles);
@@ -786,6 +790,7 @@ export function ConverterApp() {
         ...(batch.correctedDirectMkvBorrowedWrites ? { correctedDirectMkvBorrowedWrites: true } : {}),
         ...(batch.correctedDirectMkvPipeline ? { correctedDirectMkvPipeline: true } : {}),
         ...(batch.privateMkvMpeg4Aac ? { privateMkvMpeg4Aac: true } : {}),
+        ...(batch.privateIsoClock ? { privateIsoClock: true } : {}),
         cancellationBuffer,
         testFault: batch.testFault,
       };
@@ -1374,6 +1379,7 @@ export function ConverterApp() {
       ...(testBorrowedDirectMkv && selectedProfile.id === CORRECTED_DIRECT_MKV_PROFILE ? { correctedDirectMkvBorrowedWrites: true } : {}),
       ...(testMkvPipeline && selectedProfile.id === CORRECTED_DIRECT_MKV_PROFILE ? { correctedDirectMkvPipeline: true } : {}),
       ...(testMkvMpeg4Aac && selectedProfile.id === MKV_MPEG4_AAC_PROFILE ? { privateMkvMpeg4Aac: true } : {}),
+      ...(testIsoClock && isMkvIsoCopy(selectedProfile.id) ? { privateIsoClock: true } : {}),
       outputNames: batchOutputNames(files, selectedProfile),
       destinationHandle,
       destinationDirectoryHandle: testDirectoryMode || (testMode && selectedProfile.id === MPEG2_JOB_PROFILE)

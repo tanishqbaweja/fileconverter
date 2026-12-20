@@ -1,4 +1,5 @@
 import { isVideoFlac } from "./video-flac-qualification.ts";
+import { isMkvIsoCopy } from "./mkv-iso-clock-qualification.ts";
 import type { ConversionProfile } from "./capability-registry";
 import { assertMpeg2Options, MPEG2_JOB_PROFILE } from "./mpeg2-stage-policy.ts";
 import type {
@@ -174,6 +175,15 @@ function metadataSummary(inspection: MediaSourceInspection): string {
 function withPresentationNotes(
   profile: ConversionProfile, source: SourceStreamInspection, plan: MediaStreamPlan,
 ): MediaStreamPlan {
+  if (isMkvIsoCopy(profile.id) && plan.action === "copy" && source.mediaType === "audio" &&
+      normalizedCodec(source.codec) === "AAC" && source.codecDelayNs) {
+    const ms = (source.codecDelayNs / 1e6).toFixed(3);
+    if (!profile.public && "privateIsoClock" in profile && profile.privateIsoClock === true)
+      return { ...plan, presentationNotes: [`Private timing test: preserve the ${ms} ms AAC startup skip.`] };
+    return { ...plan, dropsAudioTrim: true, presentationNotes: [
+      `This ${profile.output.toUpperCase()} writer drops the ${ms} ms AAC startup skip and can change the first video frame’s duration. Audio and video may be out of sync.`,
+    ] };
+  }
   if (profile.id === "mkv-to-mpeg-ts" && plan.action === "copy" && source.mediaType === "audio" &&
       normalizedCodec(source.codec) === "AAC" && source.codecDelayNs) {
     const ms = (source.codecDelayNs / 1e6).toFixed(3);

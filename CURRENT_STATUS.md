@@ -4,6 +4,23 @@ Updated 2026-12-20 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## MKV H.264 + AAC timing • 403 public profiles unchanged
+
+[Public selector](evidence/2026-12-20T19-09-54-042Z-mkv-publication-ui.json) supersedes the old
+automatic MOV default below for MKV sources with declared AAC trim.
+The public MOV and 3GP writers lose trim and change the first video
+duration. Manual choices warn. The private CPU build 50666509528
+passed [variable cadence](evidence/2026-12-20T19-07-20-921Z-mkv-iso-aac.json) and
+[three repeats per destination](evidence/2026-12-20T19-11-45-653Z-mkv-iso-aac.json).
+Fresh Chrome, cancellation and rejected-write recovery passed.
+[Combined graph and data](evidence/2026-12-20T19-11-45-653Z-mkv-iso-aac-summary.html).
+One input, 12 saves, 4 interruptions, 341 active full-tree samples;
+172.074 MiB peak. Replay via `node scripts/report-mkv-iso-clock.mjs --check`.
+Next gate: clean reproduction, controlled asset delivery, JSPI
+availability and offline/network verification before public adoption.
+Do not transfer these results to the public engine, HEVC, the original
+file or a re-encode. No new public engine, codec or maximum.
+
 ## Matroska attachment preview • 403 public profiles unchanged
 
 [Public headless check](evidence/2026-12-20T18-48-06-737Z-mkv-publication-ui.json).

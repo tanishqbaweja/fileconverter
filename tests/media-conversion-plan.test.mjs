@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { conversionProfiles, publicProfilesFor } from "../lib/capability-registry.ts";
+import { privateIsoClockPreview } from "../lib/mkv-iso-clock-qualification.ts";
 import {
   initialMkvCopyProfile,
   initialMkvBatchProfile,
@@ -114,6 +115,30 @@ test("a batch needs a common copy route within each file's tested size, without 
   assert.equal(blocked.firstRejected, 1);
   assert.equal(blocked.exclusions, 2);
   assert.equal(planMediaBatch(profile("mkv-to-webm"), [first, second]).reencoded, 2);
+});
+
+test("AAC preroll is not silently dropped by an automatic MKV video choice", () => {
+  const video = stream("video", "H.264"), audio = stream("audio", "AAC");
+  const plain = inspection([video, audio]);
+  const delayed = inspection([video, audio, { ...audio, codecDelayNs: 21333333 }]);
+  const candidates = publicProfilesFor("mkv");
+  assert.equal(initialMkvCopyProfile(candidates, delayed, 936003), null);
+  assert.equal(initialMkvBatchProfile(candidates, [plain, delayed], [{ size: 900000 }, { size: 936003 }]), null);
+  for (const id of ["mkv-to-mov", "mkv-to-3gp"]) {
+    const published = profile(id);
+    assert.match(published.fidelityLimitations.join(" "), /drops declared AAC startup trim.*out of sync/);
+    const batch = planMediaBatch(published, [plain, delayed]);
+    assert.equal(batch.trimChanges, 1);
+    const changed = batch.plans[1].streams;
+    assert.equal(changed[1].dropsAudioTrim, undefined);
+    assert.ok(changed[2].dropsAudioTrim);
+    assert.match(changed[2].presentationNotes[0], /21\.333 ms.*out of sync/);
+    const preview = privateIsoClockPreview(published);
+    assert.equal(preview.public, false);
+    const trial = planMediaConversion(preview, delayed).streams[2];
+    assert.match(trial.presentationNotes[0], /Private timing test/);
+    assert.equal(trial.dropsAudioTrim, undefined);
+  }
 });
 
 test("the MKV-to-MOV worker preflight rejects the failed codec even later in a batch or stream list", () => {

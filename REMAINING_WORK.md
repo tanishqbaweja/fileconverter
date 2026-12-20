@@ -1,5 +1,70 @@
 # Remaining work audit
 
+2026-12-20 UTC M-03/P-05/P-08/T-07 — [combined comparison](evidence/2026-12-20T19-11-45-653Z-mkv-iso-aac-summary.html)
+and JSON/CSV replay passed with 341/341 active readings, max 172.074 MiB.
+59 focused checks; broader 425/425 checks, no skips; changed-file lint,
+TypeScript, production build (sourcemap warnings), 403-entry manifest
+and protected source SHA-256 passed. Tool: `node scripts/report-mkv-iso-clock.mjs --check`.
+Private qualification only; no JS realm or storage census, offline
+asset delivery, public packaging/rebuild proof or multi-GB claim for
+this engine. Do not repeat these stress jobs on unchanged binaries.
+For H.264, next address private-to-public asset delivery, JSPI detection,
+cache integrity and clean rebuild, not a browser variant sweep.
+The original HEVC video is still subject to its separate memory/timing holds.
+
+2026-12-20 UTC M-03/P-05/P-08/T-07 — [fresh session and recovery](evidence/2026-12-20T19-22-33-126Z-mkv-iso-aac.json)
+passed with identical 163,327,853 B input, Chrome, app/worker and engine
+hashes. Two fresh complete decode/packet/timeline checks. Cancelled after
+10,485,691 and 1,311,937 acknowledged B; separately rejected bounded
+writes. All four interrupted outputs empty or absent. Four recovery saves
+match repeat SHA-256 over every byte, with indexes and edit boxes re-read.
+221 active samples, none missing (four unavailable outside jobs).
+Peak 162.453 MiB above blank, cleanup at most 23.316 MiB above idle,
+no forbidden requests; 49 births, outputs and owned runtime gone. The
+new 90 s blank deadline didn't need extra time. No timeout or resource
+change for actual jobs. No release. Public [warnings](evidence/2026-12-20T19-09-54-042Z-mkv-publication-ui.json)
+and manual-choice requirement for declared AAC trim verified separately;
+registry now states the limitation. Retest only after packaging changes.
+
+2026-12-20 UTC P-08/T-07 — [recovery preflight](evidence/2026-12-20T19-19-08-267Z-mkv-iso-aac.json)
+failed before the app loaded. Blank Chrome didn't reach the existing
+five-point 2% stability window in 30 seconds. 345 native observations,
+no conversions, zero forbidden requests. All 44 observed births gone;
+owned data removed. Post-run available virtual memory 926,220,288 B
+(<2 GiB). No process exclusions, service changes or memory credit.
+Allow extra settling time on this new blank session only; retain the
+same stability criteria and take the first qualifying window.
+
+2026-12-20 UTC M-03/P-08/T-07 — [candidate 163 MB repeat gate](evidence/2026-12-20T19-11-45-653Z-mkv-iso-aac.json)
+passed: three direct saves each to MOV and 3GP, one headless Chrome
+session, 163,327,853 B synthetic 720p H.264 and stereo AAC Matroska input.
+Each independently decoded and checked: 1800 video/3376 AAC packets;
+startup skip 1024 samples, video clocks exact. Per-destination hashes
+identical. Workers 1.309–2.023 s; peak 172.074 MiB over clean blank,
+120 active readings, none missing, one unavailable outside active jobs.
+27 PIDs gone and runtime, source and all outputs removed. Not a speed
+comparison against historical stress inputs or multi-GB evidence.
+
+2026-12-20 UTC M-03 — [independent variable clock gate](evidence/2026-12-20T19-07-20-921Z-mkv-iso-aac.json)
+passed on all six private MOV and 3GP jobs (dual AAC, no B, reordered B,
+and +5 s reordered B). Existing 1 ms presentation, adjacent decode and
+endpoint checks; all known video DTS/PTS and all output intervals exact.
+All decoded streams equal. Each run still reports 43 ms maximum nominal
+field difference, not conflated with cadence. The first run's failed
+nominal comparison remains. Peak 120.262 MiB. No forbidden requests,
+owned outputs or profiles remaining from this gate. Not HEVC or release.
+
+2026-12-20 UTC M-03 — [first private timing run](evidence/2026-12-20T19-03-16-581Z-mkv-iso-aac.json)
+on [CPU build 50666509528](https://github.com/tanishqbaweja/fileconverter/actions/runs/50666509528).
+Same three H.264 inputs and six saves as the baseline. Every one of ten
+AAC tracks now has exact 1024-sample trim, decoded PCM, packet counts
+and payload hashes. CFR MOV and 3GP passed. The other four comparisons
+**failed** against the nominal duration (41 ms vs actual 83 ms first
+interval). Do not rewrite this result. Next use the repository's existing
+VFR packet, start/end, decode-interval and edit validators on the exact
+pinned fixtures plus the 5 s positive-start B-frame control. Keep the
+1 ms limit, full decode and nominal result; no release on this alone.
+
 2026-12-20 UTC M-03 — prepared the private MKV H.264/AAC MOV and 3GP
 specialist for CPU-only CI. Bounded H.264 probe plus verified startup
 prefix, preserved known DTS, delayed first fragment, exact AAC sample

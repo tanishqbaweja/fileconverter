@@ -27,8 +27,8 @@ export async function checkedOriginal(file) {
   return { bytes: info.size, sha256 };
 }
 
-export async function settleTree(drain, samples) {
-  const observations = [], deadline = Date.now() + 30000;
+export async function settleTree(drain, samples, timeoutMs = 30000) {
+  const observations = [], deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     await drain();
     const sample = samples.at(-1);

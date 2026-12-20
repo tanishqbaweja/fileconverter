@@ -561,6 +561,17 @@ decode/re-encode work, use bounded selected-destination writes (with private
 staging only where current-browser memory or random access requires it), and explicitly
 disclose container-specific metadata or stream exclusions.
 
+**MKV timing limitation.** When a Matroska AAC track declares an initial
+skip, the published MOV, 3GP and MPEG-TS writers copy the compressed
+packets but drop that skip. The app does not choose those routes
+automatically for such inputs, including batches. If you select one,
+check the warning: playback can drift out of sync from the start. On the
+[MOV and 3GP controls](evidence/2026-12-20T18-53-19-022Z-mkv-iso-aac.json) the first video interval
+also changed. The [private replacement](evidence/2026-12-20T19-07-20-921Z-mkv-iso-aac.json) retains
+the tested H.264 and AAC clocks. It is not shipped, does not support HEVC,
+and has not raised any public size limit. These are container changes,
+not video re-encoding.
+
 The OpenDML AVI packet-copy engine can produce genuine MPEG-4 Part 2/MP3 and
 MPEG-2/MP3 output from Matroska, but `mkv-to-avi` is currently hidden. Chrome
 153 direct saves exceeded the 250 MiB complete-browser limit on both the

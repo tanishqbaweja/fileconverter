@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MKV timing · 20 Dec 2026</title>
+<style>body{margin:4vw;font:16px/1.48 system-ui;color:#203645}p{max-width:90ch}h1{line-height:1.1}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums}div{overflow:auto}td,th{padding:.43em .7em;border-bottom:1px solid #cddddd;text-align:right;white-space:nowrap}
+th:first-child{text-align:left}a{color:#00625c}meter{width:7em}</style>
+<h1>MKV to MOV and 3GP · 20 Dec 2026</h1>
+<p>Synthetic 720p MKV, H.264 + stereo AAC. Private headless Chrome direct writes. Stream copy only; not HEVC, a transcode or a release. Chrome 159.0.8154.110, 163,327,853 input bytes. Full Chrome process tree peak private minus stable blank in the same session. Limit 250 MiB. No missing active samples.</p>
+<p>Three saves per format, then another clean session. The first eight files were fully decoded. Four recovery files matched their entire SHA-256, edit lists and fragment indexes. Interrupted writes left no content. Throughput uses worker time only, excluding validation and cleanup.</p>
+<div><table><thead><tr><th>Session</th><th>Format</th><th>Action</th><th>Result</th><th>Saved bytes</th><th>Seconds</th><th>Input MiB/s</th><th>MiB over blank / 250</th><th>Over idle</th><th>After cleanup vs idle</th></tr></thead>
+<tbody><tr><th>repeat 1</th><td>mov</td><td>save</td><td>complete</td>
+<td>163338231</td><td>1.309</td><td><meter min="0" max="119" value="118.988"></meter> 118.988</td>
+<td><meter min="0" max="250" value="145.977"></meter> 145.977</td><td>101.34</td><td>-8.156</td></tr>
+<tr><th>repeat 1</th><td>3gp</td><td>save</td><td>complete</td>
+<td>163338095</td><td>1.78</td><td><meter min="0" max="119" value="87.531"></meter> 87.531</td>
+<td><meter min="0" max="250" value="114.082"></meter> 114.082</td><td>69.445</td><td>-16.848</td></tr>
+<tr><th>repeat 2</th><td>mov</td><td>save</td><td>complete</td>
+<td>163338231</td><td>1.913</td><td><meter min="0" max="119" value="81.431"></meter> 81.431</td>
+<td><meter min="0" max="250" value="121.324"></meter> 121.324</td><td>76.688</td><td>-4.121</td></tr>
+<tr><th>repeat 2</th><td>3gp</td><td>save</td><td>complete</td>
+<td>163338095</td><td>2.023</td><td><meter min="0" max="119" value="76.997"></meter> 76.997</td>
+<td><meter min="0" max="250" value="125.484"></meter> 125.484</td><td>80.848</td><td>-9</td></tr>
+<tr><th>repeat 3</th><td>mov</td><td>save</td><td>complete</td>
+<td>163338231</td><td>1.952</td><td><meter min="0" max="119" value="79.786"></meter> 79.786</td>
+<td><meter min="0" max="250" value="172.074"></meter> 172.074</td><td>127.438</td><td>-2.035</td></tr>
+<tr><th>repeat 3</th><td>3gp</td><td>save</td><td>complete</td>
+<td>163338095</td><td>1.752</td><td><meter min="0" max="119" value="88.908"></meter> 88.908</td>
+<td><meter min="0" max="250" value="131.91"></meter> 131.91</td><td>87.273</td><td>-2.449</td></tr>
+<tr><th>recovery 1</th><td>mov</td><td>fresh</td><td>complete</td>
+<td>163338231</td><td>4.382</td><td><meter min="0" max="119" value="35.549"></meter> 35.549</td>
+<td><meter min="0" max="250" value="162.453"></meter> 162.453</td><td>133.461</td><td>-6.023</td></tr>
+<tr><th>recovery 1</th><td>3gp</td><td>fresh</td><td>complete</td>
+<td>163338095</td><td>3.069</td><td><meter min="0" max="119" value="50.758"></meter> 50.758</td>
+<td><meter min="0" max="250" value="108.535"></meter> 108.535</td><td>79.543</td><td>-7.449</td></tr>
+<tr><th>recovery 2</th><td>mov</td><td>cancel</td><td>cancelled</td>
+<td>—</td><td>0.468</td><td>—</td>
+<td><meter min="0" max="250" value="91.367"></meter> 91.367</td><td>62.375</td><td>-4.199</td></tr>
+<tr><th>recovery 2</th><td>3gp</td><td>cancel</td><td>cancelled</td>
+<td>—</td><td>0.463</td><td>—</td>
+<td><meter min="0" max="250" value="128.789"></meter> 128.789</td><td>99.797</td><td>-1.434</td></tr>
+<tr><th>recovery 3</th><td>mov</td><td>save</td><td>complete</td>
+<td>163338231</td><td>3.331</td><td><meter min="0" max="119" value="46.766"></meter> 46.766</td>
+<td><meter min="0" max="250" value="108.75"></meter> 108.75</td><td>79.758</td><td>-2.598</td></tr>
+<tr><th>recovery 3</th><td>3gp</td><td>save</td><td>complete</td>
+<td>163338095</td><td>3.175</td><td><meter min="0" max="119" value="49.054"></meter> 49.054</td>
+<td><meter min="0" max="250" value="112.277"></meter> 112.277</td><td>83.285</td><td>-3.32</td></tr>
+<tr><th>recovery 4</th><td>mov</td><td>reject</td><td>error</td>
+<td>—</td><td>0.405</td><td>—</td>
+<td><meter min="0" max="250" value="119.555"></meter> 119.555</td><td>90.563</td><td>15.363</td></tr>
+<tr><th>recovery 4</th><td>3gp</td><td>reject</td><td>error</td>
+<td>—</td><td>0.232</td><td>—</td>
+<td><meter min="0" max="250" value="112.52"></meter> 112.52</td><td>83.527</td><td>4.926</td></tr>
+<tr><th>recovery 5</th><td>mov</td><td>save</td><td>complete</td>
+<td>163338231</td><td>2.301</td><td><meter min="0" max="119" value="67.706"></meter> 67.706</td>
+<td><meter min="0" max="250" value="139.844"></meter> 139.844</td><td>110.852</td><td>23.316</td></tr>
+<tr><th>recovery 5</th><td>3gp</td><td>save</td><td>complete</td>
+<td>163338095</td><td>2.283</td><td><meter min="0" max="119" value="68.229"></meter> 68.229</td>
+<td><meter min="0" max="250" value="137.008"></meter> 137.008</td><td>108.016</td><td>10.168</td></tr></tbody></table></div>
+<p>Full process breakdown and diagnostic RSS are in the native traces referenced by each report.
+Realm heaps and storage usage are not measured in these runs. Dashes mean no completed output.</p>
+<p><a href="2026-12-20T19-11-45-653Z-mkv-iso-aac.json">repeat report</a> · <a href="2026-12-20T19-22-33-126Z-mkv-iso-aac.json">recovery report</a> ·
+<a href="2026-12-20T19-11-45-653Z-mkv-iso-aac-summary.csv">CSV</a> · <a href="2026-12-20T19-11-45-653Z-mkv-iso-aac-summary.json">JSON</a></p></html>

@@ -1,5 +1,36 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **H.264/AAC MKV to MOV and 3GP** (headless Chrome
+159.0.8154.110; real stream-copy in Wasm, no native conversion).
+[Public writer](evidence/2026-12-20T18-53-19-022Z-mkv-iso-aac.json) ·
+[Private writer](evidence/2026-12-20T19-03-16-581Z-mkv-iso-aac.json) ·
+[Variable clock check](evidence/2026-12-20T19-07-20-921Z-mkv-iso-aac.json) ·
+[Public UI](evidence/2026-12-20T19-09-54-042Z-mkv-publication-ui.json).
+
+Same six conversions across three small sources. Median worker elapsed
+420.96 → 169.87 ms, one measurement per pairing, not a large-file
+speed estimate. Compressed AAC matched even on the old writer but
+all ten tracks lost the 1024-sample startup skip. Private copies
+restored all ten, including decoded hashes. Both fixed-rate jobs passed
+the first validator. The four nominal duration failures remain recorded:
+41 ms Matroska default duration is not an 83 ms frame interval. All
+six separate variable-rate comparisons passed the existing interval,
+decode, edit-list, presentation and endpoint checks, including +5 s
+start and B pictures. The public selector now requires explicit choice
+for declared trim and warns about the sync risk.
+
+[Summary with graphs](evidence/2026-12-20T19-11-45-653Z-mkv-iso-aac-summary.html) ·
+[CSV](evidence/2026-12-20T19-11-45-653Z-mkv-iso-aac-summary.csv) · [JSON](evidence/2026-12-20T19-11-45-653Z-mkv-iso-aac-summary.json).
+Three repeats each on a 163,327,853 B synthetic MKV. One fresh save each,
+two cancellations, two rejected writes, four byte-identical recovery saves.
+Eight full decodes and four whole-file SHA-256 checks against decoded
+controls with structural revalidation. Each MOV 163,338,231 B; each 3GP
+163,338,095 B. Full-tree peak 172.074 MiB over stable blank, all 341
+active observations available. The earlier [unstable blank](evidence/2026-12-20T19-19-08-267Z-mkv-iso-aac.json)
+ran no conversions. All three sessions cleaned up. Recompute without media:
+`node scripts/report-mkv-iso-clock.mjs --check`. Not a public engine
+replacement or an HEVC result; no manual picker, realm-heap or offline claim.
+
 2026-12-20 UTC **MKV/WebM attachment preview.** 403 public profiles.
 [First browser result](evidence/2026-12-20T18-44-43-828Z-mkv-publication-ui.json) ·
 [Combined reads](evidence/2026-12-20T18-48-06-737Z-mkv-publication-ui.json) ·
