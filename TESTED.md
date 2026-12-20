@@ -1,5 +1,27 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **Private MKV with AAC → MP4 rate and picture gate**.
+Default settings, source dimensions, 24 fps, 2,000,000 bit/s video.
+One session per build, one save per fixture. Acceptable video in this
+pilot requires ±15% of the target and decoded SSIM ≥0.98. Times below
+exclude setup, validation and cleanup. These are individual observations,
+not a repeatable speed benchmark.
+
+| Build | H.264 input: bit/s · SSIM · s | HEVC input: bit/s · SSIM · s | Worst MiB over blank |
+| --- | ---: | ---: | ---: |
+| [Frame-based budget](evidence/2026-12-20T15-32-21-017Z-mkv-mpeg4-aac.json) | 2,964,907 · 0.995634 · 0.427 | 9,516,515 · 0.997057 · 3.089 | 201.566 |
+| [Elapsed-time budget](evidence/2026-12-20T15-39-37-795Z-mkv-mpeg4-aac.json) | 2,217,007 · 0.992943 · 0.380 | 2,048,276 · 0.978161 · 2.976 | 196.234 |
+| [Rate-distortion decisions](evidence/2026-12-20T15-46-59-709Z-mkv-mpeg4-aac-rd.json) | 2,227,998 · 0.995867 · 0.887 | 2,043,327 · 0.979066 · 7.477 | 209.527 |
+| [Add trellis](evidence/2026-12-20T15-48-32-081Z-mkv-mpeg4-aac-trellis.json) | 2,226,250 · 0.995860 · 1.040 | 2,042,719 · 0.978743 · 8.569 | 200.801 |
+
+The first row failed rate control. Subsequent rows failed HEVC quality.
+No promotion or full-length attempt. Every row: 96 + 288 video frames
+matched presentation timestamps exactly, and 189 + 564 AAC packets
+matched payloads, initial trim and decoded PCM. No unavailable active
+samples or forbidden requests. All media and owned profiles removed.
+Replay: `node --test tests/mkv-mpeg4-aac-evidence.test.mjs`. The recovery
+runner requires a passing receipt from the exact candidate. It did not run.
+
 2026-12-20 UTC **MKV MPEG-4 Part 2 + AAC private browser experiment**.
 Headless installed Chrome 159, without browser service changes. No Docker.
 Shipping video-only route unchanged. [Public check](evidence/2026-12-20T15-36-38-482Z-mkv-publication-ui.json)

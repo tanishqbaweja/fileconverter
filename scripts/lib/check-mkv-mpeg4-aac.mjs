@@ -11,6 +11,7 @@ import { checkBinary, heapBytes, specialistSource } from "./mkv-mpeg4-aac-build.
 import { settleTree } from "./protected-mkv-mov.mjs";
 import { summarizeProtectedWindow } from "./mkv-protected-repeat-contract.mjs";
 import { selectOwnedLocalBrowserFile } from "./select-owned-local-browser-file.mjs";
+import { selectExactLocalOriginal } from "./mpeg2-original-gate.mjs";
 import { cancelBrowserConversionBeforeCleanup } from "./cancel-browser-conversion-before-cleanup.mjs";
 import { compareMkvSustainedAac, probeMkvSustainedAac } from "./mkv-sustained-aac-fidelity.mjs";
 import { bindMpeg4FixtureBacking, assertOpfsOutputValidationBackingUnchanged } from "./opfs-output-validation-backing.mjs";
@@ -30,9 +31,14 @@ export function checkMpeg4RateAndQuality(video, ssim) {
   const rateError = Math.abs(actual - target) / target;
   return { target, actual, rateError, rateWithin15Percent: rateError <= 0.15, ssimAtLeast098: ssim >= 0.98 };
 }
-const run = "50644692727", head = "be18fb3d2a3f05fc99ef5bc64f00f7e63f1597b1";
-export async function stageMpeg4(root, directory) {
-  const cache = path.join(root, "work", "mkv-mpeg4-" + run);
+const run = "50645445492", head = "894a43709ea3bc483bf994de8738e66ca17e7f5d";
+const manifests = {
+  rd: "e874200e732d6ad3634c21cf5b4c7476661a615a538afac1b419890767a5a8b8",
+  trellis: "41a92ad6df148528d64b34e03c196e76ea59d1dd0196781c74dbf738440cd457",
+};
+export async function stageMpeg4(root, directory, decisions) {
+  assert.ok(Object.hasOwn(manifests, decisions));
+  const cache = path.join(root, "work", "mkv-mpeg4-" + run, decisions);
   assert.equal(await realpath(cache), cache);
   async function bounded(name, max) {
     const file = path.join(cache, name);
@@ -41,14 +47,15 @@ export async function stageMpeg4(root, directory) {
     return readFile(file);
   }
   const manifest = await bounded("build.json", 16384);
-  assert.equal(sha(manifest), "28e8cdd8a4ce4799c0bfc08d33ad837e4284f1c5f8be9871e89236b719870df0");
+  assert.equal(sha(manifest), manifests[decisions]);
   const build = JSON.parse(manifest);
+  assert.equal(build.decisions, decisions);
   assert.deepEqual(build.rateControl, {
     "ratecontrol.c": "aaea6b7ac7a85f1422d3469658c2e8b6ca593434ca95ef58ccd358ebb2b4ee04",
     "ratecontrol.h": "93393b87915844908a5ac2415bab61da6627c40934346fa68ea569a6e08d45b7",
   });
   assert.deepEqual([build.run, build.head, build.heapBytes, build.publicAcceptance], [run, head, heapBytes, false]);
-  assert.equal(sha(specialistSource(await readFile(path.join(root, "media/ffmpeg/within_remux.c"), "utf8"))), build.wrapper);
+  assert.equal(sha(specialistSource(await readFile(path.join(root, "media/ffmpeg/within_remux.c"), "utf8"), decisions)), build.wrapper);
   assert.equal(build.mov, "26b81d801f494d98e17300e78aa6fed8d84085e175556ad14f0cff8f07c88feb");
   for (const name of ["config_components.h", "LICENSE.LGPLv2.1"])
     assert.equal(sha(await bounded(name, 131072)), build.files[name].sha256);
@@ -125,15 +132,43 @@ async function validate(runtime, original, input, file, job) {
   v.passed = v.quality.rateWithin15Percent && v.quality.ssimAtLeast098;
 }
 
-export async function checkMpeg4({ page, profile, runtime, report, samples, drain }) {
+async function requireRecoveryProof(recovery, report) {
+  const [, decisions, stamp, pin] = recovery;
+  const file = "evidence/" + stamp + "-mkv-mpeg4-aac-" + decisions + ".json";
+  const bytes = await readFile(new URL("../../" + file, import.meta.url));
+  assert.equal(sha(bytes), pin);
+  const prior = JSON.parse(bytes);
+  assert.equal(prior.status, "passed-private-mkv-mpeg4-aac-fixtures");
+  assert.deepEqual(prior.staged.build, report.staged.build);
+  assert.deepEqual(prior.inputs, report.inputs);
+  assert.deepEqual(prior.browser, report.browser);
+  assert.deepEqual(prior.sourcePins, report.sourcePins);
+  assert.equal(prior.jobs.length, 2);
+  assert.deepEqual(prior.forbiddenRequests, []);
+  assert.ok(prior.ownedRuntimeRemoved && prior.birthCleanup.allObservedBirthsAbsent);
+  for (const j of prior.jobs) {
+    assert.ok(j.validation.passed && j.validation.ssim >= 0.98 && j.validation.quality.rateWithin15Percent);
+    assert.ok(j.memory.incrementalPrivateMiB <= 250 && j.outputRemoved && j.cleanupAboveIdleMiB <= 96);
+  }
+  assert.equal(prior.jobs[1].sourceCodec, "hevc");
+  report.prior = { file, sha256: pin };
+  return prior.jobs[1].validation.sha256;
+}
+
+export async function checkMpeg4({ page, profile, runtime, report, samples, drain, original: source, baseURL, recovery }) {
+  const expected = recovery ? await requireRecoveryProof(recovery, report) : null;
   report.loaded = await settleTree(drain, samples);
   report.jobs = [];
-  for (const input of report.inputs) {
-    const original = path.join(runtime.directory, input.name), name = input.name.replace(/\.mkv$/, ".mp4");
-    const job = { sourceCodec: input.facts.streams[0].codec_name };
+  const sequence = recovery ? [null, report.inputs[1], null, report.inputs[1]] : report.inputs;
+  for (const [index, input] of sequence.entries()) {
+    const cancel = recovery && index === 0, reject = recovery && index === 2;
+    if (recovery && index >= 2) await page.goto(baseURL + specialistQuery + (reject ? "&fault=write" : ""));
+    const original = input ? path.join(runtime.directory, input.name) : source;
+    const name = input ? input.name.replace(/\.mkv$/, ".mp4") : "test.mp4";
+    const job = { sourceCodec: input ? input.facts.streams[0].codec_name : "hevc", protectedOriginal: !input };
     report.jobs.push(job);
     await page.waitForFunction(() => window.__WITHIN_TEST__.getState().workerStatus === "ready");
-    job.selection = await selectOwnedLocalBrowserFile(page, original, runtime.directory);
+    job.selection = input ? await selectOwnedLocalBrowserFile(page, original, runtime.directory) : await selectExactLocalOriginal(page, source);
     await page.getByTestId("media-inspection-status").getByText(/These stream facts came from bounded local header reads/).waitFor({ state: "attached" });
     await page.getByTestId("format-select").selectOption("mkv-to-mp4-mpeg4");
     await page.getByTestId("media-plan-stream-1").filter({ hasText: /Copy AAC packets/ }).waitFor({ timeout: 10000 });
@@ -160,8 +195,27 @@ export async function checkMpeg4({ page, profile, runtime, report, samples, drai
             assert.ok(row.privateBytes - report.blank.privateBytes <= 250 * 1048576, "Full Chrome tree exceeded 250 MiB");
         }
         assert.deepEqual(report.forbiddenRequests, []);
+        if (cancel && !job.acknowledged && job.state === "running" && job.metrics.outputBytes - job.metrics.queuedBytes >= 1048576) {
+          job.acknowledged = job.metrics.outputBytes - job.metrics.queuedBytes;
+          await page.getByRole("button", { name: "Cancel safely", exact: true }).click({ timeout: 5000 });
+        }
         assert.ok(Date.now() - job.start < 90000);
       } while (!job.end);
+      if (cancel || reject) {
+        assert.equal(job.state, cancel ? "cancelled" : "error");
+        if (reject) assert.match(state.error, /destination rejected a bounded write/i);
+        else assert.ok(job.acknowledged >= 1048576);
+        assert.deepEqual([job.metrics.queuedBytes, job.metrics.pendingOperations], [0, 0]);
+        const life = job.metrics.mkvInputLifecycle;
+        assert.ok(life.opened && life.opened === life.released && !life.releaseFailures);
+        job.emptyOrAbsent = await page.evaluate(async n => {
+          for await (const [entry, handle] of (await navigator.storage.getDirectory()).entries())
+            if (entry !== n || handle.kind !== "file" || (await handle.getFile()).size !== 0) return false;
+          return true;
+        }, name);
+        assert.ok(job.emptyOrAbsent);
+        continue;
+      }
       assert.equal(job.state, "complete", state.error ?? "Incomplete MPEG-4 job");
       assert.deepEqual(state.batchOutputNames, [name]);
       assert.equal(state.opfsName, null);
@@ -172,6 +226,7 @@ export async function checkMpeg4({ page, profile, runtime, report, samples, drai
       job.binding = binding.proof;
       try {
         await validate(runtime, original, input.facts, binding.file, job);
+        if (expected) assert.equal(job.validation.sha256, expected);
       } finally { await assertOpfsOutputValidationBackingUnchanged(binding); }
       assert.deepEqual([m.peakPendingOperations, m.queuedBytes, m.pendingOperations, m.peakWasmMemoryBytes], [1, 0, 0, heapBytes]);
       for (const k of ["maxReadChunkBytes", "maxWriteChunkBytes", "peakQueuedBytes"])
@@ -199,6 +254,7 @@ export async function checkMpeg4({ page, profile, runtime, report, samples, drai
   // Keep independent quality failures for both cases. Safety, privacy,
   // cleanup and structural assertions still abort the run immediately.
   for (const j of report.jobs) {
+    if (j.protectedOriginal) continue;
     assert.ok(j.validation.passed, j.sourceCodec + ": bitrate or decoded picture quality failed: " +
       JSON.stringify({ ssim: j.validation.ssim, ...j.validation.quality }));
   }

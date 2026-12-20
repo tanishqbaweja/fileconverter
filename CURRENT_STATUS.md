@@ -4,6 +4,22 @@ Updated 2026-12-20 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Video with sound: keep private MPEG-4 + AAC builds out of the selector
+
+[Measured results](TESTED.md) · [public warning](evidence/2026-12-20T15-36-38-482Z-mkv-publication-ui.json).
+All four builds preserved timing and AAC on two fixtures. The first
+overshot 2 Mbit/s. The clock fix restored rate control but HEVC SSIM
+fell to 0.978161. RD and RD+trellis were slower and also below 0.98.
+Do not run these on the full original, repeat them unchanged, change the
+target to obtain a pass or expose them. Replay without media via
+`node --test tests/mkv-mpeg4-aac-evidence.test.mjs`. Recovery is gated
+on both fixture passes, not performed. The public Part 2 route is silent.
+The [older six MPEG-2 passes](evidence/2026-10-20-jspi-cold-repeat-independent-analysis.json)
+were a different implementation; [normal production](evidence/2026-10-24-normal-opfs-original-analysis.json)
+failed at 434.852 MiB. Future large-video work requires a distinct change
+to the production memory or encoder strategy, not a fresh wait for the
+same service. No change to the lossless hold below.
+
 ## MKV → M4A: corrected audio timing, no new public route
 
 [Report](evidence/2026-12-20T15-05-59-196Z-m4a-original-summary.html) ·

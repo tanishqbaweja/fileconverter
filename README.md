@@ -774,7 +774,10 @@ reused through seeks, with one outstanding destination operation. This
 requires JSPI and is restricted to localhost, a test directory and a
 separately staged static package. It cannot select the public engine as
 a fallback. The initial files passed timing and audio validation but
-exceeded the 2 Mbit/s video target. This is not a public profile.
+exceeded the 2 Mbit/s video target. Correcting the time units restored
+rate control but the 720p HEVC fixture fell below the fixed picture
+quality threshold. Two more expensive modes failed the same check.
+See the [measured comparison](TESTED.md). This is not a public profile.
 
 MKV → MOV is restricted to H.264 video and AAC audio. On the full original
 the HEVC writer produced a real 2,962,151,451-byte QuickTime file, but shifted
