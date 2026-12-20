@@ -37,8 +37,8 @@ const fresh = /^--m4a-clean=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64
 const recovery = process.argv[2] === "--m4a-recovery";
 const fullM4a = !!fresh || recovery || process.argv[2] === "--m4a-original";
 const mediaBatch = m4a || process.argv[2] === "--media-batch";
-const mpeg4Recovery = /^--mpeg4-aac-recovery-(rd|trellis)=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
-const decisions = mpeg4Recovery?.[1] ?? /^--mpeg4-aac-(rd|trellis)$/.exec(process.argv[2] ?? "")?.[1];
+const mpeg4Recovery = /^--mpeg4-aac-recovery-(motion|bidir)=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
+const decisions = mpeg4Recovery?.[1] ?? /^--mpeg4-aac-(motion|bidir)$/.exec(process.argv[2] ?? "")?.[1];
 const mpeg4 = !!decisions;
 const videoCheck = elementary || mediaBatch || mpeg4;
 const suffix = fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :

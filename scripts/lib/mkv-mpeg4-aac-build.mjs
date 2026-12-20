@@ -31,7 +31,7 @@ export function rateControlClock(file, source) {
 }
 
 export function specialistSource(master, decisions = "simple") {
-  assert.ok(["simple", "rd", "trellis", "motion", "bidir"].includes(decisions));
+  assert.ok(["simple", "rd", "trellis", "motion", "bidir", "bframes", "bframesrd"].includes(decisions));
   const parent = makeVpxTimelineSource(master, { masterSource: true });
   assert.equal(parent.generatedSha256, "447d8d0d2e666dcc489f077babe9f32f8ca360d9bca6f276238f192de3c6df43");
   const entry = parent.generated.indexOf("EMSCRIPTEN_KEEPALIVE\nint within_remux(");
@@ -42,7 +42,7 @@ export function specialistSource(master, decisions = "simple") {
     assert.equal(source.split(before).length, 2, before);
     source = source.replace(before, () => after);
   };
-  if (decisions === "motion" || decisions === "bidir") {
+  if (["motion", "bidir", "bframes", "bframesrd"].includes(decisions)) {
     // Do not hand HEVC's own picture-type schedule to MPEG-4. Its runs of
     // B pictures can exceed the encoder's bounded reorder allowance. Set
     // only frame-header hints, never the pixels or presentation clock.
@@ -50,8 +50,11 @@ export function specialistSource(master, decisions = "simple") {
       `    frame_to_encode->pict_type = AV_PICTURE_TYPE_NONE;
     frame_to_encode->flags &= ~AV_FRAME_FLAG_KEY;
     result = write_video_packets(pipeline, frame_to_encode);`);
+    const fourVectors = decisions === "motion" || decisions === "bidir";
     replace("  encoder->max_b_frames = 0;",
-      "  encoder->flags |= AV_CODEC_FLAG_4MV;\n  encoder->max_b_frames = " + (decisions === "bidir" ? 2 : 0) + ";");
+      (fourVectors ? "  encoder->flags |= AV_CODEC_FLAG_4MV;\n" : "") +
+      (decisions === "bframesrd" ? "  encoder->mb_decision = FF_MB_DECISION_RD;\n" : "") +
+      "  encoder->max_b_frames = " + (decisions === "motion" ? 0 : 2) + ";");
   } else if (decisions !== "simple") {
     replace("  encoder->max_b_frames = 0;",
       "  encoder->max_b_frames = 0;\n  encoder->mb_decision = FF_MB_DECISION_RD;" +

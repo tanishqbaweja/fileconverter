@@ -6,6 +6,14 @@ import { specialistSource, heapBytes, checkBinary } from "../scripts/lib/mkv-mpe
 
 const master = await readFile(new URL("../media/ffmpeg/within_remux.c", import.meta.url), "utf8");
 const source = specialistSource(master);
+test("single-vector B-frame variants share timing, AAC and the identical two-frame bound", () => {
+  const fast = specialistSource(master, "bframes"), rd = specialistSource(master, "bframesrd");
+  assert.equal(specialistSource(master, "bidir").replace("  encoder->flags |= AV_CODEC_FLAG_4MV;\n", ""), fast);
+  assert.equal(rd.replace("  encoder->mb_decision = FF_MB_DECISION_RD;\n", ""), fast);
+  assert.notEqual(rd, fast);
+  assert.match(fast, /encoder->max_b_frames = 2;/);
+  assert.doesNotMatch(rd, /AV_CODEC_FLAG_4MV|encoder->trellis/);
+});
 test("motion comparison varies only B-picture depth; decoded source types cannot override it", () => {
   const motion = specialistSource(master, "motion"), bidir = specialistSource(master, "bidir");
   assert.equal(bidir.replace("encoder->max_b_frames = 2;", "encoder->max_b_frames = 0;"), motion);

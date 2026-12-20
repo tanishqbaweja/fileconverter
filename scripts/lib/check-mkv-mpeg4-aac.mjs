@@ -6,6 +6,7 @@ import { copyFile, lstat, readFile, realpath } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { promisify } from "node:util";
+import { gunzipSync } from "node:zlib";
 import { copyPrivateMkvSite, verifyStaticAsset } from "./mkv-static-package.mjs";
 import { checkBinary, heapBytes, specialistSource } from "./mkv-mpeg4-aac-build.mjs";
 import { settleTree } from "./protected-mkv-mov.mjs";
@@ -31,10 +32,10 @@ export function checkMpeg4RateAndQuality(video, ssim) {
   const rateError = Math.abs(actual - target) / target;
   return { target, actual, rateError, rateWithin15Percent: rateError <= 0.15, ssimAtLeast098: ssim >= 0.98 };
 }
-const run = "50645445492", head = "894a43709ea3bc483bf994de8738e66ca17e7f5d";
+const run = "50646889612", head = "d8172241a115210d9c86be3c764f90345f44ebdb";
 const manifests = {
-  rd: "e874200e732d6ad3634c21cf5b4c7476661a615a538afac1b419890767a5a8b8",
-  trellis: "41a92ad6df148528d64b34e03c196e76ea59d1dd0196781c74dbf738440cd457",
+  motion: "f1e0706b1272bafa8a0ccaafca17c07a6deadecdd62134c36f6b66c8711d2fe7",
+  bidir: "b5ac0943fc5afa9d1e6ab849049eb53a5700895cfddc0352d0d6e827c54252a4",
 };
 export async function stageMpeg4(root, directory, decisions) {
   assert.ok(Object.hasOwn(manifests, decisions));
@@ -75,26 +76,65 @@ export async function verifyMpeg4(baseURL, staged) {
     i ? /^application\/wasm/ : /^(?:text|application)\/javascript/)));
 }
 
-async function presentation(source, output, options) {
-  const frames = file => boundedNativeLines("ffprobe", ["-v", "error", "-threads", "1", "-select_streams", "v:0", "-show_frames",
-    "-show_entries", "frame=best_effort_timestamp_time", "-of", "default=nokey=1:noprint_wrappers=1", "-show_optional_fields", "always", file], options);
-  const times = async function* (file) {
-    for await (const value of frames(file)) {
-      if (/^-?\d+\.\d{6}$/.test(value)) yield Number(value);
-      else assert.notEqual(value, "N/A");
-    }
-  };
-  const a = times(source), b = times(output);
+// Compare in display order, not packet order. An encoder may legally change
+// decode order but must never lose, fabricate or retime a displayed frame.
+async function* displayed(lines, summary) {
+  let consecutive = 0, previous = -Infinity;
+  for await (const line of lines) {
+    const match = /^frame\|pts_time=(-?\d+\.\d{6})\|best_effort_timestamp_time=(-?\d+\.\d{6})\|pict_type=([IPB])\|*$/.exec(line);
+    assert.ok(match, "Missing or invalid video presentation clock");
+    assert.equal(match[1], match[2], "Decoder had to guess a video timestamp");
+    const pts = Number(match[1]);
+    assert.ok(pts > previous, "Output must have increasing display timestamps");
+    previous = pts;
+    summary[match[3]]++;
+    consecutive = match[3] === "B" ? consecutive + 1 : 0;
+    summary.longestBRun = Math.max(summary.longestBRun, consecutive);
+    yield pts;
+  }
+}
+
+export async function compareDisplayedFrames(input, output, maximum = 1000) {
+  const inventory = () => ({ I: 0, P: 0, B: 0, longestBRun: 0 });
+  const pictures = { input: inventory(), output: inventory() };
+  const a = displayed(input, pictures.input), b = displayed(output, pictures.output);
   let count = 0, error = 0;
   try {
     for (;;) {
       const [x, y] = await Promise.all([a.next(), b.next()]);
       assert.equal(x.done, y.done, "Video frame count changed");
-      if (x.done) return { count, maxErrorSeconds: error };
-      assert.ok(++count <= 1000);
+      if (x.done) {
+        assert.ok(count > 0);
+        return { pts: { count, maxErrorSeconds: error }, pictures };
+      }
+      assert.ok(++count <= maximum);
       error = Math.max(error, Math.abs(x.value - y.value));
     }
   } finally { await Promise.allSettled([a.return(), b.return()]); }
+}
+
+export async function checkDecodeOrder(lines, frameCount) {
+  let count = 0, previousDts = -Infinity, previousPts = -Infinity, reordered = 0;
+  for await (const line of lines) {
+    const match = /^packet\|pts_time=(-?\d+\.\d{6})\|dts_time=(-?\d+\.\d{6})\|*$/.exec(line);
+    assert.ok(match && ++count <= frameCount, "Missing or excess video packet");
+    const [, pts, dts] = match.map(Number);
+    assert.ok(dts > previousDts && pts >= dts, "Invalid output decode order");
+    if (pts < previousPts) reordered++;
+    previousPts = pts;
+    previousDts = dts;
+  }
+  assert.equal(count, frameCount);
+  return { count, reordered };
+}
+
+async function presentation(source, output, options) {
+  const frames = file => boundedNativeLines("ffprobe", ["-v", "error", "-threads", "1", "-select_streams", "v:0", "-show_frames",
+    "-show_entries", "frame=pts_time,best_effort_timestamp_time,pict_type:frame_side_data=", "-of", "compact=p=1:nk=0", file], options);
+  const result = await compareDisplayedFrames(frames(source), frames(output));
+  result.decodeOrder = await checkDecodeOrder(boundedNativeLines("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_packets",
+    "-show_entries", "packet=pts_time,dts_time:packet_side_data=", "-of", "compact=p=1:nk=0", output], options), result.pts.count);
+  return result;
 }
 
 async function validate(runtime, original, input, file, job) {
@@ -112,7 +152,7 @@ async function validate(runtime, original, input, file, job) {
   assert.equal(Number(format.size), job.metrics.outputBytes);
   assert.ok(format.format_name.split(",").includes("mp4"));
   v.timeline = await readMkvMp4TimelineBoxes(file, { sustained: true });
-  v.pts = await presentation(original, file, opts);
+  Object.assign(v, await presentation(original, file, opts));
   const pcm = await command("ffmpeg", ["-v", "error", "-nostdin", "-xerror", "-i", file, "-map", "0:a:0",
     "-c:a", "pcm_s16le", "-f", "hash", "-hash", "sha256", "-"]);
   v.decodedAudio = pcm.stdout.trim();
@@ -146,7 +186,16 @@ async function requireRecoveryProof(recovery, report) {
   assert.equal(prior.jobs.length, 2);
   assert.deepEqual(prior.forbiddenRequests, []);
   assert.ok(prior.ownedRuntimeRemoved && prior.birthCleanup.allObservedBirthsAbsent);
+  assert.equal(prior.archive.file, file.replace(".json", "-native.json.gz"));
+  const archive = await readFile(new URL("../../" + prior.archive.file, import.meta.url));
+  assert.equal(sha(archive), prior.archive.sha256);
+  const samples = JSON.parse(gunzipSync(archive, { maxOutputLength: 16 * 1048576 }));
   for (const j of prior.jobs) {
+    assert.deepEqual(j.memory, summarizeProtectedWindow(samples, { start: j.start, end: j.end }, prior.blank.privateBytes));
+    assert.equal(j.memory.unavailableSamples, 0);
+    assert.equal(j.cleanupAboveIdleMiB, (j.after.privateBytes - prior.loaded.privateBytes) / 1048576);
+    assert.deepEqual(j.validation.quality, checkMpeg4RateAndQuality(j.validation.structure.streams[0], j.validation.ssim));
+    assert.equal(j.validation.decodeOrder.count, j.validation.pts.count);
     assert.ok(j.validation.passed && j.validation.ssim >= 0.98 && j.validation.quality.rateWithin15Percent);
     assert.ok(j.memory.incrementalPrivateMiB <= 250 && j.outputRemoved && j.cleanupAboveIdleMiB <= 96);
   }
@@ -226,6 +275,10 @@ export async function checkMpeg4({ page, profile, runtime, report, samples, drai
       job.binding = binding.proof;
       try {
         await validate(runtime, original, input.facts, binding.file, job);
+        const reordered = report.staged.build.decisions === "bidir";
+        assert.equal(job.validation.pictures.output.B > 0, reordered);
+        assert.ok(job.validation.pictures.output.longestBRun <= (reordered ? 2 : 0));
+        assert.equal(job.validation.decodeOrder.reordered > 0, reordered);
         if (expected) assert.equal(job.validation.sha256, expected);
       } finally { await assertOpfsOutputValidationBackingUnchanged(binding); }
       assert.deepEqual([m.peakPendingOperations, m.queuedBytes, m.pendingOperations, m.peakWasmMemoryBytes], [1, 0, 0, heapBytes]);

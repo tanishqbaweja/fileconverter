@@ -1,5 +1,29 @@
 # Remaining work audit
 
+2026-12-20 UTC M-03/M-04 — [two B frames plus four motion vectors](evidence/2026-12-20T16-02-06-993Z-mkv-mpeg4-aac-bidir.json)
+improved HEVC SSIM to 0.979427 vs 0.977668 but still missed 0.98.
+191 B frames at 720p, max run two; all 288 PTS exact. Peak 215.402
+MiB across both jobs. 4MV without B-frames was slower and scored worse
+than the simple clock-corrected encoder. Remove 4MV and compare simple
+vs RD selection with two B-frames, same other settings. This is a
+bounded comparison, not permission to sweep settings or relax the bar.
+
+2026-12-20 UTC M-03/M-04 — [four-vector forward prediction](evidence/2026-12-20T16-00-35-749Z-mkv-mpeg4-aac-motion.json)
+rejected: 2,048,832 bit/s but 0.977668 HEVC SSIM (required 0.98).
+All 384 displayed timestamps exact; neither output reordered packets.
+Worst whole-tree increase 198.273 MiB. Both files removed.
+
+2026-12-20 UTC M-03/M-04 — [private CPU build 50646889612](https://github.com/tanishqbaweja/fileconverter/actions/runs/50646889612)
+passed. Both wrappers re-derived locally, same pinned libraries, muxer,
+rate control, heap and link settings as the corrected pilot. No changes
+to public engines. 22 focused checks and scoped ESLint passed.
+
+2026-12-20 UTC M-03/T-07 — original HEVC fixture inventory independently
+checked (6 I, 67 P, 215 B; longest B run 3), H.264 2 I, 94 P. Compare
+actual MP4 packet decode order and decoded PTS separately and verify
+the selected reorder depth. Before recovery, replay the exact prior
+native journal and recompute bitrate/quality gates. 13 focused tests passed.
+
 2026-12-20 UTC M-03/M-04/P-08 — confirmed the private HEVC fixture has
 215 B frames among 288. The old wrapper handed the input picture-type
 hints to a zero-B encoder. Compare output-owned frame types with four

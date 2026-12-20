@@ -4,7 +4,31 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { summarizeProtectedWindow } from "../scripts/lib/mkv-protected-repeat-contract.mjs";
-import { checkMpeg4RateAndQuality } from "../scripts/lib/check-mkv-mpeg4-aac.mjs";
+import { checkDecodeOrder, checkMpeg4RateAndQuality, compareDisplayedFrames } from "../scripts/lib/check-mkv-mpeg4-aac.mjs";
+
+test("compare display order independently of encoder-selected prediction, fail on guessed or absent clocks", async () => {
+  const frame = (type, pts, best = pts) =>
+    "frame|pts_time=" + pts + "|best_effort_timestamp_time=" + best + "|pict_type=" + type;
+  const source = [frame("I", "0.000000"), frame("P", "0.042000"), frame("P", "0.083000")];
+  const reordered = [source[0], frame("B", "0.042000"), source[2]];
+  const compared = await compareDisplayedFrames(source, reordered);
+  assert.equal(compared.pictures.output.B, 1);
+  assert.equal(compared.pictures.input.B, 0);
+  assert.deepEqual(compared.pts, { count: 3, maxErrorSeconds: 0 });
+  await assert.rejects(compareDisplayedFrames(source, reordered.slice(1)), /count changed/);
+  await assert.rejects(compareDisplayedFrames(source, [frame("I", "0.000000", "0.042000")]), /guess/);
+  await assert.rejects(compareDisplayedFrames(source, ["frame|pts_time=N\/A"]), /invalid/);
+  await assert.rejects(compareDisplayedFrames(source, source, 2));
+});
+
+test("MPEG-4 decode order allows a leading negative DTS, not regressions or presentation before decode", async () => {
+  const packet = (pts, dts) => "packet|pts_time=" + pts.toFixed(6) + "|dts_time=" + dts.toFixed(6);
+  const packets = [packet(0, -0.042), packet(0.083, 0), packet(0.042, 0.042)];
+  assert.deepEqual(await checkDecodeOrder(packets, 3), { count: 3, reordered: 1 });
+  await assert.rejects(checkDecodeOrder([...packets, packet(0.2, 0)], 4));
+  await assert.rejects(checkDecodeOrder([packet(0, 0.042)], 1));
+  await assert.rejects(checkDecodeOrder(packets, 4));
+});
 
 const read = file => readFile(new URL("../" + file, import.meta.url));
 const sha = data => createHash("sha256").update(data).digest("hex");
