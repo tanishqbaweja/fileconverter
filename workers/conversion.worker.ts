@@ -3987,6 +3987,11 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
     let vpxDecoderCore: VpxDecoderCore | undefined;
     let mpeg2SplitCore: Mpeg2SplitCore | undefined;
     let requiredScratchBytes: number | undefined;
+    if (profileId === "mkv-to-hevc") {
+      const { mkvHevcSizeProblem } = await import("../lib/mkv-hevc-limit");
+      const problem = mkvHevcSizeProblem([file]);
+      if (problem) throw new Error(problem);
+    }
     if (profileId === "mkv-to-mov") {
       const { inspectMediaSource } = await import("../lib/media-source-inspection");
       const { mkvMovSourceProblem } = await import("../lib/media-conversion-plan");
@@ -4260,7 +4265,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
           : MAX_WRITE_CHUNK,
         // This JSPI encoder can suspend while the actual file stream writes.
         // It does not need a child worker, blocking Atomics or a shared payload.
-        privateMkvMpeg4Aac || profileId === "mkv-to-hevc" || profileId === "avi-to-flv" || profileId === "mkv-to-mp4" || profileId === "docx-to-html" || isTimedTextJob,
+        privateMkvMpeg4Aac || profileId === "avi-to-flv" || profileId === "mkv-to-mp4" || profileId === "docx-to-html" || isTimedTextJob,
       );
     }
     if (profileId === "svg-to-png") {

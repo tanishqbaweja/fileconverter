@@ -8,6 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import { build } from "esbuild";
 import { conversionProfiles, formatById } from "../lib/capability-registry.ts";
+import { MKV_HEVC_ID } from "../lib/mkv-hevc-limit.ts";
 import { readPreCatalogueUi } from "./helpers/historical-published-ui.mjs";
 import { preTimedTextIntegration } from "../scripts/lib/reviewed-timed-text-integration.mjs";
 import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
@@ -134,6 +135,8 @@ test("archived catalogue integration reverses exact hunks; current app still mou
 test("current component reuses only stateless display slots and preserves the tested search/pagination implementation", () => {
   const restored = component.replace("// Bounded registry display. This does not certify a conversion's memory budget.",
     "// Private candidate until full production-browser memory/recovery qualification.")
+    .replace('import { MKV_HEVC_ID } from "../../lib/mkv-hevc-limit";\n', "")
+    .replace('{profile.id === MKV_HEVC_ID ? "input limit" : "tested to"}', "tested to")
     .replace("        {/* Display-only slots have no local state; reuse their DOM on pagination. */}\n", "")
     .replace("view.profiles.map((profile, slot) => (", "view.profiles.map(profile => (")
     .replace("<article key={slot} data-profile-id={profile.id}>", "<article key={profile.id} data-profile-id={profile.id}>");
@@ -142,7 +145,7 @@ test("current component reuses only stateless display slots and preserves the te
   assert.doesNotMatch(card, /<(?:input|button|select|textarea|[A-Z])\b|\bon[A-Z]\w*=|\bref=|dangerouslySetInnerHTML/);
 });
 
-test("all402 current public registry cards retain old rendered content/order; unqualified routes stay hidden", () => {
+test("all 402 cards retain order and content except the explicit MKV to HEVC input limit", () => {
   const tree = ts.createSourceFile("old.tsx", oldApp, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   let expression, formatter;
   const visit = node => {
@@ -154,11 +157,15 @@ test("all402 current public registry cards retain old rendered content/order; un
   const Reference = runInNewContext(compile(`${formatter}\nfunction Reference(){return ${expression};}\nReference;`),
     { exports: {}, conversionProfiles, formatById, require: requireJsx });
   const expected = articleHtml(renderToStaticMarkup(createElement(Reference)));
+  const limitedIndex = published.findIndex(p => p.id === "mkv-to-hevc");
+  assert.ok(limitedIndex >= 0);
+  assert.match(expected[limitedIndex], /tested to 142 MiB/);
+  expected[limitedIndex] = expected[limitedIndex].replace("tested to 142 MiB", "input limit 142 MiB");
   const source = component.replace(/^import .*;\n/gm, "").replace("export const PublishedFormatsCatalogue", "const PublishedFormatsCatalogue");
   const code = compile(source + "\nPublishedFormatsCatalogue;");
   const render = (query, page) => {
     let calls = 0;
-    const Component = runInNewContext(code, { exports: {}, memo, useMemo, cataloguePage, CATALOGUE_QUERY_LIMIT, formatById,
+    const Component = runInNewContext(code, { exports: {}, memo, useMemo, cataloguePage, CATALOGUE_QUERY_LIMIT, formatById, MKV_HEVC_ID,
       useState: () => [calls++ === 0 ? query : page, () => {}], require: requireJsx });
     return renderToStaticMarkup(createElement(Component));
   };

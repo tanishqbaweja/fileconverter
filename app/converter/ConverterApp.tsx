@@ -10,6 +10,7 @@ import { acquireOpfsActivity, batchUsesOpfs, describeOpfsSweep, sweepOpfsTempora
 import { isTimedTextPickerQualification, isTimedTextQualification, timedTextTrackChoices, TIMED_TEXT_QUALIFICATION_INPUTS } from "../../lib/timed-text-qualification";
 import { CORRECTED_DIRECT_MKV_BORROW_QUERY_VALUE, CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE, CORRECTED_DIRECT_MKV_PROFILE, CORRECTED_DIRECT_MKV_QUERY, CORRECTED_DIRECT_MKV_WINDOW_QUERY_VALUE } from "../../lib/mkv-corrected-direct-qualification";
 import { MKV_MPEG4_AAC_PROFILE, privateMkvMpeg4Preview } from "../../lib/mkv-mpeg4-aac-qualification";
+import { MKV_HEVC_ID, mkvHevcSizeProblem } from "../../lib/mkv-hevc-limit";
 import { runMpeg2QualificationJob, validateMpeg2QualificationRequest, type Mpeg2QualificationResult } from "../../lib/mpeg2-qualification-job";
 import { isVpxDecoderProfile } from "../../lib/vpx-decoder-policy";
 import { runVpxQualificationJob, validateVpxQualificationRequest } from "../../lib/vpx-qualification-job";
@@ -539,11 +540,15 @@ export function ConverterApp() {
     }
     return null;
   }, [inputFormat, testMode, inspections, mediaBatch]);
+  const hevcSizeProblem = useMemo(() => inputFormat === "mkv"
+    ? mkvHevcSizeProblem(batchFiles) : null, [inputFormat, batchFiles]);
   const profiles = useMemo(() => {
     const base = availableProfiles(inputFormat);
     const available = testMkvMpeg4Aac ? base.map(privateMkvMpeg4Preview) : base;
-    return movProblem ? available.filter(profile => profile.id !== "mkv-to-mov") : available;
-  }, [availableProfiles, inputFormat, movProblem, testMkvMpeg4Aac]);
+    return available.filter(profile =>
+      !(movProblem && profile.id === "mkv-to-mov") &&
+      !(hevcSizeProblem && profile.id === MKV_HEVC_ID));
+  }, [availableProfiles, inputFormat, movProblem, hevcSizeProblem, testMkvMpeg4Aac]);
   const requestedProfile = useMemo(() => {
     if (requestedRoute.id === null && inputFormat === "mkv" && mediaBatch && inspections)
       return initialMkvBatchProfile(profiles, inspections, batchFiles);
@@ -1990,6 +1995,9 @@ export function ConverterApp() {
           )) : null}
           {file && movProblem ? (
             <p className="warning" role="status" data-testid="mkv-mov-unavailable">{movProblem}</p>
+          ) : null}
+          {file && hevcSizeProblem ? (
+            <p className="warning" role="status" data-testid="mkv-hevc-size-limit">{hevcSizeProblem}</p>
           ) : null}
 
           {file && svgRasterizationWithheld ? (

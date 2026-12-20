@@ -1733,8 +1733,19 @@ frames are preserved exactly while playback timing is reconstructed from the
 detected raw frame rate; tests compare decoded-frame SHA-256 rather than
 claiming that container timing survives extraction.
 
-Certified HEVC video in MKV, MP4, MOV, or MPEG-TS takes the fastest lossless
-route: the first non-attached HEVC stream is packet-copied directly to Annex B
+MKV → raw HEVC has an enforced input limit of **148,952,609 bytes per
+file**. The [selector and worker](evidence/2026-12-20T17-20-04-267Z-mkv-publication-ui.json)
+reject larger inputs before opening a destination. A batch containing
+one such MKV cannot use this route. On the 2,958,573,265-byte original
+the existing extractor exceeded the memory limit. Two experimental
+writers produced eight byte-identical full outputs, but one failed
+recovery at 418.488 MiB and the other failed the third repeat at
+296.344 MiB. [Measurements](evidence/2026-12-20T17-12-00-451Z-mkv-hevc-repeat-comparison.html).
+Neither replacement ships. This cap does not apply to MP4, MOV or
+MPEG-TS inputs, which have different evidence.
+
+For certified HEVC video in MKV, MP4, MOV or MPEG-TS, the first
+non-attached HEVC stream is packet-copied directly to Annex B
 elementary output while audio, subtitles, attachments, data, additional video,
 chapters, and container-only metadata are explicitly excluded. Three Chrome
 runs per route on 148,952,609–157,710,004-byte sources completed in 2.06–3.78

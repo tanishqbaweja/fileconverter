@@ -3,6 +3,7 @@
 // Bounded registry display. This does not certify a conversion's memory budget.
 import { memo, useMemo, useState } from "react";
 import { formatById } from "../../lib/capability-registry";
+import { MKV_HEVC_ID } from "../../lib/mkv-hevc-limit";
 import { cataloguePage, CATALOGUE_QUERY_LIMIT } from "../../lib/published-catalogue";
 
 function formatBytes(bytes: number): string {
@@ -50,7 +51,7 @@ export const PublishedFormatsCatalogue = memo(function PublishedFormatsCatalogue
             <b aria-hidden="true">→</b>
             <span>{formatById(profile.output)?.label}</span>
             <small>
-              {profile.route} · tested to{" "}
+              {profile.route} · {profile.id === MKV_HEVC_ID ? "input limit" : "tested to"}{" "}
               {profile.maxTestedBytes == null ? "pending" : formatBytes(profile.maxTestedBytes)}
             </small>
           </article>

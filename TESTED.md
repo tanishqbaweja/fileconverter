@@ -1,5 +1,16 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **MKV → raw HEVC release guard**. [Chrome 159](evidence/2026-12-20T17-20-04-267Z-mkv-publication-ui.json)
+confirmed the earlier 148,952,609-byte size is an enforced limit. The
+selector omits this option for the original and explains the limit.
+A direct request to the production worker rejected it with zero input,
+output, Wasm and pending operations. Still 402 catalogue entries, one
+changed limit label. No forbidden requests, original SHA unchanged,
+profile removed. The two catalogue integration tests initially failed
+on that label and its missing import in the isolated renderer. Fixed
+the test to check that exact change and the other 401 cards unchanged.
+306 checks, production build, TypeScript, scoped lint and replay passed.
+
 2026-12-20 UTC **MKV → raw Annex B HEVC, original-size release rejected**.
 [Memory graphs](evidence/2026-12-20T17-12-00-451Z-mkv-hevc-repeat-comparison.html) ·
 [CSV](evidence/2026-12-20T17-12-00-451Z-mkv-hevc-repeat-comparison.csv) · [JSON](evidence/2026-12-20T17-12-00-451Z-mkv-hevc-repeat-comparison.json).

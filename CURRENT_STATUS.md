@@ -4,6 +4,19 @@ Updated 2026-12-20 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## MKV → raw HEVC: enforce the verified size, not the failed large experiment
+
+[Comparison](evidence/2026-12-20T17-12-00-451Z-mkv-hevc-repeat-comparison.html) · [Chrome refusal](evidence/2026-12-20T17-20-04-267Z-mkv-publication-ui.json).
+The 2,958,573,265 B source failed the original, shared-writer recovery,
+and single-worker repeat gates. All eight completed saves matched
+the normalized HEVC video; none establishes repeatable large-file use.
+The release keeps its original reader and limits MKV → raw HEVC to
+148,952,609 B per file. The experiment is archived at `ef5e4880`.
+Do not rerun its cold gate or try to outrun Chrome's service startup.
+Replay the five sessions with `node scripts/report-original-hevc.mjs --check`.
+This does not change either MP4 hold. Further full-file experiments
+need a material change that addresses the measured whole-tree failure.
+
 ## Video with sound: keep private MPEG-4 + AAC builds out of the selector
 
 [Measured results](TESTED.md) · [public warning](evidence/2026-12-20T15-36-38-482Z-mkv-publication-ui.json).

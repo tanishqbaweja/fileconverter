@@ -20,7 +20,6 @@ import { checkedOriginal, checkProtectedMov, settleTree } from "./lib/protected-
 import { checkElementaryVideo, prepareElementaryVideo } from "./lib/check-elementary-video.mjs";
 import { checkMediaBatch, prepareMediaBatch } from "./lib/check-media-batch.mjs";
 import { checkOriginalM4a } from "./lib/check-original-m4a.mjs";
-import { checkOriginalHevc } from "./lib/check-original-hevc.mjs";
 import { checkMpeg4, stageMpeg4, verifyMpeg4, specialistQuery } from "./lib/check-mkv-mpeg4-aac.mjs";
 import { checkOriginalMpeg4, originalJournal, requireMpeg4Recovery } from "./lib/check-mkv-mpeg4-original.mjs";
 import { selectExactLocalOriginal } from "./lib/mpeg2-original-gate.mjs";
@@ -33,7 +32,6 @@ import { isCompatibilityStaticPath } from "./lib/installed-compatibility-plan.mj
 const root = path.resolve(import.meta.dirname, ".."), stamp = new Date().toISOString().replaceAll(/[:.]/g, "-");
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
 const runMov = process.argv[2] === "--original-mov";
-const hevc = /^--hevc-(baseline|repeat|clean|recovery)$/.exec(process.argv[2] ?? "")?.[1];
 const elementary = process.argv[2] === "--elementary-video";
 const m4a = process.argv[2] === "--m4a-batch";
 const fresh = /^--m4a-clean=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
@@ -44,8 +42,8 @@ const mpeg4Recovery = /^--mpeg4-aac-recovery-(bframesrd)=(\d{4}-\d\d-\d\dT\d\d-\
 const longVideo = process.argv[2] === "--mpeg4-aac-original";
 const decisions = longVideo ? "bframesrd" : mpeg4Recovery?.[1] ?? /^--mpeg4-aac-(bframesrd)$/.exec(process.argv[2] ?? "")?.[1];
 const mpeg4 = !!decisions;
-const videoCheck = elementary || mediaBatch || mpeg4 || !!hevc;
-const suffix = hevc ? "-mkv-hevc-" + hevc : fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
+const videoCheck = elementary || mediaBatch || mpeg4;
+const suffix = fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
   longVideo ? "-mkv-mpeg4-original" : mpeg4 ? "-mkv-mpeg4-aac-" + (mpeg4Recovery ? "recovery-" : "") + decisions :
   m4a ? "-m4a-batch" : mediaBatch ? "-media-batch" : elementary ? "-elementary-video" : runMov ? "-mkv-original-mov" : "-mkv-publication-ui";
 const original = path.join(root, "test.mkv");
@@ -86,11 +84,10 @@ try {
   if (mpeg4Recovery) report.scope = "Private encoder recovery only. Interrupt the original after output, inject write rejection, validate HEVC fixture after each. No full original save claim.";
   if (longVideo) report.scope = "One private full-original HEVC to MPEG-4 Part 2 encode with AAC copy. Not repeat, release or native picker acceptance.";
   if (runMov) report.scope = "Full test.mkv to QuickTime MOV stream copy. Production app with headless picker adapter; not MP4, repeat or publication acceptance.";
-  if (hevc) report.scope = "Full MKV to HEVC Annex B elementary stream extraction only. No audio, MP4 or transcode. " + hevc;
   const disk = await statfs(root);
   report.availableBytes = disk.bavail * disk.bsize;
-  assert.ok(report.availableBytes >= (longVideo ? 24 : runMov || fullM4a || mpeg4Recovery || hevc ? 8 : 1) * 1024 ** 3);
-  if (!videoCheck || mpeg4Recovery || longVideo || hevc) report.originalBefore = await checkedOriginal(original);
+  assert.ok(report.availableBytes >= (longVideo ? 24 : runMov || fullM4a || mpeg4Recovery ? 8 : 1) * 1024 ** 3);
+  if (!videoCheck || mpeg4Recovery || longVideo) report.originalBefore = await checkedOriginal(original);
   report.host = await inspectStressHostMemory(); assert.equal(report.host.safeToStart, true);
   for (const file of ["scripts/check-mkv-publication-hold.mjs", "app/converter/ConverterApp.tsx", "lib/capability-registry.ts", "lib/published-catalogue.ts", "evidence/public-profile-evidence.json",
     "lib/media-conversion-plan.ts", "scripts/lib/protected-mkv-mov.mjs", "scripts/lib/opfs-output-validation-backing.mjs", "workers/conversion.worker.ts", "workers/media-remux.ts"])
@@ -98,13 +95,7 @@ try {
   report.browser = await inspectInstalledChromePin(); runtime = await createOwnedRuntimeScratch(mpeg4 ? "mkv-static-delivery-" : "mkv-publication-check-");
   report.runtime = runtime.directory;
   const fixture = path.join(runtime.directory, "selection-only.mkv");
-  if (hevc) {
-    for (const file of ["scripts/lib/check-original-hevc.mjs", "scripts/lib/mkv-protected-copy-contract.mjs",
-      "workers/hevc-elementary-output.ts", "lib/conversion-protocol.ts",
-      "lib/media-source-inspection.ts", "lib/staged-worker-coordinator.ts", "workers/random-access-destination.ts",
-      "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm"])
-      report.sourcePins[file] = sha(await readFile(path.join(root, file)));
-  } else if (fullM4a) {
+  if (fullM4a) {
     for (const file of ["scripts/lib/check-original-m4a.mjs", "scripts/lib/mkv-mp4-timeline-boxes.mjs",
       "scripts/lib/mkv-sustained-aac-fidelity.mjs", "lib/m4a-aac-edits.ts", "lib/media-source-inspection.ts",
       "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm",
@@ -134,6 +125,8 @@ try {
     if (m4a) for (const file of ["scripts/lib/mkv-mp4-timeline-boxes.mjs", "lib/m4a-aac-edits.ts", "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
   } else if (!runMov) {
+    for (const file of ["lib/mkv-hevc-limit.ts", "app/converter/PublishedFormatsCatalogue.tsx"])
+      report.sourcePins[file] = sha(await readFile(path.join(root, file)));
     await copyFile(path.join(root, "fixtures/media/remux-source.mkv"), fixture);
     report.fixture = { bytes: (await lstat(fixture)).size, sha256: sha(await readFile(fixture)), reusableSourceModified: false };
   }
@@ -168,7 +161,7 @@ try {
     const request = route.request(); let frameUrl = null; try { frameUrl = request.frame()?.url() ?? null; } catch {}
     const kind = classifyPrivateRequest({ method: request.method(), url: request.url(), postData: request.postData(), frameUrl,
       serviceWorkerUrl: request.serviceWorker?.()?.url() ?? null }, server.baseURL);
-    const recoveryPage = (recovery || hevc === "recovery") && request.url() === server.baseURL + "/?test=1&directory=1&fault=write";
+    const recoveryPage = recovery && request.url() === server.baseURL + "/?test=1&directory=1&fault=write";
     const specialistPage = mpeg4 && (request.url() === server.baseURL + specialistQuery ||
       mpeg4Recovery && request.url() === server.baseURL + specialistQuery + "&fault=write");
     if (mpeg4 && report.served.some(f => request.url() === server.baseURL + "/" + f.relative))
@@ -198,9 +191,6 @@ try {
         for (const asset of report.served) assert.ok(report.engineRequests.includes("/" + asset.relative));
         report.status = longVideo ? "passed-single-protected-mpeg4-not-release" :
           mpeg4Recovery ? "passed-private-mkv-mpeg4-aac-recovery" : "passed-private-mkv-mpeg4-aac-fixtures";
-      } else if (hevc) {
-        await checkOriginalHevc({ runtime, page, profile, report, samples, drain, original, baseURL: server.baseURL, mode: hevc });
-        report.status = "passed-original-hevc-" + hevc;
       } else if (fullM4a) {
         await checkOriginalM4a({ root, runtime, page, profile, report, samples, drain, original, fresh, recovery, baseURL: server.baseURL });
         report.status = fresh ? "passed-m4a-original-clean" : recovery ? "passed-m4a-recovery" : "passed-m4a-original-three";
@@ -224,9 +214,15 @@ try {
   await page.waitForFunction(() => document.querySelector('[data-testid="format-select"]')?.value === "mkv-to-mov");
   report.compatibleDefault = await select.inputValue();
   report.publicOptionIds = await select.locator("option").evaluateAll(nodes => nodes.map(n => n.value));
+  assert.ok(report.publicOptionIds.includes("mkv-to-hevc"));
   assert.ok(!report.publicOptionIds.includes(held.id)); assert.ok(report.publicOptionIds.includes("mkv-to-mp4-mpeg4"));
   assert.equal(await page.evaluate(() => Boolean(window.__WITHIN_TEST__)), false);
   const search = page.getByRole("searchbox", { name: "Search supported formats", exact: true });
+  await search.fill("mkv-to-hevc");
+  const hevcCard = page.locator('#catalogue-results article[data-profile-id="mkv-to-hevc"]');
+  await hevcCard.waitFor();
+  report.hevcCatalogue = await hevcCard.innerText();
+  assert.match(report.hevcCatalogue, /input limit/);
   await search.fill("mkv-to-mp4");
   await page.waitForFunction(() => ![...document.querySelectorAll("#catalogue-results article")].some(n => n.dataset.profileId === "mkv-to-mp4"));
   assert.equal(await page.locator('#catalogue-results article[data-profile-id="mkv-to-mp4"]').count(), 0);
@@ -238,7 +234,37 @@ try {
   await page.getByTestId("mkv-mov-unavailable").filter({ hasText: /HEVC/ }).waitFor();
   await page.getByTestId("mkv-destination-choice").filter({ hasText: /No automatic copy choice/ }).waitFor();
   report.originalOptions = await select.locator("option").evaluateAll(nodes => nodes.map(n => n.value));
-  for (const id of ["mkv-to-mp4", "mkv-to-mov"]) assert.ok(!report.originalOptions.includes(id));
+  for (const id of ["mkv-to-mp4", "mkv-to-mov", "mkv-to-hevc"]) assert.ok(!report.originalOptions.includes(id));
+  const restriction = page.getByTestId("mkv-hevc-size-limit");
+  report.hevcRestriction = await restriction.innerText();
+  assert.match(report.hevcRestriction, /148,952,609 bytes.*250 MiB/);
+  await restriction.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: path.join(screenshots, "hevc-limit.png") });
+  report.hevcScreenshot = path.relative(root, path.join(screenshots, "hevc-limit.png"));
+  // Negative control only. No destination capability is granted to this
+  // worker: the source limit must fire before resolving any writer.
+  const worker = page.workers().find(w => w.url().includes("/assets/conversion.worker-"));
+  assert.ok(worker);
+  report.hevcWorkerRefusal = await page.evaluate(async url => {
+    const file = document.querySelector('input[type="file"]').files[0];
+    const probe = new Worker(url, { name: "within-size-refusal" });
+    let timer;
+    try {
+      return await new Promise((resolve, reject) => {
+        timer = setTimeout(() => reject(new Error("HEVC refusal deadline")), 15000);
+        probe.onerror = () => reject(new Error("HEVC preflight worker failed"));
+        probe.onmessage = ({ data }) => {
+          if (data.type === "ready") probe.postMessage({ type: "start", jobId: "limit", profileId: "mkv-to-hevc",
+            file, destination: { mode: "handle" } });
+          else if (data.type === "error") resolve(data);
+          else reject(new Error("HEVC worker passed the input gate"));
+        };
+      });
+    } finally { clearTimeout(timer); probe.terminate(); }
+  }, worker.url());
+  assert.equal(report.hevcWorkerRefusal.message, report.hevcRestriction);
+  assert.equal(report.hevcWorkerRefusal.metrics.outputBytes, 0);
+  await drain();
   report.fullDefault = await select.inputValue();
   assert.equal(report.fullDefault, "");
   assert.ok(await page.getByTestId("convert-button").isDisabled());
@@ -287,7 +313,7 @@ finally {
   } catch (error) { report.failures.push("Browser cleanup: " + error); process.exitCode = 1; }
   try {
     await finishOwnedCleanup([async () => monitor?.close(), async () => server?.close()]);
-    if ((mpeg4 || hevc) && monitor) report.observer = monitor.ownershipSummary();
+    if (mpeg4 && monitor) report.observer = monitor.ownershipSummary();
   } catch (error) { report.failures.push("Observer/server cleanup: " + error); process.exitCode = 1; }
   try {
     if (journal) await journal.save(path.join(root, "evidence", stamp + suffix + "-native.ndjson.gz"));
@@ -306,7 +332,7 @@ finally {
     }
     if (report.originalBefore) report.originalAfter = await checkedOriginal(original);
   } catch (error) { report.failures.push(String(error)); process.exitCode = 1; }
-  if (report.failures.length) report.status = hevc ? "failed-original-hevc-" + hevc : mpeg4 ? "failed-private-mkv-mpeg4-aac" : fullM4a ? "failed-m4a-original" : mediaBatch ? "failed-media-batch" : elementary ? "failed-elementary-video" : runMov ? "failed-original-mov-diagnostic" : "failed-publication-ui-check";
+  if (report.failures.length) report.status = mpeg4 ? "failed-private-mkv-mpeg4-aac" : fullM4a ? "failed-m4a-original" : mediaBatch ? "failed-media-batch" : elementary ? "failed-elementary-video" : runMov ? "failed-original-mov-diagnostic" : "failed-publication-ui-check";
   report.finishedAt = new Date().toISOString();
   const file = path.join(root, "evidence", stamp + suffix + ".json"); await writeFile(file, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
   console.log(JSON.stringify({ path: path.relative(root, file), status: report.status, failures: report.failures }));

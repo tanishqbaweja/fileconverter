@@ -36,9 +36,6 @@ export function bindProtectedMkvOutputValidationBacking(page, profileDirectory, 
 export function bindProtectedMovOutputValidationBacking(page, profileDirectory, entryName, expectedBytes) {
   return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 4 * 1024 ** 3, "test.mov");
 }
-export function bindProtectedHevcOutputValidationBacking(page, profileDirectory, entryName, expectedBytes) {
-  return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 4 * 1024 ** 3, "test.hevc");
-}
 export function bindProtectedM4aOutputValidationBacking(page, profileDirectory, entryName, expectedBytes) {
   return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 256 * 1048576, "test.m4a");
 }
