@@ -1,5 +1,14 @@
 # Remaining work audit
 
+2026-12-20 UTC P-08/M-03 — [one-slot output pipeline recovery](evidence/2026-12-20T13-25-23-670Z-mkv-pipeline-small.json).
+New private production-worker scheduling only: the owned 1 MiB copy is
+made synchronously, then demux can resume while the sole write is in flight.
+No second output slot. Installed normal Chrome: three independently validated
+11,894,121-byte saves, explicit cancellation after real output and failed
+write with zero acknowledged bytes. Peak 184.742 MiB; cleanup +40.895 MiB.
+The previous 5.35 GB memory failure stands. Compare the entire original in
+both orders before deciding whether the change helps throughput.
+
 2026-12-20 UTC T-07/U-05 — [18-job CPU report](evidence/2026-12-20-colab-browser-reconciliation.json).
 1,006 distinct functional checks have passing results across Colab and
 Windows, including 554 remux, 22 privacy/offline. No all-green Colab claim:

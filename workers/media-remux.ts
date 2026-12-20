@@ -20,6 +20,7 @@ import { createMediaTimelineObserver } from "../lib/media-progress";
 import { CORRECTED_DIRECT_MKV_CORE, CORRECTED_DIRECT_MKV_PROFILE, CORRECTED_DIRECT_MKV_WRITE_BYTES } from "../lib/mkv-corrected-direct-qualification";
 import { releaseMkvInputReader } from "./mkv-input-reader-lifecycle";
 import { createMkvWindowedInput } from "./mkv-windowed-input";
+import { createMkvOutputPipeline } from "./mkv-output-pipeline";
 import type { WebCodecsVp9Core } from "./webcodecs-vp9-core";
 
 const REMUX_MODULE_URL = "/engines/remux/within-remux.mjs";
@@ -473,6 +474,8 @@ export async function runMediaRemux({
     coalescedOutputLength = 0;
   };
 
+  const pipeline = correctedDirectMkv && metrics.mkvOutputTransfer?.pipeline
+    ? createMkvOutputPipeline(writable, metrics, assertActive) : undefined;
   const bridge: RemuxBridge = {
     inputSize: file.size,
     copyOutput: writable.requiresOwnedWriteBuffer,
@@ -496,6 +499,7 @@ export async function runMediaRemux({
       : undefined,
     async read(offset, destination) {
       assertActive();
+      pipeline?.beforeRead();
       nativeInputBackingIsShared = observeNativeInputMemory(metrics, destination, writerSharedBytes + cancellationSharedBytes);
       assertBoundedChunk(destination.byteLength, "Input read");
       if (!Number.isSafeInteger(offset) || offset < 0) {
@@ -619,6 +623,7 @@ export async function runMediaRemux({
         throw new Error(`FFmpeg requested an invalid output offset: ${offset}.`);
       }
 
+      if (pipeline) return pipeline.write(offset, source);
       metrics.queuedBytes = source.byteLength;
       metrics.peakQueuedBytes = Math.max(
         metrics.peakQueuedBytes,
@@ -666,6 +671,7 @@ export async function runMediaRemux({
         throw new Error(`FFmpeg requested an invalid truncate size: ${size}.`);
       }
       flushCoalescedOutputSync();
+      if (pipeline) { await pipeline.drain(); assertActive(); }
       await writable.truncate(size);
       metrics.outputBytes = size;
     },
@@ -679,6 +685,7 @@ export async function runMediaRemux({
     async flush() {
       assertActive();
       flushCoalescedOutputSync();
+      if (pipeline) { await pipeline.drain(); assertActive(); }
       await writable.flush?.();
     },
     cancelled: isCancelled,
@@ -700,7 +707,7 @@ export async function runMediaRemux({
     },
     progress(progress) {
       observeTimeline(progress.mediaTimeUs, progress.durationUs);
-      metrics.outputBytes = Math.max(metrics.outputBytes, progress.outputSize);
+      if (!pipeline) metrics.outputBytes = Math.max(metrics.outputBytes, progress.outputSize);
       metrics.wasmMemoryBytes = progress.wasmMemoryBytes;
       if (progress.mpeg2EncoderSettings) metrics.mpeg2EncoderSettings = { ...progress.mpeg2EncoderSettings };
       // Only the AVIO view tells us whether this private Wasm backing is
@@ -826,7 +833,10 @@ export async function runMediaRemux({
         arguments_,
         { async: true },
       );
-    } finally { if (mkvInputLifecycle) mkvInputLifecycle.nativeSettledAt = Date.now(); }
+    } finally {
+      if (mkvInputLifecycle) mkvInputLifecycle.nativeSettledAt = Date.now();
+      if (pipeline) await pipeline.drain();
+    }
     if (isCancelled()) {
       throw new DOMException("Conversion cancelled", "AbortError");
     }

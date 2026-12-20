@@ -9,6 +9,7 @@ export interface MkvOutputTransfer {
   strategy: "copy" | "borrow";
   copiedBytes: number;
   borrowedBytes: number;
+  pipeline?: { submitted: number; completed: number; completedBytes: number; readsDuringWrite: number; blockedHandoffs: number };
 }
 
 export interface ConversionMetrics {
@@ -134,6 +135,7 @@ export interface StartConversionMessage {
   correctedDirectMkv?: true;
   correctedDirectMkvInputWindow?: true;
   correctedDirectMkvBorrowedWrites?: true;
+  correctedDirectMkvPipeline?: true;
   /** Coordinator-owned static code only; never caller-provided user data. */
   vpxCompiledCore?: VpxCompiledCore;
   /** Coordinator-owned immutable MPEG-2 code pair, never caller media/state. */

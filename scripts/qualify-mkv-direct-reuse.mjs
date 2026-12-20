@@ -76,6 +76,8 @@ import { loadMkvJspiBuildArtifact } from "./lib/mkv-jspi-build-artifact.mjs";
 import { mkvBorrowWriteAbOrder, mkvInputWindowAbOrder, mkvSuspensionAbExtent, mkvSuspensionAbOrder, summarizeMkvBorrowWriteAb, summarizeMkvInputWindowAb, summarizeMkvSuspensionAb } from "./lib/mkv-suspension-ab.mjs";
 import { captureMkvCleanupPhases, readMkvSuspensionCleanupReference, suspensionCleanupReference } from "./lib/mkv-suspension-cleanup.mjs";
 import { CORRECTED_DIRECT_MKV_BORROW_QUERY_VALUE, CORRECTED_DIRECT_MKV_WINDOW_QUERY_VALUE, MKV_INPUT_STREAM_BYTES } from "../lib/mkv-corrected-direct-qualification.ts";
+import { CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE } from "../lib/mkv-corrected-direct-qualification.ts";
+import { readPipelineMkvRecovery } from "./lib/mkv-current-production-recovery.mjs";
 
 assert.equal(process.platform, "win32");
 const stagedDiagnostic = process.argv[2] === "--staged-clock-diagnostic";
@@ -92,11 +94,15 @@ const alternativeBrowser = edgeQualification ? "edge" : braveQualification ? "br
 const qualificationBrowserName = edgeQualification ? "Edge" : braveQualification ? "Brave" : "Chrome";
 const headerH264Regression = headerParserH264Regression(process.argv.slice(2, alternativeBrowser ? 5 : undefined));
 const headerStagedOriginalRepeats = process.argv[2] === "--hevc-header-parser-production-staged-original-repeats-cache";
-const headerProductionDirectOriginal = process.argv[2] === "--hevc-header-parser-production-direct-original-repeats-cache";
+const pipelineSmall = process.argv[2] === "--mkv-pipeline-small-cache";
+const pipelineAb = /^--mkv-pipeline-original-ab=(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
+if (pipelineSmall || pipelineAb) assert.equal(process.argv.length, 5, "Only installed Chrome and the exact native core");
+const pipelineOrder = ["serial", "pipeline", "pipeline", "serial"];
+const headerProductionDirectOriginal = !!pipelineAb || process.argv[2] === "--hevc-header-parser-production-direct-original-repeats-cache";
 const headerProtectedRetention = process.argv[2] === "--hevc-header-parser-protected-retention";
 const headerProtectedRepeats = headerProtectedRetention || headerStagedOriginalRepeats || headerProductionDirectOriginal || process.argv[2] === "--hevc-header-parser-protected-repeats";
 const headerProtected = headerProtectedRepeats || process.argv[2] === "--hevc-header-parser-protected";
-const headerProductionStaticSmall = process.argv[2] === "--hevc-header-parser-production-static-small-cache";
+const headerProductionStaticSmall = pipelineSmall || process.argv[2] === "--hevc-header-parser-production-static-small-cache";
 const headerProductionStaticRepeats = process.argv[2] === "--hevc-header-parser-production-static-scale-5gb-repeats-cache";
 const headerProductionStaticSuspensionAb = process.argv[2] === "--hevc-header-parser-production-static-suspension-ab-cache";
 const traceSuspensionCleanup = process.argv[7] === "--trace-cleanup";
@@ -114,7 +120,8 @@ if (borrowWriteAb) assert.ok(unsharedJspi && headerProductionStaticSuspensionAb,
 if (headerProductionStaticSuspensionAb) assert.ok(braveQualification && jspiArtifact, "The matched diagnostic requires installed Brave and an exact hosted JSPI build");
 if (traceSuspensionCleanup) assert.ok(headerProductionStaticSuspensionAb && jspiArtifact, "Cleanup trace requires the sustained private JSPI harness");
 if (inputWindowAb) assert.ok(headerProductionStaticSuspensionAb && jspiArtifact, "Input-window comparison requires the sustained private JSPI harness");
-const boundSmallRecovery = edgeQualification ? currentEdgeMkvProductionRecovery : braveQualification ? currentBraveMkvProductionRecovery : currentMkvProductionRecovery;
+const boundSmallRecovery = pipelineAb ? { file: `evidence/${pipelineAb[1]}-mkv-pipeline-small.json`, sha256: pipelineAb[2] }
+  : edgeQualification ? currentEdgeMkvProductionRecovery : braveQualification ? currentBraveMkvProductionRecovery : currentMkvProductionRecovery;
 const inspectQualificationBrowser = edgeQualification ? async () => {
   const timeoutMs = headerProductionStaticRepeats ? 15000 : 5000, start = Date.now();
   try { return await inspectTimedTextBrowserPin("edge", timeoutMs); }
@@ -131,7 +138,7 @@ const assertQualificationBrowserPinsEqual = alternativeBrowser
   ? (before, after) => assertTimedTextBrowserPinsEqual(alternativeBrowser, before, after) : assertInstalledChromePinsEqual;
 const headerProductionStaticListenerCensus = process.argv[2] === "--hevc-header-parser-production-static-scale-5gb-listener-census-cache";
 const headerProductionStaticRetention = headerProductionStaticListenerCensus || process.argv[2] === "--hevc-header-parser-production-static-scale-5gb-renderer-diagnostic-cache";
-const headerProductionStatic = inspectStaticMedia || headerProductionStaticRepeats || headerProductionStaticRetention;
+const headerProductionStatic = !!pipelineAb || inspectStaticMedia || headerProductionStaticRepeats || headerProductionStaticRetention;
 const largeScalingRepeats = headerProductionStaticRepeats || process.argv[2] === "--hevc-header-parser-scale-5gb-repeats";
 const headerProductionDirectReadAb = process.argv[2] === "--hevc-header-parser-production-direct-scale-5gb-read-ab-cache";
 const headerProductionDirectNear10GbIoProfile = process.argv[2] === "--hevc-header-parser-production-direct-scale-near10gb-io-profile-cache";
@@ -300,13 +307,19 @@ if (traceSuspensionCleanup) report.scope = "One normal-service private JSPI sust
 if (inputWindowAb) report.scope = "Tail-to-EOF versus 8 MiB physical source windows, same private JSPI linker and actual static production page/worker/writer, same full input/output oracle, and unchanged normal Brave peak/cleanup gates. No scale, headed, or release acceptance.";
 if (borrowedSmall) report.scope = "Private headless Brave unshared-JSPI borrowed writes, with exact small input and independent full output oracle, payload cancel, write failure and recovery. Not a speed comparison, scaling, native picker or public acceptance.";
 if (borrowWriteAb) report.scope = "Matched copy/borrow/borrow/copy on one exact 128–256 MiB input and the same unshared JSPI core, real production worker, writer and normal Brave measuring the whole tree. One app copy changes, not Chromium internal copies. No scaling, native picker or public acceptance.";
+if (pipelineSmall) report.scope = "One owned-slot MKV pipeline: actual static production assets, content, positive-payload cancellation, rejected write and recovery. Not a large-file result.";
+if (pipelineAb) {
+  report.scope = "Serial/pipelined/pipelined/serial writes on the entire original in four fresh normal Chrome sessions. Same core, page, source, one owned slot and one pending write. Not a same-session repeat or a publication gate.";
+  report.pipelineOrder = pipelineOrder;
+}
 const hashFile = async file => {
   const hash = createHash("sha256");
   for await (const bytes of createReadStream(file, { highWaterMark: 262144 })) hash.update(bytes);
   return hash.digest("hex");
 };
 const prefix = headerProductionStaticSuspensionAb ? `evidence/${stamp}-mkv-hevc-header-core-production-static-suspension-${traceSuspensionCleanup ? "cleanup" : inputWindowAb ? "input-window-ab" : "ab"}` : `evidence/${stamp}-mkv-${headerProductionStatic ? `hevc-header-core-production-static-${headerProductionStaticSmall ? "small" : headerProductionStaticRetention ? "scale-5gb-renderer-diagnostic" : "scale-5gb-repeats"}` : headerProductionDirect ? `hevc-header-core-production-direct-${headerProductionDirectOriginal ? "original-repeats" : headerProductionDirectScaling ? `scale-${near10GbScaling ? "near10gb" : "5gb"}${headerProductionDirectReadAb ? "-read-ab" : headerProductionDirectIoProfile ? "-io-profile" : ""}` : "small"}` : headerStagedOriginalRepeats ? "hevc-header-core-production-staged-original-repeats" : headerStagedIntegration ? "hevc-header-core-production-staged" : near10GbScaling ? "hevc-header-core-scale-near10gb" : largeScaling ? `hevc-header-core-scale-5gb${largeScalingRepeats ? "-repeats" : ""}` : headerProtected ? `hevc-header-core-protected${headerProtectedRetention ? "-retention-diagnostic" : headerProtectedRepeats ? "-repeats" : ""}` : headerH264Regression ? `hevc-header-core-${headerH264Regression}` : hevcHeaderParser ? "hevc-header-parser-loop-source-control" : hevcKnownDts ? "hevc-known-dts-loop-source-control" : scalingLoopControl ? "startup-core-loop-source-control" : startupProtectedRepeats ? "startup-core-protected-repeats" : startupProtected ? "startup-core-protected" : startupHevcControl ? "startup-core-hevc-control" : startupSimpleControl ? "startup-core-no-b-control" : fixedHevcBaseline ? "fixed-input-hevc-baseline" : probeHevcControl ? "probe-decoder-hevc-control" : positiveStartCandidate ? "startup-dts-positive" : startupCandidate ? "startup-dts-bframes" : bframeControl ? "probe-decoder-bframes" : complexTimeline ? "exact-aac-complex" : protectedFullDecode ? "exact-aac-protected-full-decode" : protectedRepeats ? "exact-aac-protected-repeats" : protectedMode ? "exact-aac-protected" : sustained ? "exact-aac-sustained" : compareDestinations ? "exact-aac-destination-control" : exactAacCandidate ? "edit-list-aac-candidate" : editListCandidate ? "edit-list-candidate" : stagedDiagnostic ? "staged-clock" : "direct-reuse"}`;
-const experimentPrefix = borrowWriteAb ? `evidence/${stamp}-mkv-unshared-borrow-write-ab` :
+const experimentPrefix = pipelineAb || pipelineSmall ? `evidence/${stamp}-mkv-pipeline-${pipelineAb ? "original-ab" : "small"}` :
+  borrowWriteAb ? `evidence/${stamp}-mkv-unshared-borrow-write-ab` :
   borrowedSmall ? `evidence/${stamp}-mkv-unshared-borrow-small` : prefix;
 const borrowRecoveryFile = borrowWriteAb ? `evidence/${borrowWriteAb[1]}-mkv-unshared-borrow-small.json` : null;
 const ffmpeg = "C:/ffmpeg/bin/ffmpeg.exe", ffprobe = "C:/ffmpeg/bin/ffprobe.exe";
@@ -602,6 +615,7 @@ function observeCorrectedDirectLaunches() {
       rows.push({ profileId: message.profileId, corrected: message.correctedDirectMkv === true,
         ...(message.correctedDirectMkvInputWindow === true ? { inputWindow: true } : {}),
         ...(message.correctedDirectMkvBorrowedWrites === true ? { borrowedWrites: true } : {}),
+        ...(message.correctedDirectMkvPipeline === true ? { pipeline: true } : {}),
         mode: message.destination?.mode, realFileHandle: message.destination?.handle instanceof FileSystemFileHandle,
         hasStagingName: Object.hasOwn(message.destination ?? {}, "stagingName"), fault: message.testFault ?? null });
     }
@@ -630,9 +644,12 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
   const candidate = Boolean(baseline.candidate), staged = mode === "staged" || mode === "edit-list";
   const windowed = inputWindowAb && baseline.inputWindowMode === "window";
   const borrowing = borrowedSmall || (borrowWriteAb && baseline.writeTransferMode === "borrow");
-  const directMode = borrowing ? CORRECTED_DIRECT_MKV_BORROW_QUERY_VALUE : windowed ? CORRECTED_DIRECT_MKV_WINDOW_QUERY_VALUE : null;
+  const pipeline = pipelineSmall || baseline.schedule === "pipeline";
+  const directMode = pipeline ? CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE :
+    borrowing ? CORRECTED_DIRECT_MKV_BORROW_QUERY_VALUE : windowed ? CORRECTED_DIRECT_MKV_WINDOW_QUERY_VALUE : null;
   const privatePage = directMode ? `/?test=1&directory=1&mkv-direct=${directMode}` : directQualificationPage;
   const result = { mode, status: "running", requests: 0, workerResponses: 0, directEngineRequests: { module: 0, wasm: 0 }, forbiddenRequests: [], cases: [], failures: [] };
+  if (pipelineSmall || pipelineAb) result.schedule = pipeline ? "pipeline" : "serial";
   if (headerProductionStaticSuspensionAb) {
     result.suspensionMode = baseline.jspiExperiment ? "jspi" : "asyncify";
     result.fixtureSha256 = await hashFile(fixture);
@@ -755,7 +772,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
         result.burstRoleWitnessUnavailable = true;
       }
     }
-    if (inspectStaticMedia) {
+    if (inspectStaticMedia || pipelineAb) {
       const inspectors = [...assets].filter(name => /^\/assets\/media-source-inspection\.worker-[\w-]+\.js$/.test(name));
       assert.equal(inspectors.length, 1, "Expected one compiled media inspection worker");
       const [asset] = inspectors;
@@ -912,7 +929,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
         "Each matched suspension arm allows exactly one success-path job");
       const selected = headerProductionDirectSmall && cancel ? baseline.cancellationFixture.file : fixture;
       const row = { fault, selection: await guard(protectedMode ? selectExactLocalOriginal(page, selected) : selectOwnedLocalBrowserFile(page, selected, fixtureRuntime.directory)) };
-      if (inspectStaticMedia) {
+      if (inspectStaticMedia || pipelineAb) {
         await guard(page.getByTestId("media-inspection-status").getByText(/These stream facts came from bounded local header reads/).waitFor({ state: "attached", timeout: 10000 }));
         row.mediaInspectionRendered = true;
       }
@@ -993,7 +1010,23 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
         assert.equal(observed.length, repeatJobs ? result.cases.length : 1, "Exactly one production worker launch per job in this page");
         row.destination = observed.at(-1);
         assert.deepEqual(row.destination, { profileId, corrected: true, mode: "handle", realFileHandle: true, hasStagingName: false,
-          fault: fault ? "write" : null, ...(windowed ? { inputWindow: true } : {}), ...(borrowing ? { borrowedWrites: true } : {}) });
+          fault: fault ? "write" : null, ...(windowed ? { inputWindow: true } : {}), ...(borrowing ? { borrowedWrites: true } : {}),
+          ...(pipeline ? { pipeline: true } : {}) });
+        if (pipelineSmall || pipelineAb) {
+          const transfer = row.metrics?.mkvOutputTransfer;
+          assert.equal(transfer?.strategy, "copy");
+          assert.equal(transfer.borrowedBytes, 0);
+          assert.equal(Boolean(transfer.pipeline), pipeline);
+          assert.deepEqual([row.metrics.pendingOperations, row.metrics.queuedBytes], [0, 0]);
+          if (pipeline && row.state === "complete") {
+            const p = transfer.pipeline;
+            assert.ok(p.readsDuringWrite > 0 && p.submitted > 1);
+            assert.equal(p.completed, p.submitted);
+            assert.equal(p.completedBytes, transfer.copiedBytes);
+            assert.ok(p.completedBytes >= row.metrics.outputBytes);
+          }
+          if (pipeline && fault) assert.equal(transfer.pipeline.completed, 0);
+        }
         if (borrowedSmall || borrowWriteAb) {
           const transfer = row.metrics?.mkvOutputTransfer;
           assert.equal(transfer?.strategy, borrowing ? "borrow" : "copy");
@@ -1292,7 +1325,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       if (headerProductionStaticListenerCensus) assert.equal(result.listenerRegistrationCensus.activeAfter1GiB?.jobState, "running", "No active listener census; diagnostic incomplete");
     }
     if (headerProductionDirectIoProfile) assert.ok(result.cases[0].ioProfile, "Diagnostic did not produce valid timing; content and cleanup checks ran separately");
-    if (inspectStaticMedia) {
+    if (inspectStaticMedia || pipelineAb) {
       assert.equal(result.mediaInspection.created, result.cases.length, "One dedicated media inspector per selection");
       assert.equal(result.mediaInspection.closed, result.mediaInspection.created, "All source inspectors must retire while the page is live");
     }
@@ -1475,6 +1508,8 @@ try {
   if (unsharedJspi) sourceFiles.push("scripts/lib/mkv-unshared-link.mjs", "lib/native-input-memory-observation.ts",
     "media/ffmpeg/build-libraries.sh", "media/ffmpeg/build-remux.sh", "media/ffmpeg/reproduce-nondocker.sh", "media/ffmpeg/mkv-h264-probe-decoder-candidate.mjs");
   if (borrowedSmall || borrowWriteAb) sourceFiles.push("lib/conversion-protocol.ts");
+  if (pipelineSmall || pipelineAb) sourceFiles.push("lib/conversion-protocol.ts", "workers/mkv-output-pipeline.ts",
+    "scripts/lib/mkv-current-production-recovery.mjs");
   if (borrowWriteAb) sourceFiles.push("scripts/lib/mkv-suspension-cleanup.mjs", suspensionCleanupReference.file, borrowRecoveryFile);
   if (scalingLoopControl) sourceFiles.push("scripts/lib/mkv-suspension-ab.mjs");
   if (traceSuspensionCleanup || inputWindowAb) sourceFiles.push("scripts/lib/mkv-suspension-cleanup.mjs", suspensionCleanupReference.file);
@@ -1547,7 +1582,10 @@ try {
   }
   if (headerProductionDirectOriginal || headerProductionDirectScaling) {
     const recoveryBytes = await readFile(path.join(root, boundSmallRecovery.file));
-    if (edgeQualification) {
+    if (pipelineAb) {
+      report.productionDirectRecoveryReference = readPipelineMkvRecovery(recoveryBytes, candidate.proof, report.sourcePins,
+        boundSmallRecovery, await inspectInstalledChromePin());
+    } else if (edgeQualification) {
       boundEdgeBrowser = await inspectQualificationBrowser();
       report.productionDirectRecoveryReference = readCurrentEdgeMkvProductionRecovery(recoveryBytes, candidate.proof, report.sourcePins, boundEdgeBrowser);
     } else if (braveQualification) {
@@ -1617,7 +1655,16 @@ try {
     if (headerProductionDirectOriginal) {
       baseline.productionDirectRecoveryReference = report.productionDirectRecoveryReference;
     }
-    if (protectedRepeats) {
+    if (pipelineAb) {
+      assertInstalledChromePinsEqual(browser, report.productionDirectRecoveryReference.browserPin);
+      for (const schedule of pipelineOrder) {
+        await arm("production-direct", protectedPath, null, { ...baseline, schedule }, 1);
+        const latest = report.arms.at(-1);
+        assert.equal(latest.ownedRuntimeRemoved, true);
+        assert.equal(latest.status, "passed-protected-repeat-session");
+        assertInstalledChromePinsEqual(await inspectInstalledChromePin(), browser);
+      }
+    } else if (protectedRepeats) {
       for (const count of headerProtectedRetention ? [MKV_RETENTION_LIMITS.jobs] : [3, 1]) {
         if (headerProductionDirectOriginal) await arm("production-direct", protectedPath, null, baseline, count);
         else await arm(headerStagedOriginalRepeats ? "edit-list" : "reuse", protectedPath, null, baseline, count);
@@ -1626,7 +1673,14 @@ try {
       }
     } else await arm("reuse", protectedPath, null, baseline);
     assertInstalledChromePinsEqual(await inspectInstalledChromePin(), browser);
-    if (protectedRepeats) {
+    if (pipelineAb) {
+      assert.deepEqual(report.arms.map(a => a.schedule), pipelineOrder);
+      const times = report.arms.map(a => a.cases[0].metrics.elapsedMs);
+      assert.ok(times.every(ms => Number.isFinite(ms) && ms > 0));
+      report.elapsedMs = times;
+      report.pairedReductionsPercent = [100 * (1 - times[1] / times[0]), 100 * (1 - times[2] / times[3])];
+      report.status = "completed-pipeline-original-ab-not-public-acceptance";
+    } else if (protectedRepeats) {
       assert.deepEqual(report.arms.map(a => a.cases.length), headerProtectedRetention ? [MKV_RETENTION_LIMITS.jobs] : [3, 1]);
       report.status = headerProductionDirectOriginal ? "passed-unmodified-production-direct-original-repeats-not-public-acceptance" : headerStagedOriginalRepeats ? "passed-unmodified-production-staged-original-repeats-not-public-acceptance" : headerProtectedRetention ? "completed-header-core-protected-retention-diagnostic-not-acceptance" : headerProtectedRepeats ? "passed-header-core-protected-repeats-not-public-acceptance" : startupProtected ? "passed-startup-core-protected-repeats-not-public-acceptance" : "passed-protected-repeats-not-public-acceptance";
     } else if (protectedFullDecode) {

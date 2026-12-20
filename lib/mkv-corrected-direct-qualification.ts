@@ -2,6 +2,7 @@
 export const CORRECTED_DIRECT_MKV_QUERY = "mkv-direct";
 export const CORRECTED_DIRECT_MKV_WINDOW_QUERY_VALUE = "windowed";
 export const CORRECTED_DIRECT_MKV_BORROW_QUERY_VALUE = "borrowed-writes";
+export const CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE = "pipeline";
 export const CORRECTED_DIRECT_MKV_PROFILE = "mkv-to-mp4";
 export const CORRECTED_DIRECT_MKV_CORE = Object.freeze({
   module: "/engines/remux-qualification/mkv-header-41c4a075.mjs",
@@ -33,5 +34,12 @@ export function requireCorrectedDirectMkvBorrowedWrites(requested: unknown, corr
   if (requested === undefined) return false;
   if (requested !== true || !correctedDirectQualification || windowed)
     throw new Error("Borrowed writes require the corrected localhost MKV qualification with the original input reader.");
+  return true;
+}
+
+export function requireMkvOutputPipeline(requested: unknown, corrected: boolean, windowed: boolean, borrowed: boolean): boolean {
+  if (requested === undefined) return false;
+  if (requested !== true || !corrected || windowed || borrowed)
+    throw new Error("Pipelined MKV requires the corrected localhost writer, owned output slot and original reader.");
   return true;
 }

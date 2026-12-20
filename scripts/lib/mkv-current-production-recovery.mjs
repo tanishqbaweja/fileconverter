@@ -82,6 +82,41 @@ export function readCurrentMkvProductionRecovery(bytes, currentTools, currentSou
   return readServedMkvProductionRecovery(bytes, currentTools, currentSourcePins, currentMkvProductionRecovery);
 }
 
+export function readPipelineMkvRecovery(bytes, currentTools, currentSourcePins, reference, installedChrome) {
+  assert.match(reference.file, /^evidence\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-mkv-pipeline-small\.json$/);
+  const proof = readServedMkvProductionRecovery(bytes, currentTools, currentSourcePins, reference);
+  const report = JSON.parse(bytes), [arm] = report.arms;
+  assertTimedTextBrowserPinsEqual("chrome", installedChrome, arm.browser);
+  assert.equal(arm.schedule, "pipeline");
+  assert.equal(arm.status, "passed-loop-source-fidelity-control");
+  assert.deepEqual(arm.failures, []);
+  assert.deepEqual(report.failures, []);
+  for (const file of ["workers/mkv-output-pipeline.ts", "lib/conversion-protocol.ts",
+    "scripts/lib/mkv-current-production-recovery.mjs", "scripts/qualify-mkv-direct-reuse.mjs"]) {
+    assert.match(currentSourcePins[file] ?? "", hashPattern);
+    assert.equal(currentSourcePins[file], report.sourcePins[file], file);
+  }
+  for (const job of arm.cases) {
+    const transfer = job.metrics.mkvOutputTransfer, pipeline = transfer.pipeline;
+    assert.equal(job.destination.pipeline, true);
+    assert.equal(transfer.strategy, "copy");
+    assert.equal(transfer.borrowedBytes, 0);
+    assert.equal(job.metrics.pendingOperations, 0);
+    assert.equal(job.metrics.queuedBytes, 0);
+    assert.equal(job.metrics.peakPendingOperations, 1);
+    assert.ok(job.metrics.peakQueuedBytes <= 1048576);
+    if (job.state === "complete") {
+      assert.ok(pipeline.readsDuringWrite > 0 && pipeline.submitted > 1);
+      assert.equal(pipeline.completed, pipeline.submitted);
+      assert.equal(pipeline.completedBytes, transfer.copiedBytes);
+    } else if (job.state === "error") {
+      assert.equal(pipeline.completed, 0);
+      assert.equal(job.metrics.outputBytes, 0);
+    }
+  }
+  return { ...proof, browserPin: arm.browser, pipelineChecked: true };
+}
+
 function readAlternativeMkvRecovery(bytes, currentTools, currentSourcePins, installed, browserId, reference) {
   const proof = readServedMkvProductionRecovery(bytes, currentTools, currentSourcePins, reference);
   const report = JSON.parse(bytes), [arm] = report.arms;
