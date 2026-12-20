@@ -1,5 +1,41 @@
 # Remaining work audit
 
+2026-12-20 UTC T-04/M-05 — [private two-codec-thread caps](evidence/2026-12-20T22-43-35-232Z-avc-webm-caps.json)
+passed: 15 fps VP8 kept 60 of 96 frames; VP9 capped at 30 retained all
+96 frames at 24 fps, both 4 s. Verified every picture and packet.
+SSIM 0.985422/0.978438. Single-run peaks 243.727/249.801 MiB
+on only 870,299 B. Just 0.199 MiB margin. This was a different encoder
+policy and not a controlled speed or memory A/B. Do not claim release
+or scale unchanged. Prefer a version eliminating the pthread pool
+for the next full-size tests. No copies, Chrome or test runtime remain.
+
+2026-12-20 UTC M-03/P-06 — [matrix stopped at VP9 cleanup](evidence/2026-12-20T22-41-29-742Z-avc-webm-matrix.json).
+Build 50689560363 corrected the VP9 filter. VP8 and VP9 both returned
+all 96 frames in 4 s at 24 fps. Max rounding 1/3 ms. Whole-video SSIM
+0.971199/0.972642. Peaks 243.410/222.199 MiB. VP9 cleanup was
+101.520 MiB above loaded idle (limit 96). PID 26660 rose from 39.57 MiB
+loaded to 157.71 MiB after the second save. Subtype not proven; no
+evidence of a new service. Physical output checks, owned cleanup and
+all process exits passed. Do not accept the eight-pthread configuration.
+The two two-thread cap cases never started. Test those separately.
+
+2026-12-20 UTC M-03/T-04 — added one 64 KiB Annex B SPS read with
+exact rational rate delivery to the private encoder and no shared-core
+ABI change. 16 clock, replay and sequencing tests and lint passed.
+Tests cover 24, 24000/1001 and 30000/1001, missing clocks and
+reordered pictures at the parser level. The first private 96-frame
+browser VP8 save replayed independently. VP9's 384-byte failed output
+does not count as a save. Next exercise default and higher-quality
+engine settings together once the corrected source build succeeds.
+
+2026-12-20 UTC M-03/T-04 — follow-up build 50689560363 on e7e8d95d
+started. New build contract rejects the previously missing VP9 filter.
+The app and browser runner remain isolated to a local direct handle
+with the explicit private flag. App build, TypeScript, lint, 158 checks
+and both source-gate tests passed before the rebuild. No private
+engine in the public package. The already published raw WebM routes
+have an open 25 fps timing issue on the two verified 24 fps inputs.
+
 2026-12-20 UTC T-04/M-03 — CPU-only build 50688923822 at e34507e5
 completed with owned cleanup. [Private browser test](evidence/2026-12-20T22-35-09-815Z-avc-webm-default.json)
 failed: VP9 needed FFmpeg's vp9_superframe filter. VP8 encoded all

@@ -44,7 +44,10 @@ const source = name => readFile(path.join(root, "media/ffmpeg", name), "utf8");
 const vpxRecipe = await source("build-vpx.sh");
 assert.equal(sha(vpxRecipe), "11bb4bb4d9650e82ec47a3b7ae4f6ca0c45b21261fc306e012594cd880a7dc7c");
 const localRecipe = vpxRecipe.replace("/src/libvpx", "./libvpx-1.16.0")
-  .replace("/src/install", '"$PWD/install"').replace('make -j"$(nproc)"', "make -j4");
+  .replace("/src/install", '"$PWD/install"').replace('make -j"$(nproc)"', "make -j4")
+  .replace("--enable-multithread", "--disable-multithread")
+  .replace('LDFLAGS="-pthread" ', "").replace(" -pthread", "");
+assert.ok(localRecipe.includes("--disable-multithread") && !localRecipe.includes("-pthread"));
 await writeFile(path.join(dir, "vpx.sh"), localRecipe, { flag: "wx" });
 await run("bash", ["vpx.sh"]);
 const wrapper = avcWebmSource(await source("within_remux.c"));
@@ -54,11 +57,12 @@ const config = [
   "--enable-cross-compile", "--disable-everything", "--disable-autodetect", "--disable-programs", "--disable-doc",
   "--disable-debug", "--disable-network", "--disable-devices", "--disable-avdevice", "--disable-avfilter",
   "--disable-asm", "--disable-runtime-cpudetect", "--disable-iconv", "--disable-zlib", "--disable-bzlib", "--disable-lzma",
-  "--pkg-config=/usr/bin/pkg-config", "--pkg-config-flags=--static", "--enable-pthreads", "--enable-libvpx",
+  "--pkg-config=/usr/bin/pkg-config", "--pkg-config-flags=--static", "--enable-libvpx",
+  "--disable-pthreads", "--disable-w32threads", "--disable-os2threads",
   "--enable-avformat", "--enable-avcodec", "--enable-avutil", "--enable-swscale", "--enable-swresample",
   "--enable-demuxer=h264", "--enable-parser=h264", "--enable-decoder=h264", "--enable-encoder=libvpx_vp8,libvpx_vp9",
-  "--enable-muxer=webm", "--enable-bsf=extract_extradata,vp9_superframe", "--extra-cflags=-O3 -fno-math-errno -msimd128 -pthread -I" + prefix + "/include",
-  "--extra-ldflags=-O3 -pthread -L" + prefix + "/lib",
+  "--enable-muxer=webm", "--enable-bsf=extract_extradata,vp9_superframe", "--extra-cflags=-O3 -fno-math-errno -msimd128 -I" + prefix + "/include",
+  "--extra-ldflags=-O3 -L" + prefix + "/lib",
 ];
 await run("emconfigure", ["./configure", ...config], ff);
 checkAvcWebmComponents(await readFile(path.join(ff, "config_components.h"), "utf8"));
@@ -73,12 +77,12 @@ async function record(name) {
 for (const [mode, threads] of Object.entries(modes)) {
   const stem = "within-avc-webm-" + mode;
   const link = ["specialist.c", "-I.", "-DWITHIN_VIDEO_THREADS=" + threads, ...libraries, "../install/lib/libvpx.a",
-    "-O3", "-flto", "-msimd128", "-pthread", "-sPTHREAD_POOL_SIZE=" + (threads * 2), "-sPTHREAD_POOL_SIZE_STRICT=2",
-    "-sASYNCIFY=1", "-sASYNCIFY_STACK_SIZE=1048576", "-sALLOW_MEMORY_GROWTH=1", "-sINITIAL_MEMORY=33554432",
+    "-O3", "-flto", "-msimd128", "-sJSPI=1", '-sJSPI_EXPORTS=["within_remux"]',
+    "-sIMPORTED_MEMORY=1", "-sALLOW_MEMORY_GROWTH=1", "-sINITIAL_MEMORY=33554432",
     "-sMAXIMUM_MEMORY=100663296", "-sMEMORY_GROWTH_LINEAR_STEP=8388608", "-sSTACK_SIZE=1048576",
     "-sMALLOC=emmalloc", "-sMODULARIZE=1", "-sEXPORT_ES6=1", "-sENVIRONMENT=worker", "-sFILESYSTEM=0", "-sASSERTIONS=0",
     "-sWASM_BIGINT=1", '-sEXPORTED_FUNCTIONS=["_within_remux"]', '-sEXPORTED_RUNTIME_METHODS=["ccall"]',
-    '-sASYNCIFY_IMPORTS=["within_input_read","within_output_write","within_output_truncate","within_output_flush","within_output_rotate"]',
+    '-sJSPI_IMPORTS=["within_input_read","within_output_write","within_output_truncate","within_output_flush","within_output_rotate"]',
     "-Wl,--no-entry", "-o", "../package/" + stem + ".mjs"];
   await run("emcc", link, ff);
   checkAvcWebmBinary(await record(stem + ".wasm"), (await record(stem + ".mjs")).toString());

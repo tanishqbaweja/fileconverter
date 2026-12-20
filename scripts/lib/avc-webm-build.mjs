@@ -8,7 +8,7 @@ export const sha = data => createHash("sha256").update(data).digest("hex");
 export const wrapperPin = "ae501a2e7b435b246a1056959ae93b7e573f1548b1729171eec5b215e0683068";
 export const vpxPin = "7a479a3c66b9f5d5542a4c6a1b7d3768a983b1e5c14c60a9396edc9b649e015c";
 export const ffPin = "464beb5e7bf0c311e68b45ae2f04e9cc2af88851abb4082231742a74d97b524c";
-export const modes = Object.freeze({ fast: 4, quality: 2 });
+export const modes = Object.freeze({ solo: 1 });
 
 export function avcWebmSource(master) {
   assert.equal(sha(master), wrapperPin);
@@ -88,10 +88,12 @@ int within_remux(int profile, int audio_rate, int sample_rate, int channels,
 export function checkAvcWebmBinary(wasm, glue) {
   assert.ok(wasm.length > 500000 && wasm.length <= 8 * 1048576 && WebAssembly.validate(wasm));
   assert.deepEqual(readWasmMemoryLimits(wasm), [
-    { imported: true, initialPages: 512, maximumPages: 1536, shared: true },
+    { imported: true, initialPages: 512, maximumPages: 1536, shared: false },
   ]);
   assert.match(glue, /within_remux/);
   assert.match(glue, /withinBridge/);
+  assert.match(glue, /Suspending/);
+  assert.ok(!glue.includes("new Worker("));
   assert.ok(!glue.includes("MEMFS"));
 }
 
