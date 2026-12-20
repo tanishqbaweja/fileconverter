@@ -1,12 +1,9 @@
 // Offline full-source diagnostic. Never runs conversions or touches media.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { createReadStream } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
-import { createGunzip } from "node:zlib";
-import { validateNativeBatch } from "./lib/persistent-chromium-memory.mjs";
-import { LOSSLESS_NATIVE_LIMITS as limits } from "./lib/lossless-native-memory-journal.mjs";
-import { samplePhase, requireMpeg4Recovery } from "./lib/check-mkv-mpeg4-original.mjs";
+import { requireMpeg4Recovery } from "./lib/check-mkv-mpeg4-original.mjs";
+import { replayOriginalVideoJournal } from "./lib/replay-original-video-journal.mjs";
 
 const MiB = 1048576, round = n => Number(n.toFixed(3));
 const stamp = "2026-12-20T16-43-03-385Z";
@@ -16,7 +13,7 @@ const file = ext => new URL(base.href + ext);
 const bytes = await readFile(file(".json"));
 assert.ok(process.argv.length === 2 || (process.argv.length === 3 && process.argv[2] === "--check"));
 assert.equal(createHash("sha256").update(bytes).digest("hex"), pin);
-const r = JSON.parse(bytes), { fullJob: job, archive, browserBirth, blank, loaded } = r;
+const r = JSON.parse(bytes), { fullJob: job, archive, blank, loaded } = r;
 assert.deepEqual(r.originalAfter, r.originalBefore);
 assert.deepEqual(r.forbiddenRequests, []);
 assert.ok(r.ownedRuntimeRemoved && r.birthCleanup.allObservedBirthsAbsent && job.outputRemoved);
@@ -34,69 +31,13 @@ assert.deepEqual([job.metrics.peakQueuedBytes, job.metrics.peakPendingOperations
   [262144, 1, 64 * MiB]);
 assert.equal(archive.file, "evidence/" + stamp + "-mkv-mpeg4-original-native.ndjson.gz");
 await requireMpeg4Recovery(r);
-const raw = createHash("sha256"), packed = createHash("sha256");
-const input = createReadStream(file("-native.ndjson.gz"), { highWaterMark: limits.readChunkBytes });
-const decoder = createGunzip({ chunkSize: limits.readChunkBytes });
-let total = 0, compressed = 0, seq = 0, carry = "", previous = null;
-let peak = null, rss = null, count = 0, missing = 0, maxGap = 0, before;
-const buckets = new Map();
-input.on("error", err => decoder.destroy(err));
-input.on("data", chunk => { packed.update(chunk); compressed += chunk.length; });
-const utf8 = new TextDecoder("utf-8", { fatal: true });
-try {
-  for await (const chunk of input.pipe(decoder)) {
-    raw.update(chunk); total += chunk.length;
-    assert.ok(total <= limits.fileBytes);
-    carry += utf8.decode(chunk, { stream: true });
-    let end;
-    while ((end = carry.indexOf("\n")) >= 0) {
-      assert.ok(end < limits.recordBytes);
-      const { sample: s, observerCpuMs } = JSON.parse(carry.slice(0, end));
-      carry = carry.slice(end + 1);
-      seq = validateNativeBatch({ samples: [s], observerCpuMs, overflow: false }, browserBirth.pid, seq);
-      const at = Date.parse(s.timestamp);
-      assert.ok(at >= (previous ?? at));
-      maxGap = Math.max(maxGap, at - (previous ?? at)); previous = at;
-      assert.equal(samplePhase(job, at), s.phase);
-      if (at < job.start && s.processes) before = s;
-      if (s.phase !== "conversion") continue;
-      if (!s.processes) { missing++; continue; }
-      count++;
-      if (!peak || s.privateBytes > peak.privateBytes) peak = s;
-      if (!rss || s.rssBytes > rss.rssBytes) rss = s;
-      const index = Math.floor((at - job.start) / 5000);
-      assert.ok(index >= 0 && index < 4400);
-      if (!buckets.has(index) || s.privateBytes > buckets.get(index).privateBytes)
-        buckets.set(index, { at, privateBytes: s.privateBytes, rssBytes: s.rssBytes });
-    }
-    assert.ok(carry.length <= limits.recordBytes);
-  }
-} finally { input.destroy(); decoder.destroy(); }
-assert.equal(carry + utf8.decode(), "");
-assert.deepEqual([total, raw.digest("hex"), compressed, packed.digest("hex"), seq, maxGap],
-  [archive.rawBytes, archive.rawSha256, archive.bytes, archive.sha256, archive.records, archive.maximumGapMs]);
-assert.ok(before && peak && rss);
-assert.deepEqual([count, missing, peak.sequence, peak.privateBytes, rss.sequence, rss.rssBytes],
-  [job.memory.validSamples, job.memory.unavailableSamples, job.memory.peak.sequence, job.memory.peak.privateBytes,
-    job.memory.rssPeak.sequence, job.memory.peakRssBytes]);
-const delta = bytes => (bytes - blank.privateBytes) / MiB;
+const { count, missing, peak, rss, delta, processes, rows } =
+  await replayOriginalVideoJournal(r, file("-native.ndjson.gz"));
 const cancelAt = Number(/Full Chrome tree exceeded 250 MiB: ([\d.]+)/.exec(job.interruption)?.[1]);
 assert.ok(cancelAt > 250 && cancelAt <= delta(peak.privateBytes));
 assert.equal(job.memory.incrementalPrivateMiB, delta(peak.privateBytes));
 assert.ok(delta(peak.privateBytes) > 250);
 assert.equal(missing, 0);
-const birth = p => p.pid + ":" + p.creationFileTime;
-const labels = new Map(r.observer.birthTypeCapture.records.map(p => [birth(p), p]));
-const pre = new Map(before.processes.map(p => [birth(p), p.privateBytes]));
-const processes = peak.processes.map(p => {
-  const match = labels.get(birth(p));
-  const role = match?.status === "classified" ? match.utilitySubtype ?? match.type : p.type;
-  return { pid: p.pid, role, privateMiB: round(p.privateBytes / MiB), rssMiB: round(p.rssBytes / MiB),
-    atStart: pre.has(birth(p)), changeSinceSelectionMiB: round((p.privateBytes - (pre.get(birth(p)) ?? 0)) / MiB) };
-}).sort((a, b) => b.changeSinceSelectionMiB - a.changeSinceSelectionMiB);
-const rows = [...buckets.values()].map(p => [
-  round((p.at - job.start) / 1000), round(delta(p.privateBytes)), round(p.privateBytes / MiB), round(p.rssBytes / MiB),
-]);
 const summary = { status: r.status, protectedSourceBytes: r.originalBefore.bytes, completedSaves: r.conversions,
   failure: job.interruption ?? null, terminalState: job.cleanup.terminalState,
   activeSeconds: round((job.end - job.start) / 1000), mediaSecondsObserved: job.metrics.mediaProcessedUs / 1e6,

@@ -170,18 +170,31 @@ async function withDrains(drain, fn) {
   if (failure) throw failure;
 }
 
-export async function checkOriginalMpeg4({ page, profile, runtime, report, samples, drain, original, journal }) {
+export function checkOriginalMpeg4(context) {
+  return checkOriginalVideo(context, {
+    name: "test.mp4", profileId: "mkv-to-mp4-mpeg4", quotaGiB: 4, heapMiB: 64,
+    audioPlan: /Copy AAC packets/, videoPlan: /encoded as MPEG-4 Part 2.*source presentation timestamps/,
+    bind: bindProtectedMkvOutputValidationBacking, validate: validateOriginal,
+  });
+}
+
+// Keep one observation/cleanup path for both original-file jobs. Only
+// the explicit destination contract and independent oracles differ.
+export async function checkOriginalVideo({ page, profile, runtime, report, samples, drain, original, journal }, policy) {
+  const { name, profileId, quotaGiB, heapMiB, audioPlan, videoPlan, bind, validate } = policy;
+  assert.ok((name === "test.mp4" && profileId === "mkv-to-mp4-mpeg4" && quotaGiB === 4 && heapMiB === 64) ||
+    (name === "test-flac.mkv" && profileId === "mkv-to-mkv-flac" && quotaGiB === 12 && heapMiB === 32));
   const source = await probe(original, runtime);
   assertMkvProtectedSource(source);
-  const name = "test.mp4";
   report.loaded = await settleTree(drain, samples);
-  const job = report.fullJob = { sourceCodec: "hevc", profileId: "mkv-to-mp4-mpeg4", workerClosedAt: null };
+  const job = report.fullJob = { sourceCodec: "hevc", profileId, workerClosedAt: null };
   job.selection = await selectExactLocalOriginal(page, original);
   await page.getByTestId("media-inspection-status").getByText(/These stream facts came from bounded local header reads/).waitFor({ state: "attached" });
   await page.getByTestId("format-select").selectOption(job.profileId);
-  await page.getByTestId("media-plan-stream-1").filter({ hasText: /Copy AAC packets/ }).waitFor({ timeout: 10000 });
+  assert.equal(await page.getByTestId("format-select").inputValue(), profileId);
+  await page.getByTestId("media-plan-stream-1").filter({ hasText: audioPlan }).waitFor({ timeout: 10000 });
   job.plan = await page.getByTestId("media-conversion-plan").innerText();
-  assert.match(job.plan, /encoded as MPEG-4 Part 2.*source presentation timestamps/);
+  assert.match(job.plan, videoPlan);
   const button = page.getByTestId("convert-button");
   assert.ok(await button.isEnabled());
   const workers = page.workers().filter(w => w.url().includes("/assets/conversion.worker-"));
@@ -191,7 +204,17 @@ export async function checkOriginalMpeg4({ page, profile, runtime, report, sampl
     return { quota, usage };
   });
   job.storageBefore = await storage();
-  assert.ok(job.storageBefore.quota - job.storageBefore.usage > 4 * 1024 ** 3, "Insufficient test directory quota");
+  if (profileId === "mkv-to-mkv-flac") {
+    // Chromium's page estimate can be usage + 10 GiB. Independently
+    // require the full 12 GiB from the read-only origin quota endpoint.
+    // No protocol write, temporary grant or browser policy change.
+    const session = await page.context().newCDPSession(page);
+    try {
+      const { quota, usage, overrideActive } = await session.send("Storage.getUsageAndQuota", { origin: new URL(page.url()).origin });
+      job.originStorage = { quota, usage, overrideActive };
+    } finally { await session.detach(); }
+    job.storagePlan = policy.checkStorage(job.storageBefore, job.originStorage);
+  } else assert.ok(job.storageBefore.quota - job.storageBefore.usage > quotaGiB * 1024 ** 3, "Insufficient test directory quota");
   job.diagnostics = [];
   job.console = [];
   page.on("console", m => {
@@ -211,6 +234,7 @@ export async function checkOriginalMpeg4({ page, profile, runtime, report, sampl
       await pause(750);
       state = await page.evaluate(() => ({ ...window.__WITHIN_TEST__.getState(), pageHeapBytes: performance.memory?.usedJSHeapSize ?? null }));
       job.metrics = state.metrics;
+      if (job.storagePlan) assert.ok(job.metrics.outputBytes < job.storagePlan.maximumOutputBytes, "Exceeded reserved output envelope");
       job.state = state.jobState;
       job.error = state.error;
       job.warnings = state.warnings;
@@ -233,14 +257,14 @@ export async function checkOriginalMpeg4({ page, profile, runtime, report, sampl
         nextProgress = elapsed + 60000;
       }
     } while (!job.end);
-    assert.equal(job.state, "complete", state.error ?? "Incomplete MPEG-4 job");
+    assert.equal(job.state, "complete", state.error ?? "Incomplete full video job");
     report.conversions++;
     assert.deepEqual(state.batchOutputNames, [name]);
     assert.equal(state.opfsName, null);
     const m = job.metrics;
     assert.equal(m.activeWorkerCount, 1);
     assert.equal(m.sharedArrayBufferBytes, 4);
-    assert.deepEqual([m.peakPendingOperations, m.queuedBytes, m.pendingOperations, m.peakWasmMemoryBytes], [1, 0, 0, 64 * MiB]);
+    assert.deepEqual([m.peakPendingOperations, m.queuedBytes, m.pendingOperations, m.peakWasmMemoryBytes], [1, 0, 0, heapMiB * MiB]);
     for (const k of ["maxReadChunkBytes", "maxWriteChunkBytes", "peakQueuedBytes"])
       assert.ok(m[k] > 0 && m[k] <= 262144);
     const life = m.mkvInputLifecycle;
@@ -249,9 +273,9 @@ export async function checkOriginalMpeg4({ page, profile, runtime, report, sampl
     job.validationStart = Date.now();
     try {
       await withDrains(drain, async () => {
-        const binding = await bindProtectedMkvOutputValidationBacking(page, profile, name, m.outputBytes);
+        const binding = await bind(page, profile, name, m.outputBytes);
         job.binding = binding.proof;
-        try { await validateOriginal(runtime, original, source, binding.file, job); }
+        try { await validate(runtime, original, source, binding.file, job); }
         finally { await assertOpfsOutputValidationBackingUnchanged(binding); }
       });
     } finally { job.validationEnd = Date.now(); }

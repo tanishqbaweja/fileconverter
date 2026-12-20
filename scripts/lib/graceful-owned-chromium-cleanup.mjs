@@ -3,6 +3,23 @@ import { boundedErrorDetails } from "./bounded-error-details.mjs";
 import { cleanupOwnedChromium, queryObservedPidCensus } from "./owned-chromium-cleanup.mjs";
 import { queryReliableProcessIdentity } from "./reliable-owned-identity.mjs";
 
+// Playwright's connectOverCDP.close disconnects the client. Request a
+// graceful browser exit first, only after the root birth check below.
+export function gracefulCdpExit(browser, deadlineMs = 2500) {
+  if (!browser?.isConnected()) return undefined;
+  return async () => {
+    const controller = new AbortController();
+    const deadline = setTimeout(() => controller.abort(new Error("Owned browser close timed out")), deadlineMs);
+    try {
+      await Promise.race([(async () => {
+        const session = await browser.newBrowserCDPSession();
+        controller.signal.throwIfAborted();
+        await session.send("Browser.close");
+      })(), new Promise((_, reject) => controller.signal.addEventListener("abort", () => reject(controller.signal.reason), { once: true }))]);
+    } finally { clearTimeout(deadline); }
+  };
+}
+
 // An owned browser can disconnect CDP before its children finish exiting.
 // Give those processes a bounded grace period, then use the normal independent
 // post-disconnect census and birth-checked root fallback. Never kill a child

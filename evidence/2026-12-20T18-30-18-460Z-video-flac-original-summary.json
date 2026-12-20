@@ -1,0 +1,141 @@
+{
+  "status": "failed-private-video-flac",
+  "protectedSourceBytes": 2958573265,
+  "completedSaves": 0,
+  "failure": "AssertionError [ERR_ASSERTION]: Full Chrome tree exceeded 250 MiB: 340.02734375",
+  "terminalState": "cancelled",
+  "activeSeconds": 158.681,
+  "mediaSecondsObserved": 9984,
+  "outputBytesObserved": 4076045451,
+  "blankMiB": 301.125,
+  "loadedMiB": 352.789,
+  "wholeTreePeakMiB": 681.43,
+  "incrementalMiB": 380.305,
+  "conversionOnlyMiB": 328.641,
+  "peakRssMiB": 974.391,
+  "peakSeconds": 158.317,
+  "validSamples": 1459,
+  "missingSamples": 0,
+  "cleanupAboveLoadedMiB": 0.852,
+  "workerClosed": true,
+  "originalUnchanged": true,
+  "partialOutputRemoved": true,
+  "runtimeRemoved": false,
+  "overLimitSamples": 8,
+  "firstOverAtSeconds": 157.662,
+  "highestPriorMiB": 235.496,
+  "terminalOutputBytes": 4076569739,
+  "terminalInputBytes": 2220975681,
+  "peakWasmMiB": 32,
+  "mediaPercent": 80.907,
+  "childBirthSecondsAfterChrome": 180.146,
+  "observedInputMiBPerSecond": 13.398,
+  "processesAtPeak": [
+    {
+      "pid": 40124,
+      "role": "unknown",
+      "privateMiB": 271.289,
+      "rssMiB": 206.035,
+      "atStart": false,
+      "changeSinceSelectionMiB": 271.289
+    },
+    {
+      "pid": 31700,
+      "role": "renderer",
+      "privateMiB": 113.281,
+      "rssMiB": 163.629,
+      "atStart": true,
+      "changeSinceSelectionMiB": 57.918
+    },
+    {
+      "pid": 32796,
+      "role": "browser",
+      "privateMiB": 68.738,
+      "rssMiB": 173.379,
+      "atStart": true,
+      "changeSinceSelectionMiB": 5.781
+    },
+    {
+      "pid": 37160,
+      "role": "gpu-process",
+      "privateMiB": 86.566,
+      "rssMiB": 110.535,
+      "atStart": true,
+      "changeSinceSelectionMiB": 1.207
+    },
+    {
+      "pid": 12268,
+      "role": "renderer",
+      "privateMiB": 20.277,
+      "rssMiB": 43.871,
+      "atStart": true,
+      "changeSinceSelectionMiB": 0
+    },
+    {
+      "pid": 14384,
+      "role": "renderer",
+      "privateMiB": 21.328,
+      "rssMiB": 40.699,
+      "atStart": true,
+      "changeSinceSelectionMiB": 0
+    },
+    {
+      "pid": 18472,
+      "role": "renderer",
+      "privateMiB": 18.832,
+      "rssMiB": 38.238,
+      "atStart": true,
+      "changeSinceSelectionMiB": 0
+    },
+    {
+      "pid": 24900,
+      "role": "renderer",
+      "privateMiB": 13.957,
+      "rssMiB": 28.934,
+      "atStart": true,
+      "changeSinceSelectionMiB": 0
+    },
+    {
+      "pid": 35316,
+      "role": "renderer",
+      "privateMiB": 19.301,
+      "rssMiB": 40.242,
+      "atStart": true,
+      "changeSinceSelectionMiB": 0
+    },
+    {
+      "pid": 37556,
+      "role": "storage.mojom.StorageService",
+      "privateMiB": 7.742,
+      "rssMiB": 17.184,
+      "atStart": true,
+      "changeSinceSelectionMiB": -0.129
+    },
+    {
+      "pid": 26468,
+      "role": "unknown",
+      "privateMiB": 2.645,
+      "rssMiB": 9.727,
+      "atStart": true,
+      "changeSinceSelectionMiB": -0.133
+    },
+    {
+      "pid": 29692,
+      "role": "network.mojom.NetworkService",
+      "privateMiB": 13.473,
+      "rssMiB": 39.465,
+      "atStart": true,
+      "changeSinceSelectionMiB": -0.629
+    },
+    {
+      "pid": 1164,
+      "role": "renderer",
+      "privateMiB": 24,
+      "rssMiB": 62.453,
+      "atStart": true,
+      "changeSinceSelectionMiB": -4.395
+    }
+  ],
+  "receiptSha256": "62c77fedcbdfb0d921d3c627b1ae51425f0a0d356c9dd9fa6c461db3f57594b2",
+  "journalSha256": "7a25a4fa17bd355acba1bf847336a33d7e1c713e1f49ab27ad623ac4a1d20ad8"
+}

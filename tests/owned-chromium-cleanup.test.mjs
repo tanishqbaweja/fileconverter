@@ -1,11 +1,35 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { cleanupOwnedChromium } from "../scripts/lib/owned-chromium-cleanup.mjs";
-import { cleanupOwnedEdgeChromium } from "../scripts/lib/graceful-owned-chromium-cleanup.mjs";
+import { cleanupOwnedEdgeChromium, gracefulCdpExit } from "../scripts/lib/graceful-owned-chromium-cleanup.mjs";
 import { reconcileChromiumBirths } from "../scripts/lib/reconcile-chromium-births.mjs";
 const identity = { pid: 42, parentPid: 1, createdAt: "2026-11-07T00:00:00.000123Z" };
 const base = { identity, observedPids: [42, 43], disconnect: async () => {}, queryIdentity: async () => identity,
   census: async () => [], pause: async () => {} };
+test("CDP requests clean exit only for the recorded live root, not a reused PID or late session", async () => {
+  const calls = [];
+  const session = { send: async method => calls.push(method) };
+  const browser = { isConnected: () => true, newBrowserCDPSession: async () => session };
+  assert.equal(gracefulCdpExit(null), undefined);
+  const requestGracefulClose = gracefulCdpExit(browser);
+  const options = { ...base, requestGracefulClose, kill: async () => calls.push("kill") };
+  await cleanupOwnedEdgeChromium({ ...options, queryIdentity: async () => ({ ...identity, parentPid: 123 }) });
+  assert.deepEqual(calls, []);
+  let first = true;
+  const r = await cleanupOwnedEdgeChromium({ ...options, queryIdentity: async () => {
+    if (!first) return null;
+    first = false;
+    return identity;
+  } });
+  assert.ok(r.gracefulClose.allObservedPidsAbsent);
+  assert.deepEqual(calls, ["Browser.close"]);
+  let resolve;
+  const delayed = new Promise(done => { resolve = done; });
+  await assert.rejects(gracefulCdpExit({ ...browser, newBrowserCDPSession: () => delayed }, 5), /timed out/);
+  resolve(session);
+  await delayed;
+  assert.deepEqual(calls, ["Browser.close"]);
+});
 test("taskkill255 is preserved and independently reconciled only when ALL observed PIDs are absent", async () => {
   const r = await cleanupOwnedChromium({ ...base, kill: async pid => { assert.equal(pid, 42); throw Object.assign(new Error("child operation not supported"), { code: 255 }); } });
   assert.equal(r.status, "owned-observed-pids-absent"); assert.equal(r.commandErrors[0].code, 255);

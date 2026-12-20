@@ -1,5 +1,37 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **Full original, video copy + FLAC: reject for release.**
+[Memory graph](evidence/2026-12-20T18-30-18-460Z-video-flac-original-summary.html) ·
+[CSV](evidence/2026-12-20T18-30-18-460Z-video-flac-original-summary.csv) ·
+[Job](evidence/2026-12-20T18-30-18-460Z-video-flac-original.json) ·
+[Journal](evidence/2026-12-20T18-30-18-460Z-video-flac-original-native.ndjson.gz).
+
+- [Initial preflight](evidence/2026-12-20T18-28-27-475Z-video-flac-original.json) stopped before conversion:
+  the page reported 10 GiB. The next run checked both the full output
+  envelope against the page estimate and >12 GiB actual unmodified
+  origin quota, with 24 GiB minimum disk space.
+- Installed headless Chrome 159, full 2,958,573,265 B input, CPU build
+  50661350249. HEVC copy and HE-AAC → 16-bit 5.1 FLAC. No video encode.
+  At 158.681 s the worker had stopped at 9,984 s of 12,340.096 s,
+  2,220,975,681 B read and 4,076,569,739 B written before discard.
+  No complete output, playback, fidelity, metadata or speedup claim.
+- 681.430 MiB simultaneous private peak − 301.125 MiB stable blank =
+  **380.305 MiB**. 8 out of 1,459 active samples above 250, none missing.
+  A 271.289 MiB child first born at Chrome age 180.146 s was not
+  birth-matched to a role. Not necessarily the previously identified
+  service. No processor or process excluded. 32 MiB fixed Wasm; one
+  operation; 256 KiB read/write/queue peaks. Idle cleanup +0.852 MiB.
+- All four readers released; output deleted, usage 0, original hash
+  unchanged, no forbidden requests. Immediate census still saw the root.
+  At 18:34:47 UTC all 43 recorded PIDs were gone. No further kills.
+  Shell policy refused removal of 181,152,350 B of non-output scratch
+  at `work/mkv-static-delivery-wbo7ZP`. The subsequent
+  [graceful exit check](evidence/2026-12-20T18-37-02-513Z-mkv-publication-ui.json) verified the public
+  hold, identity-checked CDP close, 14 PIDs gone without a forced stop
+  and removal of that new runtime. It was not another conversion.
+- Replay `node scripts/report-video-flac-original.mjs --check`. Do not
+  repeat this build or claim that reducing the Wasm heap alone fixes it.
+
 2026-12-20 UTC **Private video with FLAC audio, not released.**
 [CPU build](https://github.com/tanishqbaweja/fileconverter/actions/runs/50661350249)
 in headless Chrome 159.0.8154.110. The browser copies video samples and

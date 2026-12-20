@@ -738,7 +738,10 @@ or HEVC video from MKV or MP4 and changes one AAC track to 16-bit FLAC
 in streaming Matroska. Three small fixtures and two post-interruption
 saves passed independent checks. It does not restore information lost to
 AAC. Output may be larger and lacks a seek index and container duration.
-It is not available in the public selector or qualified for large inputs.
+The [full-length test](evidence/2026-12-20T18-30-18-460Z-video-flac-original-summary.html)
+stopped at 380.3 MiB over blank. The largest new Chrome child alone
+used 271.3 MiB; its role could not be confirmed. The incomplete file was
+removed. This option is not available in the public selector.
 
 With the [updated progress display](evidence/2026-12-20T13-54-28-211Z-mkv-pipeline-original-repeats.html),
 the private writer passed three full-original jobs on the same page plus

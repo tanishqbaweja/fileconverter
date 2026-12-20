@@ -15,12 +15,22 @@ AAC decoding differs; don't claim all decoders are bit-identical.
 The private output lacks a seek index and duration. No large save yet.
 Replay with `node --test tests/video-flac-evidence.test.mjs`.
 
-Next gate for this path: validate the original's HE-AAC 5.1 startup,
-all subtitle payloads and PNG, by streaming full-file validation.
-The current sample-by-sample comparator is for small fixtures only.
-Keep the direct handle, 32 MiB fixed heap, whole-tree cutoff and disk
-preflight. Don't reuse a small-file pass as multi-GB or MP4 acceptance.
-These results do not address the unrelated Chrome model-service peak.
+[Full original: failed](evidence/2026-12-20T18-30-18-460Z-video-flac-original-summary.html).
+The full streaming validator is implemented but a memory cutoff stopped the
+job before output closure. 380.305 MiB over blank at 80.907% of the media
+timeline. The largest new child alone held 271.289 MiB; role unknown.
+No file retained. After the initial census missed shutdown, all 43 recorded
+PIDs were absent in a later check. Policy refused removal of non-output
+scratch at `work/mkv-static-delivery-wbo7ZP` (181,152,350 B).
+The [new graceful close](evidence/2026-12-20T18-37-02-513Z-mkv-publication-ui.json) removed its own
+separate profile without a forced stop. Replay the full failure offline
+with `node scripts/report-video-flac-original.mjs --check`.
+
+Do not retry this exact build, race the service start, discount processes
+or repeat the CPU matrix. The new child by itself exceeds the entire
+budget. Keep this path private. A future large-video test needs a material
+strategy change addressing the whole-tree limit. Continue unresolved
+requirements in the audit, not further variants of this test.
 
 ## MKV → SRT now available • 403 profiles
 

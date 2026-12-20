@@ -33,6 +33,11 @@ export function bindLargeDocumentOutputValidationBacking(page, profileDirectory,
 export function bindProtectedMkvOutputValidationBacking(page, profileDirectory, entryName, expectedBytes) {
   return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 4 * 1024 ** 3, "test.mp4");
 }
+// At 48 kHz x 6 channels the uncompressed reference is 7.1 GB, in
+// addition to the copied video. Never allow the protected input name.
+export function bindProtectedVideoFlac(page, profileDirectory, entryName, expectedBytes) {
+  return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 12 * 1024 ** 3, "test-flac.mkv");
+}
 export function bindProtectedMovOutputValidationBacking(page, profileDirectory, entryName, expectedBytes) {
   return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 4 * 1024 ** 3, "test.mov");
 }

@@ -1,5 +1,46 @@
 # Remaining work audit
 
+2026-12-20 UTC N-07/T-07 — [graceful close verification](evidence/2026-12-20T18-37-02-513Z-mkv-publication-ui.json)
+passed on installed headless Chrome. Root identity matched; graceful CDP
+close, 14 observed PIDs gone, no kill, new runtime removed. Public hold
+visible and no private FLAC option. Shared streaming journal replay
+reproduced the older MPEG-4 report byte-for-byte; new FLAC report
+reverified. 46 focused checks then 408/408 regressions, lint and diff
+checks passed. Original SHA-256 and size rechecked. No repeated encode.
+
+2026-12-20 UTC M-03/M-04/M-06/P-05 **Reject the current private
+video-FLAC build for release.** [Report](evidence/2026-12-20T18-30-18-460Z-video-flac-original-summary.html).
+CPU 50661350249 on full test.mkv. 80.907% timeline, 4,076,569,739 B
+before abort; zero full saves. New Chrome child at browser age 180.146 s,
+role unknown, 271.289 MiB at peak. Whole-tree 380.305 MiB over stable
+blank; 8 of 1,459 active samples over, none unavailable. Cancellation,
+4/4 reader releases, output deletion and zero usage confirmed. Initial
+cleanup census still saw the root. Later independent check 18:34:47 UTC
+matched the launch records and found all 43 recorded browser, server
+and parent PIDs absent. Shell policy blocked removal of 181,152,350 B
+of non-output runtime at work/mkv-static-delivery-wbo7ZP. No extra kill.
+No original changes. Don't rerun this exact build, optimize against the
+child's startup time or relabel the child. Use the journal replay.
+
+2026-12-20 UTC M-03/P-06 — [preflight only](evidence/2026-12-20T18-28-27-475Z-video-flac-original.json).
+Page reported 10 GiB with 0 B used despite 914 GB free disk. Stopped
+before the start click. No conversion; profile removed and original
+unchanged. [Chromium's fixed estimate](https://chromium.googlesource.com/chromium/src/%2B/refs/heads/main/components/policy/resources/templates/policy_definitions/Miscellaneous/StaticStorageQuotaEnabled.yaml)
+does not measure the real quota. Keep the >12 GiB check on read-only
+[origin quota](https://chromedevtools.github.io/devtools-protocol/tot/Storage/#method-getUsageAndQuota)
+with overrideActive=false; independently require the page estimate to
+cover the original plus all decoded PCM plus 512 MiB (10,603,278,777 B).
+Also stop if output reaches that budget. No quota override or flag.
+
+2026-12-20 UTC M-03/M-04/M-06/T-07 — implemented the protected original
+FLAC run gate and independent full-size oracle. Requires the pinned recovery
+session, 24 GiB free disk and 12 GiB available test quota; only the exact
+test-flac.mkv handle inside the disposable profile can bind. Validate
+296,160 HEVC packet clocks and hashes, 2,590 SubRip cues, PNG, disposition,
+metadata, chapters, all 592,319,550 samples/channel, scalar PCM hashes and
+full video decode. 33 focused policy, regression and archive tests plus
+lint passed. Before run: test.mkv size and SHA-256 match. Not a save claim.
+
 2026-12-20 UTC M-03/M-04/M-06 — 388/388 targeted regressions passed,
 including four pinned video-FLAC evidence checks, TypeScript and
 zero-warning changed-file lint passed, production build passed. Protected
