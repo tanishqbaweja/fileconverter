@@ -1,5 +1,12 @@
 # Remaining work audit
 
+2026-12-20 UTC M-03/M-04/P-08 — confirmed the private HEVC fixture has
+215 B frames among 288. The old wrapper handed the input picture-type
+hints to a zero-B encoder. Compare output-owned frame types with four
+motion vectors and no reorder vs at most two B frames. Same 96 MiB fixed
+heap, audio path, PTS, dimensions, bitrate and quality gates. Neither is
+accepted yet; do not repeat simple/RD/trellis.
+
 2026-12-20 UTC M-03/M-04/P-08 — [RD + trellis](evidence/2026-12-20T15-48-32-081Z-mkv-mpeg4-aac-trellis.json)
 rejected. HEVC SSIM 0.978743 at 2,042,719 bit/s, 8.569 s. Peak across
 both jobs 200.801 MiB. Both costly variants were slower than the simple

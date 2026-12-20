@@ -71,12 +71,12 @@ const link = ["specialist.c", "-I.", "-DWITHIN_VIDEO_THREADS=1", ...libraries,
   "-sALLOW_MEMORY_GROWTH=0", "-sIMPORTED_MEMORY=1", "-sINITIAL_MEMORY=" + heapBytes, "-sMAXIMUM_MEMORY=" + heapBytes,
   "-sSTACK_SIZE=1048576", '-sEXPORTED_FUNCTIONS=["_within_remux"]', '-sEXPORTED_RUNTIME_METHODS=["ccall"]',
   "-Wl,--no-entry", "-o", "../package/within-mkv-mpeg4.mjs"];
-// Identical libraries and encoder settings; only vary the block decisions.
-for (const decisions of ["rd", "trellis"]) {
+// Same motion estimation and target. Only vary the bounded picture reorder depth.
+for (const decisions of ["motion", "bidir"]) {
   const output = path.join(out, decisions);
   await mkdir(output);
   const wrapper = specialistSource(master, decisions);
-  await writeFile(path.join(ff, "specialist.c"), wrapper, { flag: decisions === "rd" ? "wx" : "w" });
+  await writeFile(path.join(ff, "specialist.c"), wrapper, { flag: decisions === "motion" ? "wx" : "w" });
   const args = [...link.slice(0, -1), "../package/" + decisions + "/within-mkv-mpeg4.mjs"];
   await run("emcc", args, ff);
   await copyFile(path.join(ff, "COPYING.LGPLv2.1"), path.join(output, "LICENSE.LGPLv2.1"));

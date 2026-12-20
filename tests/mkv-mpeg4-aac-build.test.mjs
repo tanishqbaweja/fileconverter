@@ -6,6 +6,15 @@ import { specialistSource, heapBytes, checkBinary } from "../scripts/lib/mkv-mpe
 
 const master = await readFile(new URL("../media/ffmpeg/within_remux.c", import.meta.url), "utf8");
 const source = specialistSource(master);
+test("motion comparison varies only B-picture depth; decoded source types cannot override it", () => {
+  const motion = specialistSource(master, "motion"), bidir = specialistSource(master, "bidir");
+  assert.equal(bidir.replace("encoder->max_b_frames = 2;", "encoder->max_b_frames = 0;"), motion);
+  assert.notEqual(motion, bidir);
+  assert.equal(motion.replace("  encoder->flags |= AV_CODEC_FLAG_4MV;\n", "")
+    .replace("    frame_to_encode->pict_type = AV_PICTURE_TYPE_NONE;\n    frame_to_encode->flags &= ~AV_FRAME_FLAG_KEY;\n", ""), source);
+  assert.match(bidir, /frame_to_encode->pts = av_rescale_q\(source_pts/);
+  assert.match(bidir, /write_video_packets\(&pipeline, NULL\)/);
+});
 test("both private block-decision variants keep the exact AAC, timing and video configuration", () => {
   const rd = specialistSource(master, "rd"), trellis = specialistSource(master, "trellis");
   assert.equal(rd.replace("  encoder->mb_decision = FF_MB_DECISION_RD;\n", ""), source);
