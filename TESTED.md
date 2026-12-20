@@ -1,5 +1,20 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **MKV to MP4 private pipeline, UI layout change**.
+[Recovery](evidence/2026-12-20T13-53-05-165Z-mkv-pipeline-small.json) passed all five
+operations including cancellation and failed write. [Original report](evidence/2026-12-20T13-54-28-211Z-mkv-pipeline-original-repeats.html)
+· [data](evidence/2026-12-20T13-54-28-211Z-mkv-pipeline-original-repeats.json) · [CSV](evidence/2026-12-20T13-54-28-211Z-mkv-pipeline-original-repeats.csv).
+Normal-service Chrome 159.0.8154.110 headless. First session 14.504/38.630/30.068 s,
+178.809/180.598/176.316 MiB above blank, cleanup 52.703/22.492/43.488 MiB
+above loaded idle. Fresh session 12.361 s, 203.117 MiB and 38.918 MiB.
+905 valid active native samples, none missing. 256 KiB reads, one pending
+1 MiB write at most, 48,562,176 B peak Wasm; no final queues or staged
+file. All four 2,962,151,594 B files match the complete independently
+decoded reference SHA-256 64f8a3c3fc8812857ec0c0fd2ec446622100e389e8377911d6d1e0b976fc7b36.
+Content validation inherited through every-byte equality, not four new
+decodes. All outputs and owned runtimes removed. Source hash unchanged.
+This is stream copy, not encoding. No comparative speed or public claim.
+
 2026-12-20 UTC **MKV → MP4, production one-slot write overlap (private)**.
 The outer AVIO callback can resume only after the existing writer snapshots
 the whole bounded write. Subsequent handoff, truncate, flush and native

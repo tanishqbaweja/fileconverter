@@ -733,6 +733,13 @@ overlaps packet processing with a single pending 1 MiB write. Four complete
 (96 MiB maximum), so this version is also withheld. The 11.974–15.107 s
 times are for remuxing, not video encoding or a measured relative speedup.
 
+With the [updated progress display](evidence/2026-12-20T13-54-28-211Z-mkv-pipeline-original-repeats.html),
+the private writer passed three full-original jobs on the same page plus
+one fresh headless Chrome session. The four verified saves took 12.361–38.630 s;
+peak incremental private memory was 203.117 MiB at most and post-job cleanup
+at most 52.703 MiB above idle. This establishes the original-file result only.
+It does not attribute the change to CSS alone or establish a speedup.
+
 For a single MKV, the public selector waits for stream inspection. It can
 suggest a published container copy only if every detected video and audio
 track can be copied and the input is within the recorded test size. If no

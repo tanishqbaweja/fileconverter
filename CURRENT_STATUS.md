@@ -4,7 +4,19 @@ Updated 2026-12-20 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
-## Large MKV: four correct pipeline saves; cold cleanup still fails
+## Large MKV: original 3+1 passed; larger repeats required
+
+With isolated progress layout, the private one-slot writer passed four
+full saves in normal headless Chrome, peak 203.117 MiB and worst cleanup
+52.703 MiB. Fresh-session cleanup 38.918 MiB. [Results](evidence/2026-12-20T13-54-28-211Z-mkv-pipeline-original-repeats.html).
+The earlier rejection below is historical. Do not repeat that gate.
+The exact large test command with the original proof is:
+
+```text
+node --import ./scripts/lib/hidden-unit-subprocesses.mjs scripts/qualify-mkv-direct-reuse.mjs --mkv-pipeline-scale-5gb-repeats=2026-12-20T13-54-28-211Z:67d743b62f94141c307ea4db78b7bd9d56617f549731138a400a7b2615cfd16f 43691831594 0e2f2caa924413a1edc81c23c49c027dd952fec8
+```
+
+## Earlier build: four correct pipeline saves; cold cleanup failed
 
 The new private one-slot pipeline completed three same-page conversions of
 the original, then one in a fresh normal Chrome 159 session. Each wrote an

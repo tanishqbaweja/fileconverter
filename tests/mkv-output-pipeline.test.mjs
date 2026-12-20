@@ -106,6 +106,13 @@ test("pipeline recovery binds the served progress display and the stylesheet, no
   assert.throws(() => verify(r.sourcePins, changed, { file, sha256: createHash("sha256").update(changed).digest("hex") }));
 });
 
+test("the progress build passes full-original validation and both memory gates before scaling", async () => {
+  const proof = await requirePipelineOriginal("evidence/2026-12-20T13-54-28-211Z-mkv-pipeline-original-repeats.json",
+    "67d743b62f94141c307ea4db78b7bd9d56617f549731138a400a7b2615cfd16f");
+  assert.equal(proof.file, "evidence/2026-12-20T13-53-05-165Z-mkv-pipeline-small.json");
+  assert.ok(proof.pipelineChecked);
+});
+
 test("the earlier four correct outputs cannot authorize scaling after failed cold cleanup", async () => {
   const file = "evidence/2026-12-20T13-35-24-978Z-mkv-pipeline-original-repeats.json";
   await assert.rejects(requirePipelineOriginal(file, "3c0769072ba83d11747dad031aa7737d406b7a3cb0b3806d1607b1ce022c5044"), /No scaling/);

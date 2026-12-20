@@ -1,5 +1,13 @@
 # Remaining work audit
 
+2026-12-20 UTC P-05/P-06/P-08/M-03/T-07 — [updated full-original 3+1](evidence/2026-12-20T13-54-28-211Z-mkv-pipeline-original-repeats.json)
+**passed** in normal-service headless Chrome. All 905 active samples present.
+Full-tree peaks 178.809/180.598/176.316/203.117 MiB; cleanup above loaded
+idle 52.703/22.492/43.488/38.918 MiB. Four identical 2,962,151,594 B MP4s.
+The prior fresh-session +130.410 MiB failure remains a failure on that build.
+Do not repeat this original gate unchanged. Advance to the 5.35 GB served
+repeat gate via the new authenticated pipeline mode. No release or speed claim.
+
 2026-12-20 UTC P-05/P-06/P-08/M-03/T-07 — [composited progress recovery](evidence/2026-12-20T13-53-05-165Z-mkv-pipeline-small.json).
 The served UI now scales the progress fill and isolates changing metric cells.
 No reduced reporting frequency or service change. Small success, positive-write
