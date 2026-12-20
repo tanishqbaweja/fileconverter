@@ -57,7 +57,7 @@ const config = [
   "--pkg-config=/usr/bin/pkg-config", "--pkg-config-flags=--static", "--enable-pthreads", "--enable-libvpx",
   "--enable-avformat", "--enable-avcodec", "--enable-avutil", "--enable-swscale", "--enable-swresample",
   "--enable-demuxer=h264", "--enable-parser=h264", "--enable-decoder=h264", "--enable-encoder=libvpx_vp8,libvpx_vp9",
-  "--enable-muxer=webm", "--enable-bsf=extract_extradata", "--extra-cflags=-O3 -fno-math-errno -msimd128 -pthread -I" + prefix + "/include",
+  "--enable-muxer=webm", "--enable-bsf=extract_extradata,vp9_superframe", "--extra-cflags=-O3 -fno-math-errno -msimd128 -pthread -I" + prefix + "/include",
   "--extra-ldflags=-O3 -pthread -L" + prefix + "/lib",
 ];
 await run("emconfigure", ["./configure", ...config], ff);

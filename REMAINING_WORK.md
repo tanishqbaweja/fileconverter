@@ -1,5 +1,14 @@
 # Remaining work audit
 
+2026-12-20 UTC T-04/M-03 — CPU-only build 50688923822 at e34507e5
+completed with owned cleanup. [Private browser test](evidence/2026-12-20T22-35-09-815Z-avc-webm-default.json)
+failed: VP9 needed FFmpeg's vp9_superframe filter. VP8 encoded all
+96 frames in 576 ms, exactly 4 s and 24 fps (max PTS rounding 1/3 ms),
+SSIM 0.971199, 214.305 MiB. Chrome 159 produced no forbidden network
+requests and removed the outputs, runtime and browser processes. No
+public acceptance. Added the missing filter and an explicit generated
+config assertion; earlier native artifact must not be used again.
+
 2026-12-20 UTC T-04/M-03 — **both raw AVC → WebM clocks wrong**.
 The original VP8/VP9 archived reports at 01-20-14-001 and 01-22-25-229
 on 2026-08-02 show 1,560 frames, 25/1 r and avg, DURATION 62.360 s

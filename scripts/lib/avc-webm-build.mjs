@@ -100,4 +100,5 @@ export function checkAvcWebmComponents(source) {
     .map(m => m[1]).sort();
   assert.deepEqual(names, ["H264_DECODER", "H264_DEMUXER", "LIBVPX_VP8_ENCODER", "LIBVPX_VP9_ENCODER", "WEBM_MUXER"]);
   assert.match(source, /^#define CONFIG_H264_PARSER 1$/m);
+  assert.match(source, /^#define CONFIG_VP9_SUPERFRAME_BSF 1$/m);
 }

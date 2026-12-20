@@ -15,9 +15,10 @@ test("only a verified AVC source clock drives the encoder, capped sampling and m
 });
 
 test("no undeclared codecs, containers or protocols", () => {
-  const config = ["H264_DECODER", "H264_PARSER", "H264_DEMUXER", "LIBVPX_VP8_ENCODER", "LIBVPX_VP9_ENCODER", "WEBM_MUXER"]
+  const config = ["H264_DECODER", "H264_PARSER", "H264_DEMUXER", "LIBVPX_VP8_ENCODER", "LIBVPX_VP9_ENCODER", "WEBM_MUXER", "VP9_SUPERFRAME_BSF"]
     .map(x => "#define CONFIG_" + x + " 1\n").join("");
   checkAvcWebmComponents(config);
+  assert.throws(() => checkAvcWebmComponents(config.replace("VP9_SUPERFRAME_BSF", "OTHER_BSF")));
   assert.throws(() => checkAvcWebmComponents(config + "#define CONFIG_HTTP_PROTOCOL 1\n"));
   assert.throws(() => checkAvcWebmComponents(config.replace("H264_DECODER", "VP8_DECODER")));
 });
