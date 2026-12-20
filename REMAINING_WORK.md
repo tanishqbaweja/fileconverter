@@ -1,5 +1,50 @@
 # Remaining work audit
 
+2026-12-20 UTC M-04/T-07 — [Five HEVC sessions](evidence/2026-12-20T17-12-00-451Z-mkv-hevc-repeat-comparison.html)
+reject the single-worker replacement too. Jobs 1/2: 36.291 and 41.643 s
+matching the full normalized HEVC digest. Job 3 reached 296.344 MiB
+above blank and cancelled at 1,957,011,722 B. Whole-session maximum
+363.262 MiB outside conversion. No cold-run advancement; do not repeat.
+Keep both experiments out of release and restrict this exact public
+route to the previously evidenced 148,952,609-byte ceiling.
+
+2026-12-20 UTC M-04/T-07 — [One-worker HEVC recovery](evidence/2026-12-20T17-08-11-513Z-mkv-hevc-recovery.json)
+passed. Native rotate/retry across a 256 KiB slot, no shared writer.
+Both interrupted outputs empty or absent before cleanup; 16/16 readers
+released, 688 active samples, zero missing. Two identical successful saves
+after interruptions (38.629 / 28.646 s), 212.734 MiB worst over blank
+and 62.082 MiB cleanup over loaded. Original unchanged, no retained
+media. TypeScript, build and lint passed. Initial worker inventory test
+flagged new helper; added to the cross-job audit, 47/47 checks passed.
+Require the new implementation's three-repeat and fresh-session checks.
+
+2026-12-20 UTC M-04/T-07 — [Shared-writer recovery](evidence/2026-12-20T17-01-49-935Z-mkv-hevc-recovery.json)
+failed during the second recovery save, 418.488 MiB. The two planned
+interruptions left empty or absent files, first recovery saved exactly,
+fourth job cancelled by guard after 1,802,996,691 B. All removed. Also
+the earlier 3-job session reached 363.039 MiB after its third job.
+Reject the two-worker approach. Use the native rotation handshake to
+await a single raw-video write slot, without a second worker or its
+shared payload. No weakening of the input, quality or memory checks.
+
+2026-12-20 UTC M-04/T-07 — [MKV → raw HEVC streaming and coalescing](evidence/2026-12-20T16-57-56-023Z-mkv-hevc-repeat.json)
+completed three saves on the full original. Identical 2,717,635,525 B
+outputs; SHA-256 matches the independently normalized video. All 296,160
+packets, 1920×804, HEVC Main. 32.941 / 37.428 / 38.175 s, worst active
+increase 195.469 MiB, cleanup +30.988 MiB. 296,224 AVIO writes to 11,153
+destination calls at ≤256 KiB. Original intact, outputs removed. Build,
+typecheck, scoped lint and 45 focused checks passed. Still require
+recovery and clean session. Whole-session spikes are separate from active
+job windows. No replacement for either rejected MP4 path.
+
+2026-12-20 UTC M-04/T-07 — [Full-source raw HEVC baseline](evidence/2026-12-20T16-53-13-377Z-mkv-hevc-baseline.json)
+failed. After 157.196 s the public synchronous extractor had read
+1,110,730,305 B and reported 1,017,140,613 B; no full save. Complete
+Chrome peak 356.789 MiB over blank, 1,444 active samples, zero missing,
+normal cancellation, profile and file removed, original hash stable.
+Test a reusable BYOB reader and bounded coalescing on this same source.
+Separate from both MKV → MP4 holds. No public size increase.
+
 2026-12-20 UTC M-03/T-07 — [Full-source transcode](evidence/2026-12-20T16-43-03-385Z-mkv-mpeg4-original-summary.html)
 **failed**, 365.922 MiB above blank across 1,452 valid active samples
 (none unavailable). A new Chrome child held 236.758 MiB at peak. Its

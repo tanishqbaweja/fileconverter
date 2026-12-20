@@ -34,7 +34,10 @@ export interface ConversionMetrics {
   /** Explicit JS input-buffer bookkeeping only, never a substitute for process memory. */
   audioInputTransport?: { strategy: "persistent-byob"; maximumBufferBytes: number; readCalls: number; streamOpens: number; seekReopens: number;
     explicitBufferAllocations: number; explicitAllocatedBufferBytes: number; maximumReadBytes: number; inFlight: number; peakInFlight: number };
-  /** Local private MKV ownership milestones, not evidence of garbage collection or OS memory. */
+  /** Separate raw-video metrics. Count actual AVIO callbacks and destination handoffs. */
+  hevcExtraction?: { input: NonNullable<ConversionMetrics["audioInputTransport"]>;
+    coalescingBytes: number; nativeWrites: number; destinationWrites: number; acknowledgedBytes: number };
+  /** MKV reader ownership milestones, not evidence of garbage collection or OS memory. */
   mkvInputLifecycle?: { opened: number; released: number; releaseFailures: number;
     nativeReadyAt: number | null; nativeSettledAt: number | null; inputFinalizedAt: number | null };
   mkvInputWindow?: { limitBytes: number; maximumBlobSpanBytes: number; boundaryReopens: number; seekReopens: number;

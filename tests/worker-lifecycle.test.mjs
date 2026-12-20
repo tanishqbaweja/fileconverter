@@ -72,7 +72,7 @@ test("every worker module has an explicit cross-job retained-state contract", ()
     "avif-conversion.ts", "avif-encoding.ts", "bmp-decoding.ts", "bzip2-compression.ts",
     "compressed-tar-conversion.ts", "compressed-tar-transcode.ts", "conversion.worker.ts", "delimited-record-parser.ts",
     "direct-file-writer.worker.ts", "direct-writer-protocol.ts", "document-conversion.ts",
-    "docx-colors.ts", "docx-conversion.ts", "docx-html-conversion.ts", "docx-hyperlinks.ts", "docx-numbering.ts", "docx-outline.ts", "docx-table-style.ts", "epub-conversion.ts", "gif-conversion.ts", "iso-timed-text-webvtt.ts",
+    "docx-colors.ts", "docx-conversion.ts", "docx-html-conversion.ts", "docx-hyperlinks.ts", "docx-numbering.ts", "docx-outline.ts", "docx-table-style.ts", "epub-conversion.ts", "gif-conversion.ts", "hevc-elementary-output.ts", "iso-timed-text-webvtt.ts",
     "json-array-records.ts", "json-reframing.ts", "json-table-projection.ts", "jxl-conversion.ts",
     "jxl-encoding.ts", "jxl-source-inspection-worker.ts", "media-remux.ts", "media-source-inspection.worker.ts", "mkv-ahead-input.ts", "mkv-corrected-direct-output.ts",
     "mkv-input-reader-lifecycle.ts", "mkv-output-pipeline.ts", "mkv-windowed-input.ts", "mpeg2-core-loader.ts",

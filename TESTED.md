@@ -1,5 +1,25 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **MKV → raw Annex B HEVC, original-size release rejected**.
+[Memory graphs](evidence/2026-12-20T17-12-00-451Z-mkv-hevc-repeat-comparison.html) ·
+[CSV](evidence/2026-12-20T17-12-00-451Z-mkv-hevc-repeat-comparison.csv) · [JSON](evidence/2026-12-20T17-12-00-451Z-mkv-hevc-repeat-comparison.json).
+Five normal-service headless Chrome 159 sessions, 15 jobs, eight matching
+2,717,635,525-byte outputs. All 296,160 HEVC packets at 1920×804;
+complete SHA-256 matched the independently normalized source. Initial
+96-frame decode check, not a new full decode. Raw video omits container
+timing, audio, subtitles, artwork and tags. No MP4 or transcode claim.
+
+- Original reader: stopped after 157.196 s / 1,017,140,613 B at 356.789 MiB.
+- Reusable reader plus shared writer: 32.941–38.175 s three-run pass;
+  fourth recovery job hit 418.488 MiB. Separate post-job spike 363.039 MiB.
+- One worker with AVIO rotation: recovery passed. Third repeat failed
+  at 296.344 MiB. No complete baseline, so no paired speedup claim.
+  Both candidates combined 296,224 native writes into 11,153 destination
+  operations for every full save. One pending operation, ≤256 KiB.
+- All original SHA-256 checks matched. Every owned output and runtime
+  removed. No forbidden requests. Both replacements rejected.
+  Replay without media: `node scripts/report-original-hevc.mjs --check`.
+
 2026-12-20 UTC **Full test.mkv, HEVC → MPEG-4 Part 2 with copied AAC:
 failed memory; not a completed save.** Installed headless Chrome, same
 private one-worker 64 MiB engine as recovery, normal services, no Docker.

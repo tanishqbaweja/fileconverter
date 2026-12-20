@@ -22,6 +22,7 @@ import { MKV_MPEG4_AAC_BASE, MKV_MPEG4_AAC_PROFILE } from "../lib/mkv-mpeg4-aac-
 import { releaseMkvInputReader } from "./mkv-input-reader-lifecycle";
 import { createMkvWindowedInput } from "./mkv-windowed-input";
 import { createMkvOutputPipeline } from "./mkv-output-pipeline";
+import { hevcElementaryOutput } from "./hevc-elementary-output";
 import type { WebCodecsVp9Core } from "./webcodecs-vp9-core";
 
 const REMUX_MODULE_URL = "/engines/remux/within-remux.mjs";
@@ -307,13 +308,14 @@ export async function runMediaRemux({
     finally { inputReader = null; }
   };
   let inputReaderPosition = -1;
-  // MKV extraction reads the whole source even though it only writes audio.
+  // Elementary and audio extraction both traverse the whole Matroska source.
   // Retire each seekable BYOB reader explicitly, including on failed saves.
   const m4aExtraction = profileId === "mkv-to-m4a" && remuxProfile === 2;
+  const hevcExtraction = profileId === "mkv-to-hevc" && remuxProfile === 22;
   if (privateMkvMpeg4Aac && (profileId !== MKV_MPEG4_AAC_PROFILE || remuxProfile !== 4 || correctedDirectMkv ||
       vpxDecoderCore || webCodecsVp9Core || aiffSpecialistCore || mpeg2SplitCore || singleThreadVideoCore || lowMemoryVideoCore))
     throw new Error("The private MKV MPEG-4 + AAC core cannot substitute for another profile.");
-  const mkvInputLifecycle: ConversionMetrics["mkvInputLifecycle"] = privateMkvMpeg4Aac || correctedDirectMkv || m4aExtraction ? {
+  const mkvInputLifecycle: ConversionMetrics["mkvInputLifecycle"] = hevcExtraction || privateMkvMpeg4Aac || correctedDirectMkv || m4aExtraction ? {
     opened: 0, released: 0, releaseFailures: 0, nativeReadyAt: null, nativeSettledAt: null, inputFinalizedAt: null,
   } : undefined;
   if (mkvInputLifecycle) metrics.mkvInputLifecycle = mkvInputLifecycle;
@@ -330,12 +332,15 @@ export async function runMediaRemux({
     try { await releaseMkvInputReader(reader, reason); mkvInputLifecycle.released++; }
     catch (error) { mkvInputLifecycle.releaseFailures++; throw error; }
   };
-  const persistentAudioInput = m4aExtraction || requiresPersistentVorbisInput(profileId, remuxProfile, file.size) || privateMkvMpeg4Aac;
+  const persistentAudioInput = m4aExtraction || requiresPersistentVorbisInput(profileId, remuxProfile, file.size) || privateMkvMpeg4Aac || hevcExtraction;
   const audioInputTransport = persistentAudioInput ? {
     strategy: "persistent-byob" as const, maximumBufferBytes: MAX_AVIO_CHUNK, readCalls: 0, streamOpens: 0, seekReopens: 0,
     explicitBufferAllocations: 0, explicitAllocatedBufferBytes: 0, maximumReadBytes: 0, inFlight: 0, peakInFlight: 0,
   } : undefined;
-  if (audioInputTransport) metrics.audioInputTransport = audioInputTransport;
+  if (hevcExtraction && audioInputTransport) {
+    metrics.hevcExtraction = { input: audioInputTransport, coalescingBytes: 0,
+      nativeWrites: 0, destinationWrites: 0, acknowledgedBytes: 0 };
+  } else if (audioInputTransport) metrics.audioInputTransport = audioInputTransport;
   const allocateInputBuffer = (): Uint8Array<ArrayBuffer> => {
     if (audioInputTransport) { audioInputTransport.explicitBufferAllocations++; audioInputTransport.explicitAllocatedBufferBytes += MAX_AVIO_CHUNK; }
     return new Uint8Array(MAX_AVIO_CHUNK);
@@ -424,6 +429,10 @@ export async function runMediaRemux({
   };
 
   const recordWrite = (offset: number, bytes: number): void => {
+    if (metrics.hevcExtraction) {
+      metrics.hevcExtraction.destinationWrites++;
+      metrics.hevcExtraction.acknowledgedBytes += bytes;
+    }
     metrics.maxWriteChunkBytes = Math.max(metrics.maxWriteChunkBytes, bytes);
     metrics.outputBytes = Math.max(metrics.outputBytes, offset + bytes);
     metrics.queuedBytes = 0;
@@ -522,7 +531,7 @@ export async function runMediaRemux({
         return bytes;
       }
       if (audioInputTransport) {
-        if (audioInputTransport.inFlight !== 0) throw new Error("Bounded audio input cannot have overlapping reads.");
+        if (audioInputTransport.inFlight !== 0) throw new Error("Bounded media input cannot have overlapping reads.");
         audioInputTransport.inFlight = 1; audioInputTransport.peakInFlight = 1; audioInputTransport.readCalls++;
       }
       try {
@@ -573,6 +582,7 @@ export async function runMediaRemux({
     writeSync: writable.writeSync
       ? (offset, source) => {
           assertActive();
+          if (metrics.hevcExtraction) metrics.hevcExtraction.nativeWrites++;
           assertBoundedChunk(
             source.byteLength,
             "Output write",
@@ -623,6 +633,7 @@ export async function runMediaRemux({
       : undefined,
     async write(offset, source) {
       assertActive();
+      if (metrics.hevcExtraction) metrics.hevcExtraction.nativeWrites++;
       assertBoundedChunk(
         source.byteLength,
         "Output write",
@@ -733,6 +744,9 @@ export async function runMediaRemux({
   };
 
   let outputBridge = bridge;
+  const hevcWriter = hevcExtraction && !writable.writeSync
+    ? hevcElementaryOutput(writable, metrics, assertActive) : undefined;
+  if (hevcWriter) outputBridge = { ...bridge, ...hevcWriter, copyOutput: false };
   if (m4aExtraction) {
     const [{ inspectMediaSource }, { m4aTracks, withM4aEdits }] = await Promise.all([
       import("../lib/media-source-inspection"), import("../lib/m4a-aac-edits"),
@@ -862,6 +876,7 @@ export async function runMediaRemux({
       throw new DOMException("Conversion cancelled", "AbortError");
     }
     if (result === 0) {
+      if (hevcWriter) await hevcWriter.finish();
       flushCoalescedOutputSync();
     }
     if (result === 0 && metrics.outputBytes === 0) {

@@ -4260,7 +4260,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
           : MAX_WRITE_CHUNK,
         // This JSPI encoder can suspend while the actual file stream writes.
         // It does not need a child worker, blocking Atomics or a shared payload.
-        privateMkvMpeg4Aac || profileId === "avi-to-flv" || profileId === "mkv-to-mp4" || profileId === "docx-to-html" || isTimedTextJob,
+        privateMkvMpeg4Aac || profileId === "mkv-to-hevc" || profileId === "avi-to-flv" || profileId === "mkv-to-mp4" || profileId === "docx-to-html" || isTimedTextJob,
       );
     }
     if (profileId === "svg-to-png") {
