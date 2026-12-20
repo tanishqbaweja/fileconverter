@@ -1,5 +1,27 @@
 # Remaining work audit
 
+2026-12-20 UTC M-03/M-04 — [decoder-free H.264 failure](evidence/2026-12-20T18-08-12-780Z-video-flac.json).
+Fixed profile dispatch reached Wasm. H.264 with no B frames still lacked
+DTS under parser-only inspection. 629 header bytes, no accepted file;
+101.156 MiB, all owned output and runtime removed. Do not retry this
+build. Reuse November's bounded one-thread H.264 probe plus validated
+2 MiB/4,096-packet/33-picture startup prefix for H.264 and HEVC.
+No guessed nominal clock. H.264 decode only for inspection, HEVC header
+parsing only, no video encoder. Fixed heap unchanged. Six focused
+specialist/qualification checks plus seven VPX integration checks passed.
+
+2026-12-20 UTC M-03/M-04 — [first browser attempt](evidence/2026-12-20T18-06-48-502Z-video-flac.json)
+stopped at the JS argument gate, which ended at profile 40. No conversion
+claimed. The output and owned profile were removed. Profile 41 now accepts
+only the general 12-argument ABI with all options at zero; non-default
+audio or video arguments and legacy calls are still rejected.
+
+2026-12-20 UTC M-03/M-04/M-06 — [CPU build 50660473246](https://github.com/tanishqbaweja/fileconverter/actions/runs/50660473246)
+passed on bb2973a3. Verified 32 MiB unshared fixed JSPI memory and codec
+allowlist: AAC decode, FLAC encode, no video decoder/encoder. Worker and
+pending MKV/MP4 plans implemented. TypeScript, lint and production build
+passed. The memory limit is measured separately over the whole browser.
+
 2026-12-20 UTC M-03/M-04/M-06 — private audio-inside-video specialist
 started. H.264/HEVC packets copied into streaming Matroska; only the AAC
 track is decoded to 16-bit PCM and encoded to FLAC. No video re-encode

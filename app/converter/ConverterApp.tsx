@@ -9,6 +9,7 @@ import { MPEG2_JOB_PROFILE } from "../../lib/mpeg2-stage-policy";
 import { acquireOpfsActivity, batchUsesOpfs, describeOpfsSweep, sweepOpfsTemporaryStorage, usesStagedOutput } from "../../lib/opfs-activity";
 import { isTimedTextPickerQualification, isTimedTextQualification, MKV_SUBRIP_ID, MKV_SUBRIP_LIMIT, timedTextTrackChoices, TIMED_TEXT_QUALIFICATION_INPUTS } from "../../lib/timed-text-qualification";
 import { CORRECTED_DIRECT_MKV_BORROW_QUERY_VALUE, CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE, CORRECTED_DIRECT_MKV_PROFILE, CORRECTED_DIRECT_MKV_QUERY, CORRECTED_DIRECT_MKV_WINDOW_QUERY_VALUE } from "../../lib/mkv-corrected-direct-qualification";
+import { isVideoFlac } from "../../lib/video-flac-qualification";
 import { MKV_MPEG4_AAC_PROFILE, privateMkvMpeg4Preview } from "../../lib/mkv-mpeg4-aac-qualification";
 import { MKV_HEVC_ID, mkvHevcSizeProblem } from "../../lib/mkv-hevc-limit";
 import { runMpeg2QualificationJob, validateMpeg2QualificationRequest, type Mpeg2QualificationResult } from "../../lib/mpeg2-qualification-job";
@@ -343,7 +344,7 @@ function outputName(file: File, profile: ConversionProfile): string {
   const stem = matchingInputExtension
     ? file.name.slice(0, -(matchingInputExtension.length + 1))
     : file.name.replace(/\.[^.]+$/, "");
-  return `${stem || "converted-file"}.${extension}`;
+  return `${stem || "converted-file"}${isVideoFlac(profile.id) ? "-flac" : ""}.${extension}`;
 }
 
 function numberedOutputName(name: string, number: number): string {
@@ -2057,7 +2058,8 @@ export function ConverterApp() {
                     {!profileId ? <option value="" disabled>Choose a destination</option> : null}
                     {profiles.map((profile) => (
                       <option key={profile.id} value={profile.id}>
-                        {formatById(profile.output)?.label ?? profile.output}
+                        {isVideoFlac(profile.id) ? "Matroska · keep video, convert AAC to FLAC (private)" :
+                          formatById(profile.output)?.label ?? profile.output}
                         {timedTextPicker && isTimedTextQualification(profile.id) ? " (local qualification)" : ""}
                       </option>
                     ))}

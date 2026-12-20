@@ -1,7 +1,8 @@
 // Private profile 41. The build supplies the existing pinned custom AVIO,
 // artwork/chapter helpers, audio resampler, fixed FIFO and packet encoder.
-// The only decoder is AAC; video samples stay compressed.
+// H.264 decoding is limited to startup inspection; copy all video packets.
 #include "within_video_flac_helpers.h"
+#include "h264-startup-dts.h"
 
 #define TRY(call, label) do { result = (call); if (result < 0) { \
   report_av_error(label, result); goto cleanup; } } while (0)
@@ -42,6 +43,9 @@ int within_remux(int profile, int audio_bit_rate, int audio_sample_rate,
   WithinOutput output = {0};
   WithinAudioPipeline a = {0};
   AVPacket *p = NULL;
+  AVPacket **prefetched_packets = NULL;
+  int prefetched_packet_count = 0, prefetched_packet_capacity = 0, next_prefetched = 0;
+  AVDictionary *probe[32] = {0};
   AVDictionary *options = NULL;
   REQUIRE(input.size > 0, "Empty media file.");
   src = new_custom_io(&input, 0);
@@ -53,7 +57,11 @@ int within_remux(int profile, int audio_bit_rate, int audio_sample_rate,
   in->max_analyze_duration = 2 * AV_TIME_BASE;
   in->max_streams = 32;
   TRY(avformat_open_input(&in, NULL, NULL, NULL), "Container probe failed");
-  TRY(avformat_find_stream_info(in, NULL), "Stream inspection failed");
+  REQUIRE(in->nb_streams && in->nb_streams <= 32, "Invalid stream count.");
+  for (unsigned i = 0; i < in->nb_streams; ++i)
+    if (in->streams[i]->codecpar->codec_id == AV_CODEC_ID_H264)
+      TRY(av_dict_set(&probe[i], "threads", "1", 0), "Probe settings");
+  TRY(avformat_find_stream_info(in, probe), "Stream inspection failed");
   REQUIRE(in->nb_streams && in->nb_streams <= 32 && in->nb_chapters <= 1024,
           "Too many source tracks or chapters.");
   TRY(avformat_alloc_output_context2(&out, NULL, "matroska", NULL), "Matroska allocation failed");
@@ -97,6 +105,12 @@ int within_remux(int profile, int audio_bit_rate, int audio_sample_rate,
   REQUIRE(audio >= 0 && video >= 0, "A video track and an AAC track are required.");
   TRY(copy_chapters(out, in), "Chapter copy");
   TRY(av_dict_copy(&out->metadata, in->metadata, 0), "Container metadata");
+  AVFormatContext *input_format = in;
+  int stream_map[32];
+  for (unsigned i = 0; i < in->nb_streams; ++i) stream_map[i] = (int)i;
+  // The pinned prefix keeps all tracks in order, changing only missing
+  // startup DTS validated against the first known DTS and observed PTS.
+#include "video-flac-startup.inc"
   const AVCodec *decode = avcodec_find_decoder(AV_CODEC_ID_AAC);
   const AVCodec *encode = avcodec_find_encoder(AV_CODEC_ID_FLAC);
   REQUIRE(decode && encode, "Required AAC or FLAC codec unavailable.");
@@ -151,8 +165,10 @@ int within_remux(int profile, int audio_bit_rate, int audio_sample_rate,
   within_message(1, "Video is copied. AAC is decoded to 16-bit PCM and encoded as FLAC. No seek index or container duration is written.");
 
 
-  int64_t origin = AV_NOPTS_VALUE;
-  while ((result = av_read_frame(in, p)) >= 0) {
+  for (;;) {
+    if (next_prefetched < prefetched_packet_count)
+      av_packet_move_ref(p, prefetched_packets[next_prefetched++]);
+    else if ((result = av_read_frame(in, p)) < 0) break;
     if (within_is_cancelled()) { result = AVERROR_EXIT; goto cleanup; }
     int i = p->stream_index;
     REQUIRE(i >= 0 && i < (int)out->nb_streams && !(p->flags & AV_PKT_FLAG_CORRUPT) &&
@@ -167,18 +183,6 @@ int within_remux(int profile, int audio_bit_rate, int audio_sample_rate,
     } else {
       REQUIRE(p->pts != AV_NOPTS_VALUE, "Missing presentation timestamp.");
       if (i == video) {
-        if (!frames) origin = p->pts;
-        // Matroska stores presentation timestamps. Supply only missing
-        // startup decode times to libavformat, never rewrite frame PTS.
-        if (p->dts == AV_NOPTS_VALUE) {
-          int delay = s->codecpar->video_delay;
-          AVRational fps = av_guess_frame_rate(in, s, NULL);
-          REQUIRE(delay > frames && delay <= 16 && fps.num > 0 && fps.den > 0,
-                  "Cannot establish video startup order.");
-          int64_t lead = av_rescale_q(delay - frames, av_inv_q(fps), s->time_base);
-          REQUIRE(lead > 0 && origin > INT64_MIN + lead, "Invalid decode timestamp.");
-          p->dts = origin - lead;
-        }
         REQUIRE(p->dts > last_dts && p->pts >= p->dts, "Invalid video decode order.");
         last_dts = p->dts;
         if (!(frames++ % 128)) {
@@ -209,6 +213,9 @@ int within_remux(int profile, int audio_bit_rate, int audio_sample_rate,
   TRY(within_output_flush(), "Destination flush");
   result = 0;
 cleanup:
+  for (int i = 0; i < 32; ++i) av_dict_free(&probe[i]);
+  for (int i = 0; i < prefetched_packet_count; ++i) av_packet_free(&prefetched_packets[i]);
+  av_free(prefetched_packets);
   av_packet_free(&p);
   av_packet_free(&a.encoded_packet);
   av_frame_free(&a.decoded_frame);

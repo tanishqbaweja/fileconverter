@@ -19,13 +19,16 @@ test("video FLAC uses audited bounded IO, no queued interleaver and continuous d
   assert.match(wrapper, /av_write_frame\(out, p\)/);
   assert.match(wrapper, /dst->error/);
   assert.match(wrapper, /within_is_cancelled\(\)/);
+  assert.match(wrapper, /avformat_find_stream_info\(in, probe\)/);
+  assert.match(wrapper, /video-flac-startup.inc/);
+  assert.doesNotMatch(wrapper, /av_guess_frame_rate/);
   assert.doesNotMatch(wrapper, /av_interleaved_write_frame|avcodec_find_decoder\(AV_CODEC_ID_H/);
 });
-test("video FLAC component manifest excludes video codecs, protocols and unexpected containers", () => {
-  const config = ["AAC_DECODER", "FLAC_ENCODER", "MATROSKA_DEMUXER", "MOV_DEMUXER", "MATROSKA_MUXER"]
+test("video FLAC allows H.264 probe but excludes HEVC decoding, video encoding and protocols", () => {
+  const config = ["AAC_DECODER", "H264_DECODER", "FLAC_ENCODER", "MATROSKA_DEMUXER", "MOV_DEMUXER", "MATROSKA_MUXER"]
     .map(name => "#define CONFIG_" + name + " 1\n").join("");
   checkComponents(config);
-  for (const other of ["HTTP_PROTOCOL", "H264_DECODER", "HEVC_ENCODER", "MP4_MUXER"]) {
+  for (const other of ["HTTP_PROTOCOL", "HEVC_DECODER", "H264_ENCODER", "HEVC_ENCODER", "MP4_MUXER"]) {
     assert.throws(() => checkComponents(config + "#define CONFIG_" + other + " 1\n"));
   }
   assert.throws(() => checkComponents(config.replace("FLAC_ENCODER", "OPUS_ENCODER")));

@@ -1,3 +1,4 @@
+import { VIDEO_FLAC_INPUTS } from "./video-flac-qualification.ts";
 import { isTimedTextQualification, MKV_SUBRIP_ID, MKV_SUBRIP_LIMIT, TIMED_TEXT_QUALIFICATION_INPUTS } from "./timed-text-qualification.ts";
 
 export type EngineId =
@@ -6406,7 +6407,19 @@ export const privateQualificationProfiles: readonly ConversionProfile[] = [{
     "Output is static HTML with escaped document text/validated link attributes and restrictive CSP; no source scripts, CSS or automatically loaded external resources are emitted. Navigation links have no-referrer/noopener protections; following an external link is a separate user action.",
   ],
   maxTestedBytes: null, automatedTestStatus: "pending", public: false,
-}, ...TIMED_TEXT_QUALIFICATION_INPUTS.map((input): ConversionProfile => ({
+}, ...VIDEO_FLAC_INPUTS.map((input): ConversionProfile => ({
+  id: input + "-to-mkv-flac", input, output: "mkv", engine: "ffmpeg-remux", route: "re-encode",
+  browserRequirements: ["WebAssembly", "WebAssembly JSPI", "Web Workers", "File System Access", "BYOB byte streams"],
+  cpuClass: "medium", memoryClass: "bounded-low",
+  metadataLimitations: [
+    "Private qualification: streaming Matroska without a seek index or container duration. Players may limit seeking.",
+    "Copies compatible tags, chapters, SubRip tracks and bounded JPEG or PNG covers where supported. Artwork names normalize. Unsupported tracks stop conversion.",
+  ],
+  fidelityLimitations: [
+    "Keep one H.264 or HEVC video track. Convert one AAC track to 16-bit FLAC at its decoded rate and layout. This can increase size and cannot recover prior AAC losses.",
+  ],
+  maxTestedBytes: null, automatedTestStatus: "pending", public: false,
+})), ...TIMED_TEXT_QUALIFICATION_INPUTS.map((input): ConversionProfile => ({
   id: `${input}-to-vtt`, input, output: "vtt", engine: "subtitle-stream", route: "stream",
   browserRequirements: ["Web Workers", "File System Access"],
   cpuClass: "low", memoryClass: "bounded-low",

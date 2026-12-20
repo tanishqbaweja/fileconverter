@@ -1,3 +1,4 @@
+import { isVideoFlac } from "./video-flac-qualification.ts";
 import type { ConversionProfile } from "./capability-registry";
 import { assertMpeg2Options, MPEG2_JOB_PROFILE } from "./mpeg2-stage-policy.ts";
 import type {
@@ -829,12 +830,31 @@ export function mkvMovSourceProblem(inspection: MediaSourceInspection | null): s
   return null;
 }
 
+function videoFlacPlan(inspection: MediaSourceInspection): MediaConversionPlan {
+  const source = sourceStreams(inspection);
+  const streams = source.map((track, i) => {
+    const codec = normalizedCodec(track.codec);
+    if (track.mediaType === "video" && (codec === "H.264" || codec === "HEVC"))
+      return planItem(track, i, "copy", "Copy " + codec + " video packets without re-encoding. Matroska uses millisecond timestamps.");
+    if (track.mediaType === "audio" && codec === "AAC")
+      return planItem(track, i, "re-encode", "Decode AAC and encode 16-bit FLAC at the decoded sample rate and speaker layout.");
+    if (track.mediaType === "subtitle" && codec === "SubRip")
+      return planItem(track, i, "copy", "Copy SubRip subtitle packets.");
+    return planItem(track, i, "reject", "Unsupported track for video with FLAC audio.");
+  });
+  const blockingReasons = streams.filter(s => s.action === "reject").map(s => s.detail);
+  if (["video", "audio"].some(type => streams.filter(s => s.mediaType === type).length !== 1))
+    blockingReasons.push("Requires exactly one H.264 or HEVC video track and one AAC audio track.");
+  return { streams, blockingReasons, metadataSummary: "Streaming Matroska: compatible tags and chapters only. No seek index or container duration." };
+}
+
 export function planMediaConversion(
   profile: ConversionProfile,
   inspection: MediaSourceInspection,
   audioOptions?: AudioConversionOptions,
   videoOptions?: VideoConversionOptions,
 ): MediaConversionPlan | null {
+  if (isVideoFlac(profile.id)) return videoFlacPlan(inspection);
   if (profile.id === MPEG2_JOB_PROFILE) return planMpeg2Conversion(inspection, audioOptions, videoOptions);
   if (
     profile.engine !== "ffmpeg-remux" &&

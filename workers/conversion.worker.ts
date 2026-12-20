@@ -21,6 +21,7 @@ import {
 import { MPEG2_JOB_PROFILE, estimateMpeg2StageBytes } from "../lib/mpeg2-stage-policy";
 import { isTimedTextQualification, MKV_SUBRIP_ID, requirePrivateTimedTextSelection, requireSubripSelection } from "../lib/timed-text-qualification";
 import { requireCorrectedDirectMkvBorrowedWrites, requireCorrectedDirectMkvInputWindow, requireCorrectedDirectMkvQualification, requireMkvOutputPipeline } from "../lib/mkv-corrected-direct-qualification";
+import { qualifyVideoFlac } from "../lib/video-flac-qualification";
 import { qualifyMkvMpeg4Aac } from "../lib/mkv-mpeg4-aac-qualification";
 import { isVpxDecoderProfile, validateVpxVideoOptions, assertVpxSource, estimateVpxStageBytes } from "../lib/vpx-decoder-policy";
 import type { VpxDecoderCore } from "./vpx-core-loader";
@@ -3982,6 +3983,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
       : undefined;
     const correctedDirectMkv = requireCorrectedDirectMkvQualification(message.correctedDirectMkv, workerScope.location.hostname, profileId, message.destination.mode);
     const privateMkvMpeg4Aac = qualifyMkvMpeg4Aac(message.privateMkvMpeg4Aac, workerScope.location.hostname, profileId, message.destination.mode);
+    const videoFlac = qualifyVideoFlac(workerScope.location.hostname, profileId, message.destination.mode);
     singleUseMpeg4Worker = privateMkvMpeg4Aac;
     const correctedDirectMkvInputWindow = requireCorrectedDirectMkvInputWindow(message.correctedDirectMkvInputWindow, correctedDirectMkv);
     const borrowedMkvWrites = requireCorrectedDirectMkvBorrowedWrites(message.correctedDirectMkvBorrowedWrites, correctedDirectMkv, correctedDirectMkvInputWindow);
@@ -4267,7 +4269,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
           : MAX_WRITE_CHUNK,
         // This JSPI encoder can suspend while the actual file stream writes.
         // It does not need a child worker, blocking Atomics or a shared payload.
-        privateMkvMpeg4Aac || profileId === "avi-to-flv" || profileId === "mkv-to-mp4" || profileId === "docx-to-html" || isTimedTextJob,
+        videoFlac || privateMkvMpeg4Aac || profileId === "avi-to-flv" || profileId === "mkv-to-mp4" || profileId === "docx-to-html" || isTimedTextJob,
       );
     }
     if (profileId === "svg-to-png") {
@@ -4308,6 +4310,9 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
     } else if (isVpxJob) {
       await runMediaRemux({ file, profileId, writable: destination.writable, audioOptions, videoOptions,
         remuxProfile: 4, vpxDecoderCore, forceAsynchronousInput: true, jobId, metrics, startedAt, isCancelled, emitProgress, post });
+    } else if (videoFlac) {
+      await runMediaRemux({ file, profileId, writable: destination.writable, audioOptions, videoOptions,
+        remuxProfile: 41, forceAsynchronousInput: true, jobId, metrics, startedAt, isCancelled, emitProgress, post });
     } else if (compressionTranscode) {
       const compressedDestination = destination.writable;
       await runCompressionTranscode({

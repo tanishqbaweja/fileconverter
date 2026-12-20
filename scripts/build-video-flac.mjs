@@ -5,7 +5,8 @@ import { createHash } from "node:crypto";
 import { copyFile, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
-import { makeHevcKnownDtsParser } from "../media/ffmpeg/mkv-hevc-known-dts-candidate.mjs";
+import { makeHevcKnownDtsParser, makeHevcKnownDtsPrefix } from "../media/ffmpeg/mkv-hevc-known-dts-candidate.mjs";
+import { h264StartupHeaderSha256 } from "../media/ffmpeg/mkv-h264-startup-candidate.mjs";
 import { makeHevcMatroskaHeaderParser } from "../media/ffmpeg/mkv-hevc-header-parser-candidate.mjs";
 import { audioHelpers, checkBinary, checkComponents, heapBytes } from "./lib/video-flac-build.mjs";
 
@@ -45,6 +46,13 @@ for (const [name, generate] of [["libavcodec/hevc/parser.c", makeHevcKnownDtsPar
   await writeFile(file, generated);
 }
 const helpers = audioHelpers(master);
+const header = await text("h264-startup-dts.h");
+assert.equal(sha(header), h264StartupHeaderSha256);
+const prefix = makeHevcKnownDtsPrefix(Buffer.from(await text("h264-startup-prefix.inc")));
+assert.equal(prefix.generated.split("if (profile == 1)").length, 2);
+const startup = prefix.generated.replace("if (profile == 1)", "if (profile == 41)");
+await writeFile(path.join(ff, "h264-startup-dts.h"), header, { flag: "wx" });
+await writeFile(path.join(ff, "video-flac-startup.inc"), startup, { flag: "wx" });
 const wrapper = await text("within_video_flac.c");
 await writeFile(path.join(ff, "within_video_flac_helpers.h"), helpers, { flag: "wx" });
 await writeFile(path.join(ff, "specialist.c"), wrapper, { flag: "wx" });
@@ -53,7 +61,7 @@ const config = [
   "--enable-cross-compile",
   "--disable-everything", "--disable-autodetect", "--disable-programs", "--disable-doc", "--disable-debug", "--disable-network",
   "--disable-devices", "--disable-avdevice", "--disable-avfilter", "--enable-avformat", "--enable-avcodec",
-  "--enable-avutil", "--disable-swscale", "--enable-swresample", "--enable-demuxer=matroska,mov", "--enable-decoder=aac",
+  "--enable-avutil", "--disable-swscale", "--enable-swresample", "--enable-demuxer=matroska,mov", "--enable-decoder=aac,h264",
   "--enable-parser=h264,hevc,aac", "--enable-encoder=flac", "--enable-muxer=matroska",
   "--disable-pthreads", "--disable-w32threads", "--disable-os2threads", "--disable-asm", "--disable-runtime-cpudetect",
   "--disable-iconv", "--disable-zlib", "--disable-bzlib", "--disable-lzma", "--extra-cflags=-O3 -fno-math-errno -msimd128", "--extra-ldflags=-O3",
@@ -86,6 +94,6 @@ checkBinary(await read("within-video-flac.wasm"), (await read("within-video-flac
 await read("LICENSE.LGPLv2.1");
 checkComponents((await read("config_components.h")).toString());
 const proof = { head: process.env.GITHUB_SHA, run: process.env.GITHUB_RUN_ID, sdk, release, config, link, files,
-  wrapper: sha(wrapper), helpers: sha(helpers), parsers, heapBytes, publicAcceptance: false };
+  wrapper: sha(wrapper), helpers: sha(helpers), startup: sha(startup), header: sha(header), parsers, heapBytes, publicAcceptance: false };
 await writeFile(path.join(out, "build.json"), JSON.stringify(proof, null, 2) + "\n", { flag: "wx" });
 console.log(JSON.stringify(proof));

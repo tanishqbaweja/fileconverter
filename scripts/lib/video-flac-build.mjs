@@ -1,4 +1,4 @@
-// Private, no video decoder. Reuse the audited AVIO and audio FIFO code.
+// Private, H.264 probe only. Reuse the audited AVIO and audio FIFO code.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readWasmMemoryLimits } from "./wasm-memory-limits.mjs";
@@ -42,7 +42,7 @@ export function audioHelpers(master) {
 }
 
 export function checkComponents(header) {
-  const allowed = ["AAC_DECODER", "FLAC_ENCODER", "MATROSKA_DEMUXER", "MOV_DEMUXER", "MATROSKA_MUXER"];
+  const allowed = ["AAC_DECODER", "H264_DECODER", "FLAC_ENCODER", "MATROSKA_DEMUXER", "MOV_DEMUXER", "MATROSKA_MUXER"];
   const enabled = [...header.matchAll(/^#define CONFIG_(\w+_(?:DECODER|ENCODER|DEMUXER|MUXER|PROTOCOL)) 1$/gm)]
     .map(match => match[1]);
   assert.deepEqual(enabled.sort(), allowed.sort());
