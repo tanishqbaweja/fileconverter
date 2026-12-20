@@ -56,6 +56,9 @@ export function bindSustainedMkvOutputValidationBacking(page, profileDirectory, 
 export function bindScalingMkvOutputValidationBacking(page, profileDirectory, entryName, expectedBytes) {
   return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 12 * 1024 ** 3, "within-test-scaled-hevc.mp4");
 }
+export function bindScaledWebmOutput(page, profileDirectory, entryName, expectedBytes) {
+  return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 6 * 1024 ** 3, "within-test-scale-vp8.webm");
+}
 export function bindMediaBatchOutput(page, profileDirectory, entryName, expectedBytes, expectedFiles) {
   assert.ok(expectedFiles.length <= 16 && expectedFiles.includes(entryName));
   assert.equal(new Set(expectedFiles).size, expectedFiles.length);

@@ -991,6 +991,12 @@ export function planMediaConversion(
   };
 }
 
+function coversSource(profile: ConversionProfile, sourceBytes: number) {
+  return Number.isSafeInteger(sourceBytes) && sourceBytes > 0 &&
+    profile.maxTestedBytes !== null && Number.isSafeInteger(profile.maxTestedBytes) &&
+    sourceBytes <= profile.maxTestedBytes;
+}
+
 // Only for the initial suggestion, never for a destination the user picked.
 // A codec match is insufficient: an extractor may silently lose the audio,
 // and a successful small-file test is not a large-file qualification.
@@ -1005,7 +1011,7 @@ export function initialMkvCopyProfile(
     const profile = candidates.find(candidate =>
       candidate.input === "mkv" && candidate.output === output && candidate.route === "stream-copy" &&
       candidate.public && !candidate.publicationHold && candidate.automatedTestStatus === "passed" &&
-      candidate.maxTestedBytes !== null && candidate.maxTestedBytes >= sourceBytes);
+      coversSource(candidate, sourceBytes));
     if (!profile) continue;
     const plan = planMediaConversion(profile, inspection);
     if (plan && !plan.blockingReasons.length && plan.streams.every(stream =>
@@ -1059,9 +1065,11 @@ export function selectAutomaticMediaProfile(
   selectedProfile: ConversionProfile,
   candidates: readonly ConversionProfile[],
   inspection: MediaSourceInspection,
+  sourceBytes: number,
 ): AutomaticMediaProfileSelection {
   const selectedPlan = planMediaConversion(selectedProfile, inspection);
   const outputFamily = mediaOutputFamily(selectedProfile.output);
+  let tooLarge: ConversionProfile | undefined;
 
   // A generic destination means "best compatible route". Prefer a lossless
   // packet-copy profile before accepting a decode/re-encode path. Codec-specific
@@ -1073,7 +1081,7 @@ export function selectAutomaticMediaProfile(
   ) {
     for (const candidate of candidates) {
       if (
-        !candidate.public || candidate.automatedTestStatus !== "passed" ||
+        !candidate.public || candidate.publicationHold || candidate.automatedTestStatus !== "passed" ||
         candidate.id === selectedProfile.id ||
         candidate.input !== selectedProfile.input ||
         candidate.route !== "stream-copy" ||
@@ -1083,6 +1091,10 @@ export function selectAutomaticMediaProfile(
       }
       const candidatePlan = planMediaConversion(candidate, inspection);
       if (!candidatePlan || candidatePlan.blockingReasons.length) continue;
+      if (!coversSource(candidate, sourceBytes)) {
+        tooLarge = candidate;
+        continue;
+      }
       return {
         profile: candidate,
         plan: candidatePlan,
@@ -1090,6 +1102,14 @@ export function selectAutomaticMediaProfile(
         reason: `The bounded source inspection found a standards-compliant ${outputFamily.toUpperCase()} stream-copy route. The converter automatically selected ${candidate.id} to preserve the compatible compressed streams without decoding or re-encoding.`,
       };
     }
+  }
+
+  if (tooLarge) {
+    const limit = tooLarge.maxTestedBytes?.toLocaleString("en-US");
+    return {
+      profile: selectedProfile, plan: selectedPlan, changed: false,
+      reason: `The compatible ${outputFamily.toUpperCase()} copy has not been verified at this file size${limit ? " (tested through " + limit + " bytes)" : ""}. No automatic switch was made. Check the stream plan before choosing a destination.`,
+    };
   }
 
   if (
@@ -1106,7 +1126,7 @@ export function selectAutomaticMediaProfile(
 
   for (const candidate of candidates) {
     if (
-      !candidate.public || candidate.automatedTestStatus !== "passed" ||
+      !candidate.public || candidate.publicationHold || candidate.automatedTestStatus !== "passed" ||
       candidate.id === selectedProfile.id ||
       candidate.input !== selectedProfile.input ||
       candidate.route !== "re-encode" ||
@@ -1116,6 +1136,10 @@ export function selectAutomaticMediaProfile(
     }
     const candidatePlan = planMediaConversion(candidate, inspection);
     if (!candidatePlan || candidatePlan.blockingReasons.length) continue;
+    if (!coversSource(candidate, sourceBytes)) {
+      tooLarge = candidate;
+      continue;
+    }
     return {
       profile: candidate,
       plan: candidatePlan,
@@ -1128,6 +1152,8 @@ export function selectAutomaticMediaProfile(
     profile: selectedProfile,
     plan: selectedPlan,
     changed: false,
-    reason: null,
+    reason: tooLarge
+      ? `No compatible ${outputFamily.toUpperCase()} encoding fallback has been verified at this file size. The requested copy cannot proceed.`
+      : null,
   };
 }

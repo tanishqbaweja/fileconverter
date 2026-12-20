@@ -1755,7 +1755,16 @@ stream directly to M4V. Audio and all container-only fields are explicitly
 excluded. Browser tests compare every decoded frame, and the large-file gate
 fully decoded all 1,440 frames in every output.
 
-Certified AV1, VP8, and VP9 Matroska input takes the fastest lossless route: it
+**Choosing WebM for a large file.** An automatic switch checks both codec
+compatibility and the tested size of the proposed route. This applies to
+copying compatible video and to falling back to an encoder. A generic
+WebM choice will not switch to an unverified larger copy; selecting
+compatible copy on an incompatible input will not start an oversized
+video-only encode. Review the stream plan and the tested size before saving.
+The two existing WebM copy profiles have different evidence limits:
+222,942,211 bytes from Matroska and 170,433,726 bytes from MP4.
+
+Certified AV1, VP8, and VP9 Matroska input uses a lossless route: it
 skips the decoder-oriented stream-analysis pass and packet-copies every
 WebM-compatible video stream plus Opus or Vorbis audio directly into WebM. The
 legacy internal profile ID remains `mkv-to-webm-av1` so its evidence history is

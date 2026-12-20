@@ -20,6 +20,7 @@ import { createChromiumBurstRoleWitness } from "./lib/chromium-burst-role-witnes
 import { checkedOriginal, checkProtectedMov, settleTree } from "./lib/protected-mkv-mov.mjs";
 import { checkElementaryVideo, prepareElementaryVideo } from "./lib/check-elementary-video.mjs";
 import { checkMediaBatch, prepareMediaBatch } from "./lib/check-media-batch.mjs";
+import { checkWebmScale, prepareWebmScale } from "./lib/check-webm-scale.mjs";
 import { checkIsoAac, prepareIsoAac } from "./lib/check-mkv-iso-aac.mjs";
 import { prepareOfflineClock } from "./lib/iso-clock-offline.mjs";
 import { hevcMovQuery, isoQuery, stageIsoClock, verifyIsoClock } from "./lib/stage-mkv-iso-clock.mjs";
@@ -67,8 +68,10 @@ const isoStress = isoReference ? "recovery" : /^--iso-clock-(stress|fresh)$/.exe
 const isoClock = isoOffline || !!isoStress || isoVariable || process.argv[2] === "--iso-clock";
 const privateSite = mpeg4 || videoFlac || hevcMov;
 const isoAac = isoClock || process.argv[2] === "--iso-aac";
-const videoCheck = hevcMov || isoAac || videoFlac || elementary || mediaBatch || mpeg4 || !!subrip;
-const suffix = isoAac ? "-mkv-iso-aac" : originalFlac ? "-video-flac-original" : videoFlac ? "-video-flac" : subrip ? "-mkv-subrip-" + subrip : fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
+const webmScale = /^--webm-scale-(control|5gb)$/.exec(process.argv[2] ?? "")?.[1];
+const videoCheck = hevcMov || isoAac || videoFlac || elementary || mediaBatch || mpeg4 || !!subrip || !!webmScale;
+const suffix = webmScale ? "-webm-scale-" + webmScale :
+  isoAac ? "-mkv-iso-aac" : originalFlac ? "-video-flac-original" : videoFlac ? "-video-flac" : subrip ? "-mkv-subrip-" + subrip : fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
   hevcMov ? "-mkv-hevc-mov" + (hevcSeries ? "-" + hevcSeries : "") : longVideo ? "-mkv-mpeg4-original" : mpeg4 ? "-mkv-mpeg4-aac-" + (mpeg4Recovery ? "recovery-" : "") + decisions :
   m4a ? "-m4a-batch" : mediaBatch ? "-media-batch" : elementary ? "-elementary-video" : runMov ? "-mkv-original-mov" : "-mkv-publication-ui";
 const original = path.join(root, "test.mkv");
@@ -131,7 +134,17 @@ try {
   report.browser = await inspectInstalledChromePin(); runtime = await createOwnedRuntimeScratch(privateSite ? "mkv-static-delivery-" : "mkv-publication-check-");
   report.runtime = runtime.directory;
   const fixture = path.join(runtime.directory, "selection-only.mkv");
-  if (subrip) {
+  if (webmScale) {
+    report.scope = "Explicit VP8/Opus MKV to WebM; single direct browser diagnostic, not HEVC or a release limit.";
+    for (const file of ["scripts/lib/check-webm-scale.mjs", "scripts/lib/bounded-native-lines.mjs",
+      "scripts/lib/select-owned-local-browser-file.mjs", "lib/media-source-inspection.ts",
+      "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm",
+      "workers/random-access-destination.ts", "lib/staged-worker-coordinator.ts"])
+      report.sourcePins[file] = sha(await readFile(path.join(root, file)));
+    report.fixture = await prepareWebmScale(runtime, webmScale);
+    report.preLaunch = await inspectStressHostMemory();
+    assert.ok(report.preLaunch.safeToStart);
+  } else if (subrip) {
     for (const file of ["scripts/lib/check-original-subrip.mjs", "scripts/lib/bounded-native-lines.mjs",
       "workers/mkv-subrip.ts", "workers/mkv-input-reader-lifecycle.ts", "lib/timed-text-qualification.ts",
       "lib/browser-capabilities.ts", "lib/media-source-inspection.ts", "workers/random-access-destination.ts"])
@@ -284,7 +297,7 @@ try {
     // or choosing between baselines. Stop at the first stable window.
     if (report.isoRecovery) report.blankTimeoutMs = 90000;
     report.blank = await settleTree(drain, samples, report.blankTimeoutMs);
-    if (journaled || hevcSeries || fullM4a || runMov) {
+    if (journaled || hevcSeries || fullM4a || runMov || webmScale) {
       const script = "scripts/lib/chromium-burst-role-witness.mjs";
       report.sourcePins[script] = sha(await readFile(path.join(root, script)));
       try {
@@ -308,7 +321,10 @@ try {
       await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
       assert.equal(await page.evaluate(() => typeof window.__WITHIN_AUDIO_VALIDATION_CHUNK__), "function");
       assert.equal(await page.evaluate(() => crossOriginIsolated), true);
-      if (hevcMov) {
+      if (webmScale) {
+        await checkWebmScale({ page, profile, report, samples, drain, runtime });
+        report.status = "passed-webm-scale-" + webmScale;
+      } else if (hevcMov) {
         if (hevcSeries) await checkHevcMovRepeats({ page, profile, report, samples, drain, original, baseURL: server.baseURL },
           hevcSeries === "recovery");
         else await checkOriginalHevcMov({ runtime, page, profile, report, samples, drain, original, journal });
@@ -514,6 +530,7 @@ finally {
   } catch (error) { report.failures.push(String(error)); process.exitCode = 1; }
   if (report.failures.length) report.status = isoAac ? "failed-mkv-iso-aac" : videoFlac ? "failed-private-video-flac" : subrip ? "failed-mkv-subrip-" + subrip : mpeg4 ? "failed-private-mkv-mpeg4-aac" : fullM4a ? "failed-m4a-original" : mediaBatch ? "failed-media-batch" : elementary ? "failed-elementary-video" : runMov ? "failed-original-mov-diagnostic" : "failed-publication-ui-check";
   if (hevcMov && report.failures.length) report.status = "failed-private-hevc-mov";
+  if (webmScale && report.failures.length) report.status = "failed-webm-scale-" + webmScale;
   report.finishedAt = new Date().toISOString();
   const file = path.join(root, "evidence", stamp + suffix + ".json"); await writeFile(file, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
   console.log(JSON.stringify({ path: path.relative(root, file), status: report.status, failures: report.failures }));

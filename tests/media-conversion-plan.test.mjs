@@ -276,7 +276,7 @@ test("automatic fallback never selects a private or pending encoding candidate e
   const candidate = privateQualificationProfiles.find(profile => profile.id === "mkv-to-mp4-mpeg2"); assert.ok(candidate);
   for (const unpublished of [candidate, { ...candidate, public: true }, { ...candidate, automatedTestStatus: "passed" }]) {
     const selected = profile("mkv-to-mp4"), source = inspection([stream("video", "VP9"), stream("audio", "AAC")]);
-    const result = selectAutomaticMediaProfile(selected, [unpublished], source);
+    const result = selectAutomaticMediaProfile(selected, [unpublished], source, 65536);
     assert.equal(result.changed, false); assert.equal(result.profile.id, selected.id);
   }
 });
@@ -943,6 +943,7 @@ test("automatic generic WebM selection prefers compatible copy but respects an e
     profile("mkv-to-webm"),
     candidates,
     source,
+    65536,
   );
   assert.equal(automatic.changed, true);
   assert.equal(automatic.profile.id, "mkv-to-webm-av1");
@@ -953,6 +954,7 @@ test("automatic generic WebM selection prefers compatible copy but respects an e
     profile("mkv-to-webm-vp9"),
     candidates,
     source,
+    65536,
   );
   assert.equal(explicit.changed, false);
   assert.equal(explicit.profile.id, "mkv-to-webm-vp9");
@@ -964,6 +966,7 @@ test("automatic media selection keeps a standards-compliant stream copy", () => 
     selected,
     conversionProfiles.filter((candidate) => candidate.input === "mkv"),
     inspection([stream("video", "H.264/AVC"), stream("audio", "AAC")]),
+    65536,
   );
   assert.equal(choice.changed, false);
   assert.equal(choice.profile.id, "mkv-to-mp4");
@@ -978,6 +981,7 @@ test("automatic media selection falls back from incompatible MP4 copy to certifi
     profile("mkv-to-mp4"),
     conversionProfiles.filter((candidate) => candidate.input === "mkv"),
     inspection([stream("video", "MPEG-2 Video"), stream("audio", "AAC")]),
+    65536,
   );
   assert.equal(choice.changed, true);
   assert.equal(choice.profile.id, "mkv-to-mp4-mpeg4");
@@ -993,6 +997,7 @@ test("automatic media selection falls back from incompatible AV1 copy to VP8", (
     profile("mkv-to-webm-av1"),
     conversionProfiles.filter((candidate) => candidate.input === "mkv"),
     inspection([stream("video", "HEVC"), stream("audio", "AAC")]),
+    65536,
   );
   assert.equal(choice.changed, true);
   assert.equal(choice.profile.id, "mkv-to-webm");
@@ -1004,11 +1009,34 @@ test("automatic media selection does not choose an uncertified decoder", () => {
     profile("mkv-to-mp4"),
     conversionProfiles.filter((candidate) => candidate.input === "mkv"),
     inspection([stream("video", "VP9"), stream("audio", "Opus")]),
+    65536,
   );
   assert.equal(choice.changed, false);
   assert.equal(choice.profile.id, "mkv-to-mp4");
   assert.ok(choice.plan.blockingReasons.length > 0);
 });
+
+for (const input of ["mkv", "mp4"]) {
+  test(input + " → WebM checks the file size in both directions, including the exact maximum", () => {
+    const all = publicProfilesFor(input);
+    const encoder = profile(input + "-to-webm"), copy = profile(input + "-to-webm-av1");
+    const compatible = inspection([stream("video", "VP9"), stream("audio", "Opus")]);
+    const other = inspection([stream("video", "HEVC"), stream("audio", "AAC")]);
+    for (const [requested, alternative, source] of [[encoder, copy, compatible], [copy, encoder, other]]) {
+      const select = bytes => selectAutomaticMediaProfile(requested, all, source, bytes);
+      assert.equal(select(alternative.maxTestedBytes).profile.id, alternative.id);
+      for (const bytes of [undefined, 0, NaN, -1, 1.5, alternative.maxTestedBytes + 1, 9_510_000_000]) {
+        const result = select(bytes);
+        assert.equal(result.changed, false);
+        assert.equal(result.profile.id, requested.id);
+        assert.match(result.reason, /not been verified|No compatible/);
+        assert.ok(result.plan.blockingReasons.length);
+      }
+      const held = { ...alternative, publicationHold: { title: "withheld" } };
+      assert.equal(selectAutomaticMediaProfile(requested, [held], source, 1).changed, false);
+    }
+  });
+}
 
 test("automatic selection inventories every current copy-plus-encode destination family", () => {
   const families = new Map();

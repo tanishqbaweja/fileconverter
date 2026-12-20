@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>WebM • Size comparison</title>
+<style>body{font:16px/1.55 system-ui;color:#153641;max-width:84rem;margin:3vw auto;padding:1rem}
+a{color:#055f5a}h1{line-height:1.12}p{max-width:90ch}div{overflow:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:.65rem;border-bottom:1px solid #d0dadc;white-space:nowrap}
+th:first-child{text-align:left}meter{display:block;width:100%;min-width:6rem}.over{color:#a12216;font-weight:700}</style><main>
+<small>MKV to WebM • VP8 + Opus • headless Chrome • one diagnostic per size. No HEVC, re-encode or release claim.</small><h1>Does memory stay flat as files grow?</h1>
+<p>Browser worker time excludes input generation and independent validation. Only validated saves have output sizes and decimal MB/s.
+One result per size cannot establish repeatability.</p>
+<div><table><thead><tr><th>Input bytes</th><th>Result</th><th>Output bytes</th><th>Worker s</th>
+<th>MB/s</th><th>Peak Δ MiB</th><th>Cleanup Δ MiB</th><th>Valid / missing</th></tr></thead>
+<tbody><tr><th><a href="2026-12-20T20-59-51-016Z-webm-scale-control.json">265,064,448</a></th><td>Saved · comparison corrected offline</td>
+  <td>265,063,667</td><td>8.272</td>
+  <td><meter min="0" max="100" value="32.04324520356508"></meter> 32.043</td>
+  <td class=""><meter min="0" max="320" value="173.59375"></meter> 173.594</td>
+  <td>3.184</td><td>79 / 0</td></tr>
+<tr><th><a href="2026-12-20T21-02-46-104Z-webm-scale-5gb.json">5,376,999,627</a></th><td>Failed · not a verified save</td>
+  <td>—</td><td>142.399</td>
+  <td>—</td>
+  <td class="over"><meter min="0" max="320" value="265.31640625"></meter> 265.316</td>
+  <td>28.973</td><td>1303 / 0</td></tr></tbody></table></div>
+<p>Peak Δ = maximum private memory across all Chrome processes at the same instant during conversion minus the stable blank baseline (limit 250 MiB).
+Cleanup Δ uses loaded idle instead (limit 96 MiB). If a job is stopped at the cutoff, the recorded peak through the cutoff is a lower bound.</p>
+<p>For the 5.38 GB input, Chrome cancelled after 3,629,961,720 bytes of reported output. At the cutoff the on-device model service used 135.098 MiB, already included above. During shutdown its own peak rose to 271.969 MiB. A missing later reading was not counted as zero. No partial file survived.</p>
+<p>The first file was saved but its original report failed on omitted versus empty video tag dictionaries. The replay treats those as identical only when no tags were returned. Packet payloads, clocks, decoded frames, PCM, language and dispositions still must match.</p>
+<p><a href="2026-12-20T21-02-46-104Z-webm-scale-5gb-comparison.json">Measurements</a> · <a href="2026-12-20T21-02-46-104Z-webm-scale-5gb-comparison.csv">CSV</a></p></main></html>

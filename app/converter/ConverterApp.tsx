@@ -568,9 +568,9 @@ export function ConverterApp() {
   // replaces the latest selection when the worker eventually replies.
   const automaticRoute = useMemo(
     () => requestedRoute.automatic && requestedProfile && sourceMediaInspection && batchFiles.length === 1
-      ? selectAutomaticMediaProfile(requestedProfile, profiles, sourceMediaInspection)
+      ? selectAutomaticMediaProfile(requestedProfile, profiles, sourceMediaInspection, batchFiles[0].size)
       : null,
-    [batchFiles.length, profiles, requestedProfile, requestedRoute.automatic, sourceMediaInspection],
+    [batchFiles, profiles, requestedProfile, requestedRoute.automatic, sourceMediaInspection],
   );
   const selectedProfile = automaticRoute?.profile ?? requestedProfile;
   const profileId = selectedProfile?.id ?? null;
