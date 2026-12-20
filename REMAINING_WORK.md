@@ -1,5 +1,10 @@
 # Remaining work audit
 
+2026-12-20 UTC M-03/M-04 — [build 50643439849](https://github.com/tanishqbaweja/fileconverter/actions/runs/50643439849)
+passed three wrapper tests and SDK installation, failed the FFmpeg configure
+C executable probe. No artifact or conversion. Cleanup succeeded. Select
+cross-compilation explicitly and capture the failing configure command tail.
+
 2026-12-20 UTC M-03/M-04/P-08 — the current MKV → MPEG-4 Part 2 MP4
 fallback re-encodes picture but drops **all** audio. Started a separate
 private native build for H.264/HEVC with copied AAC, based on the existing

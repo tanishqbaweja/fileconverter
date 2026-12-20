@@ -41,6 +41,7 @@ await writeFile(muxPath, mov.generated);
 await writeFile(path.join(ff, "specialist.c"), wrapper, { flag: "wx" });
 const config = [
   "--cc=emcc", "--cxx=em++", "--ar=emar", "--ranlib=emranlib", "--nm=emnm", "--arch=wasm", "--target-os=none",
+  "--enable-cross-compile",
   "--disable-everything", "--disable-autodetect", "--disable-programs", "--disable-doc", "--disable-debug", "--disable-network",
   "--disable-devices", "--disable-avdevice", "--disable-avfilter", "--enable-avformat", "--enable-avcodec",
   "--enable-avutil", "--enable-swscale", "--enable-swresample", "--enable-demuxer=matroska", "--enable-decoder=h264,hevc,aac",
@@ -48,7 +49,13 @@ const config = [
   "--disable-pthreads", "--disable-w32threads", "--disable-os2threads", "--disable-asm", "--disable-runtime-cpudetect",
   "--disable-iconv", "--disable-zlib", "--disable-bzlib", "--disable-lzma", "--extra-cflags=-O3 -fno-math-errno -msimd128", "--extra-ldflags=-O3",
 ];
-await run("emconfigure", ["./configure", ...config], ff);
+try {
+  await run("emconfigure", ["./configure", ...config], ff);
+} catch (error) {
+  const log = await readFile(path.join(ff, "ffbuild/config.log"), "utf8").catch(() => "");
+  console.error(log.slice(-4096));
+  throw error;
+}
 const libraries = ["avformat", "avcodec", "swresample", "swscale", "avutil"].map(name => "lib" + name + "/lib" + name + ".a");
 await run("emmake", ["make", "-j4", ...libraries], ff);
 const link = ["specialist.c", "-I.", "-DWITHIN_VIDEO_THREADS=1", ...libraries,
