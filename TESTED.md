@@ -1,5 +1,29 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **Private software-preferred H.264 encoder, rejected**.
+[Comparison](evidence/2026-12-20T21-30-06-833Z-software-avc-comparison.html) · [JSON](evidence/2026-12-20T21-30-06-833Z-software-avc-comparison.json)
+· [CSV](evidence/2026-12-20T21-30-06-833Z-software-avc-comparison.csv). Chrome 159 headless. All runs use
+the same 166,717,440 B generated I420 source and actual direct stream
+writer with a local handle adapter. Not the full movie or a muxed output.
+One frame in flight, ≤1 MiB encoded slot, one ≤256 KiB write.
+216 frames across three independently decoded streams; zero missing
+active samples. No generated media, sessions or profiles retained.
+
+| Mode | Target | Worker | SSIM | Incremental peak | Cleanup above idle |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Realtime | 2 Mb/s | 2.137 s | 0.960971 | 181.223 MiB | −19.320 MiB |
+| Quality | 2 Mb/s | 1.459 s | 0.960935 | 115.531 MiB | −9.234 MiB |
+| Quality | 4 Mb/s | 1.414 s | 0.971118 | 98.031 MiB | 22.559 MiB |
+
+The first validator rejected a noninteger rate. Replay uses exact
+bits / 3 s; all rates meet ±15%, no SSIM reaches 0.98. The two
+quality-mode runs also inserted missing clock metadata. The last
+run's independent SPS trace shows progressive 1/48 ticks and fixed
+frame rate. All 72 packet durations equal 50,000/1,200,000 seconds;
+keyframes at 0 and 48. The raw stream's aggregate 48/1 and 25/1
+fields still fail the standalone check. These are not matched-build
+speed or full-source results. `node --test tests/avc-encoder-evidence.test.mjs`.
+
 2026-12-20 UTC **MKV → WebM copy: 5.38 GB rejected**.
 [Comparison](evidence/2026-12-20T21-02-46-104Z-webm-scale-5gb-comparison.html) · [Measurements](evidence/2026-12-20T21-02-46-104Z-webm-scale-5gb-comparison.json)
 · [CSV](evidence/2026-12-20T21-02-46-104Z-webm-scale-5gb-comparison.csv). Real 1280×720 VP8 + Opus Matroska, Chrome

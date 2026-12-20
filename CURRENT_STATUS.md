@@ -4,6 +4,19 @@ Updated 2026-12-20 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Private H.264 encoding • real output, picture quality failed
+
+[Three runs](evidence/2026-12-20T21-30-06-833Z-software-avc-comparison.html) · [4 Mb/s detail](evidence/2026-12-20T21-30-06-833Z-software-avc.json).
+Chrome 159, WebCodecs with a software preference, 72 generated I420
+frames each. 1920×804, 24 fps. Only the final run checked all packet
+durations and the sequence header independently: 24 fps, but raw probe
+summary fields conflict. Best SSIM 0.971118 (minimum 0.98). No new
+public route. Replay `node scripts/report-software-avc.mjs --check`.
+Do not run these settings again or scale them to the full original.
+This rules out this encoder configuration at the tested bitrates,
+not H.264 packet copy. No HEVC decode, muxing, audio, accelerator proof
+or large-file memory claim. The Chrome service problem below still stands.
+
 ## MKV → WebM copy • size guard, not large-file acceptance
 
 [Size comparison](evidence/2026-12-20T21-02-46-104Z-webm-scale-5gb-comparison.html) · [Picker and worker](evidence/2026-12-20T21-15-48-499Z-mkv-publication-ui.json).

@@ -1,0 +1,56 @@
+{
+  "scope": "Private software-preferred AVC • Chrome 159 headless • 72 generated I420 frames, 1920×804 at 24 fps. Not a movie conversion.",
+  "results": [
+    {
+      "file": "evidence/2026-12-20T21-23-39-287Z-software-avc.json",
+      "mode": "realtime",
+      "target": 2000000,
+      "actual": 1995901.3333333333,
+      "within": true,
+      "ssim": 0.960971,
+      "quality": false,
+      "aggregateClock": false,
+      "packetClock": null,
+      "elapsedMs": 2136.890000015497,
+      "bytes": 748463,
+      "peakMiB": 181.22265625,
+      "valid": 23,
+      "cleanupMiB": -19.3203125,
+      "status": "failed-software-avc"
+    },
+    {
+      "file": "evidence/2026-12-20T21-27-20-204Z-software-avc.json",
+      "mode": "quality",
+      "target": 2000000,
+      "actual": 1998258.6666666667,
+      "within": true,
+      "ssim": 0.960935,
+      "quality": false,
+      "aggregateClock": false,
+      "packetClock": null,
+      "elapsedMs": 1459.0649999976158,
+      "bytes": 749347,
+      "peakMiB": 115.53125,
+      "valid": 16,
+      "cleanupMiB": -9.234375,
+      "status": "failed-software-avc"
+    },
+    {
+      "file": "evidence/2026-12-20T21-30-06-833Z-software-avc.json",
+      "mode": "quality",
+      "target": 4000000,
+      "actual": 3993264,
+      "within": true,
+      "ssim": 0.971118,
+      "quality": false,
+      "aggregateClock": false,
+      "packetClock": 24,
+      "elapsedMs": 1413.7300000190735,
+      "bytes": 1497474,
+      "peakMiB": 98.03125,
+      "valid": 16,
+      "cleanupMiB": 22.55859375,
+      "status": "failed-software-avc"
+    }
+  ]
+}

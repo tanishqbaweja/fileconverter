@@ -65,11 +65,11 @@ function topLevelConstContainers(tree) {
 }
 
 test("every worker module has an explicit cross-job retained-state contract", () => {
-  // Include the JS bridge too: the private addition is six TS modules plus one
-  // MJS factory, not six new persistent message loops. This list fails closed.
+  // Include the private JS factories too. The AVC factory and clock have
+  // no module-level job state or persistent message loops.
   assert.deepEqual(workerFiles, [
     "apng-conversion.ts", "archive-conversion.ts", "archive-to-sevenzip-conversion.ts",
-    "avif-conversion.ts", "avif-encoding.ts", "bmp-decoding.ts", "bzip2-compression.ts",
+    "avc-encoder-clock.ts", "avif-conversion.ts", "avif-encoding.ts", "bmp-decoding.ts", "bzip2-compression.ts",
     "compressed-tar-conversion.ts", "compressed-tar-transcode.ts", "conversion.worker.ts", "delimited-record-parser.ts",
     "direct-file-writer.worker.ts", "direct-writer-protocol.ts", "document-conversion.ts",
     "docx-colors.ts", "docx-conversion.ts", "docx-html-conversion.ts", "docx-hyperlinks.ts", "docx-numbering.ts", "docx-outline.ts", "docx-table-style.ts", "epub-conversion.ts", "gif-conversion.ts", "hevc-elementary-output.ts", "iso-timed-text-webvtt.ts",
@@ -80,7 +80,7 @@ test("every worker module has an explicit cross-job retained-state contract", ()
     "random-access-destination.ts",
     "rgba-png-stream.ts", "sevenzip-conversion.ts", "staged-save-runtime.ts", "staged-save.worker.ts",
     "tar-stream-validator.ts", "tiff-conversion.ts", "vpx-core-loader.ts", "wasm-metrics.ts", "wasm-stream-io.ts",
-    "webcodecs-vp9-bridge.mjs", "webcodecs-vp9-core.ts", "webcodecs-vp9-isolated.ts",
+    "webcodecs-avc-bridge.mjs", "webcodecs-vp9-bridge.mjs", "webcodecs-vp9-core.ts", "webcodecs-vp9-isolated.ts",
     "webcodecs-vp9-isolated.worker.ts", "webcodecs-vp9-optional.ts", "webcodecs-vp9-qualification.worker.ts",
     "webcodecs-vp9-worker-protocol.ts", "webp-animation.ts", "xlsx-conversion.ts", "xml-conversion.ts",
     "xz-compression.ts", "zip-compressed-tar-conversion.ts",
@@ -96,6 +96,10 @@ test("every worker module has an explicit cross-job retained-state contract", ()
   assert.ok(workerFiles.includes("vpx-core-loader.ts"));
   assert.ok(workerFiles.includes("mpeg2-split-runtime.ts"));
   assert.ok(workerFiles.includes("mpeg2-core-loader.ts"));
+  for (const name of ["webcodecs-avc-bridge.mjs", "avc-encoder-clock.ts"]) {
+    assert.doesNotMatch(source("workers/" + name), /onmessage|postMessage|addEventListener\(["']message/);
+    assert.doesNotMatch(source("workers/conversion.worker.ts"), /webcodecs-avc-bridge|avc-encoder-clock/);
+  }
   const expectedMutable = new Map([
     ["staged-save.worker.ts", ["active", "cancelled"]],
     ["webcodecs-vp9-isolated.worker.ts", ["running"]],

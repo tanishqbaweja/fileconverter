@@ -21,6 +21,7 @@ import { checkedOriginal, checkProtectedMov, settleTree } from "./lib/protected-
 import { checkElementaryVideo, prepareElementaryVideo } from "./lib/check-elementary-video.mjs";
 import { checkMediaBatch, prepareMediaBatch } from "./lib/check-media-batch.mjs";
 import { checkWebmScale, prepareWebmScale } from "./lib/check-webm-scale.mjs";
+import { checkAvc, stageAvc, verifyAvc } from "./lib/check-avc-frame-feed.mjs";
 import { checkIsoAac, prepareIsoAac } from "./lib/check-mkv-iso-aac.mjs";
 import { prepareOfflineClock } from "./lib/iso-clock-offline.mjs";
 import { hevcMovQuery, isoQuery, stageIsoClock, verifyIsoClock } from "./lib/stage-mkv-iso-clock.mjs";
@@ -66,14 +67,15 @@ const isoOffline = process.argv[2] === "--iso-clock-offline";
 const isoReference = /^--iso-clock-recovery=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
 const isoStress = isoReference ? "recovery" : /^--iso-clock-(stress|fresh)$/.exec(process.argv[2] ?? "")?.[1];
 const isoClock = isoOffline || !!isoStress || isoVariable || process.argv[2] === "--iso-clock";
-const privateSite = mpeg4 || videoFlac || hevcMov;
+const avc = /^--software-avc-(quality|realtime)(?:-4m)?$/.exec(process.argv[2] ?? "")?.[1];
+const privateSite = mpeg4 || videoFlac || hevcMov || avc;
 const isoAac = isoClock || process.argv[2] === "--iso-aac";
 const webmScale = /^--webm-scale-(control|5gb)$/.exec(process.argv[2] ?? "")?.[1];
 if (webmScale && (conversionProfiles.find(p => p.id === "mkv-to-webm-av1" && isPublishedProfile(p))?.maxTestedBytes ?? 0)
     < (webmScale === "5gb" ? 5376999627 : 265064448))
   throw new Error("Both large MKV to WebM fixtures exceed the enforced copy limit. Replay scripts/report-webm-scale.mjs --check. Do not repeat revision 6772dccd.");
-const videoCheck = hevcMov || isoAac || videoFlac || elementary || mediaBatch || mpeg4 || !!subrip || !!webmScale;
-const suffix = webmScale ? "-webm-scale-" + webmScale :
+const videoCheck = avc || hevcMov || isoAac || videoFlac || elementary || mediaBatch || mpeg4 || !!subrip || !!webmScale;
+const suffix = avc ? "-software-avc" : webmScale ? "-webm-scale-" + webmScale :
   isoAac ? "-mkv-iso-aac" : originalFlac ? "-video-flac-original" : videoFlac ? "-video-flac" : subrip ? "-mkv-subrip-" + subrip : fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
   hevcMov ? "-mkv-hevc-mov" + (hevcSeries ? "-" + hevcSeries : "") : longVideo ? "-mkv-mpeg4-original" : mpeg4 ? "-mkv-mpeg4-aac-" + (mpeg4Recovery ? "recovery-" : "") + decisions :
   m4a ? "-m4a-batch" : mediaBatch ? "-media-batch" : elementary ? "-elementary-video" : runMov ? "-mkv-original-mov" : "-mkv-publication-ui";
@@ -138,7 +140,16 @@ try {
   report.browser = await inspectInstalledChromePin(); runtime = await createOwnedRuntimeScratch(privateSite ? "mkv-static-delivery-" : "mkv-publication-check-");
   report.runtime = runtime.directory;
   const fixture = path.join(runtime.directory, "selection-only.mkv");
-  if (webmScale) {
+  if (avc) {
+    report.avcMode = avc;
+    report.avcBitrate = process.argv[2].endsWith("-4m") ? 4000000 : 2000000;
+    report.scope = "Software-preferred WebCodecs H.264 encoder alone. 72 generated I420 frames. No MKV decode, audio, container or release acceptance.";
+    for (const file of ["scripts/lib/check-avc-frame-feed.mjs", "scripts/lib/avc-frame-feed.worker.mjs",
+      "lib/elementary-video-inspection.ts", "workers/avc-encoder-clock.ts",
+      "workers/webcodecs-avc-bridge.mjs", "workers/random-access-destination.ts", "lib/media-conversion-options.ts"])
+      report.sourcePins[file] = sha(await readFile(path.join(root, file)));
+    report.staged = await stageAvc(root, runtime);
+  } else if (webmScale) {
     report.scope = "Explicit VP8/Opus MKV to WebM; single direct browser diagnostic, not HEVC or a release limit.";
     for (const file of ["scripts/lib/check-webm-scale.mjs", "scripts/lib/bounded-native-lines.mjs",
       "scripts/lib/select-owned-local-browser-file.mjs", "lib/media-source-inspection.ts",
@@ -252,7 +263,7 @@ try {
   server = await startOwnedProductionTestServer({ root, directory: runtime.directory, env: runtime.env, port: await port(), useOwnedMkvPackage: privateSite });
   report.serverLaunch = server.launchRecord;
   if (privateSite || isoClock) {
-    report.served = await (isoClock || hevcMov ? verifyIsoClock : videoFlac ? verifyVideoFlac : verifyMpeg4)(server.baseURL, report.staged);
+    report.served = await (avc ? verifyAvc : isoClock || hevcMov ? verifyIsoClock : videoFlac ? verifyVideoFlac : verifyMpeg4)(server.baseURL, report.staged);
     report.engineRequests = [];
   }
   const profile = path.join(runtime.directory, "profile");
@@ -326,7 +337,11 @@ try {
       await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
       assert.equal(await page.evaluate(() => typeof window.__WITHIN_AUDIO_VALIDATION_CHUNK__), "function");
       assert.equal(await page.evaluate(() => crossOriginIsolated), true);
-      if (webmScale) {
+      if (avc) {
+        await checkAvc({ page, profile, report, samples, drain, runtime });
+        for (const asset of report.served) assert.ok(report.engineRequests.includes("/" + asset.relative));
+        report.status = report.avc.result.encoded ? "passed-avc-encoder-only" : "unsupported-software-avc";
+      } else if (webmScale) {
         await checkWebmScale({ page, profile, report, samples, drain, runtime });
         report.status = "passed-webm-scale-" + webmScale;
       } else if (hevcMov) {
@@ -561,6 +576,7 @@ finally {
   if (report.failures.length) report.status = isoAac ? "failed-mkv-iso-aac" : videoFlac ? "failed-private-video-flac" : subrip ? "failed-mkv-subrip-" + subrip : mpeg4 ? "failed-private-mkv-mpeg4-aac" : fullM4a ? "failed-m4a-original" : mediaBatch ? "failed-media-batch" : elementary ? "failed-elementary-video" : runMov ? "failed-original-mov-diagnostic" : "failed-publication-ui-check";
   if (hevcMov && report.failures.length) report.status = "failed-private-hevc-mov";
   if (webmScale && report.failures.length) report.status = "failed-webm-scale-" + webmScale;
+  if (avc && report.failures.length) report.status = "failed-software-avc";
   report.finishedAt = new Date().toISOString();
   const file = path.join(root, "evidence", stamp + suffix + ".json"); await writeFile(file, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
   console.log(JSON.stringify({ path: path.relative(root, file), status: report.status, failures: report.failures }));

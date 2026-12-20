@@ -1,0 +1,4 @@
+file,mode,target,actual,within,ssim,quality,aggregateClock,packetClock,elapsedMs,bytes,peakMiB,valid,cleanupMiB,status
+evidence/2026-12-20T21-23-39-287Z-software-avc.json,realtime,2000000,1995901.3333333333,true,0.960971,false,false,,2136.890000015497,748463,181.22265625,23,-19.3203125,failed-software-avc
+evidence/2026-12-20T21-27-20-204Z-software-avc.json,quality,2000000,1998258.6666666667,true,0.960935,false,false,,1459.0649999976158,749347,115.53125,16,-9.234375,failed-software-avc
+evidence/2026-12-20T21-30-06-833Z-software-avc.json,quality,4000000,3993264,true,0.971118,false,false,24,1413.7300000190735,1497474,98.03125,16,22.55859375,failed-software-avc

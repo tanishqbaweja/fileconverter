@@ -54,7 +54,7 @@ function bits(data: Uint8Array, escaped = false) {
     check(value <= maximum);
     return value;
   }
-  return { read, ue, marker: () => check(read(1) === 1) };
+  return { read, ue, marker: () => check(read(1) === 1), bytes, position: () => position };
 }
 
 function size(width: number, height: number, frameRate: number | null = null): VideoHeader {
@@ -89,8 +89,11 @@ function hevcSps(payload: Uint8Array): VideoHeader {
   return size(width, height);
 }
 
-function avcSps(payload: Uint8Array): VideoHeader {
-  const { read, ue } = bits(payload, true);
+// Also used on the browser encoder's own SPS. Retain the bit position of
+// the timing flag so that an output adapter need not duplicate this parser.
+export function inspectAvcSps(payload: Uint8Array) {
+  const reader = bits(payload, true);
+  const { read, ue } = reader;
   const profile = read(8);
   check((read(8) & 3) === 0);
   read(8);
@@ -133,24 +136,26 @@ function avcSps(payload: Uint8Array): VideoHeader {
     height -= (ue() + ue()) * (chroma === 1 ? 2 : 1) * (2 - frameOnly);
   }
   let rate: number | null = null;
+  let timingBit: number | null = null;
   if (read(1)) { // VUI: report only an explicitly fixed progressive cadence.
     if (read(1) && read(8) === 255) read(32);
     if (read(1)) read(1);
     if (read(1)) { read(4); if (read(1)) read(24); }
     if (read(1)) { ue(5); ue(5); }
+    timingBit = reader.position();
     if (read(1)) {
       const units = read(32), scale = read(32), fixed = read(1);
       if (frameOnly && fixed && units && scale) rate = scale / (2 * units);
     }
   }
-  return size(width, height, rate);
+  return { header: size(width, height, rate), profile, frameOnly, timingBit, reader };
 }
 
 export function annexBHeader(bytes: Uint8Array, format: "h264" | "hevc"): VideoHeader | null {
   try {
     for (const unit of units(bytes.subarray(0, MAX_ELEMENTARY_HEADER_BYTES))) {
       if (format === "h264" && (unit[0] & 0x9f) === 7 && (unit[0] & 0x60))
-        return avcSps(unit.subarray(1));
+        return inspectAvcSps(unit.subarray(1)).header;
       // Base-layer HEVC sequence parameter set, temporal_id_plus1 = 1.
       if (format === "hevc" && unit[0] === 0x42 && unit[1] === 1)
         return hevcSps(unit.subarray(2));
