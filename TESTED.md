@@ -1,5 +1,38 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **18 CPU jobs at 6ffb10c2**. [Original results](evidence/2026-12-20T12-56-36-813Z-colab-cpu-jobs.json)
+and [reconciliation](evidence/2026-12-20-colab-browser-reconciliation.json).
+17 results, 10 strict green jobs. Six remux partitions passed 554/554,
+2,570.75 s aggregate browser duration within a 555.25 s window. All 22
+privacy/offline tests passed. Streaming ran 244 times for 238 unique titles;
+the four jobs correctly failed the partition check. Replayed inventory
+and verified corrected exact filters locally. Job 11 lacked a CLI result.
+Job 18 required branded Chrome. Both covered locally below. Missing bsdtar
+and timeouts: rechecked only ten image failures on the original accounts;
+eight passed after adding libarchive-tools. The remaining two JPEG XL timeouts
+passed unchanged on Windows in 34 s. 981 Colab + 25 local-only distinct
+passes. No GPUs requested. All owned sessions absent in post-checks.
+
+2026-12-20 UTC **Colab CPU fixture reproduction**. Stock Ubuntu FFmpeg
+6.1.1 generated the right two-loop length but a different SHA; stopped
+before scaling. Building the exact native generator revision
+`7e3781e3ca8a9f5cc6ba14e05cc5fd12498bbaa9` on a fresh VM reproduced
+all 5,347,972,392 B in 93.351 s including hashing. The VM fetched a
+5,945,271 B public synthetic seed, never the protected original. Both
+sessions cleaned and stopped. [Receipt](evidence/2026-12-20-colab-mkv-source.json).
+Native generation only; no browser speed, quality or memory claim.
+
+Windows verification after the routing changes: production build, TypeScript,
+full lint, 19 release Wasm memory declarations and 402-profile evidence
+audit passed. Two outdated test expectations for the existing JSPI diagnostic
+guard and destination revision check failed in the first portable run.
+Updated the assertions to require the actual restrictions. All 3,255
+portable tests then passed (864 files, zero skipped). The 165 separate
+qualification files are not counted. Headless Chrome 159.0.8154.110:
+8/8 audio destination scopes with independent full decode and cleanup
+(13.5 s); 15/15 media options with backpressured 64 KiB validator transfer
+and streamed hashing (56.5 s). No memory acceptance inferred.
+
 2026-12-20 UTC **Large MKV decision, Chrome 159.0.8154.110 headless**.
 Both real browser MOV jobs used the complete 2,958,573,265 B original, a
 real selected test file handle, 256 KiB reads/writes, one outstanding write

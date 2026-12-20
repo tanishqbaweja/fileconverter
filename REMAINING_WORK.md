@@ -1,5 +1,13 @@
 # Remaining work audit
 
+2026-12-20 UTC T-07/U-05 — [18-job CPU report](evidence/2026-12-20-colab-browser-reconciliation.json).
+1,006 distinct functional checks have passing results across Colab and
+Windows, including 554 remux, 22 privacy/offline. No all-green Colab claim:
+25 local-only passes include 2 Linux timeouts. This does not certify the
+5.35 GB repeated Windows limit, every installed browser or manual coverage.
+Use the pinned synthetic fixture recipe and independent partitions for new
+work; do not repeat this matrix to qualify the rejected builds.
+
 2026-12-20 UTC P-05/P-06/M-03/M-04/T-07 — reject the current lossless MP4
 implementations and HEVC MKV → MOV, with exact reasons below. Do not replay
 unchanged repeat tests or switch Chromium brands for another attempt. The

@@ -737,6 +737,30 @@ the video start from 0 to 83 ms, omitted the 5,058-sample AAC trim and changed
 the forced disposition. The picker and per-file worker now block this case.
 See the [MOV validation and memory results](evidence/2026-12-20-mkv-original-mov.html).
 
+### Optional CPU-only Colab verification
+
+The [fixture generator](scripts/colab-mkv-fixture.py) runs in a fresh CPU
+runtime. It fetches the public synthetic seed, source-builds a minimal native
+FFmpeg at the Windows generator revision, checks both the seed and a short
+determinism probe, then generates, hashes and removes the 5.35 GB MKV. The
+[recorded SHA-256](evidence/2026-12-20-colab-mkv-source.json) matches the
+Windows input. This prepares test data only. It does not convert any user
+file or validate a browser's memory.
+
+For an independent functional check, run
+`colab run --timeout 1800 scripts/colab-browser.py <public-commit-sha> <job>`.
+Each job checks out the pinned public project on a fresh Linux CPU VM.
+Jobs: 1 planner, 2 privacy/offline, 3 static hosting and SVG publication,
+4–9 remux, 10–11 audio metadata, 12–15 streaming, 16–17 images, 18 media
+options. Use only authorized paid capacity within provider limits. The
+separate [batch launcher](scripts/run-colab-browser-jobs.mjs) is opt-in,
+requires exactly 18 funded profiles, never switches an assignment or
+retries on quota failure and does not request accelerators. The independent
+jobs share no files. No personal MKV, local checkout, Drive mount, tokens
+or API keys are passed to the runtimes. Only synthetic fixtures and code
+from the public revision are used. Check the result **and** session cleanup
+for every job. These are not Windows process-tree or manual picker tests.
+
 Known timing limitation: on a verified HEVC/AAC Matroska fixture, the current
 staged MKV-to-MP4 route copied every compressed packet but changed their
 presentation timestamps. Video moved 83 ms later; audio packet offsets varied

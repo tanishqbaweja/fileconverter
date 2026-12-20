@@ -4,6 +4,17 @@ Updated 2026-12-20 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## CPU verification — 1,006 distinct browser checks covered across platforms
+
+At `6ffb10c2`, 18 parallel CPU-only Colab jobs dispatched, 17 returned
+results, 10 passed strictly on the first run. All 554 remux and 22 privacy
+tests passed. After removing six duplicate executions, the initial run had
+973 distinct passes. Eight more passed on targeted Linux recovery, 25 on
+installed Windows Chrome only. [Reconciled report](evidence/2026-12-20-colab-browser-reconciliation.json).
+All owned sessions gone. Do not repeat the matrix for coverage. This is not
+a qualifying Windows stress run. The [pinned generator](evidence/2026-12-20-colab-mkv-source.json)
+reproduces the exact 5.35 GB input in a CPU VM without sharing the original.
+
 ## Large MKV release decision: reject the current MP4 builds and HEVC → MOV
 
 Do not repeat browser variants or tune tiny buffers on the same implementation.

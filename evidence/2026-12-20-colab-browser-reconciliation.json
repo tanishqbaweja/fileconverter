@@ -1,0 +1,264 @@
+{
+  "schemaVersion": 1,
+  "scope": "Functional browser coverage across two systems. Not a green single-platform run, release certification, headed/manual evidence or process-tree memory acceptance.",
+  "revision": "6ffb10c2457850e2c5a855ae37116efd58bcfbf4",
+  "initial": {
+    "file": "evidence/2026-12-20T12-56-36-813Z-colab-cpu-jobs.json",
+    "sha256": "75c85e6d05c7b3818362c37b98e73de1a0c200cf71f387fb8d630d36f6bbe9dd",
+    "jobsDispatched": 18,
+    "returnedResults": 17,
+    "strictPassJobs": 10,
+    "cliNoResult": [
+      11
+    ],
+    "reportedPassingExecutions": 979,
+    "duplicateExecutions": 6,
+    "uniquePassed": 973,
+    "remainingFailures": 25,
+    "missing": 8,
+    "ownSessionsReportedActiveAfterBatch": 0,
+    "profileSessionsChecked": 18,
+    "gpuRequested": false
+  },
+  "pilot": {
+    "first": "Web server command unavailable (exit 127); added node_modules/.bin to PATH.",
+    "second": "All four planner cases passed. Pilot excluded from totals."
+  },
+  "streaming": {
+    "inventorySha256": "7881cb46a25da3d1587a0a9f38852bbed4c0ae816895ec45acaeae873612740f",
+    "unique": 238,
+    "parts": [
+      {
+        "job": 12,
+        "assigned": 60,
+        "executed": 61,
+        "extra": [
+          "sevenzip-to-tar-gz propagates a nested output failure and cleans up"
+        ]
+      },
+      {
+        "job": 13,
+        "assigned": 60,
+        "executed": 61,
+        "extra": [
+          "sevenzip-to-tar-xz writes through the bounded direct-save worker"
+        ]
+      },
+      {
+        "job": 14,
+        "assigned": 59,
+        "executed": 60,
+        "extra": [
+          "sevenzip-to-tar-xz propagates a nested output failure and cleans up"
+        ]
+      },
+      {
+        "job": 15,
+        "assigned": 59,
+        "executed": 62,
+        "extra": [
+          "ASS output rejects invalid subtitle timing and deletes partial output",
+          "sevenzip-to-tar-bz2 writes through the bounded direct-save worker",
+          "sevenzip-to-tar-xz rejects traversal entries and deletes partial output"
+        ]
+      }
+    ],
+    "proof": "Replayed the initial suffix filters locally on the identical inventory and matched all four count totals. Each included its assigned subset. Fixed filename-anchored filter selects exactly 60,60,59,59; jobs 12–15 remain failed in the original batch for overlap."
+  },
+  "recovery": {
+    "colab": {
+      "launcherSha256": "e56f8008416d05d84da11827eef1b003d30003f885d9ea15c00396395b751007",
+      "condition": "Installed libarchive-tools in image VMs and retained existing timeouts. Retried only failed titles in their original partitions. Both session names absent in post-check.",
+      "jobs": [
+        {
+          "job": 16,
+          "revision": "6ffb10c2457850e2c5a855ae37116efd58bcfbf4",
+          "suite": "image-conversions",
+          "part": 1,
+          "parts": 2,
+          "os": "linux",
+          "cpuOnly": true,
+          "memoryAcceptance": false,
+          "status": "passed",
+          "phase": "browser",
+          "diskFree": 115550093312,
+          "node": "v24.7.0",
+          "wrangler": "4.152.0",
+          "recovery": [
+            "png-to-zip archives every frame with bounded timing metadata"
+          ],
+          "total": 153,
+          "selected": 1,
+          "inventorySha256": "2dba49b59a98bdc81b20937e8fd3cb537497777628d60e7b35558eab73de12b9",
+          "stats": {
+            "startTime": "2026-12-20T13:13:02.896Z",
+            "duration": 34779.386000000006,
+            "expected": 1,
+            "skipped": 0,
+            "unexpected": 0,
+            "flaky": 0
+          },
+          "errors": [],
+          "failed": [],
+          "scratchRemoved": true,
+          "seconds": 184.617,
+          "terminated": true
+        },
+        {
+          "job": 17,
+          "revision": "6ffb10c2457850e2c5a855ae37116efd58bcfbf4",
+          "suite": "image-conversions",
+          "part": 2,
+          "parts": 2,
+          "os": "linux",
+          "cpuOnly": true,
+          "memoryAcceptance": false,
+          "status": "failed",
+          "phase": "browser",
+          "diskFree": 115550097408,
+          "node": "v24.7.0",
+          "wrangler": "4.152.0",
+          "recovery": [
+            "GIF to JPEG XL preserves every frame, microsecond timing, and infinite looping",
+            "animated transparent WebP to AVIF preserves frames, timing, looping, and alpha",
+            "avif-to-zip archives every frame with bounded timing metadata",
+            "gif-to-zip archives every frame with bounded timing metadata",
+            "jxl-to-png from highres-pattern.jxl produces a bounded independently decodable image",
+            "jxl-to-zip archives every frame with bounded timing metadata",
+            "rejects unsafe multipage TIFF input unsafe-tiff-pages.tiff without retained output",
+            "tiff-to-zip archives every page with exact decoded pixels",
+            "webp-to-zip archives every frame with bounded timing metadata"
+          ],
+          "total": 153,
+          "selected": 9,
+          "inventorySha256": "2dba49b59a98bdc81b20937e8fd3cb537497777628d60e7b35558eab73de12b9",
+          "stderr": "",
+          "stats": {
+            "startTime": "2026-12-20T13:12:16.682Z",
+            "duration": 293153.734,
+            "expected": 7,
+            "skipped": 0,
+            "unexpected": 2,
+            "flaky": 0
+          },
+          "errors": [],
+          "failed": [
+            "jxl-to-png from highres-pattern.jxl produces a bounded independently decodable image",
+            "GIF to JPEG XL preserves every frame, microsecond timing, and infinite looping"
+          ],
+          "firstError": "Test timeout of 60000ms exceeded.",
+          "diagnostics": [
+            {
+              "title": "jxl-to-png from highres-pattern.jxl produces a bounded independently decodable image",
+              "errors": [
+                "Test timeout of 60000ms exceeded."
+              ]
+            },
+            {
+              "title": "GIF to JPEG XL preserves every frame, microsecond timing, and infinite looping",
+              "errors": [
+                "Test timeout of 60000ms exceeded."
+              ]
+            }
+          ],
+          "error": "Not all assigned tests passed exactly once",
+          "scratchRemoved": true,
+          "seconds": 408.596,
+          "terminated": true
+        }
+      ]
+    },
+    "windows": {
+      "browser": "Chrome 159.0.8154.110 headless",
+      "productionSourceRevision": "6ffb10c2457850e2c5a855ae37116efd58bcfbf4",
+      "evidence": "Local Playwright CLI summaries; no replacement of the Linux receipts. Production code unchanged. The media-options test harness changed to a bounded 64 KiB validation transport and streaming file hashing.",
+      "audioDestinationScopes": {
+        "passed": 8,
+        "seconds": 13.5,
+        "localProofHashes": [
+          {
+            "time": "2026-12-20T12:59:27.792Z",
+            "profile": "flac-to-ogg",
+            "passed": "passed-small-destination-scope-check",
+            "sha256": "4c21c44672b110b2aef3ce2f848a952b1ff9a657448012a79e9cb482552b5c17",
+            "complete": true
+          },
+          {
+            "time": "2026-12-20T12:59:29.931Z",
+            "profile": "flac-to-opus",
+            "passed": "passed-small-destination-scope-check",
+            "sha256": "0f0703d253e00576c201017fff0bf2aea69ede8d1e168c61110e7170e4d9d02b",
+            "complete": true
+          },
+          {
+            "time": "2026-12-20T12:59:31.762Z",
+            "profile": "m4a-to-ogg",
+            "passed": "passed-small-destination-scope-check",
+            "sha256": "8ea4dbfc508c4ad00f7e898166f30da089f11542b44a0bbb4e36d94849a70b80",
+            "complete": true
+          },
+          {
+            "time": "2026-12-20T12:59:32.990Z",
+            "profile": "m4a-to-opus",
+            "passed": "passed-small-destination-scope-check",
+            "sha256": "e80db92f9071aefcb26aa87157c0b3e954b3555cf8088fa52ff25831b28540e0",
+            "complete": true
+          },
+          {
+            "time": "2026-12-20T12:59:34.317Z",
+            "profile": "ogg-to-opus",
+            "passed": "passed-small-destination-scope-check",
+            "sha256": "c9c361905ec225671acb0275a584d41dc749a55a2fd35f288d2ffb03947729a0",
+            "complete": true
+          },
+          {
+            "time": "2026-12-20T12:59:35.684Z",
+            "profile": "opus-to-ogg",
+            "passed": "passed-small-destination-scope-check",
+            "sha256": "0df4791195ea2c357b58cbbdec6b25abebcdadfa4648109c08004d36041eb8a2",
+            "complete": true
+          },
+          {
+            "time": "2026-12-20T12:59:24.781Z",
+            "profile": "wav-to-ogg",
+            "passed": "passed-small-destination-scope-check",
+            "sha256": "36410b34c2c0894d3a7216552160a2b4ca5be9343415020b3896cf0cf171c5dc",
+            "complete": true
+          },
+          {
+            "time": "2026-12-20T12:59:26.127Z",
+            "profile": "wav-to-opus",
+            "passed": "passed-small-destination-scope-check",
+            "sha256": "6c6f4ed827748ddd007dd3463a5befe552c325acce92c6d5ba1333b2b99daf02",
+            "complete": true
+          }
+        ]
+      },
+      "mediaOptions": {
+        "passed": 15,
+        "seconds": 56.5,
+        "specSha256": "0b01f0ce6947d0051b1e43a24dd213b42c8844344c0b432ad061e2d35969ccb2"
+      },
+      "jpegXL": {
+        "passed": 2,
+        "seconds": 34,
+        "matchedTitles": [
+          "jxl-to-png from highres-pattern.jxl produces a bounded independently decodable image",
+          "GIF to JPEG XL preserves every frame, microsecond timing, and infinite looping"
+        ],
+        "unchangedTimeoutMs": 60000
+      },
+      "scratchRemoved": true
+    }
+  },
+  "totals": {
+    "uniqueBrowserTests": 1006,
+    "firstPassUnique": 973,
+    "recoveredInColab": 8,
+    "passedOnlyLocally": 25,
+    "distinctWithPassingResult": 1006,
+    "colabOnlyAllPassed": false,
+    "windowsOnlyAllPassed": false,
+    "wholeGoalComplete": false
+  }
+}

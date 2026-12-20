@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { execFile } from "node:child_process";
-import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
+import { mkdir, open, readFile, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 
@@ -99,24 +101,36 @@ async function copyAndDeleteSmallBrowserOutput(
   entryName: string,
   outputPath: string,
 ): Promise<void> {
-  const base64 = await page.evaluate(async (name) => {
+  // Independent validation only: pull one bounded slice after the preceding
+  // disk write has settled. Keep the File in its original browser realm.
+  const file = await page.evaluateHandle(async (name) => {
     const root = await navigator.storage.getDirectory();
-    try {
-      const file = await (await root.getFileHandle(name)).getFile();
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      let binary = "";
-      for (let offset = 0; offset < bytes.byteLength; offset += 16 * 1024) {
-        binary += String.fromCharCode(
-          ...bytes.subarray(offset, Math.min(offset + 16 * 1024, bytes.byteLength)),
-        );
-      }
-      return btoa(binary);
-    } finally {
-      await root.removeEntry(name).catch(() => {});
-    }
+    return (await root.getFileHandle(name)).getFile();
   }, entryName);
-  await mkdir(path.dirname(outputPath), { recursive: true });
-  await writeFile(outputPath, Buffer.from(base64, "base64"));
+  try {
+    const size = await file.evaluate(f => f.size);
+    expect(size).toBeGreaterThan(0);
+    await mkdir(path.dirname(outputPath), { recursive: true });
+    const output = await open(outputPath, "w");
+    try {
+      for (let offset = 0; offset < size; offset += 65536) {
+        const bytes = await file.evaluate(async (f, start) =>
+          Array.from(new Uint8Array(await f.slice(start, start + 65536).arrayBuffer())), offset);
+        expect(bytes.length).toBe(Math.min(size - offset, 65536));
+        const chunk = Buffer.from(bytes);
+        let used = 0;
+        while (used < chunk.length) {
+          const { bytesWritten } = await output.write(chunk, used, chunk.length - used);
+          if (!bytesWritten) throw new Error("Validation write made no progress");
+          used += bytesWritten;
+        }
+      }
+      expect((await output.stat()).size).toBe(size);
+    } finally { await output.close(); }
+  } finally {
+    await file.dispose();
+    await page.evaluate(async name => (await navigator.storage.getDirectory()).removeEntry(name), entryName);
+  }
 }
 
 async function probeVideo(outputPath: string) {
@@ -198,9 +212,7 @@ async function extractedArtworkSha256(inputPath: string): Promise<string> {
     ],
     { cwd: projectRoot, windowsHide: true, maxBuffer: 8 * 1024 * 1024 },
   );
-  const bytes = await readFile(extractionPath);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Buffer.from(digest).toString("hex");
+  return smallFixtureSha256(extractionPath);
 }
 
 async function copiedAudioPayloadSha256(inputPath: string): Promise<string> {
@@ -237,8 +249,9 @@ async function copiedStreamPayloadSha256(
 }
 
 async function smallFixtureSha256(inputPath: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", await readFile(inputPath));
-  return Buffer.from(digest).toString("hex");
+  const digest = createHash("sha256");
+  for await (const chunk of createReadStream(inputPath, { highWaterMark: 65536 })) digest.update(chunk);
+  return digest.digest("hex");
 }
 
 function median(values: readonly number[]): number {
@@ -969,25 +982,7 @@ test("native MP3 conversion honors the selected bitrate, sample rate, and channe
   expect(state?.metrics?.pendingOperations).toBe(0);
   expect(state?.metrics?.queuedBytes).toBe(0);
 
-  await mkdir(validationRoot, { recursive: true });
-  const base64 = await page.evaluate(async (entryName) => {
-    if (!entryName) throw new Error("The conversion did not expose an OPFS output.");
-    const root = await navigator.storage.getDirectory();
-    try {
-      const file = await (await root.getFileHandle(entryName)).getFile();
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      let binary = "";
-      for (let offset = 0; offset < bytes.byteLength; offset += 16 * 1024) {
-        binary += String.fromCharCode(
-          ...bytes.subarray(offset, Math.min(offset + 16 * 1024, bytes.byteLength)),
-        );
-      }
-      return btoa(binary);
-    } finally {
-      await root.removeEntry(entryName).catch(() => {});
-    }
-  }, state?.opfsName);
-  await writeFile(customMp3Path, Buffer.from(base64, "base64"));
+  await copyAndDeleteSmallBrowserOutput(page, state!.opfsName!, customMp3Path);
 
   const { stdout } = await execFileAsync(
     "ffprobe",

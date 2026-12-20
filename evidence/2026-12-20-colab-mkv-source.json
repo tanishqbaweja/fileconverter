@@ -1,0 +1,25 @@
+{
+  "scope": "CPU-only VM generation of deterministic media, not browser or Windows acceptance",
+  "script": "scripts/colab-mkv-fixture.py",
+  "scriptSha256": "9e039168b3bf9fec9fc2ce5e31a7c3c063793cf60b05993365b27a2345143e38",
+  "sourceRevision": "0392fb4678409c02b4c9156d0c6a3788891315a6",
+  "originalUploaded": false,
+  "browserAcceptance": false,
+  "rejectedGenerator": {
+    "version": "6.1.1-3ubuntu5",
+    "twoLoops": { "bytes": 11887449, "sha256": "82609307b974f7f8b3b31fae932f004e1f5c41aee9982c9b79eb9030c482272a", "matches": false },
+    "fullSizeAttempted": false,
+    "scratchRemoved": true,
+    "sessionTerminated": true
+  },
+  "generatorRevision": "7e3781e3ca8a9f5cc6ba14e05cc5fd12498bbaa9",
+  "freeBytes": 115550093312,
+  "files": [
+    { "loops": 1, "bytes": 5945271, "sha256": "5b8fdc40c1679299442736984826ff4d01be2e69915906ea4e31c0dde267dedc", "matches": true, "seconds": 0.55 },
+    { "loops": 2, "bytes": 11887449, "sha256": "fe5f8d41d50faf86054455b7a97d47b754aaf39fbe6883f4c0496767224a2629", "matches": true, "seconds": 0.104 },
+    { "loops": 900, "bytes": 5347972392, "sha256": "5583bb8ed097334b08952765ef915c3e8062dd1290c561d4d62e58571389b9a7", "matches": true, "seconds": 93.351 }
+  ],
+  "status": "exact-5gb-source-reproduced",
+  "scratchRemoved": true,
+  "sessionTerminated": true
+}
