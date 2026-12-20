@@ -65,7 +65,7 @@ test("changed idle lifecycle passes the exact reproduced-engine ten-case full-tr
   assert.equal(browser.candidatePin.wasmSha256, proof.candidateSha256);
   assert.equal(browser.sourcePins["lib/staged-worker-coordinator.ts"], proof.coordinatorSha256);
   assert.equal(wrapper.sourcePins["lib/staged-worker-coordinator.ts"], proof.coordinatorSha256);
-  assert.equal(sha(await read("lib/staged-worker-coordinator.ts")), proof.coordinatorSha256);
+  readArchivedGitSource(browser.executedHead, "lib/staged-worker-coordinator.ts", proof.coordinatorSha256);
   assert.equal(browser.memory.validSamples, 170); assert.equal(browser.memory.unavailableSamples, 0);
   assert.equal(browser.memory.incrementalPrivateMiB, 235.6640625); assert.equal(browser.memory.limitMiB, 250);
   assert.equal((browser.memory.peak.privateBytes - browser.blankBaseline.privateBytes) / 1048576, 235.6640625);

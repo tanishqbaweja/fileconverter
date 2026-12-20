@@ -1,5 +1,40 @@
 # Remaining work audit
 
+2026-12-20 UTC P-05/P-06/T-10 — 75 focused checks and zero-warning
+lint passed for both audit modes and the revised manifest. Clean
+scratch replay with no outputs/reports: 388 projections (1,167 runs),
+3 tracked reports (18 completed saves), 17 retained summary reports
+covering 15 profiles. Local replay also authenticated all 388 originals.
+Tampered report, false peak, raised limit, inconsistent cleanup,
+cancel-as-maximum and changed hash controls rejected. Snapshot can be
+rechecked against originals with `node scripts/collect-public-stress-measurements.mjs`.
+The full portable CI recovery remains required.
+
+2026-12-20 UTC T-10/P-06 — CI job 156393207942 at 38f17efc passed
+inventory, lint and tsc; portable tests 3382 passed, 4 skipped, 8 failed.
+Five used the wrong (current) coordinator for October receipts. Read the
+creation-matched archived Git sources with their existing hashes. Bind
+the historical TS overlay to its own verified 97891ea4 planner; keep the
+size argument mandatory in production. Assert AVIO-backed memory for all
+four affected cores, graceful close and observed-birth absence. All 96
+focused tests and lint passed locally. No assertions skipped. Initial
+scalar-only evidence capture: 388 distinct local reports / 1,167 runs,
+108,084 B compressed. Not new browser memory acceptance.
+
+2026-12-20 UTC P-05/P-06/T-10 — re-audited the 408 distinct
+report links used by 403 public profiles at 38f17efc. 388 local
+raw reports and 3 tracked stress reports matched their hashes.
+17 raw files for 15 profiles were absent. Prior audit incorrectly
+allowed an available but changed report to take the same compact
+fallback as an absent file. Two reference corrections only, no
+product or threshold change: use [AVI → FLV](evidence/avi-to-flv-browser-2026-09-12.json)
+direct at 145,328,774 B (222.395 MiB), not an uncorroborated older
+182,803,272 B entry; use [M4A → AIFF](evidence/aiff-specialist-browser-acceptance-2026-09-20.json)
+three direct saves at 140,941,469 B (223.988 MiB) for the maximum,
+not the cancellation-related record. The separate 246.648 MiB
+cold peak stays recorded. Full CI 50683186293 started on **38f17efc**
+before these changes; not proof of the new checks.
+
 2026-12-20 UTC M-04/M-09 — [comparison](evidence/2026-12-20T21-30-06-833Z-software-avc-comparison.html).
 At the existing 4 Mb/s setting, 1,497,474 B real H.264 from 72
 generated I420 frames. 1.414 s, 98.031 MiB peak above blank. SPS

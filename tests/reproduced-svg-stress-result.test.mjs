@@ -31,7 +31,8 @@ test("actual first three 8M grid runs keep exact independent pixels, whole-tree 
   for (const [file, digest] of Object.entries(outer.sourcePins)) {
     const archived = archive.files[file];
     const bytes = archived ? gunzipSync(Buffer.from(archived.gzipBase64, "base64"), { maxOutputLength: 65536 }) :
-      file === "tests/browser/image-conversions.spec.ts" ? readArchivedGitSource(row.executedHead, file, digest) : await read(file);
+      ["tests/browser/image-conversions.spec.ts", "lib/staged-worker-coordinator.ts"].includes(file)
+        ? readArchivedGitSource(row.executedHead, file, digest) : await read(file);
     assert.equal(sha(bytes), digest, file);
   }
   assert.equal(outer.ownedGenerationAndFixtureRuntimeRemoved, true); assert.equal(row.ownedRuntimeRemoved, true);
@@ -65,7 +66,8 @@ test("fresh Chrome repeats exact high-pixel outputs within 250 MiB, with measure
   for (const [file, digest] of Object.entries(outer.sourcePins)) {
     const archived = archive.files[file];
     const bytes = archived ? gunzipSync(Buffer.from(archived.gzipBase64, "base64"), { maxOutputLength: 65536 }) :
-      file === "tests/browser/image-conversions.spec.ts" ? readArchivedGitSource(row.executedHead, file, digest) : await read(file);
+      ["tests/browser/image-conversions.spec.ts", "lib/staged-worker-coordinator.ts"].includes(file)
+        ? readArchivedGitSource(row.executedHead, file, digest) : await read(file);
     assert.equal(sha(bytes), digest, file);
   }
   assert.equal(outer.ownedGenerationAndFixtureRuntimeRemoved, true); assert.equal(row.ownedRuntimeRemoved, true);

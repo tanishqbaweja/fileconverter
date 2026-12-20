@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { conversionProfiles, formats, isPublishedProfile } from "../lib/capability-registry.ts";
+import { verifyStressEvidence } from "./lib/verify-public-stress.mjs";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const reportRoot = path.join(projectRoot, "outputs", "reports");
@@ -127,7 +128,7 @@ function auditRegistry() {
   }
 }
 
-async function auditCompactManifest() {
+async function auditCompactManifest(quiet = false) {
   auditRegistry();
   const manifest = JSON.parse(await readFile(evidencePath, "utf8"));
   const entries = Array.isArray(manifest.profiles) ? manifest.profiles : [];
@@ -143,11 +144,14 @@ async function auditCompactManifest() {
       throw new Error(`Compact public evidence is invalid for ${profile.id}.`);
     }
   }
+  const verification = await verifyStressEvidence(projectRoot, manifest);
+  if (quiet) return verification;
   process.stdout.write(
     `${JSON.stringify(
       {
         publicPassedProfiles: publicPassed.length,
         compactEvidenceEntries: entries.length,
+        verification,
         pendingProfiles: pending.length,
         hiddenPendingProfiles: hiddenPending.length,
         publicNonPassingProfiles: leaked.length,
@@ -166,6 +170,11 @@ if (process.argv.includes("--manifest-only")) {
 }
 
 auditRegistry();
+
+// Verify the referenced originals before filtering any candidates. A
+// changed, malformed or failed report must not disappear into a fallback.
+const writing = process.argv.includes("--write-manifest");
+const verification = writing ? null : await auditCompactManifest(true);
 
 const malformedReports = [];
 const passingReportsByProfile = new Map();
@@ -293,7 +302,8 @@ const compactManifest = {
   ),
 };
 const compactJson = `${JSON.stringify(compactManifest, null, 2)}\n`;
-if (process.argv.includes("--write-manifest")) {
+if (writing) {
+  await verifyStressEvidence(projectRoot, compactManifest);
   await mkdir(path.dirname(evidencePath), { recursive: true });
   await writeFile(evidencePath, compactJson, "utf8");
 } else {
@@ -308,6 +318,7 @@ if (process.argv.includes("--write-manifest")) {
 }
 
 const summary = {
+  verification,
   publicPassedProfiles: publicPassed.length,
   profilesWithThreeRunEvidence: selectedEvidence.filter(
     ({ repeatableEvidence }) => repeatableEvidence.runs >= 3,

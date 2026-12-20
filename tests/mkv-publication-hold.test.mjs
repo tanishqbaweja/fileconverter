@@ -52,7 +52,7 @@ test("hold is supported by exact retained failure receipts and unchanged shippin
   assert.equal(gate.qualifiedLosslessMkvMp4StillRequiredByGoal, true);
   for (const key of ["wholeGoalComplete", "publicEngineReplacement", "fidelityMemoryPrivacyOrCleanupThresholdsWeakened", "otherPublicProfilesOrNativeEnginesChanged"]) assert.equal(gate[key], false);
 });
-test("active evidence withholds MP4, adds proven SubRip and refreshes only the two qualified MKV ISO routes", async () => {
+test("active evidence withholds MP4, adds SubRip, refreshes both ISO routes and corrects two historical references", async () => {
   const beforeBytes = readArchivedGitSource("149e6241be68dbd8dbfdff25627c14ebb99f302f", "evidence/public-profile-evidence.json");
   assert.equal(sha(beforeBytes), gate.historicalPublicManifestSha256);
   const before = JSON.parse(beforeBytes), current = JSON.parse(await readFile("evidence/public-profile-evidence.json"));
@@ -75,6 +75,21 @@ test("active evidence withholds MP4, adds proven SubRip and refreshes only the t
     const index = profiles.findIndex(p => p.profileId === id);
     assert.ok(index >= 0);
     profiles[index] = { profileId: id, maxTestedBytes: result.source.bytes, repeatableEvidence: evidence, maximumSizeEvidence: evidence };
+  }
+  // Neither published size changed. Bind exactly the corrected direct sessions.
+  for (const [id, receipt, scopes] of [
+    ["avi-to-flv", "avi-to-flv-browser-2026-09-12.json", ["repeatableEvidence", "maximumSizeEvidence"]],
+    ["m4a-to-aiff", "aiff-specialist-browser-acceptance-2026-09-20.json", ["maximumSizeEvidence"]],
+  ]) {
+    const record = JSON.parse(await readFile("evidence/" + receipt));
+    const target = profiles.find(p => p.profileId === id);
+    const direct = id === "avi-to-flv" ? record.browser.directDestination : record.repeatableSessions.directSelectedDestination;
+    assert.equal((record.stressSource ?? record.source).bytes, target.maxTestedBytes);
+    assert.equal(direct.incrementalPrivateMiB.length, 3);
+    for (const scope of scopes) target[scope] = {
+      report: direct.report, reportSha256: direct.reportSha256, sourceBytes: target.maxTestedBytes,
+      runs: 3, incrementalPrivateMiB: Math.max(...direct.incrementalPrivateMiB),
+    };
   }
   profiles.sort((a,b) => a.profileId.localeCompare(b.profileId));
   assert.deepEqual(current, { ...before, profiles });

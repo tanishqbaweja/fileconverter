@@ -1051,18 +1051,18 @@
       "profileId": "avi-to-flv",
       "maxTestedBytes": 145328774,
       "repeatableEvidence": {
-        "report": "2026-09-12T08-19-57-445Z-avi-to-flv-stress.json",
-        "reportSha256": "4223d54293f6039793f42a7b75a31073933ed6a1e250539c271ae9c8741b44aa",
+        "report": "2026-09-12T08-35-10-024Z-avi-to-flv-direct-handle-stress.json",
+        "reportSha256": "c08dc9f9042c4dce3fc4638bb5953e4669adb304247180bc067d2d5c2b9d131e",
         "runs": 3,
-        "sourceBytes": 182803272,
-        "incrementalPrivateMiB": 220.359375
+        "sourceBytes": 145328774,
+        "incrementalPrivateMiB": 222.39453125
       },
       "maximumSizeEvidence": {
-        "report": "2026-09-12T08-19-57-445Z-avi-to-flv-stress.json",
-        "reportSha256": "4223d54293f6039793f42a7b75a31073933ed6a1e250539c271ae9c8741b44aa",
+        "report": "2026-09-12T08-35-10-024Z-avi-to-flv-direct-handle-stress.json",
+        "reportSha256": "c08dc9f9042c4dce3fc4638bb5953e4669adb304247180bc067d2d5c2b9d131e",
         "runs": 3,
-        "sourceBytes": 182803272,
-        "incrementalPrivateMiB": 220.359375
+        "sourceBytes": 145328774,
+        "incrementalPrivateMiB": 222.39453125
       }
     },
     {
@@ -2894,11 +2894,11 @@
         "incrementalPrivateMiB": 219.390625
       },
       "maximumSizeEvidence": {
-        "report": "2026-09-20T07-55-27-412Z-m4a-to-aiff-stress.json",
-        "reportSha256": "0e6a25dcab0978157423debc87b1ca9498536d4e3fd601f8a1c8a83544834097",
-        "runs": 1,
+        "report": "2026-09-20T07-45-58-881Z-m4a-to-aiff-direct-handle-stress.json",
+        "reportSha256": "78ba28675b1c3d712e11619b2111e4dd8974733c40653945b9112c7b30c760af",
+        "runs": 3,
         "sourceBytes": 140941469,
-        "incrementalPrivateMiB": 223.0234375
+        "incrementalPrivateMiB": 223.98828125
       }
     },
     {

@@ -19,7 +19,10 @@ test("blank control retains NORMAL services, no file/app/conversion/baseline sub
   const source = await readFile("scripts/diagnose-normal-blank-large-child.mjs", "utf8");
   assert.match(source, /windowsHide: true/); assert.match(source, /--headless=new/);
   assert.doesNotMatch(source, /--disable-|page\.goto\(|setInputFiles|selectExactLocalOriginal/);
-  assert.match(source, /attempted\.size < 4/); assert.match(source, /cleanupOwnedChromium/);
+  assert.match(source, /attempted\.size < 4/);
+  assert.match(source, /await cleanupOwnedEdgeChromium\(\{ identity, observedPids,\s*requestGracefulClose: gracefulCdpExit\(browser\)/);
+  assert.match(source, /reconcileChromiumBirths\(\{ identity, observedPids, samples, current: await queryObservedPidCensus\(observedPids\) \}\)/);
+  assert.match(source, /if \(chrome\) assert\.ok\(report\.birthCleanup\?\.allObservedBirthsAbsent\)/);
   assert.match(source, /baselineReplaced: false, featuresDisabled: false/);
   assert.ok(source.indexOf("safeToStart") < source.indexOf('await createOwnedRuntimeScratch("normal-blank-child-"'));
   assert.match(source, /held-host-memory-preflight-no-browser-launched/);

@@ -1,4 +1,5 @@
 import { readPreCatalogueUi, readPreMpeg2JobWorker } from "./helpers/historical-published-ui.mjs";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -146,7 +147,15 @@ test("historical app overlay and unchanged worker overlay reverse exactly and pa
   const configFile = ts.readConfigFile(path.join(root, "tsconfig.json"), ts.sys.readFile);
   const config = ts.parseJsonConfigFileContent(configFile.config, ts.sys, root, undefined, path.join(root, "tsconfig.json"));
   const host = ts.createCompilerHost(config.options), read = host.readFile.bind(host);
-  host.readFile = file => path.resolve(file).toLowerCase() === app.toLowerCase() ? appRecipe.generated : path.resolve(file).toLowerCase() === worker.toLowerCase() ? workerRecipe.generated : read(file);
+  // The immutable pre-catalogue app predates the size argument. Type-check
+  // it against the planner from that same revision, not today's API.
+  const head = "97891ea4e489ed99a60b86723fd1e5f495d411c9";
+  assert.equal(readArchivedGitSource(head, "app/converter/ConverterApp.tsx").toString(), appSource);
+  const planner = readArchivedGitSource(head, "lib/media-conversion-plan.ts",
+    "cb41237e26dda1e1cdfd6127ee463262155f53e2a89c3bf987b2877d9f8e9715").toString();
+  const overlays = new Map([[app.toLowerCase(), appRecipe.generated], [worker.toLowerCase(), workerRecipe.generated],
+    [path.join(root, "lib/media-conversion-plan.ts").toLowerCase(), planner]]);
+  host.readFile = file => overlays.get(path.resolve(file).toLowerCase()) ?? read(file);
   const program = ts.createProgram(config.fileNames, { ...config.options, noEmit: true }, host), errors = ts.getPreEmitDiagnostics(program).filter(r => r.category === ts.DiagnosticCategory.Error);
   assert.equal(errors.length, 0, ts.formatDiagnosticsWithColorAndContext(errors, { getCanonicalFileName: x => x, getCurrentDirectory: () => root, getNewLine: () => "\n" }));
 });
