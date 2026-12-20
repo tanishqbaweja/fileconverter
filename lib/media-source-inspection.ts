@@ -51,6 +51,8 @@ export interface SourceStreamInspection {
   codec: string;
   /** On-disk ISO-BMFF track ID, not the stream's display position. */
   isoTrackId?: number;
+  /** Matroska TrackNumber as encoded in a block, not a zero-based stream index. */
+  matroskaTrackNumber?: number;
   /** Container sample framing, not proof of a raw cross-container codec. */
   isoSubtitleSampleEntry?: "tx3g" | "wvtt" | "stpp";
   /** Declared header language, when available; not an output-preservation guarantee. */
@@ -1825,6 +1827,7 @@ interface EbmlVint {
 }
 
 interface MatroskaTrack {
+  number?: number | null;
   codecDelayNs?: number | null;
   type: number | null;
   codecId: string | null;
@@ -2107,6 +2110,7 @@ async function inspectMatroska(file: Blob): Promise<MediaSourceInspection> {
           dataStart, dataEnd, depth + 1, nextTrack, completeTrack ? "complete-track" : undefined,
         );
         if (!cleanEnd) {
+          nextTrack.number = null;
           nextTrack.codecDelayNs = null;
           nextTrack.extendedLanguage = null;
           nextTrack.videoHeader = null;
@@ -2139,7 +2143,9 @@ async function inspectMatroska(file: Blob): Promise<MediaSourceInspection> {
         else if (directSegment && elementId === 0x114d9b74) inspectSeekHead(dataStart, dataEnd);
         else if (directSegment && MATROSKA_METADATA_IDS.has(elementId)) metadataSignals.add(MATROSKA_METADATA_IDS.get(elementId)!);
         else if (track) {
-          if (languageScope === "complete-track" && (elementId === 0x22b59c || elementId === 0x22b59d)) {
+          if (languageScope === "complete-track" && elementId === 0xd7) {
+            track.number = track.number === undefined && size.value !== null ? integer(dataStart, length) : null;
+          } else if (languageScope === "complete-track" && (elementId === 0x22b59c || elementId === 0x22b59d)) {
             const field = elementId === 0x22b59c ? "legacyLanguage" : "extendedLanguage";
             track[field] = track[field] === undefined && size.value !== null && length <= MAX_TRACK_LANGUAGE_BYTES
               ? declaredLanguageTag(textValue(dataStart, length), field === "legacyLanguage")
@@ -2253,6 +2259,7 @@ async function inspectMatroska(file: Blob): Promise<MediaSourceInspection> {
     return [{
       mediaType,
       codec: matroskaCodec(track.codecId),
+      ...(track.number && track.number <= 0xffffffff ? { matroskaTrackNumber: track.number } : {}),
       ...(mediaType === "audio" && track.codecDelayNs ? { codecDelayNs: track.codecDelayNs } : {}),
       ...(languageTag ? { languageTag } : {}),
       ...(presentation ? { matroskaVideoPresentation: presentation } : {}),

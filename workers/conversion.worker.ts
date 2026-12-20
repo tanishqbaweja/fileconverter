@@ -19,7 +19,7 @@ import {
   DEFAULT_VIDEO_CONVERSION_OPTIONS,
 } from "../lib/media-conversion-options";
 import { MPEG2_JOB_PROFILE, estimateMpeg2StageBytes } from "../lib/mpeg2-stage-policy";
-import { isTimedTextQualification, requirePrivateTimedTextSelection } from "../lib/timed-text-qualification";
+import { isTimedTextQualification, MKV_SUBRIP_ID, requirePrivateTimedTextSelection } from "../lib/timed-text-qualification";
 import { requireCorrectedDirectMkvBorrowedWrites, requireCorrectedDirectMkvInputWindow, requireCorrectedDirectMkvQualification, requireMkvOutputPipeline } from "../lib/mkv-corrected-direct-qualification";
 import { qualifyMkvMpeg4Aac } from "../lib/mkv-mpeg4-aac-qualification";
 import { isVpxDecoderProfile, validateVpxVideoOptions, assertVpxSource, estimateVpxStageBytes } from "../lib/vpx-decoder-policy";
@@ -4547,6 +4547,26 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
         progress: (phase) =>
           emitProgress(jobId, phase, metrics, startedAt),
       });
+    } else if (profileId === MKV_SUBRIP_ID && timedTextTrackId !== undefined) {
+      const { extractMkvSubRip, SUBRIP_WRITE_BYTES } = await import("./mkv-subrip");
+      const target = destination.writable;
+      const controller = new AbortController();
+      const interrupt = ({ data }: MessageEvent<WorkerRequest>) => {
+        if (data.type === "cancel" && data.jobId === jobId) controller.abort();
+      };
+      workerScope.addEventListener("message", interrupt);
+      try {
+        await extractMkvSubRip({
+          file, track: timedTextTrackId, assertActive, signal: controller.signal,
+          warn: message => post({ type: "warning", jobId, message }),
+          read(bytes) {
+            metrics.inputBytes += bytes;
+            metrics.maxReadChunkBytes = Math.max(metrics.maxReadChunkBytes, bytes);
+            emitProgress(jobId, "Reading the selected Matroska subtitle track", metrics, startedAt);
+          },
+          write: chunk => writeBounded(target, chunk, jobId, "Writing SubRip subtitles", metrics, startedAt, true, SUBRIP_WRITE_BYTES),
+        });
+      } finally { workerScope.removeEventListener("message", interrupt); }
     } else if (timedTextTrackId !== undefined) {
       const { runIsoTimedTextToWebVtt, TIMED_TEXT_WRITE_BYTES } = await import("./iso-timed-text-webvtt");
       const subtitleDestination = destination.writable;

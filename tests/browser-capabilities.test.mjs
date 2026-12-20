@@ -13,6 +13,7 @@ const completeCapabilities = {
   wasmJspi: true,
   wasmSimd: true,
   workers: true,
+  byob: true,
   fileSystemAccess: true,
   directoryAccess: true,
   opfs: true,
@@ -31,6 +32,7 @@ const completeCapabilities = {
 };
 
 const requirementNames = [
+  "BYOB byte streams",
   "CompressionStream with DEFLATE",
   "CompressionStream with GZIP",
   "CompressionStream with raw DEFLATE",
@@ -68,6 +70,7 @@ test("every registry browser requirement has an exact functional mapping", () =>
 });
 
 test("requirement mapping distinguishes codecs, compression formats, and storage", () => {
+  assert.equal(browserRequirementSatisfied("BYOB byte streams", { ...completeCapabilities, byob: false }), false);
   assert.equal(browserRequirementSatisfied("WebAssembly JSPI", { ...completeCapabilities, wasmJspi: false }), false);
   assert.equal(browserRequirementSatisfied("WebAssembly JSPI", { ...completeCapabilities, wasmJspi: undefined }), false);
   assert.equal(browserRequirementSatisfied("WebAssembly JSPI", { ...completeCapabilities, wasm: false }), false);

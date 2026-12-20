@@ -1,4 +1,4 @@
-import { isTimedTextQualification, TIMED_TEXT_QUALIFICATION_INPUTS } from "./timed-text-qualification.ts";
+import { isTimedTextQualification, MKV_SUBRIP_ID, TIMED_TEXT_QUALIFICATION_INPUTS } from "./timed-text-qualification.ts";
 
 export type EngineId =
   | "compression-stream"
@@ -6394,6 +6394,17 @@ export const privateQualificationProfiles: readonly ConversionProfile[] = [{
     "Output is static HTML with escaped document text/validated link attributes and restrictive CSP; no source scripts, CSS or automatically loaded external resources are emitted. Navigation links have no-referrer/noopener protections; following an external link is a separate user action.",
   ],
   maxTestedBytes: null, automatedTestStatus: "pending", public: false,
+}, {
+  id: MKV_SUBRIP_ID, input: "mkv", output: "srt", route: "stream", engine: "subtitle-stream",
+  browserRequirements: ["Web Workers", "File System Access", "BYOB byte streams"],
+  cpuClass: "low", memoryClass: "bounded-low",
+  metadataLimitations: [
+    "Local qualification only. Select one UTF-8 SubRip track. Video, audio, other tracks, fonts, attachments, chapters, language and disposition flags are not included in the SRT file.",
+  ],
+  fidelityLimitations: [
+    "Cue text, line breaks and inline markup are copied. Cue numbers are regenerated and times rounded to milliseconds. Requires explicit durations or a track default. Encrypted, compressed, laced or transformed subtitles are rejected.",
+  ],
+  public: false, automatedTestStatus: "pending", maxTestedBytes: null,
 }, ...TIMED_TEXT_QUALIFICATION_INPUTS.map((input): ConversionProfile => ({
   id: `${input}-to-vtt`, input, output: "vtt", engine: "subtitle-stream", route: "stream",
   browserRequirements: ["Web Workers", "File System Access"],

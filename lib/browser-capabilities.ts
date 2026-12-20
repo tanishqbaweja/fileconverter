@@ -29,6 +29,7 @@ export interface BrowserCapabilities {
   wasmJspi?: boolean;
   wasmSimd: boolean;
   workers: boolean;
+  byob?: boolean;
   fileSystemAccess: boolean;
   directoryAccess: boolean;
   opfs: boolean;
@@ -218,6 +219,15 @@ export async function detectBrowserCapabilities(): Promise<BrowserCapabilities> 
       typeof (WebAssembly as unknown as { promising?: unknown }).promising === "function",
     wasmSimd,
     workers: typeof Worker === "function",
+    byob: await boundedProbe(async () => {
+      const reader = new Blob(["a"]).stream().getReader({ mode: "byob" });
+      try {
+        const { value } = await reader.read(new Uint8Array(8));
+        return value?.length === 1 && value[0] === 97 && value.buffer.byteLength === 8;
+      } finally {
+        try { await reader.cancel(); } finally { reader.releaseLock(); }
+      }
+    }, false),
     fileSystemAccess: typeof window.showSaveFilePicker === "function",
     directoryAccess: typeof window.showDirectoryPicker === "function",
     opfs,
@@ -248,6 +258,8 @@ export function browserRequirementSatisfied(
       return capabilities.wasm && capabilities.wasmJspi === true;
     case "Web Workers":
       return capabilities.workers;
+    case "BYOB byte streams":
+      return capabilities.byob === true;
     case "File System Access":
       return capabilities.fileSystemAccess;
     case "Origin Private File System":

@@ -1,7 +1,8 @@
 import type { SourceStreamInspection } from "./media-source-inspection";
 
 export const TIMED_TEXT_QUALIFICATION_INPUTS = ["mp4", "mov", "3gp"] as const;
-export const TIMED_TEXT_QUALIFICATION_PROFILES = TIMED_TEXT_QUALIFICATION_INPUTS.map(input => `${input}-to-vtt`);
+export const MKV_SUBRIP_ID = "mkv-to-srt";
+export const TIMED_TEXT_QUALIFICATION_PROFILES = [...TIMED_TEXT_QUALIFICATION_INPUTS.map(input => `${input}-to-vtt`), MKV_SUBRIP_ID];
 
 function isLoopback(hostname: string): boolean {
   return hostname === "127.0.0.1" || hostname === "localhost" || hostname === "[::1]";
@@ -29,18 +30,21 @@ export function requirePrivateTimedTextSelection(hostname: string, value: unknow
   if (destinationMode !== "handle" && destinationMode !== "opfs-test") {
     throw new Error("Timed-text qualification requires a direct or owned local test destination.");
   }
-  if (!isTimedTextTrackId(value)) throw new Error("Choose an explicit MPEG-4 Timed Text track.");
+  if (!isTimedTextTrackId(value)) throw new Error("Choose an explicit subtitle track.");
   return value;
 }
 
-export function timedTextTrackChoices(streams: readonly SourceStreamInspection[]) {
+export function timedTextTrackChoices(streams: readonly SourceStreamInspection[], matroska = false) {
+  const key = matroska ? "matroskaTrackNumber" : "isoTrackId";
   const ids = new Map<number, number>();
-  for (const { isoTrackId } of streams) {
-    if (isTimedTextTrackId(isoTrackId)) ids.set(isoTrackId, (ids.get(isoTrackId) ?? 0) + 1);
+  for (const stream of streams) {
+    const id = stream[key];
+    if (isTimedTextTrackId(id)) ids.set(id, (ids.get(id) ?? 0) + 1);
   }
   return streams.flatMap((stream, index) => {
-    const id = stream.isoTrackId;
-    if (stream.mediaType !== "subtitle" || stream.isoSubtitleSampleEntry !== "tx3g" ||
+    const id = stream[key];
+    const supported = matroska ? stream.codec === "SubRip subtitle" : stream.isoSubtitleSampleEntry === "tx3g";
+    if (stream.mediaType !== "subtitle" || !supported ||
         !isTimedTextTrackId(id) || ids.get(id) !== 1) return [];
     return [{ id, label: `Stream ${index + 1} · track ${id}${stream.languageTag ? ` · ${stream.languageTag}` : ""}` }];
   });

@@ -39,6 +39,9 @@ export function bindProtectedMovOutputValidationBacking(page, profileDirectory, 
 export function bindProtectedM4aOutputValidationBacking(page, profileDirectory, entryName, expectedBytes) {
   return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 256 * 1048576, "test.m4a");
 }
+export function bindProtectedSubripBacking(page, profileDirectory, entryName, expectedBytes) {
+  return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 8 * 1048576, "test.srt");
+}
 export function bindSustainedMkvOutputValidationBacking(page, profileDirectory, entryName, expectedBytes) {
   return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 256 * 1048576, "within-test-scaled-hevc.mp4");
 }

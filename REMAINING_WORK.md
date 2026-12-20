@@ -1,5 +1,49 @@
 # Remaining work audit
 
+2026-12-20 UTC M-03/N-07 — [Recovered after real writes](evidence/2026-12-20T17-42-27-182Z-mkv-subrip-recovery.json)
+and [fresh session](evidence/2026-12-20T17-44-22-439Z-mkv-subrip-fresh.json) passed. Cancellation after
+32,746 bytes and injected write rejection both left empty or absent outputs.
+Each next save plus fresh session matched the three verified outputs exactly.
+Across these eight jobs: 235 active samples, none missing. Worst 164.039 MiB
+over blank, 60.234 MiB cleanup. No video memory or public qualification claim.
+
+2026-12-20 UTC M-03/N-07 — [Three full-source MKV → SRT saves](evidence/2026-12-20T17-40-34-029Z-mkv-subrip-original.json)
+passed with 8 MiB physical windows and one 256 KiB BYOB allocation.
+All 2,590 cues match independently in raw bytes, timing and parsed playback;
+91 active samples, zero unavailable, worst 156.109 MiB and cleanup +55.137.
+All owned media/profile removed. Still local; fresh and adverse-path checks next.
+
+2026-12-20 UTC M-03/N-07 — [Byte-preserving SRT run](evidence/2026-12-20T17-35-08-571Z-mkv-subrip-original.json)
+stalled after last reporting 1,739,063,296 B read and 130,940 B written
+with no outstanding write. True stall location unknown. Tree reached
+at least 270.668 MiB over blank; cancellation timed out and the observer
+overflowed during the 30 s wait. No acceptance. All 45 owned births
+gone, runtime and partial file removed, source SHA unchanged. Next: bound
+the underlying file stream, interrupt pending reads on cancellation or
+timeout, and keep draining during cancellation.
+
+2026-12-20 UTC M-03/N-07 — [First completed SRT save](evidence/2026-12-20T17-32-34-297Z-mkv-subrip-original.json)
+failed byte-level validation on cue 4: source had CRLF, 46 bytes, browser
+normalized to LF, 45 bytes. The 185,185-byte save (2.481 s; 151.5 MiB)
+was removed. Original cue payload verified from FFprobe position and digest.
+FFprobe's optional data dump command failed on this host; no dump retained.
+Preserve original in-cue line breaks and compare saved bytes separately
+from FFprobe's interpretation. No credit for this save.
+
+2026-12-20 UTC M-03/N-07 — [First original SRT attempt](evidence/2026-12-20T17-30-15-085Z-mkv-subrip-original.json)
+refused the source before writing. Declared Segment ends at 2,958,573,258;
+the following seven bytes were verified zero fill. Added bounded inspection
+of at most 4 KiB of trailing zeros with a warning. Any other trailing
+data, including a second document, remains an error. No original changes.
+
+2026-12-20 UTC M-03/N-07 — Matroska UTF-8 subtitle extraction is now
+implemented for local qualification. The production worker traverses
+an explicit track in one bounded BYOB pass. Five parser/cleanup tests,
+122 adjacent tests, production build, typecheck and changed-code lint
+passed. Original source inspection: English SubRip TrackNumber 3;
+FFprobe counts 2,590 subtitle packets. No browser or release claim yet.
+This does not address either failed full-size MP4 memory gate.
+
 2026-12-20 UTC M-04/T-07 — [Release guard](evidence/2026-12-20T17-20-04-267Z-mkv-publication-ui.json)
 verified. No rejected extraction code in the production conversion path.
 MKV → raw HEVC beyond 148,952,609 B is intentionally unsupported; the

@@ -20,6 +20,7 @@ import { checkedOriginal, checkProtectedMov, settleTree } from "./lib/protected-
 import { checkElementaryVideo, prepareElementaryVideo } from "./lib/check-elementary-video.mjs";
 import { checkMediaBatch, prepareMediaBatch } from "./lib/check-media-batch.mjs";
 import { checkOriginalM4a } from "./lib/check-original-m4a.mjs";
+import { checkOriginalSubrip } from "./lib/check-original-subrip.mjs";
 import { checkMpeg4, stageMpeg4, verifyMpeg4, specialistQuery } from "./lib/check-mkv-mpeg4-aac.mjs";
 import { checkOriginalMpeg4, originalJournal, requireMpeg4Recovery } from "./lib/check-mkv-mpeg4-original.mjs";
 import { selectExactLocalOriginal } from "./lib/mpeg2-original-gate.mjs";
@@ -32,6 +33,7 @@ import { isCompatibilityStaticPath } from "./lib/installed-compatibility-plan.mj
 const root = path.resolve(import.meta.dirname, ".."), stamp = new Date().toISOString().replaceAll(/[:.]/g, "-");
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
 const runMov = process.argv[2] === "--original-mov";
+const subrip = /^--subrip-(original|fresh|recovery)$/.exec(process.argv[2] ?? "")?.[1];
 const elementary = process.argv[2] === "--elementary-video";
 const m4a = process.argv[2] === "--m4a-batch";
 const fresh = /^--m4a-clean=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
@@ -42,8 +44,8 @@ const mpeg4Recovery = /^--mpeg4-aac-recovery-(bframesrd)=(\d{4}-\d\d-\d\dT\d\d-\
 const longVideo = process.argv[2] === "--mpeg4-aac-original";
 const decisions = longVideo ? "bframesrd" : mpeg4Recovery?.[1] ?? /^--mpeg4-aac-(bframesrd)$/.exec(process.argv[2] ?? "")?.[1];
 const mpeg4 = !!decisions;
-const videoCheck = elementary || mediaBatch || mpeg4;
-const suffix = fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
+const videoCheck = elementary || mediaBatch || mpeg4 || !!subrip;
+const suffix = subrip ? "-mkv-subrip-" + subrip : fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
   longVideo ? "-mkv-mpeg4-original" : mpeg4 ? "-mkv-mpeg4-aac-" + (mpeg4Recovery ? "recovery-" : "") + decisions :
   m4a ? "-m4a-batch" : mediaBatch ? "-media-batch" : elementary ? "-elementary-video" : runMov ? "-mkv-original-mov" : "-mkv-publication-ui";
 const original = path.join(root, "test.mkv");
@@ -84,10 +86,11 @@ try {
   if (mpeg4Recovery) report.scope = "Private encoder recovery only. Interrupt the original after output, inject write rejection, validate HEVC fixture after each. No full original save claim.";
   if (longVideo) report.scope = "One private full-original HEVC to MPEG-4 Part 2 encode with AAC copy. Not repeat, release or native picker acceptance.";
   if (runMov) report.scope = "Full test.mkv to QuickTime MOV stream copy. Production app with headless picker adapter; not MP4, repeat or publication acceptance.";
+  if (subrip) report.scope = "Headless full MKV subtitle extraction to SRT; not video output or a release claim. " + subrip;
   const disk = await statfs(root);
   report.availableBytes = disk.bavail * disk.bsize;
   assert.ok(report.availableBytes >= (longVideo ? 24 : runMov || fullM4a || mpeg4Recovery ? 8 : 1) * 1024 ** 3);
-  if (!videoCheck || mpeg4Recovery || longVideo) report.originalBefore = await checkedOriginal(original);
+  if (!videoCheck || mpeg4Recovery || longVideo || subrip) report.originalBefore = await checkedOriginal(original);
   report.host = await inspectStressHostMemory(); assert.equal(report.host.safeToStart, true);
   for (const file of ["scripts/check-mkv-publication-hold.mjs", "app/converter/ConverterApp.tsx", "lib/capability-registry.ts", "lib/published-catalogue.ts", "evidence/public-profile-evidence.json",
     "lib/media-conversion-plan.ts", "scripts/lib/protected-mkv-mov.mjs", "scripts/lib/opfs-output-validation-backing.mjs", "workers/conversion.worker.ts", "workers/media-remux.ts"])
@@ -95,7 +98,12 @@ try {
   report.browser = await inspectInstalledChromePin(); runtime = await createOwnedRuntimeScratch(mpeg4 ? "mkv-static-delivery-" : "mkv-publication-check-");
   report.runtime = runtime.directory;
   const fixture = path.join(runtime.directory, "selection-only.mkv");
-  if (fullM4a) {
+  if (subrip) {
+    for (const file of ["scripts/lib/check-original-subrip.mjs", "scripts/lib/bounded-native-lines.mjs",
+      "workers/mkv-subrip.ts", "workers/mkv-input-reader-lifecycle.ts", "lib/timed-text-qualification.ts",
+      "lib/browser-capabilities.ts", "lib/media-source-inspection.ts", "workers/random-access-destination.ts"])
+      report.sourcePins[file] = sha(await readFile(path.join(root, file)));
+  } else if (fullM4a) {
     for (const file of ["scripts/lib/check-original-m4a.mjs", "scripts/lib/mkv-mp4-timeline-boxes.mjs",
       "scripts/lib/mkv-sustained-aac-fidelity.mjs", "lib/m4a-aac-edits.ts", "lib/media-source-inspection.ts",
       "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm",
@@ -161,7 +169,7 @@ try {
     const request = route.request(); let frameUrl = null; try { frameUrl = request.frame()?.url() ?? null; } catch {}
     const kind = classifyPrivateRequest({ method: request.method(), url: request.url(), postData: request.postData(), frameUrl,
       serviceWorkerUrl: request.serviceWorker?.()?.url() ?? null }, server.baseURL);
-    const recoveryPage = recovery && request.url() === server.baseURL + "/?test=1&directory=1&fault=write";
+    const recoveryPage = (recovery || subrip === "recovery") && request.url() === server.baseURL + "/?test=1&directory=1&fault=write";
     const specialistPage = mpeg4 && (request.url() === server.baseURL + specialistQuery ||
       mpeg4Recovery && request.url() === server.baseURL + specialistQuery + "&fault=write");
     if (mpeg4 && report.served.some(f => request.url() === server.baseURL + "/" + f.relative))
@@ -191,6 +199,9 @@ try {
         for (const asset of report.served) assert.ok(report.engineRequests.includes("/" + asset.relative));
         report.status = longVideo ? "passed-single-protected-mpeg4-not-release" :
           mpeg4Recovery ? "passed-private-mkv-mpeg4-aac-recovery" : "passed-private-mkv-mpeg4-aac-fixtures";
+      } else if (subrip) {
+        await checkOriginalSubrip({ runtime, page, profile, report, samples, drain, original, mode: subrip, baseURL: server.baseURL });
+        report.status = "passed-mkv-subrip-" + subrip;
       } else if (fullM4a) {
         await checkOriginalM4a({ root, runtime, page, profile, report, samples, drain, original, fresh, recovery, baseURL: server.baseURL });
         report.status = fresh ? "passed-m4a-original-clean" : recovery ? "passed-m4a-recovery" : "passed-m4a-original-three";
@@ -313,7 +324,7 @@ finally {
   } catch (error) { report.failures.push("Browser cleanup: " + error); process.exitCode = 1; }
   try {
     await finishOwnedCleanup([async () => monitor?.close(), async () => server?.close()]);
-    if (mpeg4 && monitor) report.observer = monitor.ownershipSummary();
+    if ((mpeg4 || subrip) && monitor) report.observer = monitor.ownershipSummary();
   } catch (error) { report.failures.push("Observer/server cleanup: " + error); process.exitCode = 1; }
   try {
     if (journal) await journal.save(path.join(root, "evidence", stamp + suffix + "-native.ndjson.gz"));
@@ -332,7 +343,7 @@ finally {
     }
     if (report.originalBefore) report.originalAfter = await checkedOriginal(original);
   } catch (error) { report.failures.push(String(error)); process.exitCode = 1; }
-  if (report.failures.length) report.status = mpeg4 ? "failed-private-mkv-mpeg4-aac" : fullM4a ? "failed-m4a-original" : mediaBatch ? "failed-media-batch" : elementary ? "failed-elementary-video" : runMov ? "failed-original-mov-diagnostic" : "failed-publication-ui-check";
+  if (report.failures.length) report.status = subrip ? "failed-mkv-subrip-" + subrip : mpeg4 ? "failed-private-mkv-mpeg4-aac" : fullM4a ? "failed-m4a-original" : mediaBatch ? "failed-media-batch" : elementary ? "failed-elementary-video" : runMov ? "failed-original-mov-diagnostic" : "failed-publication-ui-check";
   report.finishedAt = new Date().toISOString();
   const file = path.join(root, "evidence", stamp + suffix + ".json"); await writeFile(file, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
   console.log(JSON.stringify({ path: path.relative(root, file), status: report.status, failures: report.failures }));

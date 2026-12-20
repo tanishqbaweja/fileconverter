@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MKV → SRT • Chrome memory and fidelity</title><style>
+body{margin:2rem auto;max-width:55rem;padding:0 1rem;color:#183345;font:16px/1.5 system-ui}
+small{color:#395b6a}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{text-align:right;border-bottom:1px solid #d5dee6;padding:.5rem}td:first-child,th:first-child{text-align:left}
+.bar{background:#076f7d;height:.7rem}a{color:#00668e}.scale{min-width:8rem;border-right:2px solid #a73725}
+.scroll{overflow-x:auto}</style><main><small>20 December 2026 · headless Chrome 159.0.8154.110 · selected directory adapter</small>
+<h1>MKV → SubRip subtitles</h1><p>Six matching 186,087-byte saves. All 2,590 cue payloads and timestamps matched independently.
+Video, audio, attachments and other tracks are not part of SRT. Source: 2,958,573,265 bytes. No retained output.</p>
+<h2>Peak increase: 164.039 MiB</h2>
+<p>Complete Chrome tree private memory during each job minus the stable blank baseline. Bars end at 250 MiB. Cleanup is measured against loaded idle.</p>
+<div class="scroll"><table><thead><tr><th>Session / job</th><th>Outcome</th><th>Seconds</th><th>Peak MiB</th><th>0–250</th><th>Cleanup MiB</th></tr></thead>
+<tbody><tr><td>original / 1</td><td>complete</td><td>4.092</td>
+<td>156.109</td><td class="scale"><div class="bar" style="width:62.44375%"></div></td><td>44.012</td></tr><tr><td>original / 2</td><td>complete</td><td>2.484</td>
+<td>142.219</td><td class="scale"><div class="bar" style="width:56.8875%"></div></td><td>48.137</td></tr><tr><td>original / 3</td><td>complete</td><td>2.525</td>
+<td>143.734</td><td class="scale"><div class="bar" style="width:57.49375%"></div></td><td>55.137</td></tr><tr><td>recovery / 1</td><td>cancelled</td><td>0.623</td>
+<td>102.93</td><td class="scale"><div class="bar" style="width:41.171875%"></div></td><td>13.695</td></tr><tr><td>recovery / 2</td><td>complete</td><td>3.906</td>
+<td>147.051</td><td class="scale"><div class="bar" style="width:58.8203125%"></div></td><td>4.715</td></tr><tr><td>recovery / 3</td><td>write rejected</td><td>0.818</td>
+<td>105.117</td><td class="scale"><div class="bar" style="width:42.046875%"></div></td><td>11.68</td></tr><tr><td>recovery / 4</td><td>complete</td><td>2.694</td>
+<td>163.84</td><td class="scale"><div class="bar" style="width:65.5359375%"></div></td><td>60.234</td></tr><tr><td>fresh / 1</td><td>complete</td><td>5.922</td>
+<td>164.039</td><td class="scale"><div class="bar" style="width:65.615625%"></div></td><td>43.957</td></tr></tbody></table></div>
+<p>One pending write at most. 235 active samples; none missing. Cancellation and a rejected write left empty or absent files before removal.</p>
+<p>Session receipts: <a href="2026-12-20T17-40-34-029Z-mkv-subrip-original.json">original</a> · <a href="2026-12-20T17-42-27-182Z-mkv-subrip-recovery.json">recovery</a> · <a href="2026-12-20T17-44-22-439Z-mkv-subrip-fresh.json">fresh</a></p></main></html>

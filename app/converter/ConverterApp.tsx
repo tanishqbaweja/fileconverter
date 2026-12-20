@@ -654,8 +654,9 @@ export function ConverterApp() {
         if (cancelled) return;
         const inspection = results?.[0];
         setMediaInspection(results ? { files: batchFiles, results } : null);
-        if (timedTextQualification && inspection?.streams && TIMED_TEXT_QUALIFICATION_INPUTS.some(format => format === inputFormat))
-          setTimedTextSource({ file, choices: timedTextTrackChoices(inspection.streams) });
+        if (timedTextQualification && inspection?.streams &&
+            (inputFormat === "mkv" || TIMED_TEXT_QUALIFICATION_INPUTS.some(format => format === inputFormat)))
+          setTimedTextSource({ file, choices: timedTextTrackChoices(inspection.streams, inputFormat === "mkv") });
         setSourceStructuredInspection(structuredInspection);
         setSourceImageInspection(imageInspection);
         setSourcePackageInspection(packageInspection);
@@ -1318,7 +1319,7 @@ export function ConverterApp() {
       !jobIdRef.current && !activeBatchRef.current && workerRef.current === worker;
     const files = batchFiles.length ? batchFiles : [file];
     if (isTimedTextJob && (files.length !== 1 || selectedTimedTextTrackId === undefined)) {
-      setError("Choose one MPEG-4 Timed Text track from one source file.");
+      setError("Choose one subtitle track from one source file.");
       return;
     }
 
@@ -2438,7 +2439,7 @@ export function ConverterApp() {
 
               {isTimedTextJob ? (
                 <fieldset className="conversion-plan">
-                  <legend>MPEG-4 Timed Text track</legend>
+                  <legend>{inputFormat === "mkv" ? "Matroska SubRip track" : "MPEG-4 Timed Text track"}</legend>
                   {batchFiles.length !== 1 ? <p>Choose one source file for subtitle extraction.</p>
                     : sourceInspectionStatus === "inspecting" ? <p>Inspecting subtitle tracks…</p>
                     : timedTextChoices.length ? (
@@ -2452,7 +2453,7 @@ export function ConverterApp() {
                           {timedTextChoices.map(choice => <option key={choice.id} value={choice.id}>{choice.label}</option>)}
                         </select>
                       </label>
-                    ) : <p>No selectable MPEG-4 Timed Text track was found in the bounded source scan.</p>}
+                    ) : <p>No selectable {inputFormat === "mkv" ? "SubRip" : "MPEG-4 Timed Text"} track was found in the bounded source scan.</p>}
                 </fieldset>
               ) : null}
 
