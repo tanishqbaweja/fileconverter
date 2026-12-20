@@ -32,6 +32,9 @@ export function bindProtectedMkvOutputValidationBacking(page, profileDirectory, 
 export function bindProtectedMovOutputValidationBacking(page, profileDirectory, entryName, expectedBytes) {
   return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 4 * 1024 ** 3, "test.mov");
 }
+export function bindProtectedM4aOutputValidationBacking(page, profileDirectory, entryName, expectedBytes) {
+  return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 256 * 1048576, "test.m4a");
+}
 export function bindSustainedMkvOutputValidationBacking(page, profileDirectory, entryName, expectedBytes) {
   return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 256 * 1048576, "within-test-scaled-hevc.mp4");
 }
@@ -44,7 +47,7 @@ export function bindScalingMkvOutputValidationBacking(page, profileDirectory, en
 export function bindMediaBatchOutput(page, profileDirectory, entryName, expectedBytes, expectedFiles) {
   assert.ok(expectedFiles.length <= 16 && expectedFiles.includes(entryName));
   assert.equal(new Set(expectedFiles).size, expectedFiles.length);
-  assert.ok(expectedFiles.every(name => /^within-test-batch-[a-z0-9-]+\.ts$/.test(name)));
+  assert.ok(expectedFiles.every(name => /^within-test-batch-[a-z0-9-]+\.(?:ts|m4a)$/.test(name) && path.extname(name) === path.extname(entryName)));
   return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 8 * 1048576, undefined, expectedFiles);
 }
 async function bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, maximumBytes, exactName, expectedFiles = [entryName]) {

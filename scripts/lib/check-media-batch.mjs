@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { copyFile } from "node:fs/promises";
+import { copyFile, open } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
@@ -9,6 +9,7 @@ import { cancelBrowserConversionBeforeCleanup } from "./cancel-browser-conversio
 import { summarizeProtectedWindow } from "./mkv-protected-repeat-contract.mjs";
 import { selectOwnedLocalBrowserFiles } from "./select-owned-local-browser-file.mjs";
 import { bindMediaBatchOutput, assertOpfsOutputValidationBackingUnchanged } from "./opfs-output-validation-backing.mjs";
+import { readMkvMp4TimelineBoxes } from "./mkv-mp4-timeline-boxes.mjs";
 
 const run = async (runtime, app, args) => (await promisify(execFile)("C:/ffmpeg/bin/" + app + ".exe", ["-v", "error", ...args], {
   env: runtime.env, cwd: runtime.directory, windowsHide: true, maxBuffer: 65536, timeout: 60000,
@@ -58,19 +59,19 @@ export async function prepareMediaBatch(root, runtime) {
   return inputs;
 }
 
-async function inventory(page) {
-  return page.evaluate(async () => {
+async function inventory(page, extension = "ts") {
+  return page.evaluate(async ext => {
     const dir = await navigator.storage.getDirectory(), sizes = {};
     for await (const [name, handle] of dir.entries()) {
-      if (!/^within-test-batch-(h264|hevc)\.ts$/.test(name) || handle.kind !== "file")
+      if (!["within-test-batch-h264." + ext, "within-test-batch-hevc." + ext].includes(name) || handle.kind !== "file")
         throw new Error("Unexpected batch file");
       sizes[name] = (await handle.getFile()).size;
     }
     return sizes;
-  });
+  }, extension);
 }
 
-async function confirmPlan(page, selection) {
+async function confirmPlan(page, selection, m4a) {
   const select = page.getByTestId("format-select"), convert = page.getByTestId("convert-button");
   await select.selectOption("mkv-to-h264");
   const blocked = page.getByTestId("media-batch-blocked");
@@ -88,6 +89,15 @@ async function confirmPlan(page, selection) {
   await select.selectOption("mkv-to-m4a");
   assert.match(await page.getByTestId("media-batch-plan").innerText(), /2 with excluded streams/);
   selection.exclusionsDisclosed = true;
+  if (m4a) {
+    for (const index of ["0", "1"]) {
+      await review.selectOption(index);
+      assert.match(await video.innerText(), /Exclude/i);
+      assert.match(await page.getByTestId("media-plan-stream-1").innerText(), /Copy.*AAC/is);
+    }
+    selection.aacCopyPlans = 2;
+    return;
+  }
   await select.selectOption("mkv-to-mpeg-ts");
   await blocked.waitFor({ state: "detached" });
   assert.match(await page.getByTestId("media-batch-plan").innerText(), /2 with audio trim changes/);
@@ -102,18 +112,77 @@ async function confirmPlan(page, selection) {
   selection.bothTracksCopiedInBothPlans = true;
 }
 
-async function validateOutputs(page, profile, runtime, names, report) {
-  const sizes = await inventory(page);
+async function inspectM4a(runtime, file) {
+  const info = JSON.parse(await run(runtime, "ffprobe", ["-count_packets", "-show_entries",
+    "stream=codec_name,sample_rate,channels,nb_read_packets:format=format_name,duration,size", "-of", "json", file]));
+  const first = JSON.parse(await run(runtime, "ffprobe", ["-select_streams", "a:0", "-show_packets", "-read_intervals", "%+#1",
+    "-show_entries", "packet=pts_time:packet_side_data=side_data_type,skip_samples", "-of", "json", file])).packets[0];
+  const hash = async codec => {
+    const result = await run(runtime, "ffmpeg", ["-nostdin", "-xerror", "-threads", "1", "-i", file,
+      "-map", "0:a:0", "-c:a", codec, "-f", "hash", "-hash", "sha256", "-"]);
+    assert.match(result.trim(), /^SHA256=[0-9a-f]{64}$/);
+    return result.trim().slice(7);
+  };
+  const timeline = await readMkvMp4TimelineBoxes(file);
+  const boxes = [], reader = await open(file, "r");
+  let indexedFragments = 0;
+  try {
+    const header = Buffer.alloc(8);
+    for (let pos = 0; pos < Number(info.format.size);) {
+      assert.ok(boxes.length < 128);
+      assert.equal((await reader.read(header, 0, 8, pos)).bytesRead, 8);
+      const size = header.readUInt32BE(0);
+      assert.ok(size >= 8 && pos + size <= Number(info.format.size));
+      boxes.push({ pos, type: header.toString("latin1", 4), size });
+      pos += size;
+    }
+    const trailer = boxes.at(-1);
+    assert.equal(trailer.type, "mfra");
+    assert.ok(trailer.size <= 131072);
+    const bytes = Buffer.alloc(trailer.size);
+    assert.equal((await reader.read(bytes, 0, bytes.length, trailer.pos)).bytesRead, trailer.size);
+    const fragments = boxes.filter(box => box.type === "moof");
+    const tfra = 8;
+    assert.equal(bytes.toString("ascii", tfra + 4, tfra + 8), "tfra");
+    assert.equal(bytes.readUInt32BE(tfra + 8), 0x01000000);
+    assert.equal(bytes.readUInt32BE(tfra + 16), 0);
+    indexedFragments = bytes.readUInt32BE(tfra + 20);
+    assert.equal(indexedFragments, fragments.length);
+    assert.equal(bytes.readUInt32BE(tfra), 24 + 19 * indexedFragments);
+    for (let i = 0; i < indexedFragments; i++)
+      assert.equal(bytes.readBigUInt64BE(tfra + 32 + 19 * i), BigInt(fragments[i].pos), "Seek index points outside the expected fragment");
+  } finally { await reader.close(); }
+  return { ...info, timeline, boxes, indexedFragments, firstPts: first.pts_time,
+    skipSamples: first.side_data_list?.find(s => s.side_data_type === "Skip Samples")?.skip_samples ?? 0,
+    accessUnits: await hash("copy"), pcm: await hash("pcm_s16le") };
+}
+
+async function validateOutputs(page, profile, runtime, names, report, extension) {
+  const sizes = await inventory(page, extension);
   assert.deepEqual(Object.keys(sizes).sort(), [...names].sort());
   for (const [i, name] of names.entries()) {
     const binding = await bindMediaBatchOutput(page, profile, name, sizes[name], names.slice(i));
     try {
-      const facts = await describe(runtime, binding.file, report.inputs[i].facts);
+      const facts = extension === "m4a" ? await inspectM4a(runtime, binding.file) : await describe(runtime, binding.file, report.inputs[i].facts);
       report.outputs.push({ name, binding: binding.proof, facts });
     } finally {
       await assertOpfsOutputValidationBackingUnchanged(binding);
       await page.evaluate(async n => (await navigator.storage.getDirectory()).removeEntry(n), name);
     }
+  }
+  if (extension === "m4a") {
+    for (const [i, { facts }] of report.outputs.entries()) {
+      const source = report.inputs[i].facts;
+      assert.equal(facts.streams.length, 1);
+      assert.ok(facts.format.format_name.split(",").includes("m4a"));
+      for (const key of ["codec_name", "sample_rate", "channels", "nb_read_packets"])
+        assert.equal(facts.streams[0][key], source.streams[1][key], key);
+      assert.equal(facts.accessUnits, source.accessUnits);
+      assert.equal(facts.skipSamples, source.skipSamples, "M4A lost AAC trim");
+      assert.equal("1,a,SHA256=" + facts.pcm, source.decoded[1]);
+      assert.equal(facts.timeline.tracks[0].edits.at(-1).mediaTimeTicks, String(source.skipSamples));
+    }
+    return;
   }
   for (const [i, output] of report.outputs.entries()) {
     const { facts } = output;
@@ -138,6 +207,7 @@ async function validateOutputs(page, profile, runtime, names, report) {
 }
 
 export async function checkMediaBatch({ runtime, page, profile, report, samples, drain, baseURL }) {
+  const m4a = report.profileId === "mkv-to-m4a", extension = m4a ? "m4a" : "ts";
   const paths = report.inputs.map(item => path.join(runtime.directory, item.name));
   const inspectors = report.inspectors = { created: 0, retired: 0 };
   const codecWorkers = report.codecWorkers = [];
@@ -161,17 +231,17 @@ export async function checkMediaBatch({ runtime, page, profile, report, samples,
   assert.equal(selection.initial, "", "Never automatically select a transport that loses a declared trim");
   assert.equal(await select.locator('option[value="mkv-to-mov"]').count(), 0);
   assert.match(await page.getByTestId("mkv-mov-unavailable").innerText(), /File 2:.*HEVC/);
-  await confirmPlan(page, selection);
+  await confirmPlan(page, selection, m4a);
   assert.deepEqual(inspectors, { created: 1, retired: 1 });
   await page.goto(baseURL + "/?test=1&directory=1");
   await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
   assert.equal(await page.evaluate(() => crossOriginIsolated), true);
   report.loaded = await settleTree(drain, samples);
   report.directorySelection = await selectBatch();
-  await confirmPlan(page, report.directorySelection);
+  await confirmPlan(page, report.directorySelection, m4a);
   const convert = page.getByTestId("convert-button");
   assert.ok(await convert.isEnabled());
-  const names = report.inputs.map(i => i.name.replace(/\.mkv$/, ".ts"));
+  const names = report.inputs.map(i => i.name.replace(/\.mkv$/, "." + extension));
   report.outputs = [];
   await drain();
   report.start = Date.now();
@@ -200,14 +270,14 @@ export async function checkMediaBatch({ runtime, page, profile, report, samples,
     assert.equal(report.conversions, 2);
     assert.deepEqual(state.batchOutputNames, names);
     assert.deepEqual(inspectors, { created: 2, retired: 2 });
-    await validateOutputs(page, profile, runtime, names, report);
+    await validateOutputs(page, profile, runtime, names, report, extension);
     assert.ok(firstWorker.closed && firstWorker.closed <= report.end);
     const secondWorker = codecWorkers[codecWorkers.indexOf(firstWorker) + 1];
     assert.ok(secondWorker && secondWorker.created >= report.start && secondWorker.created < report.end);
   } finally {
     report.observedUntil = report.end ?? Date.now();
     report.cleanup = await cancelBrowserConversionBeforeCleanup(page);
-    for (const name of Object.keys(await inventory(page))) {
+    for (const name of Object.keys(await inventory(page, extension))) {
       await page.evaluate(async n => (await navigator.storage.getDirectory()).removeEntry(n), name);
     }
     assert.deepEqual(await inventory(page), {});

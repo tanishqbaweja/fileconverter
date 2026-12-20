@@ -1,0 +1,14 @@
+{
+  "source": "evidence/2026-12-20T15-01-36-526Z-m4a-original.json",
+  "sha256": "d568f7cf89ee8156ed79580e6d999cfde9646ed19eca4a17f791535ca55b9f24",
+  "census": {
+    "allObservedBirthsAbsent": true,
+    "observedPidCount": 37,
+    "reused": [],
+    "unresolved": [],
+    "noProcessesKilled": true
+  },
+  "ownedScratchRemoved": true,
+  "mediaAlreadyRemoved": true,
+  "memoryAccepted": false
+}

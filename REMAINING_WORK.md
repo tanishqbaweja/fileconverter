@@ -1,5 +1,60 @@
 # Remaining work audit
 
+2026-12-20 UTC M-03/P-06/T-07 — [offline replay](evidence/2026-12-20T15-05-59-196Z-m4a-original-summary.html)
+verified 223 valid full-tree observations across eight active windows
+and zero missing in-window, one missing outside. 231 focused tests,
+TypeScript, production build and scoped lint passed. Rechecked original
+size and SHA-256 unchanged. No further M4A repeats for this change.
+Per-realm heap and whole-origin storage series were not captured here.
+This remains a narrow full-source test, not a complete scaling series.
+
+2026-12-20 UTC M-03/P-06/T-07 — [M4A lifecycle](evidence/2026-12-20T15-10-07-841Z-m4a-recovery.json)
+passed. Cancel after 8,549,430 acknowledged bytes, then successful save.
+Injected write rejection, then second successful save. Same browser and
+tab; fault mode and return to normal use navigation. Both adverse jobs
+left no nonempty output, pending write or reader. Both subsequent outputs
+matched the full packet/PCM-validated file. Peak 185.254 MiB, maximum
+cleanup 34.863 MiB. Headless directory adapter only. No new profile.
+This resolves the specific audio-extraction retest below, not the
+9.51 GB video remux, headed coverage or arbitrary MKV trim and metadata.
+
+2026-12-20 UTC M-03/P-06/T-07 — [three full M4A saves](evidence/2026-12-20T15-05-59-196Z-m4a-original.json)
+and [fresh session](evidence/2026-12-20T15-08-03-423Z-m4a-clean.json) passed with the persistent
+reader. 249,428,010 B each in 3.254–3.376 s. All 289,221 AAC packets,
+5,058-sample trim and reference PCM match. All four outputs are identical.
+135 active samples, none missing. Peak 187.355 MiB, cleanup at most
+28.512 MiB. Verify the changed path's cancellation and fault recovery.
+
+2026-12-20 UTC M-03/A-09 — [BYOB first full result](evidence/2026-12-20T15-01-36-526Z-m4a-original.json)
+matched all 289,221 AAC packets, the 5,058-sample skip, 2,452 index offsets
+and the full original 5.1 PCM hash. **No memory acceptance**: the observer
+overflowed during independent decode. Output deleted. Browser closed by
+verified root identity; [retired runtime recovery](evidence/2026-12-20-m4a-observer-recovery.json)
+confirmed 37 observed PIDs absent and removed only the owned scratch.
+Drain asynchronously during native validation, separate observation failure
+from teardown, and recheck the same source and unchanged production build.
+
+2026-12-20 UTC A-08/P-06/M-08 — [full M4A slice reader](evidence/2026-12-20T14-59-06-096Z-m4a-original.json)
+failed. Full tree 269.121 MiB after 4.625 s; dominant child grew
+181.023 MiB over loaded, role unavailable. Last metrics showed 32 MiB
+Wasm and 1,276,929,601 bytes read. Job cancelled, partial output and
+owned runtime removed. Change profile 2 MKV input to one persistent BYOB
+buffer with explicit release; keep output, validator and source unchanged.
+
+2026-12-20 UTC M-03/M-08 — [bounded M4A edit correction](evidence/2026-12-20T14-55-36-863Z-m4a-batch.json)
+passed the same two batch outputs. Both 1,024-sample skips, all four
+fragment seek offsets, compressed AAC and complete decoded PCM match.
+Peak 219.707 MiB, cleanup 34.309 MiB. The 128 KiB metadata workspace
+does not buffer mdat. Still require full original and recovery checks.
+
+2026-12-20 UTC M-03/M-08 — [published MKV → M4A control](evidence/2026-12-20T14-50-35-961Z-m4a-batch.json)
+**failed initial AAC trim** on both real directory outputs. Both contain
+the original AAC payload, but no track edit, zero skip instead of 1,024,
+and different decoded PCM. One and three fragments respectively, peak
+197.789 MiB, cleanup 17.723 MiB. This is a different destination from
+MPEG-TS: preserve the declared sample skip in the fragmented audio timeline
+and verify physical fragment offsets as well as complete PCM.
+
 2026-12-20 UTC M-02/M-03/A-08/P-06 — [AAC delay diagnostic](evidence/2026-12-20T14-44-21-891Z-media-batch.json).
 Per-file preflight, incompatibility blocking, plan review, exclusion counts,
 selection cancellation and separate codec lifetimes implemented. A common

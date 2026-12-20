@@ -1,0 +1,47 @@
+// One recorded failure. No wildcard, live process termination or user media.
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { lstat, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { gunzipSync } from "node:zlib";
+import { queryObservedPidCensus } from "./lib/owned-chromium-cleanup.mjs";
+import { reconcileChromiumBirths } from "./lib/reconcile-chromium-births.mjs";
+import { queryReliableProcessIdentity } from "./lib/reliable-owned-identity.mjs";
+
+const root = path.resolve(import.meta.dirname, "..");
+const source = "evidence/2026-12-20T15-01-36-526Z-m4a-original.json";
+const sha = data => createHash("sha256").update(data).digest("hex");
+const bytes = await readFile(path.join(root, source));
+assert.equal(sha(bytes), "d568f7cf89ee8156ed79580e6d999cfde9646ed19eca4a17f791535ca55b9f24");
+const r = JSON.parse(bytes);
+assert.equal(r.status, "failed-m4a-original");
+assert.ok(r.jobs[0].outputRemoved && !r.ownedRuntimeRemoved);
+const dir = path.join(root, "work", "mkv-publication-check-wEyPIc");
+assert.equal(dir, r.runtime);
+const verify = async () => {
+  assert.equal(await realpath(dir), dir);
+  const info = await lstat(dir, { bigint: true });
+  assert.ok(info.isDirectory() && !info.isSymbolicLink());
+  assert.deepEqual([info.dev, info.ino, info.birthtimeNs], [1887170595n, 60517120000226365n, 1797778902157377100n]);
+  const launch = JSON.parse(await readFile(path.join(dir, "browser-launch.json")));
+  assert.deepEqual(launch.identity, r.browserBirth);
+  assert.ok(launch.args.includes("--user-data-dir=" + path.join(dir, "profile")));
+};
+await verify();
+const packed = await readFile(path.join(root, r.archive.file));
+assert.equal(sha(packed), r.archive.sha256);
+const samples = JSON.parse(gunzipSync(packed, { maxOutputLength: 8 * 1048576 }));
+const observedPids = [...new Set(samples.flatMap(s => (s.processes ?? []).map(p => p.pid)))];
+const current = await queryObservedPidCensus(observedPids);
+const census = reconcileChromiumBirths({ identity: r.browserBirth, observedPids, samples, current });
+assert.ok(census.allObservedBirthsAbsent);
+assert.notDeepEqual(await queryReliableProcessIdentity(r.serverLaunch.identity.pid), r.serverLaunch.identity);
+const entries = await readdir(dir, { recursive: true, withFileTypes: true });
+assert.equal(entries.length, 1015);
+assert.ok(entries.every(e => (e.isFile() || e.isDirectory()) && !e.isSymbolicLink() && !/\.(mkv|m4a|mp4)$/i.test(e.name)));
+await verify();
+await rm(dir, { recursive: true, maxRetries: 3, retryDelay: 200 });
+await assert.rejects(lstat(dir), { code: "ENOENT" });
+const record = { source, sha256: sha(bytes), census, ownedScratchRemoved: true, mediaAlreadyRemoved: true, memoryAccepted: false };
+await writeFile(path.join(root, "evidence/2026-12-20-m4a-observer-recovery.json"), JSON.stringify(record, null, 2) + "\n", { flag: "wx" });
+console.log(JSON.stringify(record));

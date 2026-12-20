@@ -4,6 +4,20 @@ Updated 2026-12-20 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## MKV → M4A: corrected audio timing, no new public route
+
+[Report](evidence/2026-12-20T15-05-59-196Z-m4a-original-summary.html) ·
+[test log](TESTED.md) · [adverse jobs](evidence/2026-12-20T15-10-07-841Z-m4a-recovery.json).
+The old extraction copied compressed AAC but lost the declared initial
+skip. Corrected production output from the full original matches all
+289,221 packets and the complete reference PCM. Three repeats, one fresh
+session, two more full saves after interruptions: 249,428,010 B each,
+3.254–3.435 s. Peak full tree 187.355 MiB. No media retained. Do not
+rerun these unchanged. Check the raw logs offline with
+`node scripts/report-m4a-original.mjs --check`. This is audio only,
+not resolution of the large video failure below. Do not repeat the
+18-job CPU matrix for these changes.
+
 ## Media batch preflight and MKV AAC trim
 
 One worker checks every header before the first save. Changing the reviewed

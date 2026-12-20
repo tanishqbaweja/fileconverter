@@ -1,5 +1,47 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **MKV → M4A, AAC stream copy with a declared initial delay**.
+[Graph](evidence/2026-12-20T15-05-59-196Z-m4a-original-summary.html) ·
+[CSV](evidence/2026-12-20T15-05-59-196Z-m4a-original-summary.csv) ·
+[JSON](evidence/2026-12-20T15-05-59-196Z-m4a-original-summary.json).
+Installed Windows Chrome 159.0.8154.110, headless, normal services,
+production worker and direct writer to a test directory backed by OPFS.
+Not a manual picker, video save, transcode or claim of general MKV timing support.
+
+- [Before](evidence/2026-12-20T14-50-35-961Z-m4a-batch.json) and [after](evidence/2026-12-20T14-55-36-863Z-m4a-batch.json):
+  both original MKVs had a 1,024-sample skip. The former M4As had zero
+  and mismatched PCM despite equal AAC. Both corrected files matched
+  compressed and decoded audio, with all 1 + 3 fragment offsets valid.
+- [Slice reader](evidence/2026-12-20T14-59-06-096Z-m4a-original.json): stopped at 269.121 MiB;
+  no successful speed baseline. [First reusable reader](evidence/2026-12-20T15-01-36-526Z-m4a-original.json):
+  packet and PCM checks passed but the native observer overflowed during
+  validation; rejected. [Owned profile cleanup](evidence/2026-12-20-m4a-observer-recovery.json).
+  Drain the observer during validation without extending the job window.
+- [Same-session](evidence/2026-12-20T15-05-59-196Z-m4a-original.json) 3.368/3.254/3.371 s,
+  [fresh](evidence/2026-12-20T15-08-03-423Z-m4a-clean.json) 3.376 s. Full-tree peaks above the
+  same process tree's stable blank: 187.355/160.336/179.406/184.879 MiB.
+  2,958,573,265 B original → 249,428,010 B M4A; HE-AAC Hindi, 48 kHz
+  5.1, 12,340.095 s. Video, subtitles and artwork exclusions disclosed.
+  The first save matched every one of 289,221 AAC packets, 5,058-sample
+  initial trim and reference decoded PCM SHA-256. Subsequent files
+  independently matched the entire validated file's SHA-256. All six
+  saves had fresh structure, edit and 2,452 physical index checks each.
+- [Recovery](evidence/2026-12-20T15-10-07-841Z-m4a-recovery.json): cancel after 8,549,430 bytes
+  acknowledged → same-page save 3.341 s; navigate for write rejection
+  → return to normal mode and save 3.435 s in the same tab. Both adverse
+  jobs had empty or absent outputs before cleanup. All eight jobs: one
+  256 KiB explicit input buffer, four reader releases for four opens,
+  32 MiB Wasm, one outstanding operation maximum, 206,802 B peak queue.
+  223 valid active samples, none missing; one unavailable outside jobs.
+  Worst cleanup +34.863 MiB over loaded idle. No forbidden requests.
+  All generated outputs and profiles removed. Source SHA-256 before/after:
+  `31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34`.
+
+Production build, TypeScript, scoped ESLint and 231 focused tests passed.
+Offline replay: `node scripts/report-m4a-original.mjs --check`.
+Tests include `tests/m4a-aac-edits.test.mjs` and
+`tests/m4a-original-evidence.test.mjs`. No public route count change.
+
 2026-12-20 UTC **Media batch preflight: H.264/AAC and HEVC/AAC MKVs**.
 Installed normal-service headless Chrome 159. Public selector and headless
 directory adapter both refused H.264 extraction on item 2 before writing

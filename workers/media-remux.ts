@@ -304,7 +304,10 @@ export async function runMediaRemux({
     finally { inputReader = null; }
   };
   let inputReaderPosition = -1;
-  const mkvInputLifecycle: ConversionMetrics["mkvInputLifecycle"] = correctedDirectMkv ? {
+  // MKV extraction reads the whole source even though it only writes audio.
+  // Retire each seekable BYOB reader explicitly, including on failed saves.
+  const m4aExtraction = profileId === "mkv-to-m4a" && remuxProfile === 2;
+  const mkvInputLifecycle: ConversionMetrics["mkvInputLifecycle"] = correctedDirectMkv || m4aExtraction ? {
     opened: 0, released: 0, releaseFailures: 0, nativeReadyAt: null, nativeSettledAt: null, inputFinalizedAt: null,
   } : undefined;
   if (mkvInputLifecycle) metrics.mkvInputLifecycle = mkvInputLifecycle;
@@ -321,7 +324,7 @@ export async function runMediaRemux({
     try { await releaseMkvInputReader(reader, reason); mkvInputLifecycle.released++; }
     catch (error) { mkvInputLifecycle.releaseFailures++; throw error; }
   };
-  const persistentAudioInput = requiresPersistentVorbisInput(profileId, remuxProfile, file.size);
+  const persistentAudioInput = m4aExtraction || requiresPersistentVorbisInput(profileId, remuxProfile, file.size);
   const audioInputTransport = persistentAudioInput ? {
     strategy: "persistent-byob" as const, maximumBufferBytes: MAX_AVIO_CHUNK, readCalls: 0, streamOpens: 0, seekReopens: 0,
     explicitBufferAllocations: 0, explicitAllocatedBufferBytes: 0, maximumReadBytes: 0, inFlight: 0, peakInFlight: 0,
@@ -723,6 +726,16 @@ export async function runMediaRemux({
     },
   };
 
+  let outputBridge = bridge;
+  if (m4aExtraction) {
+    const [{ inspectMediaSource }, { m4aTracks, withM4aEdits }] = await Promise.all([
+      import("../lib/media-source-inspection"), import("../lib/m4a-aac-edits"),
+    ]);
+    const inspected = await inspectMediaSource(file, "mkv");
+    assertActive();
+    outputBridge = withM4aEdits(bridge, m4aTracks(inspected));
+  }
+
   const moduleUrl =
     correctedDirectMkv
       ? CORRECTED_DIRECT_MKV_CORE.module
@@ -781,7 +794,7 @@ export async function runMediaRemux({
       /* @vite-ignore */ moduleUrl
     )) as { default: RemuxModuleFactory };
     engineModule = await imported.default({
-      withinBridge: bridge,
+      withinBridge: outputBridge,
       locateFile: (path) =>
         path.endsWith(".wasm") ? wasmUrl : `/engines/remux/${path}`,
       print: () => {},

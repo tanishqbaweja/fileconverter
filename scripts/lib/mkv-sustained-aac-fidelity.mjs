@@ -5,6 +5,14 @@ import { boundedNativeLines, parseCompactAacPacket } from "./bounded-native-line
 // Keep it unavailable, while requiring the exact payload, clocks and trim,
 // a real output duration, and separately the exact complete decoded PCM.
 export async function compareMkvSustainedAac(source, output) {
+  return compareAac(source, output, 1);
+}
+
+export async function compareExtractedM4a(source, output) {
+  return compareAac(source, output, 0);
+}
+
+async function compareAac(source, output, outputStream) {
   const a = source[Symbol.asyncIterator](), b = output[Symbol.asyncIterator]();
   const tolerance = 0.001 + 1e-12;
   let packets = 0, initialSkipSamples, unavailableSourceDuration = 0, last;
@@ -16,7 +24,7 @@ export async function compareMkvSustainedAac(source, output) {
       if (x.done) break;
       const p = x.value, q = y.value;
       assert.ok(++packets <= 10_000_000);
-      assert.equal(p.streamIndex, 1); assert.equal(q.streamIndex, 1);
+      assert.equal(p.streamIndex, 1); assert.equal(q.streamIndex, outputStream);
       assert.equal(q.hash, p.hash, `AAC packet bytes or order changed at ${packets}`);
       assert.equal(q.skip, p.skip, `AAC leading trim changed at ${packets}`);
       assert.equal(q.tail, p.tail, `AAC trailing trim changed at ${packets}`);

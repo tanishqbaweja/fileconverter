@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>MKV → M4A · 20 Dec 2026</title>
+<style>
+body{font:16px/1.5 system-ui;color:#183c42;margin:4vw}table{border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:.5em .8em;border-bottom:1px solid #cad9d9;text-align:right}td{white-space:nowrap}th:first-child{text-align:left}
+meter{width:7em}p{max-width:86ch}a{color:#006554}
+</style>
+<h1>MKV → M4A · 20 Dec 2026</h1>
+<p>MKV to M4A audio extraction only; headless Chrome 159.0.8154.110, directory adapter. 2,958,573,265 B input → 249,428,010 B on each full save.
+Hindi 5.1 HE-AAC, 289,221 packets, 5,058 initial samples skipped, 2,452 verified fragment offsets.
+Video, subtitles and artwork excluded. First save validated against original packets and reference PCM; subsequent full saves independently hashed and indexed.</p>
+<table><thead><tr><th>Session / job</th><th>Result</th><th>Peak over blank / 250 MiB</th>
+<th>Loaded over blank</th><th>Peak over loaded</th><th>Cleanup over loaded</th><th>Seconds</th><th>Input MiB/s</th></tr></thead><tbody>
+<tr><th>repeat 1</th><td>complete</td><td><meter min="0" max="250" value="187.355"></meter> 187.355</td>
+<td>46.262</td><td>141.094</td><td>-13.16</td>
+<td><meter min="0" max="4" value="3.368"></meter> 3.368</td><td><meter min="0" max="1000" value="837.864"></meter> 837.864</td></tr>
+<tr><th>repeat 2</th><td>complete</td><td><meter min="0" max="250" value="160.336"></meter> 160.336</td>
+<td>46.262</td><td>114.074</td><td>17.734</td>
+<td><meter min="0" max="4" value="3.254"></meter> 3.254</td><td><meter min="0" max="1000" value="866.963"></meter> 866.963</td></tr>
+<tr><th>repeat 3</th><td>complete</td><td><meter min="0" max="250" value="179.406"></meter> 179.406</td>
+<td>46.262</td><td>133.145</td><td>28.512</td>
+<td><meter min="0" max="4" value="3.371"></meter> 3.371</td><td><meter min="0" max="1000" value="836.958"></meter> 836.958</td></tr>
+<tr><th>fresh 1</th><td>complete</td><td><meter min="0" max="250" value="184.879"></meter> 184.879</td>
+<td>47.168</td><td>137.711</td><td>22.758</td>
+<td><meter min="0" max="4" value="3.376"></meter> 3.376</td><td><meter min="0" max="1000" value="835.716"></meter> 835.716</td></tr>
+<tr><th>recovery 1</th><td>cancelled</td><td><meter min="0" max="250" value="160.703"></meter> 160.703</td>
+<td>48.707</td><td>111.996</td><td>8.371</td>
+<td><meter min="0" max="4" value="0.405"></meter> 0.405</td><td>—</td></tr>
+<tr><th>recovery 2</th><td>complete</td><td><meter min="0" max="250" value="178.473"></meter> 178.473</td>
+<td>48.707</td><td>129.766</td><td>34.863</td>
+<td><meter min="0" max="4" value="3.341"></meter> 3.341</td><td><meter min="0" max="1000" value="844.52"></meter> 844.52</td></tr>
+<tr><th>recovery 3</th><td>error</td><td><meter min="0" max="250" value="154.754"></meter> 154.754</td>
+<td>48.707</td><td>106.047</td><td>18.063</td>
+<td><meter min="0" max="4" value="0.309"></meter> 0.309</td><td>—</td></tr>
+<tr><th>recovery 4</th><td>complete</td><td><meter min="0" max="250" value="185.254"></meter> 185.254</td>
+<td>48.707</td><td>136.547</td><td>11.855</td>
+<td><meter min="0" max="4" value="3.435"></meter> 3.435</td><td><meter min="0" max="1000" value="821.398"></meter> 821.398</td></tr>
+</tbody></table>
+<p>All memory deltas in MiB. Acceptance: peak full-tree private bytes during job minus stable blank private bytes, divided by 1048576. One missing sample outside the jobs;
+none missing during jobs. Seconds measure browser conversion, not independent validation.
+Cancellation and a rejected write were injected; both left no nonempty file. No speed claim for re-encoding.</p>
+<p>Unavailable here: per-realm JS heap, OPFS-wide usage, headed picker. Reports and per-process journals:
+<a href="2026-12-20T15-05-59-196Z-m4a-original.json">repeat</a> (<a href="2026-12-20T15-05-59-196Z-m4a-original-native.json.gz">raw</a>) · <a href="2026-12-20T15-08-03-423Z-m4a-clean.json">fresh</a> (<a href="2026-12-20T15-08-03-423Z-m4a-clean-native.json.gz">raw</a>) · <a href="2026-12-20T15-10-07-841Z-m4a-recovery.json">recovery</a> (<a href="2026-12-20T15-10-07-841Z-m4a-recovery-native.json.gz">raw</a>)</p></html>

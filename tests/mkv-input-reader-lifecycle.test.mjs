@@ -27,9 +27,11 @@ test("a rejected cancel unlocks and preserves the actual failure", async () => {
   await assert.rejects(releaseMkvInputReader({ async cancel() { throw fault; }, releaseLock() { throw new Error("secondary"); } }, "terminal job"), error => error === fault);
 });
 
-test("private live read ownership is counted at seek and native terminal state without replacing the primary error", async () => {
+test("MKV direct copy and AAC extraction count readers at seek and terminal state without replacing the primary error", async () => {
   const file = new URL("../workers/media-remux.ts", import.meta.url), code = await readFile(file, "utf8");
-  assert.match(code, /correctedDirectMkv \? \{\s+opened: 0, released: 0, releaseFailures: 0/);
+  assert.match(code, /const m4aExtraction = profileId === "mkv-to-m4a" && remuxProfile === 2;/);
+  assert.match(code, /const persistentAudioInput = m4aExtraction \|\| requiresPersistentVorbisInput/);
+  assert.match(code, /correctedDirectMkv \|\| m4aExtraction \? \{\s+opened: 0, released: 0, releaseFailures: 0/);
   assert.match(code, /await finishMkvInputReader\("FFmpeg input seek"\)/);
   assert.match(code, /await finishMkvInputReader\(null\)/);
   assert.match(code, /await finishMkvInputReader\("MKV conversion finished"\)/);

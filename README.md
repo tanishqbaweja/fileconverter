@@ -1183,6 +1183,28 @@ rejected before the muxer writes media data, with a readable explanation that a
 verified bounded re-encoder is not installed; it is never silently dropped or
 passed to an incompatible container.
 
+MKV → M4A copies AAC audio, **not video**. If the bounded MKV header
+inspection (up to 64 KiB) identifies a declared AAC codec delay, the
+worker writes an [audio edit](https://www.w3.org/TR/mse-byte-stream-format-isobmff/#initialization-segments)
+in track ticks and corrects the fragment seek offsets. The extra 36 bytes
+per edited track describe which initial samples to skip, not additional
+encoded sound. A 128 KiB reusable workspace handles each metadata box;
+media payloads pass through incrementally. Unsupported layouts, oversized
+boxes, more than 32 tracks or delays over one second on this correction
+path fail instead of growing that buffer. Undetected delay, arbitrary
+edits and trailing padding are not covered. Video, subtitles, attachments
+and chapters are excluded. This does not correct the separate MPEG-TS
+timing limitation.
+
+On the [full MKV extraction test](evidence/2026-12-20T15-05-59-196Z-m4a-original-summary.html),
+three same-session saves and one clean-session save took 3.254–3.376 s
+each to copy the Hindi HE-AAC 5.1 audio from 2,958,573,265 B to 249,428,010 B.
+The first save matched every AAC packet and the full reference decoded
+audio, including a 5,058-sample initial skip. Subsequent saves were
+byte-identical. Peak full Chrome tree above blank: 187.355 MiB with one
+256 KiB reusable reader buffer. These headless directory-adapter timings
+exclude validation and are not video transcoding benchmarks.
+
 MKV, MP4, MOV, 3GP, MPEG-TS, and FLV can also extract the first certified AAC
 stream to FLAC. These routes use the same custom AVIO callbacks and bounded
 8,192-sample FIFO as standalone AAC-to-FLAC, copy compatible text and language
@@ -2545,7 +2567,7 @@ incrementalPrivateMiB =
   - stable private memory of the same clean Chrome instance on about:blank
 ```
 
-Current exact-build results:
+Results for the individual builds tested (not all from the current build):
 
 | Profile                                            |    Runs/session |           Source |           Output | Worst incremental private memory | Peak Wasm |             Cleanup delta range |
 | -------------------------------------------------- | --------------: | ---------------: | ---------------: | -------------------------------: | --------: | ------------------------------: |
@@ -2553,7 +2575,8 @@ Current exact-build results:
 | MP3 to WAV, 256 KiB direct coalescer               |               3 |     50,401,224 B |    201,600,128 B |                        191.9 MiB |    32 MiB |                    8.5-32.0 MiB |
 | MKV → MP4, 512 KiB staged final copy (Chrome 153)  |               3 |  2,958,573,265 B |  2,962,151,522 B |                        207.1 MiB |  50.4 MiB |                    −2.4–3.9 MiB |
 | MKV → MP4, 1 MiB shared direct writer (Chrome 152) |               3 |  2,958,573,265 B |  2,962,151,538 B |                        249.2 MiB |  44.4 MiB |                 −22.7–−13.7 MiB |
-| MKV → M4A                                          |               3 |  2,958,573,265 B |    249,427,974 B |                        164.7 MiB |    32 MiB |                    −1.1–0.9 MiB |
+| MKV → M4A, AAC timing corrected (Chrome 159)       |           3 + 1 |  2,958,573,265 B |    249,428,010 B |                      187.355 MiB |    32 MiB |              −13.160–28.512 MiB |
+| MKV → M4A, prior build without AAC timing edit     |               3 |  2,958,573,265 B |    249,427,974 B |                        164.7 MiB |    32 MiB |                    −1.1–0.9 MiB |
 | MP4 → M4A                                          |               3 |  2,964,855,971 B |    249,427,976 B |                        203.3 MiB |  73.8 MiB |                   −4.0–−0.6 MiB |
 | MKV → WAV                                          |               3 |  2,958,573,265 B |  7,107,834,734 B |                        178.0 MiB |    32 MiB |                   −7.2–−4.3 MiB |
 | MP4 → WAV                                          |               3 |  2,964,855,971 B |  7,107,834,950 B |                        224.1 MiB |  73.8 MiB |                   −8.1–−4.8 MiB |
