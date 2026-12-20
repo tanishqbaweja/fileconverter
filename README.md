@@ -728,17 +728,18 @@ This is an 11.10x median speedup without changing fidelity, privacy, or
 the 250 MiB limit. Exact accepted and rejected trials are in
 `evidence/mp4-to-avi-current-chrome-optimization-2026-09-21.json`.
 
-MKV-to-MP4 direct saving was likewise re-audited on Chrome 153. The accepted
-route-specialized 1,197,888-byte Wasm core performs only Matroska demux and MP4
-mux work, with no decoders or encoders. It writes the seekable mux to
-quota-preflighted app-owned private storage, copies it to the selected
+Historical result only (withdrawn for timing errors): on Chrome 153, the
+route-specialized 1,197,888-byte Wasm core performed only Matroska demux and MP4
+mux work, with no decoders or encoders. It wrote the seekable mux to
+quota-preflighted app-owned private storage, copied it to the selected
 destination through one reusable 512 KiB buffer with one pending write, and
-deletes the staged file on success, failure, cancellation, or worker
+deleted the staged file on success, failure, cancellation, or worker
 replacement. The protected 2,958,573,265-byte source passed three repeatable
 runs in 39.302-48.801 seconds at 207.094 MiB worst complete-Chromium incremental
 private memory. A separate 25.579-second strict run passed at 238.023 MiB and
 proved that all 296,160 HEVC and 289,221 AAC packets exactly match the source.
-The accepted output is a genuine 2,962,151,522-byte MP4, not a renamed file.
+The output was a genuine 2,962,151,522-byte MP4, but packet equality did
+not prove correct presentation times.
 The faster-looking 1 MiB final-copy candidate was rejected at 257.121 MiB; the
 768 KiB candidate was slower than 512 KiB. Exact accepted and rejected trials
 are in `evidence/mkv-to-mp4-current-chrome-optimization-2026-09-21.json`.
@@ -796,9 +797,11 @@ passed at 203.344 MiB in 102.810 s. During job two, Chrome's on-device
 model service accounted for 265.184 MiB at a **382.535 MiB** whole-tree
 increase. The browser job was cancelled. The [session records](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-sessions.json)
 also show a separate 347.004 MiB increase *between* the second and third
-5.35 GB saves. The largest process there was not identified. No service
-is disabled or excluded from any measurement; repeated large-file memory
-compliance is not established.
+5.35 GB saves. [Matching the process IDs and creation times](evidence/2026-12-20T20-14-52-961Z-normal-blank-large-child-comparison.html)
+identified the model service in that spike too. Chrome 159 reached
+258.301 MiB over baseline even on a blank page with no converter.
+Neither the service nor its memory is excluded. The separate HEVC → MOV
+repeat had an unidentified child; its role is still unknown.
 
 ### Save a subtitle track from an MKV
 
@@ -937,11 +940,11 @@ or API keys are passed to the runtimes. Only synthetic fixtures and code
 from the public revision are used. Check the result **and** session cleanup
 for every job. These are not Windows process-tree or manual picker tests.
 
-Known timing limitation: on a verified HEVC/AAC Matroska fixture, the current
+Known timing limitation: on a verified HEVC/AAC Matroska fixture, the withdrawn
 staged MKV-to-MP4 route copied every compressed packet but changed their
 presentation timestamps. Video moved 83 ms later; audio packet offsets varied
-from 21 to 83 ms. Do not rely on this route for exact source timestamps until
-the fix is verified. This is one measured fixture, not a finding about every
+from 21 to 83 ms. Corrected private builds failed repeat memory checks.
+This is one measured fixture, not a finding about every
 MKV or a measurement of audible desynchronization. See
 `evidence/2026-11-08-mkv-staged-timeline-cause.json`.
 
@@ -1037,7 +1040,7 @@ Browser File
   -> one positional write in flight (normally <= 256 KiB)
   -> user-selected destination
 
-Direct MKV-to-MP4 exception:
+Historical staged MKV-to-MP4 path (not public):
   -> route-specialized mux writes <= 1 MiB chunks to a seekable private stage
   -> one reusable 512 KiB buffer copies to the selected destination
   -> the private stage is deleted on every terminal path
@@ -1053,7 +1056,7 @@ large source never creates a second source-sized synchronous Blob allocation. A 
 FFmpeg seek cancels that reader and opens a new bounded stream at the requested
 offset. Bytes are copied once from the browser-owned BYOB view into FFmpeg's
 256 KiB AVIO input buffer. FFmpeg's ordinary output callbacks expose at most
-256 KiB. The direct MKV-to-MP4 route uses a separately bounded 1 MiB specialist
+256 KiB. The withdrawn MKV-to-MP4 route uses a separately bounded 1 MiB specialist
 to reduce browser/Wasm crossings while muxing to synchronous origin-private
 storage. After muxing, one reusable 512 KiB buffer copies the staged file to the
 selected destination with strict one-write backpressure, then deletes the
@@ -1386,11 +1389,11 @@ removed. Raw AAC/ADTS and AMR are excluded because they cannot represent these
 tags. See
 `evidence/audio-metadata-retention-browser-2026-08-28.json`.
 
-For the supplied `test.mkv`, the MP4 route preserves the main HEVC video, AAC
-5.1 audio, language, color/aspect information, dispositions, timestamps, and
-compatible general metadata. The SRT stream and attached PNG cannot be
-stream-copied into this MP4 profile; the worker emits explicit warnings before
-excluding them. M4A intentionally excludes video, subtitle, and attachment
+For the supplied `test.mkv`, **there is no public lossless MP4 with sound**.
+The MPEG-4 Part 2 option re-encodes only the first video stream. It omits
+audio, subtitles, attachments and chapters. It does not preserve variable
+frame timing or rotation. To save the AAC audio or SubRip subtitles
+separately, select M4A or SRT. M4A intentionally excludes video, subtitle, and attachment
 streams and reports each limitation. It uses a fixed five-second fragment
 duration so audio-only sample tables cannot grow with total duration. The WAV
 profile converts only the first audio stream, preserves its channel count and
@@ -1400,11 +1403,11 @@ The reproducible `complex-remux-source.mkv` fixture adds VFR H.264 with a 90°
 display matrix and explicit limited-range BT.709 primaries, transfer, and
 matrix fields; two AAC tracks with English and Spanish language tags and
 distinct dispositions; French SRT; two named chapters; a text attachment; and
-container metadata. A real
-browser MKV-to-MP4 test preserves both audio tracks, VFR packet timing,
+container metadata. A historical
+browser MKV-to-MP4 test on this H.264 fixture preserved both audio tracks, VFR packet timing,
 dispositions, languages, display rotation, every explicit BT.709 field, and
-compatible metadata; verifies explicit warnings for the three unrepresentable
-source elements; and fully decodes the output with native FFmpeg. Rebuilding
+compatible metadata; verified explicit warnings for the three unrepresentable
+source elements; and fully decoded the output with native FFmpeg. Rebuilding
 the fixture produces the same SHA-256. A separate
 corrupt-MKV browser case proves FFmpeg errors reach the interface, its partial
 OPFS output is removed, and a replacement worker becomes ready.
@@ -2738,7 +2741,10 @@ incrementalPrivateMiB =
   - stable private memory of the same clean Chrome instance on about:blank
 ```
 
-Results for the individual builds tested (not all from the current build):
+Results for the individual builds tested (not all from the current build).
+The lossless MKV → MP4 rows below describe **withdrawn builds**. Passing
+one file or matching packet bytes did not establish correct timestamps
+and repeatable memory use. [Current release decision](RELEASE_BLOCKERS.md).
 
 | Profile                                            |    Runs/session |           Source |           Output | Worst incremental private memory | Peak Wasm |             Cleanup delta range |
 | -------------------------------------------------- | --------------: | ---------------: | ---------------: | -------------------------------: | --------: | ------------------------------: |
@@ -2927,7 +2933,7 @@ impossible. `evidence/size-independent-memory-audit-2026-09-07.json` retains the
 exact raw-report hashes, calculations, limitations, and cleanup record without
 retaining any converted copy.
 
-The current direct-writer core was also compared with the ordinary 256 KiB core
+The historical direct-writer core was also compared with the ordinary 256 KiB core
 on the exact protected 2,958,573,265-byte source in Chrome 152. Both three-run
 sets produced the same 2,962,151,538-byte SHA-256 output. The retained 1 MiB
 specialist's median was 36.064 seconds (82.14 MB/s), versus 43.141 seconds
@@ -3314,7 +3320,7 @@ in 10.34-10.56 seconds. The category runner generated only one large package at
 a time inside this repository and removed every generated source, converted
 output, and browser profile after validation.
 
-The three MP4 outputs shared SHA-256
+The three historical MKV → MP4 outputs (not public) shared SHA-256
 `aff831693c020c02a0163e25d0f08a7529d0fb0e4022f0cb984c60d90348334a`
 and completed in 9.3–16.2 seconds with the compatibility-gated Wasm build.
 The 1 MiB shared direct-writer runs produced the same byte-identical hash in
@@ -3462,31 +3468,25 @@ and WebP fixtures used to verify GIF alpha, disposal, timing, and finite loops;
 `npm run fixtures:tiff-stress` streams the large tiled fixture and its
 independent PNG reference inside `fixtures/stress/images`.
 
-Run a three-pass real-fixture profile:
+### Check the existing large-video results without generating copies
+
+The former `mkv-to-mp4` profiling examples targeted a withdrawn route.
+Do not regenerate a 10 GiB fixture to repeat that test. Replay the
+retained evidence for packet timing, repeat memory, MOV, M4A and the
+separate VP8 re-encode instead. These commands run offline and do not
+start a conversion or certify a different build:
 
 ```powershell
-$env:WITHIN_RUN_COUNT = "3"
-npm run profile:memory -- test.mkv mkv-to-mp4 fixtures/media/test-mkv.manifest.json
+node --import ./scripts/lib/hidden-unit-subprocesses.mjs --test --test-reporter=spec tests/mkv-publication-hold.test.mjs tests/mkv-near10gb-complete-evidence.test.mjs tests/mkv-pipeline-comparison.test.mjs tests/mkv-hevc-mov-series.test.mjs tests/m4a-original-evidence.test.mjs tests/size-independent-memory-evidence.test.mjs tests/late-chromium-child.test.mjs
+node scripts/report-late-chromium-child.mjs --check
 ```
 
-Profile the normal asynchronous destination-handle adapter without creating a
-second multi-gigabyte validation copy outside the project-local Chrome profile:
+For a changed engine, check [the route's prerequisites](REMAINING_WORK.md)
+and use the dedicated Windows runner described below. Check disk space and
+verify the original size and SHA-256 before and after the run. Require the
+full browser tree, repeated jobs, independent validation and cleanup.
 
-```powershell
-$env:WITHIN_DESTINATION_MODE = "direct-handle"
-$env:WITHIN_RUN_COUNT = "1"
-npm run profile:memory -- test.mkv mkv-to-mp4 fixtures/media/test-mkv.manifest.json
-Remove-Item Env:WITHIN_DESTINATION_MODE,Env:WITHIN_RUN_COUNT
-```
-
-Create and profile a valid 10 GiB scale fixture, then remove it after its report:
-
-```powershell
-npm run fixtures:media-stress -- 10
-$env:WITHIN_RUN_COUNT = "1"
-npm run profile:memory -- fixtures/stress/media/remux-10g.mkv mkv-to-mp4
-npm run clean:generated
-```
+### Profile a category
 
 Profile an implemented category sequentially. The runner generates fixtures
 only inside this repository and removes the large fixtures, converted outputs,

@@ -4,6 +4,20 @@ Updated 2026-12-20 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Hosted tests • 1,014 browser cases passed across matching production inputs
+
+[Results and hashes](evidence/2026-12-20-hosted-regression-38f17efc.json) · [Release blockers](RELEASE_BLOCKERS.md).
+The original workflow failed eight unit checks; the first new controls job
+failed two cases. Both affected jobs passed after fixes. The combined count
+is 966 original conversion-suite cases, 23 controls/IVF cases and 25 privacy,
+offline and hosting cases. No prior controls results counted twice. The
+portable job passed 3,393 checks with four skips. It did not run 165 files
+requiring separate qualification. Do not rerun unchanged suites for coverage.
+
+**Large-video release remains on hold.** The corrected 9.51 GB MP4 repeat
+peaked at 382.535 MiB; the full HEVC MOV repeat reached 329.309 MiB.
+Neither passes the 250 MiB whole-tree limit. Hosted tests do not change that.
+
 ## Private H.264 encoding • real output, picture quality failed
 
 [Three runs](evidence/2026-12-20T21-30-06-833Z-software-avc-comparison.html) · [4 Mb/s detail](evidence/2026-12-20T21-30-06-833Z-software-avc.json).

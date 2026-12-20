@@ -1,0 +1,395 @@
+{
+  "schemaVersion": 1,
+  "scope": "Functional browser and portable tests across matching revisions. Not fresh full-tree stress acceptance, full same-head CI, headed review, native rebuilds or completion.",
+  "wholeGoalComplete": false,
+  "applicationHead": "38f17efccef1fb87d2ab21c92e3d788b44109781",
+  "original": {
+    "run": 50683186293,
+    "conclusion": "failure",
+    "failedJob": 156393207942,
+    "portable": {
+      "passed": 3382,
+      "failed": 8,
+      "skipped": 4
+    },
+    "reason": "Five archived coordinator comparisons, obsolete shared heap and cleanup checks, and a historic three-argument planner overlay. None were skipped on recovery.",
+    "cleanup": "success",
+    "jobs": [
+      {
+        "name": "browser-results-streaming-conversions",
+        "artifactId": 17389645588,
+        "archiveSha256": "102104a0b159b2ed6957aa65c238c375dc576e7659c97fe1230c9e2c5ac87406",
+        "reportSha256": "978af1c6e83e0290b7256bca723aa4f5fe0283fb4d3713bee4545cab40db56e2",
+        "stats": {
+          "startTime": "2026-12-20T21:38:40.857Z",
+          "duration": 134850.796,
+          "expected": 238,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        },
+        "total": 238,
+        "idsSha256": "fc9371057bb2ce635c8fb1afe545aa9ba3833ffe68218db1471bba5d4fb83d78",
+        "errors": 0,
+        "failed": [],
+        "categories": {
+          "streaming-conversions.spec.ts": 238
+        },
+        "subjects": [],
+        "job": 156393208101,
+        "cleanup": true
+      },
+      {
+        "name": "browser-results-audio-source-metadata",
+        "artifactId": 17389446163,
+        "archiveSha256": "5cc277bef838916aae76f65422271d425543c248c4c0689c78d5db62cd0a323d",
+        "reportSha256": "89d8ac7dbecc36dab2465c346677f94c56c16a5e67907df49de93a4b71578433",
+        "stats": {
+          "startTime": "2026-12-20T21:38:07.885Z",
+          "duration": 19331.103,
+          "expected": 9,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        },
+        "total": 9,
+        "idsSha256": "d4571060385feaa1c0b8f027af4cba26fa895a706e4f898b3a13e4c93e2d197e",
+        "errors": 0,
+        "failed": [],
+        "categories": {
+          "audio-source-metadata.spec.ts": 9
+        },
+        "subjects": [],
+        "job": 156393208318,
+        "cleanup": true
+      },
+      {
+        "name": "browser-results-image-conversions",
+        "artifactId": 17388972694,
+        "archiveSha256": "00b9d34630153f76ed8d1f691e61be7c01f1666960af020526857a47e377e4d9",
+        "reportSha256": "771d9a14904dd1834b5ac5f5b185cd69dc78815c3bcb5dc7082dd7b270e62bb4",
+        "stats": {
+          "startTime": "2026-12-20T21:40:11.623Z",
+          "duration": 262822.30700000003,
+          "expected": 153,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        },
+        "total": 153,
+        "idsSha256": "4a4604645a37c28fe30ce2bcb35c4077d29470a4c943ecc3cf57fa0a3bf9fb40",
+        "errors": 0,
+        "failed": [],
+        "categories": {
+          "image-conversions.spec.ts": 153
+        },
+        "subjects": [],
+        "job": 156393208178,
+        "cleanup": true
+      },
+      {
+        "name": "browser-results-audio-destination-scopes",
+        "artifactId": 17388769248,
+        "archiveSha256": "0e7b1fe8309a69ff26180a0f4ef51ab41489886feb0cfc18143d53007a1d103c",
+        "reportSha256": "0db71bc9f38765bbbab26cb509979ade8caf6ac850d1889c3eb4d18333e44011",
+        "stats": {
+          "startTime": "2026-12-20T21:39:06.602Z",
+          "duration": 24859.787,
+          "expected": 8,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        },
+        "total": 8,
+        "idsSha256": "08311cde05a168fb01c3d0f151c3961c780d390086b5eee04943d85d2325cc9c",
+        "errors": 0,
+        "failed": [],
+        "categories": {
+          "audio-destination-scopes.spec.ts": 8
+        },
+        "subjects": [],
+        "job": 156393208227,
+        "cleanup": true
+      },
+      {
+        "name": "browser-results-media-remux",
+        "artifactId": 17389621868,
+        "archiveSha256": "af17a12f141f1270d7ab1958a2080de9341f5931717d4e4862e3b74ec77e58c4",
+        "reportSha256": "3de6f835dde4e4acfa057e8bc4d7e09412ba47e77560930916e484898e418dd0",
+        "stats": {
+          "startTime": "2026-12-20T21:38:40.886Z",
+          "duration": 587836.493,
+          "expected": 558,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        },
+        "total": 558,
+        "idsSha256": "ba3eb39f947a66b537859407bcb8471a636b8b31742623b19ea24e8771e83ec2",
+        "errors": 0,
+        "failed": [],
+        "categories": {
+          "media-planner-ordering.spec.ts": 4,
+          "media-remux.spec.ts": 554
+        },
+        "subjects": [
+          "incompatible MP4 copy switches to the certified encoder after a pending choice",
+          "incompatible MP4 copy switches to the certified encoder when inspection finished first",
+          "a pending public WebM copy choice resolves without enabling a withheld MP4 profile",
+          "browser planner automatically replaces incompatible MP4 copy with its certified encode fallback",
+          "MOV stream copy preserves complex representable fields",
+          "3GP stream copy preserves complex representable fields"
+        ],
+        "job": 156393208181,
+        "cleanup": true
+      }
+    ],
+    "head": "38f17efccef1fb87d2ab21c92e3d788b44109781",
+    "suite": "verify-only"
+  },
+  "recovery": {
+    "run": 50684262702,
+    "head": "04fafced0b92b02f0679ab0827ed70f8f5c72a56",
+    "conclusion": "success",
+    "suite": "portable-verify",
+    "portable": {
+      "tests": 3397,
+      "failed": 0,
+      "passed": 3393,
+      "cancelled": 0,
+      "skipped": 4,
+      "todo": 0,
+      "topLevel": 3397,
+      "suites": 0
+    },
+    "qualificationFilesNotExecuted": 165,
+    "profiles": 403,
+    "stress": {
+      "projectedReports": 388,
+      "projectedRuns": 1167,
+      "localOriginalsRechecked": 0,
+      "trackedReports": 3,
+      "trackedCompletedRuns": 18,
+      "retainedSummaryReports": 17,
+      "retainedSummaryProfiles": 15
+    },
+    "wasmFiles": 20,
+    "wasmBytes": 88376810,
+    "jobs": [
+      {
+        "name": "verification-results",
+        "artifactId": 17389328839,
+        "archiveSha256": "2ef688d886ea28e3e4d6c1b49e5094d3e1e32cea95939aa8471f0853ba658a01",
+        "reportSha256": "3c2c0f7f2b49cccd6ebb782f4ba9867aae421dd1e2e149ea7d61cf64b4246956",
+        "stats": {
+          "startTime": "2026-12-20T21:51:08.855Z",
+          "duration": 44757.585,
+          "expected": 25,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        },
+        "total": 25,
+        "idsSha256": "2d3de9f3508d2d9b762f4a6314da7c20cbc980add5dca091deb532e62103b239",
+        "errors": 0,
+        "failed": [],
+        "categories": {
+          "privacy-offline.spec.ts": 22,
+          "static-host-policy.spec.ts": 1,
+          "svg-publication-gate.spec.ts": 2
+        },
+        "subjects": [],
+        "job": 156396609470,
+        "cleanup": true
+      }
+    ]
+  },
+  "branch": "media-options",
+  "releaseDecision": "HOLD",
+  "controlsFirstAttempt": {
+    "run": 50684818358,
+    "head": "aa7f8db6fec872c28046fa0848ae2e726a926635",
+    "suite": "media-controls-verify",
+    "conclusion": "failure",
+    "chrome": "159.0.8154.58",
+    "observations": [
+      "Second same-name video save: removeEntry rejected with NoModificationAllowedError.",
+      "MP3: state was running when completion expected."
+    ],
+    "jobs": [
+      {
+        "name": "browser-results-media-options",
+        "artifactId": 17389258646,
+        "archiveSha256": "360d9d4570b1265a4263378773db94a6dafcc5284a4689c68f7e7a4ac2cc052c",
+        "reportSha256": "40055a00c41edbeb674602831064b4d75fbd68d93c60872fd47a09fb7564bdfa",
+        "stats": {
+          "startTime": "2026-12-20T21:54:36.893Z",
+          "duration": 126302.63799999999,
+          "expected": 21,
+          "skipped": 0,
+          "unexpected": 2,
+          "flaky": 0
+        },
+        "total": 23,
+        "idsSha256": "f89583ce2806cd9a59da4d204d95fa4edf65eeeda6ca1b150fdb116bf4b2afb7",
+        "errors": 0,
+        "failed": [
+          [
+            "native video bitrate and quality policies materially affect encoded output",
+            "unexpected"
+          ],
+          [
+            "native MP3 conversion honors the selected bitrate, sample rate, and channels",
+            "unexpected"
+          ]
+        ],
+        "categories": {
+          "ivf-input.spec.ts": 8,
+          "media-options.spec.ts": 15
+        },
+        "subjects": [],
+        "job": 156398377319,
+        "cleanup": true
+      }
+    ]
+  },
+  "productionInputs": {
+    "app": "9d79f00409be4b607230921ad20b2c21d1e67dfb",
+    "compression": "024a021c7e8f91ea81b9d5fd83b70bc3db9b5f80",
+    "fixtures/media": "a8e9ef5bdf26140a7aa9a4656ceb527fd67c9fe5",
+    "images": "28c118e29a670c8aa07ad7272d012c35cabca1a9",
+    "lib": "3f09aaa8e8b8d7a3652b58f41d2e953372d4f25c",
+    "media": "31bc073e83f0048efc00002f6dceb3b08fdc3b6c",
+    "package-lock.json": "fef57cb4d5b3378a52d3e374c7e951d3364d173d",
+    "package.json": "4a1a3df2363049c0d8fc74f56ec2d4abe8540ee0",
+    "playwright.config.ts": "721032bf85c4792d50643474768ab203a5537d73",
+    "public": "8500328456fb3499542a0970234cda4a00a1a158",
+    "scripts/ci-owned-runtime.mjs": "35bd17126f7fa4a4e2731bc9304d45f4291574e4",
+    "scripts/run-vinext.mjs": "d29d23fc7437ccb22ebb30dd876c59c2cbc022d1",
+    "tsconfig.json": "e0dbfa0a2f5344b912281231c2224486d30d011e",
+    "vite.config.ts": "10faaae3c087174901b368b305cfd18385ad6fc9",
+    "workers": "1523e0d9f1d4e7e0545140d87a44b6cf36cabc27"
+  },
+  "localEvidenceReplay": {
+    "publicPassedProfiles": 403,
+    "compactEvidenceEntries": 403,
+    "verification": {
+      "projectedReports": 388,
+      "projectedRuns": 1167,
+      "localOriginalsRechecked": 388,
+      "trackedReports": 3,
+      "trackedCompletedRuns": 18,
+      "retainedSummaryReports": 17,
+      "retainedSummaryProfiles": 15
+    },
+    "pendingProfiles": 2,
+    "hiddenPendingProfiles": 2,
+    "publicNonPassingProfiles": 0,
+    "pdfFormats": 0,
+    "pdfProfiles": 0
+  },
+  "unchangedBrowserSpecs": {
+    "tests/browser/streaming-conversions.spec.ts": "a4c054ead6d1f2ec8c031ac64a02277f7b70be56",
+    "tests/browser/audio-source-metadata.spec.ts": "01bc3934244f29b6e3a315af25f7f01085e256a0",
+    "tests/browser/image-conversions.spec.ts": "355270e047569a9cecc5875a04ea5611212dbd95",
+    "tests/browser/audio-destination-scopes.spec.ts": "19abc428f10ac8202da94a21f1c9cd5d7c436e77",
+    "tests/browser/media-planner-ordering.spec.ts": "61727dea12ac9a22cf4ab992c08d35156832809f",
+    "tests/browser/media-remux.spec.ts": "db02386e355825e1da78ce8c96a37b75ed0726d3",
+    "tests/browser/privacy-offline.spec.ts": "b15fad0be364bdb24c792605eacda652c5a1b8f5",
+    "tests/browser/static-host-policy.spec.ts": "7635a667012d123c139cc5896e68582a72a123de",
+    "tests/browser/svg-publication-gate.spec.ts": "7646ef0088150e2752876b726458aaa1980edc50"
+  },
+  "testInfraChanges": [
+    {
+      "head": "38f17efccef1fb87d2ab21c92e3d788b44109781",
+      "files": {
+        ".github/workflows/ci.yml": "603f230cc130223591519434f7f10c62278ba176",
+        "tests/browser/helpers/bounded-opfs-validation.ts": null,
+        "tests/browser/ivf-input.spec.ts": "bfe46ea9bcb31a8ed934ae88ae264c428c24f510",
+        "tests/browser/media-options.spec.ts": "835d0ba8d07c08ac03a2b3ff54dde79024a3c609"
+      }
+    },
+    {
+      "head": "04fafced0b92b02f0679ab0827ed70f8f5c72a56",
+      "files": {
+        ".github/workflows/ci.yml": "603f230cc130223591519434f7f10c62278ba176",
+        "tests/browser/helpers/bounded-opfs-validation.ts": null,
+        "tests/browser/ivf-input.spec.ts": "bfe46ea9bcb31a8ed934ae88ae264c428c24f510",
+        "tests/browser/media-options.spec.ts": "835d0ba8d07c08ac03a2b3ff54dde79024a3c609"
+      }
+    },
+    {
+      "head": "aa7f8db6fec872c28046fa0848ae2e726a926635",
+      "files": {
+        ".github/workflows/ci.yml": "0eab425514aa4c7240d04392f99c1407309f107e",
+        "tests/browser/helpers/bounded-opfs-validation.ts": "727fce368adafe21577a9650ff8ab1b3a8317b41",
+        "tests/browser/ivf-input.spec.ts": "e6190ee3b8c916dd3e394cbcf4316b438dd5c097",
+        "tests/browser/media-options.spec.ts": "8f0442e1139f275d166b1711c54c425e2fb29eb2"
+      }
+    },
+    {
+      "head": "c83c72dfaf6434840b395392eee56d958e0b201d",
+      "files": {
+        ".github/workflows/ci.yml": "0eab425514aa4c7240d04392f99c1407309f107e",
+        "tests/browser/helpers/bounded-opfs-validation.ts": "727fce368adafe21577a9650ff8ab1b3a8317b41",
+        "tests/browser/ivf-input.spec.ts": "e6190ee3b8c916dd3e394cbcf4316b438dd5c097",
+        "tests/browser/media-options.spec.ts": "409b9946b722972418137ba88c8ea9a3c6fa2974"
+      }
+    }
+  ],
+  "controls": {
+    "head": "c83c72dfaf6434840b395392eee56d958e0b201d",
+    "run": 50685465601,
+    "conclusion": "success",
+    "suite": "media-controls-verify",
+    "chrome": "159.0.8154.58",
+    "jobs": [
+      {
+        "name": "browser-results-media-options",
+        "artifactId": 17390411020,
+        "archiveSha256": "11e381b888da9ec493273779318c76aca9a12ee9acf14d33b66d6cffb7fa9069",
+        "reportSha256": "8e74fa695e1a107cea78e17c69a3b501d527f25a251357f32b77edf9d6cd83d9",
+        "stats": {
+          "startTime": "2026-12-20T22:01:12.318Z",
+          "duration": 131326.89,
+          "expected": 23,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        },
+        "total": 23,
+        "idsSha256": "f89583ce2806cd9a59da4d204d95fa4edf65eeeda6ca1b150fdb116bf4b2afb7",
+        "errors": 0,
+        "failed": [],
+        "categories": {
+          "ivf-input.spec.ts": 8,
+          "media-options.spec.ts": 15
+        },
+        "subjects": [],
+        "job": 156400448849,
+        "cleanup": true
+      }
+    ]
+  },
+  "combined": {
+    "passes": 1014,
+    "files": [
+      "audio-destination-scopes.spec.ts",
+      "audio-source-metadata.spec.ts",
+      "image-conversions.spec.ts",
+      "ivf-input.spec.ts",
+      "media-options.spec.ts",
+      "media-planner-ordering.spec.ts",
+      "media-remux.spec.ts",
+      "privacy-offline.spec.ts",
+      "static-host-policy.spec.ts",
+      "streaming-conversions.spec.ts",
+      "svg-publication-gate.spec.ts"
+    ],
+    "passedJobs": 7,
+    "conversionSuiteCases": 989,
+    "privacyOfflineAndHosting": 25,
+    "controlsFirstAttemptExcluded": true,
+    "scope": "Combined passing suites only. First controls execution excluded in full. Both failed workflow conclusions retained. All 15 production input paths and nine earlier browser test files have matching Git object IDs across the four commits."
+  }
+}

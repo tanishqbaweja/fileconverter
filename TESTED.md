@@ -1,5 +1,20 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **Hosted production browser checks and recovery**.
+[Run IDs, artifact hashes, test-ID digests and matching source trees](evidence/2026-12-20-hosted-regression-38f17efc.json).
+Headless only. These are functional checks, not large-file memory results.
+
+| Revision | Hosted result | Scope |
+| --- | --- | --- |
+| [38f17efc](https://github.com/tanishqbaweja/fileconverter/actions/runs/50683186293) | Failed verification | 966/966 in five browser jobs. Portable: 3,382 passed, 8 failed, 4 skipped. |
+| [04fafced](https://github.com/tanishqbaweja/fileconverter/actions/runs/50684262702) | Verification passed | 3,393 portable passes, 4 skips; build, lint, types, package and 20 Wasm checks; 25/25 privacy, offline and hosting. |
+| [aa7f8db6](https://github.com/tanishqbaweja/fileconverter/actions/runs/50684818358) | 21/23 | Same-name video deletion rejected and MP3 observed running. This attempt is excluded from the combined count. |
+| [c83c72df](https://github.com/tanishqbaweja/fileconverter/actions/runs/50685465601) | 23/23 | Waited for fresh worker metrics before reading outputs. Same 15 Chrome controls and 8 Chromium IVF test IDs. |
+
+1,014 passing cases across 11 browser files, no retries or skips in the
+counted jobs. All owned CI runtime cleanup steps passed. No single workflow
+ran all seven jobs on the last revision. No full movie was sent to CI.
+
 2026-12-20 UTC **Private software-preferred H.264 encoder, rejected**.
 [Comparison](evidence/2026-12-20T21-30-06-833Z-software-avc-comparison.html) · [JSON](evidence/2026-12-20T21-30-06-833Z-software-avc-comparison.json)
 · [CSV](evidence/2026-12-20T21-30-06-833Z-software-avc-comparison.csv). Chrome 159 headless. All runs use
