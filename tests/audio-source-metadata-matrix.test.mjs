@@ -73,7 +73,7 @@ test("small metadata browser evidence remains bounded and anchored to the execut
   const normal = selector.match(/\|\| '([^']+)'\) \}\}$/);
   assert.ok(recovery && normal, "Both recovery and full normal suite lists must be present");
   assert.deepEqual(JSON.parse(recovery[1]), ["media-remux", "streaming-conversions"]);
-  assert.deepEqual(JSON.parse(normal[1]), ["image-conversions", "media-remux", "audio-source-metadata", "audio-destination-scopes", "streaming-conversions"]);
+  assert.deepEqual(JSON.parse(normal[1]), ["image-conversions", "media-remux", "audio-source-metadata", "audio-destination-scopes", "streaming-conversions", "media-options"]);
   assert.match(job.if, /inputs.engine == 'all'/); assert.match(job.if, /inputs.engine == 'verify-only'/);
   const prepare = job.steps.findIndex(step => step.run === "node scripts/ci-owned-runtime.mjs prepare");
   const run = job.steps.findIndex(step => step.name === "Run browser conversions and independent validators");

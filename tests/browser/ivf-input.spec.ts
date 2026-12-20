@@ -8,7 +8,8 @@ import {
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { createReadStream, existsSync } from "node:fs";
-import { mkdir, open, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, open, rm, stat } from "node:fs/promises";
+import { copyAndDeleteSmallBrowserOutput } from "./helpers/bounded-opfs-validation";
 import path from "node:path";
 import { promisify } from "node:util";
 
@@ -88,23 +89,6 @@ async function startConversion(): Promise<void> {
   await button.click();
 }
 
-async function copyAndDeleteOpfs(name: string, outputPath: string): Promise<void> {
-  const base64 = await page.evaluate(async (entryName) => {
-    const root = await navigator.storage.getDirectory();
-    try {
-      const handle = await root.getFileHandle(entryName);
-      const bytes = new Uint8Array(await (await handle.getFile()).arrayBuffer());
-      let binary = "";
-      for (let offset = 0; offset < bytes.length; offset += 16 * 1024) {
-        binary += String.fromCharCode(...bytes.subarray(offset, offset + 16 * 1024));
-      }
-      return btoa(binary);
-    } finally {
-      await root.removeEntry(entryName).catch(() => {});
-    }
-  }, name);
-  await writeFile(outputPath, Buffer.from(base64, "base64"));
-}
 
 async function ffmpegHash(inputPath: string, copy: boolean): Promise<string> {
   const { stdout } = await execFileAsync(
@@ -185,7 +169,7 @@ async function runRoute(
     expect(state.metrics?.peakWasmMemoryBytes).toBe(32 * 1024 * 1024);
     expect(state.metrics?.activeWorkerCount).toBe(1);
 
-    await copyAndDeleteOpfs(state.opfsName!, outputPath);
+    await copyAndDeleteSmallBrowserOutput(page, state.opfsName!, outputPath);
     expect((await stat(outputPath)).size).toBeGreaterThan(20_000);
     const { stdout } = await execFileAsync(
       "ffprobe",
@@ -270,14 +254,16 @@ test.beforeAll(async () => {
       { cwd: projectRoot, windowsHide: true, maxBuffer: 8 * 1024 * 1024 },
     );
   }
-  const corruptIvf = Buffer.from(await readFile(ivfInputs.vp8));
-  const firstFrameBytes = corruptIvf.readUInt32LE(32);
-  const secondFrameHeaderOffset = 44 + firstFrameBytes;
-  if (secondFrameHeaderOffset + 12 > corruptIvf.length) {
-    throw new Error("The VP8 IVF fixture does not contain a second frame.");
-  }
-  corruptIvf.writeUInt32LE(0x7fffffff, secondFrameHeaderOffset);
-  await writeFile(corruptIvfPath, corruptIvf);
+  await copyFile(ivfInputs.vp8, corruptIvfPath);
+  const corrupt = await open(corruptIvfPath, "r+");
+  try {
+    const word = Buffer.alloc(4);
+    expect((await corrupt.read(word, 0, 4, 32)).bytesRead).toBe(4);
+    const secondFrameHeaderOffset = 44 + word.readUInt32LE();
+    expect(secondFrameHeaderOffset + 12).toBeLessThanOrEqual((await corrupt.stat()).size);
+    word.writeUInt32LE(0x7fffffff);
+    expect((await corrupt.write(word, 0, 4, secondFrameHeaderOffset)).bytesWritten).toBe(4);
+  } finally { await corrupt.close(); }
   context = await chromium.launchPersistentContext(profileRoot, {
     executablePath: chromePath,
     headless: true,

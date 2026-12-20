@@ -1,5 +1,18 @@
 # Remaining work audit
 
+2026-12-20 UTC T-10/M-05/M-07 — all five original browser jobs
+in 50683186293 passed. Reparsed the authenticated JSON archives:
+558 media (including 4 planner), 238 streaming, 153 image, 9 source
+and 8 destination audio. 966 total, no retries/skips, all five
+cleanup steps passed. Separate verify recovery 50684262702.
+Found two public suites outside the default workflow. Added the
+sixth matrix job for controls and IVF with a dedicated
+`media-controls-verify` dispatch. IVF no longer uses whole-file
+base64 for validation. Shared the 64 KiB reader with controls;
+the corruption fixture edits four bytes in a repository-only copy.
+Local Playwright inventory 23 tests; workflow/related 46 checks,
+lint and TypeScript passed. Hosted execution pending.
+
 2026-12-20 UTC P-05/P-06/T-10 — 75 focused checks and zero-warning
 lint passed for both audit modes and the revised manifest. Clean
 scratch replay with no outputs/reports: 388 projections (1,167 runs),

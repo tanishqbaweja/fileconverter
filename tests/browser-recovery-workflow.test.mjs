@@ -18,7 +18,7 @@ test("terminal SDK result preserves successful jobs and incomplete/cancellation 
   assert.equal(value.incompleteBrowserSuites[1].crashCauseConfirmed, false);
   assert.equal(value.fullBrowserMatrixPassed, false);
 });
-test("new recovery selector runs only two incomplete suites while normal selection keeps all five", async () => {
+test("new recovery selector runs only two incomplete suites while normal selection keeps all six", async () => {
   const workflow = await load(), jobs = workflow.jobs;
   assert.ok(workflow.on.workflow_dispatch.inputs.engine.options.includes("browser-recovery"));
   assert.match(jobs["engine-matrix"].if, /inputs.engine != 'browser-recovery'/);
@@ -29,7 +29,7 @@ test("new recovery selector runs only two incomplete suites while normal selecti
   const fallback = suites.match(/\|\| '([^']+)'\) \}\}$/);
   assert.ok(recovery && fallback);
   assert.deepEqual(JSON.parse(recovery[1]), ["media-remux", "streaming-conversions"]);
-  assert.deepEqual(JSON.parse(fallback[1]), ["image-conversions", "media-remux", "audio-source-metadata", "audio-destination-scopes", "streaming-conversions"]);
+  assert.deepEqual(JSON.parse(fallback[1]), ["image-conversions", "media-remux", "audio-source-metadata", "audio-destination-scopes", "streaming-conversions", "media-options"]);
 });
 test("image-verify reruns only the image suite with independent validators and qualification package check", async () => {
   const workflow = await load(), jobs = workflow.jobs;
@@ -44,7 +44,7 @@ test("image-verify reruns only the image suite with independent validators and q
   const packageStep = image.steps.find(step => step.run === "node scripts/verify-svg-package-mode.mjs qualification");
   assert.equal(packageStep.if, "matrix.suite == 'image-conversions'");
 });
-test("browser-matrix runs all five conversion suites without repeating portable or engine verification", async () => {
+test("browser-matrix runs all six conversion suites without repeating portable or engine verification", async () => {
   const workflow = await load(), jobs = workflow.jobs;
   assert.ok(workflow.on.workflow_dispatch.inputs.engine.options.includes("browser-matrix"));
   assert.match(jobs["engine-matrix"].if, /inputs.engine != 'browser-matrix'/);
@@ -58,6 +58,24 @@ test("browser-matrix runs all five conversion suites without repeating portable 
     assert.match(jobs[name].if, /github.event_name != 'workflow_dispatch'/);
   }
 });
+test("media-controls-verify selects branded settings plus IVF without rebuilding engines or replaying other suites", async () => {
+  const workflow = await load(), jobs = workflow.jobs, job = jobs["browser-conversions"];
+  assert.ok(workflow.on.workflow_dispatch.inputs.engine.options.includes("media-controls-verify"));
+  assert.match(jobs["engine-matrix"].if, /inputs.engine != 'media-controls-verify'/);
+  assert.doesNotMatch(jobs.verify.if, /media-controls-verify/);
+  assert.match(job.if, /inputs.engine == 'media-controls-verify'/);
+  const selected = job.strategy.matrix.suite.match(/inputs.engine == 'media-controls-verify' && '([^']+)'/);
+  assert.ok(selected);
+  assert.deepEqual(JSON.parse(selected[1]), ["media-options"]);
+  const chrome = job.steps.find(step => step.run === "/opt/google/chrome/chrome --version");
+  assert.equal(chrome.if, "matrix.suite == 'media-options'");
+  const browser = job.steps.find(step => step.name === "Run browser conversions and independent validators");
+  assert.ok(browser.run.includes("matrix.suite == 'media-options' && 'tests/browser/ivf-input.spec.ts'"));
+  const ivf = await readFile("tests/browser/ivf-input.spec.ts", "utf8");
+  assert.match(ivf, /copyAndDeleteSmallBrowserOutput\(page, state.opfsName!, outputPath\)/);
+  assert.doesNotMatch(ivf, /btoa\(|\.arrayBuffer\(|readFile\(ivfInputs/);
+});
+
 test("media planner recovery runs only the tracked-fixture ordering proof", async () => {
   const workflow = await load(), jobs = workflow.jobs, job = jobs["browser-conversions"];
   assert.ok(workflow.on.workflow_dispatch.inputs.engine.options.includes("media-planner-verify"));
@@ -141,7 +159,7 @@ test("verification retains all unchanged browser cases and adds machine-readable
   const privacy = jobs.verify.steps.find(step => step.name === "Run network privacy and offline browser tests");
   assert.equal(privacy.run, "npx playwright test tests/browser/privacy-offline.spec.ts tests/browser/static-host-policy.spec.ts tests/browser/svg-publication-gate.spec.ts --reporter=line,json,html");
   const conversion = jobs["browser-conversions"].steps.find(step => step.name === "Run browser conversions and independent validators");
-  assert.equal(conversion.run, "npx playwright test tests/browser/${{ matrix.suite }}.spec.ts ${{ matrix.suite == 'media-remux' && 'tests/browser/media-planner-ordering.spec.ts' || '' }} --reporter=line,json,html");
+  assert.equal(conversion.run, "npx playwright test tests/browser/${{ matrix.suite }}.spec.ts ${{ matrix.suite == 'media-remux' && 'tests/browser/media-planner-ordering.spec.ts' || matrix.suite == 'media-options' && 'tests/browser/ivf-input.spec.ts' || '' }} --reporter=line,json,html");
   for (const step of [privacy, conversion]) {
     assert.match(step.env.PLAYWRIGHT_JSON_OUTPUT_NAME, /^output\/playwright\/.*results\.json$/);
     assert.doesNotMatch(step.run, /--headed|--retries|--grep|--last-failed|--max-failures/);

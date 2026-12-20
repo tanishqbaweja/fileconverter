@@ -3432,12 +3432,15 @@ or full-project acceptance. Those remain separately required where applicable.
 
 CI dispatch `portable-verify` runs npm-ci, the complete unit inventory, lint,
 TypeScript, production build/portable units and privacy/offline browser tests.
-It does not rerun the five conversion suites or rebuild engines. A
+It does not rerun the six conversion jobs or rebuild engines. A
 `privacy-verify` dispatch builds and runs the complete privacy/offline and
 release-package checks separately when the portable gate already passed. Use
-`browser-matrix` to run those five suites with independent validators without
-rerunning portable verification or engine reproduction. `verify-only` retains
-all six verification/browser jobs; `all`, pushes to main
+`browser-matrix` to run those six jobs with independent validators without
+rerunning portable verification or engine reproduction. `media-controls-verify`
+selects just the settings and IVF input job: branded Chrome for audio/video
+options and routing, headless Chromium for IVF. Its validators read a maximum
+of 64 KiB per browser-to-validator transfer and remove the OPFS entry.
+`verify-only` retains all seven verification/browser jobs; `all`, pushes to main
 and pull requests retain the full configured gates. Use the focused dispatch
 only when matching retained browser/engine evidence is appropriate, and report
 its unselected jobs as unexecuted rather than passed.
@@ -3594,13 +3597,28 @@ Input/output/profile/compiler scratch were removed and published engines
 restored. Do not repeat the unchanged candidate; other profiler integrations
 and the broader original codec/quality/legal gates remain open.
 
-`npm run audit:public-evidence` checks the current registry against the retained
-local stress reports. `npm run evidence:public:write` refreshes the tracked,
-compact `evidence/public-profile-evidence.json` index only after that raw audit
-passes. Fresh CI checkouts run `npm run audit:public-evidence:manifest` to verify
-the indexed 403 route IDs, tested sizes, report hashes, repeatability, and memory
-peaks against the current registry without committing hundreds of bulky raw
-reports. `npm run audit:engine-reproducibility` similarly ensures that every
+Both `npm run audit:public-evidence` and the CI command
+`npm run audit:public-evidence:manifest` check the 403 published profiles
+against [the evidence index](evidence/public-profile-evidence.json).
+An original report that exists must match its SHA-256. A damaged, failed
+or redirected file cannot fall back to its summary.
+
+- [Portable measurements](evidence/public-stress-measurements.json.gz) retain
+  numeric results and hashes from 388 local reports (1,167 runs). CI
+  recalculates peak private memory above blank, conversion-only increase
+  and cleanup above loaded idle. The earlier 64 MiB cleanup limits remain
+  binding. Validation also checks repeated hashes, I/O and queue bounds.
+  On the machine with the originals, replay the projection using
+  `node scripts/collect-public-stress-measurements.mjs`.
+- Three committed MKV reports cover 18 completed saves including recovery.
+- For 15 profiles, the 17 original reports are unavailable here. The
+  [session map](scripts/lib/public-stress-summaries.mjs) verifies separate
+  retained records against the referenced hash, source size, run count and
+  peak. These summaries do not reconstruct per-process readings.
+
+This is a historical evidence check, not a fresh stress pass on this build.
+`npm run evidence:public:write` verifies the proposed references before
+writing the index. `npm run audit:engine-reproducibility` ensures that every
 published engine directory has a reproducible build entry.
 
 The isolated [MKV ISO package](public/engines/mkv-iso/build-manifest.json)
