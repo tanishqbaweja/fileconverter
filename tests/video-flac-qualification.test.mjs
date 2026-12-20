@@ -1,10 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { privateQualificationProfiles, publicProfilesFor } from "../lib/capability-registry.ts";
-import { planMediaConversion } from "../lib/media-conversion-plan.ts";
+import { planMediaConversion, selectAutomaticMediaProfile } from "../lib/media-conversion-plan.ts";
 import { mediaNativeArguments } from "../lib/media-native-arguments.ts";
 import { isVideoFlac, qualifyVideoFlac } from "../lib/video-flac-qualification.ts";
-import { verifyCopiedPictures } from "../scripts/lib/check-video-flac.mjs";
+import { verifyAudioClock, verifyCopiedPictures } from "../scripts/lib/check-video-flac.mjs";
+
+test("audio clock allows tick rounding, rejects discontinuities and missing sample counts", async () => {
+  const frame = pts => "frame|pts_time=" + pts + "|nb_samples=1024";
+  const first = frame("0.000000");
+  assert.equal((await verifyAudioClock([first, frame("0.021000")], 48000)).samples, 2048);
+  await assert.rejects(verifyAudioClock([first, frame("0.025000")], 48000));
+  await assert.rejects(verifyAudioClock([first, "frame|pts_time=0.021000"], 48000));
+  await assert.rejects(verifyAudioClock([], 48000));
+});
 
 test("video FLAC is loopback only, selected destination, no public profile or staging", () => {
   const candidates = privateQualificationProfiles.filter(p => isVideoFlac(p.id));
@@ -19,6 +28,19 @@ test("video FLAC is loopback only, selected destination, no public profile or st
   }
   assert.equal(qualifyVideoFlac("localhost", "mkv-to-mp4", "handle"), false);
 });
+test("an explicit MP4 audio change must not turn into a plain MKV remux", () => {
+  const all = publicProfilesFor("mp4", true);
+  const flac = all.find(p => isVideoFlac(p.id));
+  const streams = [{ mediaType: "video", codec: "H.264" }, { mediaType: "audio", codec: "AAC" }];
+  const source = { streams, metadataSignals: [] };
+  const copy = all.find(p => p.public && p.output === "mkv" && p.route === "stream-copy");
+  assert.deepEqual(planMediaConversion(copy, source).blockingReasons, []);
+  const route = selectAutomaticMediaProfile(flac, all, source);
+  assert.equal(route.changed, false);
+  assert.equal(route.profile.id, "mp4-to-mkv-flac");
+  assert.equal(route.plan.streams[1].action, "re-encode");
+});
+
 test("only zero options and general-12 can dispatch video FLAC", () => {
   const args = (profile, abi, option = 0) => mediaNativeArguments(profile, [0, 0, option], [0, 0, 0], [0, 0, 0, 0, 0], abi);
   assert.deepEqual(args(41, "general-12"), [41, ...Array(11).fill(0)]);

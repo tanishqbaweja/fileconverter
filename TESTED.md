@@ -1,5 +1,39 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **Private video with FLAC audio, not released.**
+[CPU build](https://github.com/tanishqbaweja/fileconverter/actions/runs/50661350249)
+in headless Chrome 159.0.8154.110. The browser copies video samples and
+decodes AAC to signed 16-bit PCM for FLAC. The first H.264 probe is
+bounded; it does not encode video. The stream has no seek index or
+container duration. Output can grow. No new public count or speedup claim.
+
+| Input | Bytes in → out | Worker ms | Copied video packets | Decoded samples per channel | Whole tree MiB above blank |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| H.264 MKV mono 48 kHz | 936,003 → 995,832 | 207.365 | 96 | 192,512 | 125.637 |
+| HEVC MKV mono 48 kHz | 5,945,271 → 5,995,019 | 259.950 | 288 | 576,512 | 111.492 |
+| H.264 MP4 stereo 44.1 kHz | 1,471,545 → 1,650,531 | 230.790 | 150 | 265,216 | 128.504 |
+
+[ABI refusal](evidence/2026-12-20T18-06-48-502Z-video-flac.json) and [unverified H.264 order](evidence/2026-12-20T18-08-12-780Z-video-flac.json)
+preceded [two validated MKVs](evidence/2026-12-20T18-15-14-615Z-video-flac.json). The latter session
+failed before the MP4 job because automatic selection preferred a generic
+MKV copy. Protected explicit codec selection and [retried MP4 only](evidence/2026-12-20T18-17-42-367Z-video-flac.json).
+Independent packet payloads, PTS, known DTS and durations matched exactly;
+two omitted HEVC startup DTS matched on both sides. All videos decoded.
+The scalar native reference matched all 1,299,456 samples including both
+stereo channels without alignment or trimming. Default native AAC decoding
+had different hashes on all three sources. Both FLAC decoders agreed.
+
+[Recovery](evidence/2026-12-20T18-20-17-022Z-video-flac.json): protected input interrupted after
+3,097,873 acknowledged bytes and during injected rejection. Both outcomes
+empty or absent, 4/4 stream readers released each time. Two subsequent
+HEVC **fixture** saves matched; the original was never saved as FLAC.
+Across seven jobs: 42 valid active samples, none missing, peak 139.313 MiB,
+cleanup at most 18.485 MiB over idle, 32 MiB fixed Wasm, one operation
+and 256 KiB read/write/queue maxima. Zero forbidden requests. All test
+outputs and owned profiles removed. Original hash unchanged. No full-size,
+headed, other-browser or metadata qualification. Replay:
+`node --test tests/video-flac-evidence.test.mjs`.
+
 2026-12-20 UTC **MKV → SubRip (SRT) published, 403 profiles.**
 [Graph](evidence/2026-12-20T17-40-34-029Z-mkv-to-srt-stress.html) · [CSV](evidence/2026-12-20T17-40-34-029Z-mkv-to-srt-stress.csv) ·
 [Stress JSON](evidence/2026-12-20T17-40-34-029Z-mkv-to-srt-stress.json) · [Public-page save](evidence/2026-12-20T17-52-09-651Z-mkv-subrip-picker.json).

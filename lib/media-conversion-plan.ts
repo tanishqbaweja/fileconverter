@@ -1025,6 +1025,7 @@ export function selectAutomaticMediaProfile(
   // destinations such as webm-vp9 remain explicit user choices.
   if (
     selectedProfile.route === "re-encode" &&
+    !isVideoFlac(selectedProfile.id) &&
     selectedProfile.output === outputFamily
   ) {
     for (const candidate of candidates) {

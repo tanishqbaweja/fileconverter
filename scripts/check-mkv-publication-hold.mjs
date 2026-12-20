@@ -45,7 +45,9 @@ const mpeg4Recovery = /^--mpeg4-aac-recovery-(bframesrd)=(\d{4}-\d\d-\d\dT\d\d-\
 const longVideo = process.argv[2] === "--mpeg4-aac-original";
 const decisions = longVideo ? "bframesrd" : mpeg4Recovery?.[1] ?? /^--mpeg4-aac-(bframesrd)$/.exec(process.argv[2] ?? "")?.[1];
 const mpeg4 = !!decisions;
-const videoFlac = process.argv[2] === "--video-flac";
+const mp4FlacOnly = process.argv[2] === "--video-flac-mp4";
+const flacRecovery = process.argv[2] === "--video-flac-recovery";
+const videoFlac = flacRecovery || mp4FlacOnly || process.argv[2] === "--video-flac";
 const privateSite = mpeg4 || videoFlac;
 const videoCheck = videoFlac || elementary || mediaBatch || mpeg4 || !!subrip;
 const suffix = videoFlac ? "-video-flac" : subrip ? "-mkv-subrip-" + subrip : fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
@@ -85,7 +87,9 @@ try {
     report.scope = "MKV AAC to M4A: independent compressed and decoded audio, first-packet trim and serialized edit check for both batch outputs. No release or stress claim.";
   }
   if (elementary) report.scope = "Published elementary video profiles: production preview, direct save, FFprobe and complete decode. Not stress or promotion evidence.";
-  if (videoFlac) report.scope = "Private H.264/HEVC video packet copy plus AAC to 16-bit FLAC in streaming MKV. Not publication or scale acceptance.";
+  if (videoFlac) report.scope = "Private video packet copy plus AAC to 16-bit FLAC in streaming MKV. Not publication or scale acceptance. " +
+    (flacRecovery ? "Interrupt the protected input twice; only the HEVC fixture can finish." :
+      mp4FlacOnly ? "MP4 only." : "Two MKV fixtures and one MP4.");
   if (mpeg4) report.scope = "Private H.264/HEVC MKV to MPEG-4 Part 2 MP4 with AAC packet copy. Two deterministic fixtures, not full-source or publication acceptance.";
   if (mpeg4Recovery) report.scope = "Private encoder recovery only. Interrupt the original after output, inject write rejection, validate HEVC fixture after each. No full original save claim.";
   if (longVideo) report.scope = "One private full-original HEVC to MPEG-4 Part 2 encode with AAC copy. Not repeat, release or native picker acceptance.";
@@ -93,8 +97,8 @@ try {
   if (subrip) report.scope = "Headless full MKV subtitle extraction to SRT; not video output or a release claim. " + subrip;
   const disk = await statfs(root);
   report.availableBytes = disk.bavail * disk.bsize;
-  assert.ok(report.availableBytes >= (longVideo ? 24 : runMov || fullM4a || mpeg4Recovery ? 8 : 1) * 1024 ** 3);
-  if (!videoCheck || mpeg4Recovery || longVideo || subrip) report.originalBefore = await checkedOriginal(original);
+  assert.ok(report.availableBytes >= (longVideo ? 24 : runMov || fullM4a || mpeg4Recovery || flacRecovery ? 8 : 1) * 1024 ** 3);
+  if (!videoCheck || mpeg4Recovery || longVideo || subrip || flacRecovery) report.originalBefore = await checkedOriginal(original);
   report.host = await inspectStressHostMemory(); assert.equal(report.host.safeToStart, true);
   for (const file of ["scripts/check-mkv-publication-hold.mjs", "app/converter/ConverterApp.tsx", "lib/capability-registry.ts", "lib/published-catalogue.ts", "evidence/public-profile-evidence.json",
     "lib/media-conversion-plan.ts", "scripts/lib/protected-mkv-mov.mjs", "scripts/lib/opfs-output-validation-backing.mjs", "workers/conversion.worker.ts", "workers/media-remux.ts"])
@@ -121,7 +125,8 @@ try {
     if (videoFlac) {
       for (const file of ["scripts/lib/check-video-flac.mjs", "scripts/lib/video-flac-build.mjs",
         "media/ffmpeg/within_video_flac.c", "lib/video-flac-qualification.ts", "lib/media-native-arguments.ts", "scripts/lib/mkv-static-package.mjs",
-        "scripts/lib/mkv-streaming-video-fidelity.mjs", "workers/random-access-destination.ts"])
+        "scripts/lib/mkv-streaming-video-fidelity.mjs", "scripts/lib/streaming-audio-fidelity.mjs",
+        "scripts/lib/bounded-native-lines.mjs", "workers/random-access-destination.ts"])
         report.sourcePins[file] = sha(await readFile(path.join(root, file)));
       report.staged = await stageVideoFlac(root, runtime.directory);
     }
@@ -140,7 +145,8 @@ try {
         report.sourcePins[file] = sha(await readFile(path.join(root, file)));
       }
       await requireMpeg4Recovery(report);
-    } else report.inputs = await (videoFlac ? prepareVideoFlac : mediaBatch || mpeg4 ? prepareMediaBatch : prepareElementaryVideo)(root, runtime);
+    } else if (videoFlac) report.inputs = await prepareVideoFlac(root, runtime, mp4FlacOnly, flacRecovery);
+    else report.inputs = await (mediaBatch || mpeg4 ? prepareMediaBatch : prepareElementaryVideo)(root, runtime);
     if (m4a) for (const file of ["scripts/lib/mkv-mp4-timeline-boxes.mjs", "lib/m4a-aac-edits.ts", "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
   } else if (!runMov) {
@@ -180,7 +186,7 @@ try {
     const request = route.request(); let frameUrl = null; try { frameUrl = request.frame()?.url() ?? null; } catch {}
     const kind = classifyPrivateRequest({ method: request.method(), url: request.url(), postData: request.postData(), frameUrl,
       serviceWorkerUrl: request.serviceWorker?.()?.url() ?? null }, server.baseURL);
-    const recoveryPage = (recovery || subrip === "recovery") && request.url() === server.baseURL + "/?test=1&directory=1&fault=write";
+    const recoveryPage = (flacRecovery || recovery || subrip === "recovery") && request.url() === server.baseURL + "/?test=1&directory=1&fault=write";
     const specialistPage = mpeg4 && (request.url() === server.baseURL + specialistQuery ||
       mpeg4Recovery && request.url() === server.baseURL + specialistQuery + "&fault=write");
     if (privateSite && report.served.some(f => request.url() === server.baseURL + "/" + f.relative))
@@ -208,9 +214,9 @@ try {
       assert.equal(await page.evaluate(() => typeof window.__WITHIN_AUDIO_VALIDATION_CHUNK__), "function");
       assert.equal(await page.evaluate(() => crossOriginIsolated), true);
       if (videoFlac) {
-        await checkVideoFlac({ runtime, page, profile, report, samples, drain });
+        await checkVideoFlac({ runtime, page, profile, report, samples, drain, original, baseURL: server.baseURL, recovery: flacRecovery });
         for (const asset of report.served) assert.ok(report.engineRequests.includes("/" + asset.relative));
-        report.status = "passed-private-video-flac-fixtures";
+        report.status = flacRecovery ? "passed-private-video-flac-recovery" : "passed-private-video-flac-fixtures";
       } else if (mpeg4) {
         if (longVideo) await checkOriginalMpeg4({ runtime, page, profile, report, samples, drain, original, journal });
         else await checkMpeg4({ runtime, page, profile, report, samples, drain, original, baseURL: server.baseURL, recovery: mpeg4Recovery });

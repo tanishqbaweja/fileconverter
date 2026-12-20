@@ -46,9 +46,10 @@ async function describe(runtime, file, source) {
   return { streams, decoded, skipSamples, accessUnits, trimmed, ...data.format };
 }
 
-export async function prepareMediaBatch(root, runtime) {
+export async function prepareMediaBatch(root, runtime, { hevcOnly = false } = {}) {
   const inputs = [];
   for (const [fixture, codec] of [["remux-source.mkv", "h264"], ["within-test-synthetic-hevc-aac.mkv", "hevc"]]) {
+    if (hevcOnly && codec !== "hevc") continue;
     const name = "within-test-batch-" + codec + ".mkv";
     const file = path.join(runtime.directory, name);
     await copyFile(path.join(root, "fixtures/media", fixture), file);

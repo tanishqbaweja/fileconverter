@@ -336,7 +336,7 @@ export async function runMediaRemux({
     try { await releaseMkvInputReader(reader, reason); mkvInputLifecycle.released++; }
     catch (error) { mkvInputLifecycle.releaseFailures++; throw error; }
   };
-  const persistentAudioInput = videoFlac || m4aExtraction || requiresPersistentVorbisInput(profileId, remuxProfile, file.size) || privateMkvMpeg4Aac;
+  const persistentAudioInput = m4aExtraction || requiresPersistentVorbisInput(profileId, remuxProfile, file.size) || privateMkvMpeg4Aac || videoFlac;
   const audioInputTransport = persistentAudioInput ? {
     strategy: "persistent-byob" as const, maximumBufferBytes: MAX_AVIO_CHUNK, readCalls: 0, streamOpens: 0, seekReopens: 0,
     explicitBufferAllocations: 0, explicitAllocatedBufferBytes: 0, maximumReadBytes: 0, inFlight: 0, peakInFlight: 0,

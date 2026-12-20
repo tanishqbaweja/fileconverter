@@ -4,6 +4,24 @@ Updated 2026-12-20 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Private video with FLAC audio • 403 public profiles unchanged
+
+Two [MKV saves before an MP4 routing failure](evidence/2026-12-20T18-15-14-615Z-video-flac.json),
+the [corrected MP4-only save](evidence/2026-12-20T18-17-42-367Z-video-flac.json), and
+[interruption recovery](evidence/2026-12-20T18-20-17-022Z-video-flac.json) use CPU build 50661350249.
+Both H.264 and HEVC were copied, not re-encoded. Decoded 16-bit PCM
+matches the scalar reference exactly on three distinct fixtures. Host
+AAC decoding differs; don't claim all decoders are bit-identical.
+The private output lacks a seek index and duration. No large save yet.
+Replay with `node --test tests/video-flac-evidence.test.mjs`.
+
+Next gate for this path: validate the original's HE-AAC 5.1 startup,
+all subtitle payloads and PNG, by streaming full-file validation.
+The current sample-by-sample comparator is for small fixtures only.
+Keep the direct handle, 32 MiB fixed heap, whole-tree cutoff and disk
+preflight. Don't reuse a small-file pass as multi-GB or MP4 acceptance.
+These results do not address the unrelated Chrome model-service peak.
+
 ## MKV → SRT now available • 403 profiles
 
 [Stress checks](evidence/2026-12-20T17-40-34-029Z-mkv-to-srt-stress.html) · [normal-page picker](evidence/2026-12-20T17-52-09-651Z-mkv-subrip-picker.json).

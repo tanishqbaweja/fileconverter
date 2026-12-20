@@ -9,17 +9,21 @@ import { copyPrivateMkvSite, verifyStaticAsset } from "./mkv-static-package.mjs"
 import { settleTree } from "./protected-mkv-mov.mjs";
 import { summarizeProtectedWindow } from "./mkv-protected-repeat-contract.mjs";
 import { selectOwnedLocalBrowserFile } from "./select-owned-local-browser-file.mjs";
+import { selectExactLocalOriginal } from "./mpeg2-original-gate.mjs";
 import { cancelBrowserConversionBeforeCleanup } from "./cancel-browser-conversion-before-cleanup.mjs";
 import { bindLargeAudioOutputValidationBacking, assertOpfsOutputValidationBackingUnchanged } from "./opfs-output-validation-backing.mjs";
 import { prepareMediaBatch } from "./check-media-batch.mjs";
 import { audioHelpers, checkBinary, checkComponents, heapBytes } from "./video-flac-build.mjs";
 import { probeMkvVideoPackets } from "./mkv-streaming-video-fidelity.mjs";
+import { compareNativeAudioPcm } from "./streaming-audio-fidelity.mjs";
+import { boundedNativeLines } from "./bounded-native-lines.mjs";
+import { makeHevcKnownDtsPrefix } from "../../media/ffmpeg/mkv-hevc-known-dts-candidate.mjs";
 
 const sha = data => createHash("sha256").update(data).digest("hex");
 const assets = ["within-video-flac.mjs", "within-video-flac.wasm"];
 const prefix = "engines/remux-qualification/";
 
-const run = "50660473246", head = "bb2973a3e75f2ac36aec975eec9392e0940652cc";
+const run = "50661350249", head = "40225206565c206c057b07a2f56c4b40997c1aba";
 export async function stageVideoFlac(root, directory) {
   const cache = path.join(root, "work", "video-flac-" + run);
   assert.equal(await realpath(cache), cache);
@@ -30,11 +34,14 @@ export async function stageVideoFlac(root, directory) {
     return readFile(file);
   }
   const manifest = await bounded("build.json", 16384);
-  assert.equal(sha(manifest), "272e8ce31e9d01bf1fd1a343376614b298bb459601d045993872ce0017b264ba");
+  assert.equal(sha(manifest), "edef70fe507c0d27896edd1dd39fd265ca98ef562dd6e89ac1606ffc714f2f07");
   const build = JSON.parse(manifest);
   assert.deepEqual([build.run, build.head, build.heapBytes, build.publicAcceptance], [run, head, heapBytes, false]);
   assert.equal(sha(await readFile(path.join(root, "media/ffmpeg/within_video_flac.c"))), build.wrapper);
   assert.equal(sha(audioHelpers(await readFile(path.join(root, "media/ffmpeg/within_remux.c"), "utf8"))), build.helpers);
+  assert.equal(sha(await readFile(path.join(root, "media/ffmpeg/h264-startup-dts.h"))), build.header);
+  const startup = makeHevcKnownDtsPrefix(await readFile(path.join(root, "media/ffmpeg/h264-startup-prefix.inc")));
+  assert.equal(sha(startup.generated.replace("if (profile == 1)", "if (profile == 41)")), build.startup);
   checkComponents((await bounded("config_components.h", 131072)).toString());
   for (const name of ["config_components.h", "LICENSE.LGPLv2.1"])
     assert.equal(sha(await bounded(name, 131072)), build.files[name].sha256);
@@ -95,8 +102,9 @@ const native = async (runtime, app, args) => {
   return stdout.trim();
 };
 
-export async function prepareVideoFlac(root, runtime) {
-  const inputs = await prepareMediaBatch(root, runtime);
+export async function prepareVideoFlac(root, runtime, mp4Only, recovery) {
+  if (recovery) return prepareMediaBatch(root, runtime, { hevcOnly: true });
+  const inputs = mp4Only ? [] : await prepareMediaBatch(root, runtime);
   const name = "within-test-stereo.mp4";
   // Synthesized test signals only. No user input or browser output.
   await native(runtime, "ffmpeg", ["-nostdin", "-n", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=25:duration=6",
@@ -104,6 +112,24 @@ export async function prepareVideoFlac(root, runtime) {
     "-c:v", "libx264", "-threads:v", "1", "-preset", "ultrafast", "-bf", "0", "-c:a", "aac", "-b:a", "160k",
     "-movflags", "+faststart", path.join(runtime.directory, name)]);
   return [...inputs, { name }];
+}
+
+export async function verifyAudioClock(lines, rate) {
+  let firstUs, samples = 0, blocks = 0, maxDriftUs = 0;
+  assert.ok(Number.isInteger(rate) && rate >= 8000 && rate <= 48000);
+  for await (const line of lines) {
+    const match = /^frame\|pts_time=(\d+\.\d{6})\|nb_samples=(\d+)$/.exec(line);
+    assert.ok(match);
+    const pts = Math.round(Number(match[1]) * 1e6), count = Number(match[2]);
+    assert.ok(Number.isSafeInteger(pts) && count > 0 && count <= 8192 && ++blocks <= 1000000);
+    firstUs ??= pts;
+    const drift = Math.abs(pts - firstUs - Math.round(1e6 * samples / rate));
+    maxDriftUs = Math.max(maxDriftUs, drift);
+    assert.ok(maxDriftUs <= 1000, "Audio clock drift exceeds one Matroska tick");
+    samples += count;
+  }
+  assert.ok(samples > 0);
+  return { firstUs, samples, blocks, maxDriftUs };
 }
 
 async function validate(runtime, source, file, job) {
@@ -133,24 +159,47 @@ async function validate(runtime, source, file, job) {
   v.video = await verifyCopiedPictures(probeMkvVideoPackets(source, 0, opts), probeMkvVideoPackets(file, 0, opts));
   await native(runtime, "ffmpeg", ["-nostdin", "-xerror", "-threads", "1", "-i", file, "-map", "0:v:0", "-f", "null", "-"]);
   v.fullVideoDecode = true;
-  v.sourceS16 = await pcm(source);
-  v.outputS16 = await pcm(file);
-  assert.match(v.sourceS16, /^SHA256=[a-f0-9]{64}$/);
-  v.exactS16 = v.sourceS16 === v.outputS16;
+  const clock = input => verifyAudioClock(boundedNativeLines("ffprobe", ["-v", "error", "-select_streams", "a:0",
+    "-show_frames", "-show_entries", "frame=pts_time,nb_samples", "-of", "compact", input], opts), Number(audio.sample_rate));
+  v.sourceClock = await clock(source);
+  v.flacClock = await clock(file);
+  assert.equal(v.sourceClock.samples, v.flacClock.samples);
+  assert.ok(Math.abs(v.sourceClock.firstUs - v.flacClock.firstUs) <= 1000);
+  // Keep the default host decoder as a separate cross-CPU diagnostic.
+  // Canonical pass requires every sample from the scalar reference, the
+  // same independent lossless gate as the standalone audio engines.
+  v.hostSourceS16 = await pcm(source);
+  v.hostOutputS16 = await pcm(file);
+  assert.match(v.hostSourceS16, /^SHA256=[a-f0-9]{64}$/);
+  v.hostExact = v.hostSourceS16 === v.hostOutputS16;
+  try {
+    v.pcm = await compareNativeAudioPcm(source, file, { cwd: opts.cwd, env: opts.env, lossless: true });
+  } catch (error) {
+    if (!error.fidelity || !error.fullIndependentDecodePassed) throw error;
+    v.pcm = error.fidelity;
+  }
+  assert.equal(v.pcm.samples, v.sourceClock.samples * audio.channels);
+  assert.equal("SHA256=" + v.pcm.outputSha256, v.hostOutputS16);
 }
 
-export async function checkVideoFlac({ page, profile, runtime, report, samples, drain }) {
+export async function checkVideoFlac({ page, profile, runtime, report, samples, drain, original: source, baseURL, recovery }) {
   report.loaded = await settleTree(drain, samples);
   report.jobs = [];
-  for (const input of report.inputs) {
-    const original = path.join(runtime.directory, input.name);
-    const name = input.name.replace(/\.(?:mp4|mkv)$/, "-flac.mkv");
-    const job = { id: input.name.endsWith(".mp4") ? "mp4-to-mkv-flac" : "mkv-to-mkv-flac", fixture: input.name };
+  const sequence = recovery ? [null, report.inputs[0], null, report.inputs[0]] : report.inputs;
+  for (const [i, input] of sequence.entries()) {
+    const cancel = recovery && i === 0, reject = recovery && i === 2;
+    if (recovery && i >= 2) await page.goto(baseURL + "/?test=1&directory=1" + (reject ? "&fault=write" : ""));
+    const original = input ? path.join(runtime.directory, input.name) : source;
+    const name = input ? input.name.replace(/\.(?:mp4|mkv)$/, "-flac.mkv") : "test-flac.mkv";
+    const job = { id: input?.name.endsWith(".mp4") ? "mp4-to-mkv-flac" : "mkv-to-mkv-flac",
+      fixture: input?.name, protectedOriginal: !input };
     report.jobs.push(job);
     await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
-    job.selection = await selectOwnedLocalBrowserFile(page, original, runtime.directory);
+    job.selection = input ? await selectOwnedLocalBrowserFile(page, original, runtime.directory) : await selectExactLocalOriginal(page, original);
     await page.getByTestId("media-inspection-status").getByText(/These stream facts came from bounded local header reads/).waitFor({ state: "attached" });
     await page.getByTestId("format-select").selectOption(job.id);
+    job.selected = await page.getByTestId("format-select").inputValue();
+    assert.equal(job.selected, job.id, "Explicit FLAC selection was replaced");
     await page.getByTestId("media-plan-stream-1").filter({ hasText: /Decode AAC and encode 16-bit FLAC/ }).waitFor({ timeout: 10000 });
     job.plan = await page.getByTestId("media-conversion-plan").innerText();
     assert.match(job.plan, /Copy (?:HEVC|H\.264) video packets/);
@@ -175,10 +224,30 @@ export async function checkVideoFlac({ page, profile, runtime, report, samples, 
             assert.ok(row.privateBytes - report.blank.privateBytes <= 250 * 1048576, "Full Chrome tree exceeded 250 MiB");
         }
         assert.deepEqual(report.forbiddenRequests, []);
+        if (cancel && !job.acknowledged && job.state === "running" && job.metrics.outputBytes - job.metrics.queuedBytes >= 1048576) {
+          job.acknowledged = job.metrics.outputBytes - job.metrics.queuedBytes;
+          await page.getByRole("button", { name: "Cancel safely", exact: true }).click({ timeout: 5000 });
+        }
+        if (!input) assert.ok(job.metrics.outputBytes <= 256 * 1048576, "Interrupted job wrote too much");
         assert.ok(Date.now() - job.start < 90000);
       } while (!job.end);
       assert.equal(job.metrics.activeWorkerCount, 1);
       assert.equal(job.metrics.sharedArrayBufferBytes, 4, "Only the cancellation word may be shared");
+      if (cancel || reject) {
+        assert.equal(job.state, cancel ? "cancelled" : "error", state.error ?? "Missing interruption");
+        if (reject) assert.match(state.error, /destination rejected a bounded write/i);
+        else assert.ok(job.acknowledged >= 1048576);
+        assert.deepEqual([job.metrics.queuedBytes, job.metrics.pendingOperations], [0, 0]);
+        const life = job.metrics.mkvInputLifecycle;
+        assert.ok(life.opened && life.opened === life.released && !life.releaseFailures);
+        job.emptyOrAbsent = await page.evaluate(async n => {
+          for await (const [entry, handle] of (await navigator.storage.getDirectory()).entries())
+            if (entry !== n || handle.kind !== "file" || (await handle.getFile()).size !== 0) return false;
+          return true;
+        }, name);
+        assert.ok(job.emptyOrAbsent);
+        continue;
+      }
       assert.equal(job.state, "complete", state.error ?? "Incomplete FLAC job");
       assert.deepEqual(state.batchOutputNames, [name]);
       assert.equal(state.opfsName, null);
@@ -196,6 +265,8 @@ export async function checkVideoFlac({ page, profile, runtime, report, samples, 
       const life = m.mkvInputLifecycle;
       assert.ok(life.opened && life.opened === life.released && !life.releaseFailures);
       assert.equal(m.audioInputTransport.explicitBufferAllocations, 1);
+      assert.deepEqual([m.audioInputTransport.peakInFlight, m.audioInputTransport.inFlight], [1, 0]);
+      assert.ok(m.elapsedMs > 0 && m.mediaReadBytes >= Number(job.validation.before.format.size));
     } finally {
       job.cleanup = await cancelBrowserConversionBeforeCleanup(page);
       job.outputRemoved = await page.evaluate(async name => {
@@ -214,6 +285,10 @@ export async function checkVideoFlac({ page, profile, runtime, report, samples, 
       if (job.memory) assert.equal(job.memory.unavailableSamples, 0);
     }
   }
-  for (const job of report.jobs)
-    assert.ok(job.validation.exactS16, "16-bit PCM mismatch: " + job.fixture);
+  for (const job of report.jobs.filter(j => !j.protectedOriginal))
+    assert.ok(job.validation.pcm.exact, "16-bit PCM mismatch: " + job.fixture);
+  if (recovery) {
+    assert.equal(report.conversions, 2);
+    assert.deepEqual(report.jobs[1].validation, report.jobs[3].validation);
+  }
 }

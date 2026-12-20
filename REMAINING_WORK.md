@@ -1,5 +1,51 @@
 # Remaining work audit
 
+2026-12-20 UTC M-03/M-04/M-06 — 388/388 targeted regressions passed,
+including four pinned video-FLAC evidence checks, TypeScript and
+zero-warning changed-file lint passed, production build passed. Protected
+source rechecked: 2,958,573,265 B, SHA-256 31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34.
+Replay via `node --test tests/video-flac-evidence.test.mjs`. Active private
+engine cache only: `work/video-flac-50661350249`. See CURRENT_STATUS.md.
+
+2026-12-20 UTC M-03/M-04/M-06/N-07 — [private recovery](evidence/2026-12-20T18-20-17-022Z-video-flac.json)
+passed with CPU build 50661350249. Chrome acknowledged 3,097,873 B
+before cancellation on the original. The injected write rejection also
+left empty or absent output. Both released 4/4 readers. Independent HEVC
+fixture saves after each interruption matched in validation. Neither is
+a full-original save. Across these and the two earlier fixture sessions:
+five saves, two interruptions, 42 active samples, zero missing, peak
+139.313 MiB over blank, cleanup at most 18.485 MiB above loaded idle.
+No forbidden requests, output or owned runtime retained; original hash
+unchanged. Still private. Full 5.1 HE-AAC, subtitle, PNG, long audio
+clock, speed comparison, stress and repeat gates remain outstanding.
+
+2026-12-20 UTC M-03/M-04/M-06 — [MP4-only save](evidence/2026-12-20T18-17-42-367Z-video-flac.json)
+passed after explicitly protecting the selected audio change from a plain
+copy. Stereo, 44.1 kHz, 265,216 samples per channel, 150 identical H.264
+packets, 230.79 ms worker, 128.504 MiB. Default host AAC decoder hash
+differs from the scalar reference, both FLAC decoders agree. 534 exact
+video packets and 1,299,456 matching signed-16 scalar samples across the
+three fixtures. No public or full-source claim. All three evidence replay
+tests passed.
+
+2026-12-20 UTC M-03/M-04/M-06 — [first two validated browser saves, MP4 selector failure](evidence/2026-12-20T18-15-14-615Z-video-flac.json).
+[Build 50661350249](https://github.com/tanishqbaweja/fileconverter/actions/runs/50661350249)
+copied 96 H.264 and 288 HEVC packets with unchanged timing. 192,512
+and 576,512 mono FLAC samples matched the signed-16 scalar decoder exactly;
+default native AAC hashes differed. Both files removed; worst 125.637 MiB.
+MP4 offered a generic MKV packet-copy candidate; automatic selection
+replaced the requested FLAC change before conversion. Added a guard and
+regression case. Rerun MP4 alone. Do not count this session as a pass.
+
+2026-12-20 UTC M-03/M-04 — 357/358 first regression pass: a static
+reader-lifecycle guard required the M4A and Vorbis conditions first.
+Restored that order, all 358 passed. Expanded to 384/384 with probe,
+parser, fidelity, clock and both failed-session archive checks. Production
+rebuild and lint passed. Exact scalar signed-16-bit comparison uses the
+existing standalone audio oracle, with separate native-default decoder
+hashes, full decoded block counts/timestamps and video packet clocks.
+No sample alignment, gain changes or trimming for validation.
+
 2026-12-20 UTC M-03/M-04 — [decoder-free H.264 failure](evidence/2026-12-20T18-08-12-780Z-video-flac.json).
 Fixed profile dispatch reached Wasm. H.264 with no B frames still lacked
 DTS under parser-only inspection. 629 header bytes, no accepted file;

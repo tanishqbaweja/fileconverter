@@ -733,6 +733,13 @@ overlaps packet processing with a single pending 1 MiB write. Four complete
 (96 MiB maximum), so this version is also withheld. The 11.974–15.107 s
 times are for remuxing, not video encoding or a measured relative speedup.
 
+A separate [private audio conversion experiment](TESTED.md) copies H.264
+or HEVC video from MKV or MP4 and changes one AAC track to 16-bit FLAC
+in streaming Matroska. Three small fixtures and two post-interruption
+saves passed independent checks. It does not restore information lost to
+AAC. Output may be larger and lacks a seek index and container duration.
+It is not available in the public selector or qualified for large inputs.
+
 With the [updated progress display](evidence/2026-12-20T13-54-28-211Z-mkv-pipeline-original-repeats.html),
 the private writer passed three full-original jobs on the same page plus
 one fresh headless Chrome session. The four verified saves took 12.361–38.630 s;
