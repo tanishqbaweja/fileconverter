@@ -1,5 +1,12 @@
 # Remaining work audit
 
+2026-12-20 UTC T-03/A-09 — [Linux pilot 50696826420](https://github.com/tanishqbaweja/fileconverter/actions/runs/50696826420)
+stopped before Chrome. Linux Wrangler emitted `localhost` rather than
+the required IPv4 loopback. No browser requests, conversion or sampling.
+Owned scratch removed. Bind only the owned copy of the generated server
+config to 127.0.0.1 after checking bytes, link count, containment and
+known original IP. The server's exact check remains intact. Lint passed.
+
 2026-12-20 UTC T-03/A-09 — Linux diagnostic preflight added for the
 CPU-only synthetic scaling path. The former Linux trace did not capture
 full-tree private memory. Use /proc stat session/birth plus double census

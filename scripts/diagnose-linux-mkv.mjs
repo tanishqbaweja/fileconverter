@@ -5,7 +5,7 @@ import { spawn, execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { createReadStream } from "node:fs";
-import { copyFile, lstat, readFile, readdir, statfs } from "node:fs/promises";
+import { copyFile, lstat, readFile, readdir, realpath, statfs, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -98,6 +98,23 @@ async function pilot() {
   report.input = await independent(source);
   assert.ok(report.input.format.includes("matroska"));
   const staged = await stagePrivateMkvStaticPackage({ root, directory });
+  // Linux Wrangler can default to the dual-stack name localhost. Bind
+  // only this owned copy's dev server to the required IPv4 loopback.
+  const config = path.join(directory, "site/server/wrangler.json");
+  assert.equal(await realpath(config), config);
+  const info = await lstat(config);
+  assert.ok(info.isFile() && info.nlink === 1 && info.size <= 16384);
+  const originalConfig = await readFile(path.join(root, "dist/server/wrangler.json"));
+  assert.deepEqual(await readFile(config), originalConfig);
+  const settings = JSON.parse(originalConfig);
+  assert.ok(["localhost", "127.0.0.1"].includes(settings.dev.ip));
+  report.originalBind = settings.dev.ip;
+  if (settings.dev.ip === "localhost") {
+    settings.dev.ip = "127.0.0.1";
+    await writeFile(config, JSON.stringify(settings) + "\n");
+    assert.deepEqual(JSON.parse(await readFile(config)), settings);
+  }
+  assert.deepEqual(await readFile(path.join(root, "dist/server/wrangler.json")), originalConfig);
   const probe = createServer();
   probe.listen(0, "127.0.0.1"); await once(probe, "listening");
   const port = probe.address().port;
