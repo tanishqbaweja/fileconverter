@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/linux-mkv-pilot.yml"
       - "scripts/diagnose-linux-mkv.mjs"
+      - "scripts/linux-chromium-startup.mjs"
       - "scripts/lib/linux-chromium-*.mjs"
 permissions:
   contents: read
@@ -24,6 +25,8 @@ jobs:
           node-version: 24.7.0
       - run: node scripts/ci-owned-runtime.mjs prepare
       - run: node --test tests/linux-chromium-memory.test.mjs
+      - name: Check sandboxed Chrome launch and tree visibility before installing dependencies
+        run: node scripts/linux-chromium-startup.mjs
       - run: npm ci
       - run: sudo apt-get update
       - run: sudo apt-get install -y --no-install-recommends ffmpeg

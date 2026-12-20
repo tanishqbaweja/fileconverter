@@ -1,5 +1,14 @@
 # Remaining work audit
 
+2026-12-20 UTC T-03/A-09 — [birth diagnostic 50697428846](https://github.com/tanishqbaweja/fileconverter/actions/runs/50697428846)
+returned 9 valid tree readings before Chrome disappeared. First unavailable
+row: tree churn; remaining missing rows: root absent or replaced. 73/82
+missing overall. No portal request, no conversion. Profile, runtime,
+server and owned browser root absent. Startup must capture the exit signal,
+not just numeric exitCode. Added a dependency-free browser launch and
+process-visibility check before npm/FFmpeg/build. No change to Chrome
+sandbox, resource limits or test media.
+
 2026-12-20 UTC T-03/A-09 — [IPv4 pilot 50697102500](https://github.com/tanishqbaweja/fileconverter/actions/runs/50697102500)
 launched standard Google Chrome 158.0.8127.88. Five of seven startup
 rows were null; only ERR_ASSERTION was reported. Stopped before the

@@ -72,6 +72,7 @@ function live() {
     throw new Error("Complete process tree unavailable: " + samples.at(-1).sampleError);
   assert.equal(report.denied, 0);
   assert.equal(child.exitCode, null);
+  assert.equal(child.signalCode, null);
 }
 function exited() {
   if (child.exitCode !== null || child.signalCode !== null) return true;
