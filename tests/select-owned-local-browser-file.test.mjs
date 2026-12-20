@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createOwnedRuntimeScratch } from "../scripts/lib/owned-runtime-scratch.mjs";
-import { selectOwnedLocalBrowserFile } from "../scripts/lib/select-owned-local-browser-file.mjs";
+import { selectOwnedLocalBrowserFile, selectOwnedLocalBrowserFiles } from "../scripts/lib/select-owned-local-browser-file.mjs";
 function mockPage({ missing = false, fail = false, failDetach = false } = {}) {
   const commands = []; let detach = 0;
   const page = { context: () => ({ newCDPSession: async () => ({ async send(method, params) {
@@ -14,6 +14,21 @@ function mockPage({ missing = false, fail = false, failDetach = false } = {}) {
   }, async detach() { detach++; if (failDetach) throw new Error("Synthetic detach failure"); } }) }) };
   return { page, commands, get detached() { return detach; } };
 }
+test("a batch validates every local path before sending even one path to the browser", async () => {
+  const runtime = await createOwnedRuntimeScratch("local-selection-batch-");
+  try {
+    const files = ["one.mkv", "two.mkv"].map(name => path.join(runtime.directory, name));
+    for (const file of files) await writeFile(file, "fixture", { flag: "wx" });
+    const mock = mockPage();
+    await assert.rejects(selectOwnedLocalBrowserFiles(mock.page, [files[0], "test.mkv"], runtime.directory), /owned fixture/);
+    assert.equal(mock.commands.length, 0);
+    const result = await selectOwnedLocalBrowserFiles(mock.page, files, runtime.directory);
+    assert.equal(result.selectedLocalPathCount, 2);
+    assert.equal(result.contentPayloadsSent, 0);
+    assert.deepEqual(mock.commands.at(-1).params.files, files);
+  } finally { await runtime.close(); }
+});
+
 test("owned local selector sends only actual absolute file path through native DOM API and closes its diagnostic session", async () => {
   const runtime = await createOwnedRuntimeScratch("local-file-selection-test-");
   try {

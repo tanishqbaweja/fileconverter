@@ -3,9 +3,11 @@ import test from "node:test";
 import { conversionProfiles, publicProfilesFor } from "../lib/capability-registry.ts";
 import {
   initialMkvCopyProfile,
+  initialMkvBatchProfile,
   mkvMovSourceProblem,
   mediaOutputFamily,
   planMediaConversion,
+  planMediaBatch,
   planMpeg2Conversion,
   selectAutomaticMediaProfile,
 } from "../lib/media-conversion-plan.ts";
@@ -66,6 +68,31 @@ test("initial MKV suggestions preserve all detected audio/video and respect the 
   assert.equal(initialMkvCopyProfile(candidates, inspection([stream("video", "VP9"), stream("audio", "AAC")]), 65536), null);
   assert.equal(initialMkvCopyProfile(candidates, inspection([stream("audio", "AAC")]), 65536), null);
   assert.equal(initialMkvCopyProfile([{ ...profile("mkv-to-mp4"), public: true, automatedTestStatus: "passed" }], source, 65536), null);
+});
+
+test("a batch needs a common copy route within each file's tested size, without an AAC trim change", () => {
+  const profiles = publicProfilesFor("mkv");
+  const aac = stream("audio", "AAC"), avc = stream("video", "H.264"), hevc = stream("video", "HEVC");
+  const first = inspection([avc, aac]);
+  const second = inspection([hevc, aac]);
+  const withDelay = inspection([hevc, { ...aac, codecDelayNs: 21333333 }]);
+  const files = [{ size: 30000 }, { size: 40000 }];
+  assert.equal(initialMkvBatchProfile(profiles, [first, second], files)?.id, "mkv-to-mpeg-ts");
+  assert.equal(initialMkvBatchProfile(profiles, [first, first], files)?.id, "mkv-to-mov");
+  assert.equal(initialMkvBatchProfile(profiles, [first, withDelay], files), null);
+  assert.equal(initialMkvBatchProfile(profiles, [first], files), null);
+  assert.equal(initialMkvBatchProfile(profiles, [first, second], [files[0], { size: 2958573265 }]), null);
+  assert.equal(initialMkvCopyProfile(profiles, withDelay, 40000), null);
+  const ts = planMediaBatch(profile("mkv-to-mpeg-ts"), [first, withDelay]);
+  assert.equal(ts.trimChanges, 1);
+  assert.equal(ts.plans[0].streams[1].dropsAudioTrim, undefined);
+  assert.match(ts.plans[1].streams[1].presentationNotes[0], /skip 21\.333 ms/);
+  assert.equal(ts.rejected, 0);
+  const blocked = planMediaBatch(profile("mkv-to-h264"), [first, withDelay]);
+  assert.equal(blocked.rejected, 1);
+  assert.equal(blocked.firstRejected, 1);
+  assert.equal(blocked.exclusions, 2);
+  assert.equal(planMediaBatch(profile("mkv-to-webm"), [first, second]).reencoded, 2);
 });
 
 test("the MKV-to-MOV worker preflight rejects the failed codec even later in a batch or stream list", () => {

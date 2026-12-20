@@ -4,6 +4,18 @@ Updated 2026-12-20 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Media batch preflight and MKV AAC trim
+
+One worker checks every header before the first save. Changing the reviewed
+file does not override a batch blocker. FFmpeg retires each completed codec
+worker before the next destination. [Same two MKVs](evidence/2026-12-20T14-44-21-891Z-media-batch.json):
+peak 236.055 MiB after the earlier 278.168 MiB failure. MPEG-TS preserved
+the video and AAC payload but not MKV CodecDelay. Both decoded audio hashes
+differed, exactly explained by the 1,024 source skip samples. No automatic
+TS selection for this case; explicit copies warn about playback. Do not
+repeat the failed PCM comparison without a new timing strategy. Use
+tests/media-batch-evidence.test.mjs for offline replay. No new public routes.
+
 ## Public raw video preview covers the four previously skipped inputs
 
 [Result](evidence/2026-12-20T14-25-44-885Z-elementary-video.json). 25/25 published FFmpeg input

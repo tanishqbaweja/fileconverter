@@ -21,6 +21,7 @@ export interface MediaStreamPlan {
   detail: string;
   /** Source-specific presentation consequences, separate from packet handling. */
   presentationNotes?: readonly string[];
+  dropsAudioTrim?: true;
 }
 
 export interface MediaConversionPlan {
@@ -150,6 +151,13 @@ function metadataSummary(inspection: MediaSourceInspection): string {
 function withPresentationNotes(
   profile: ConversionProfile, source: SourceStreamInspection, plan: MediaStreamPlan,
 ): MediaStreamPlan {
+  if (profile.id === "mkv-to-mpeg-ts" && plan.action === "copy" && source.mediaType === "audio" &&
+      normalizedCodec(source.codec) === "AAC" && source.codecDelayNs) {
+    const ms = (source.codecDelayNs / 1e6).toFixed(3);
+    return { ...plan, dropsAudioTrim: true, presentationNotes: [
+      `MPEG-TS cannot carry the MKV instruction to skip ${ms} ms at the start of this AAC track. The compressed packets are copied, but playback may include extra audio at the start.`,
+    ] };
+  }
   if (source.mediaType !== "video" || (plan.action !== "copy" && plan.action !== "re-encode")) return plan;
   const iso = source.isoVideoPresentation, matroska = source.matroskaVideoPresentation;
   const rotation = iso?.rotation ?? matroska?.rotation;
@@ -927,9 +935,49 @@ export function initialMkvCopyProfile(
     if (!profile) continue;
     const plan = planMediaConversion(profile, inspection);
     if (plan && !plan.blockingReasons.length && plan.streams.every(stream =>
-      stream.mediaType === "subtitle" || stream.action === "copy")) return profile;
+      stream.mediaType === "subtitle" || (stream.action === "copy" && !stream.dropsAudioTrim))) return profile;
   }
   return null;
+}
+
+export function planMediaBatch(
+  profile: ConversionProfile,
+  inspections: readonly MediaSourceInspection[],
+  audioOptions?: AudioConversionOptions,
+  videoOptions?: VideoConversionOptions,
+) {
+  if (inspections.length < 2) return null;
+  const plans: MediaConversionPlan[] = [];
+  for (const inspection of inspections) {
+    const plan = planMediaConversion(profile, inspection, audioOptions, videoOptions);
+    if (!plan) return null;
+    plans.push(plan);
+  }
+  const affected = (action: MediaPlanAction) =>
+    plans.filter(plan => plan.streams.some(stream => stream.action === action)).length;
+  const rejected = plans.filter(plan => plan.blockingReasons.length > 0);
+  return {
+    plans,
+    rejected: rejected.length,
+    firstRejected: plans.findIndex(plan => plan.blockingReasons.length > 0),
+    exclusions: affected("exclude"),
+    trimChanges: plans.filter(plan => plan.streams.some(s => s.dropsAudioTrim)).length,
+    reencoded: affected("re-encode"),
+    deferred: affected("verify"),
+  };
+}
+
+// A batch has one destination profile. Never use a first-file preference
+// to send the remaining files down a different or untested path.
+export function initialMkvBatchProfile(
+  candidates: readonly ConversionProfile[],
+  inspections: readonly MediaSourceInspection[],
+  files: readonly Pick<Blob, "size">[],
+): ConversionProfile | null {
+  if (!inspections.length || files.length !== inspections.length) return null;
+  const common = candidates.filter(candidate => candidate.route === "stream-copy" &&
+    inspections.every((inspection, i) => initialMkvCopyProfile([candidate], inspection, files[i].size) !== null));
+  return initialMkvCopyProfile(common, inspections[0], files[0].size);
 }
 
 export function selectAutomaticMediaProfile(

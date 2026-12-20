@@ -18,6 +18,7 @@ import { queryReliableProcessIdentity } from "./lib/reliable-owned-identity.mjs"
 import { startClassifiedChromiumMemoryMonitor } from "./lib/birth-type-capture.mjs";
 import { checkedOriginal, checkProtectedMov, settleTree } from "./lib/protected-mkv-mov.mjs";
 import { checkElementaryVideo, prepareElementaryVideo } from "./lib/check-elementary-video.mjs";
+import { checkMediaBatch, prepareMediaBatch } from "./lib/check-media-batch.mjs";
 import { selectExactLocalOriginal } from "./lib/mpeg2-original-gate.mjs";
 import { encodeBoundedValidationChunk } from "./lib/bounded-validation-chunk.mjs";
 import { cleanupOwnedChromium, queryObservedPidCensus } from "./lib/owned-chromium-cleanup.mjs";
@@ -29,7 +30,9 @@ const root = path.resolve(import.meta.dirname, ".."), stamp = new Date().toISOSt
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
 const runMov = process.argv[2] === "--original-mov";
 const elementary = process.argv[2] === "--elementary-video";
-const suffix = elementary ? "-elementary-video" : runMov ? "-mkv-original-mov" : "-mkv-publication-ui";
+const mediaBatch = process.argv[2] === "--media-batch";
+const videoCheck = elementary || mediaBatch;
+const suffix = mediaBatch ? "-media-batch" : elementary ? "-elementary-video" : runMov ? "-mkv-original-mov" : "-mkv-publication-ui";
 const original = path.join(root, "test.mkv");
 const report = { schemaVersion: 1, startedAt: new Date().toISOString(), scope: "Unmodified production public/private selector and catalogue only; no conversion or memory acceptance",
   headless: true, windowsHide: true, conversions: 0, publicEngineReplacement: false, wholeGoalComplete: false, failures: [], requests: 0, forbiddenRequests: [], sourcePins: {} };
@@ -45,13 +48,14 @@ async function port() {
   const number = probe.address().port; await new Promise(resolve => probe.close(resolve)); return number;
 }
 try {
-  assert.equal(process.platform, "win32"); assert.equal(process.argv.length, runMov || elementary ? 3 : 2);
+  assert.equal(process.platform, "win32"); assert.equal(process.argv.length, runMov || videoCheck ? 3 : 2);
+  if (mediaBatch) report.scope = "Public batch selection and blocked/successful production directory conversions; not stress or native picker acceptance.";
   if (elementary) report.scope = "Published elementary video profiles: production preview, direct save, FFprobe and complete decode. Not stress or promotion evidence.";
   if (runMov) report.scope = "Full test.mkv to QuickTime MOV stream copy. Production app with headless picker adapter; not MP4, repeat or publication acceptance.";
   const disk = await statfs(root);
   report.availableBytes = disk.bavail * disk.bsize;
   assert.ok(report.availableBytes >= (runMov ? 8 : 1) * 1024 ** 3);
-  if (!elementary) report.originalBefore = await checkedOriginal(original);
+  if (!videoCheck) report.originalBefore = await checkedOriginal(original);
   report.host = await inspectStressHostMemory(); assert.equal(report.host.safeToStart, true);
   for (const file of ["scripts/check-mkv-publication-hold.mjs", "app/converter/ConverterApp.tsx", "lib/capability-registry.ts", "lib/published-catalogue.ts", "evidence/public-profile-evidence.json",
     "lib/media-conversion-plan.ts", "scripts/lib/protected-mkv-mov.mjs", "scripts/lib/opfs-output-validation-backing.mjs", "workers/conversion.worker.ts", "workers/media-remux.ts"])
@@ -59,11 +63,12 @@ try {
   report.browser = await inspectInstalledChromePin(); runtime = await createOwnedRuntimeScratch("mkv-publication-check-");
   report.runtime = runtime.directory;
   const fixture = path.join(runtime.directory, "selection-only.mkv");
-  if (elementary) {
-    for (const file of ["scripts/lib/check-elementary-video.mjs", "lib/elementary-video-inspection.ts", "lib/media-source-inspection.ts",
+  if (videoCheck) {
+    for (const file of [mediaBatch ? "scripts/lib/check-media-batch.mjs" : "scripts/lib/check-elementary-video.mjs",
+      "scripts/lib/select-owned-local-browser-file.mjs", "lib/staged-worker-coordinator.ts", "lib/elementary-video-inspection.ts", "lib/media-source-inspection.ts",
       "lib/media-source-inspection-client.ts", "workers/media-source-inspection.worker.ts"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
-    report.inputs = await prepareElementaryVideo(root, runtime);
+    report.inputs = await (mediaBatch ? prepareMediaBatch : prepareElementaryVideo)(root, runtime);
   } else if (!runMov) {
     await copyFile(path.join(root, "fixtures/media/remux-source.mkv"), fixture);
     report.fixture = { bytes: (await lstat(fixture)).size, sha256: sha(await readFile(fixture)), reusableSourceModified: false };
@@ -100,20 +105,25 @@ try {
   });
   const errors = []; page.on("pageerror", error => { if (errors.length < 16) errors.push(String(error).slice(0,1024)); });
   await drain();
-  if (runMov || elementary) {
+  if (runMov || videoCheck) {
     assert.equal(page.url(), "about:blank");
     report.blank = await settleTree(drain, samples);
     await context.addInitScript(`window.__WITHIN_AUDIO_VALIDATION_CHUNK__=(${encodeBoundedValidationChunk.toString()});`);
-    await page.goto(server.baseURL + "/?test=1&directory=1");
-    await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
-    assert.equal(await page.evaluate(() => typeof window.__WITHIN_AUDIO_VALIDATION_CHUNK__), "function");
-    assert.equal(await page.evaluate(() => crossOriginIsolated), true);
-    if (elementary) {
-      await checkElementaryVideo({ root, runtime, page, profile, report, samples, drain });
-      report.status = "passed-elementary-video-preview-and-save";
+    await page.goto(server.baseURL + (mediaBatch ? "/" : "/?test=1&directory=1"));
+    if (mediaBatch) {
+      await checkMediaBatch({ runtime, page, profile, report, samples, drain, baseURL: server.baseURL });
+      report.status = "passed-media-batch-preflight-and-save";
     } else {
-      await checkProtectedMov({ page, profile, original, report, samples, drain, options: { cwd: root, env: runtime.env } });
-      report.status = "passed-single-original-mov-diagnostic-not-acceptance";
+      await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
+      assert.equal(await page.evaluate(() => typeof window.__WITHIN_AUDIO_VALIDATION_CHUNK__), "function");
+      assert.equal(await page.evaluate(() => crossOriginIsolated), true);
+      if (elementary) {
+        await checkElementaryVideo({ root, runtime, page, profile, report, samples, drain });
+        report.status = "passed-elementary-video-preview-and-save";
+      } else {
+        await checkProtectedMov({ page, profile, original, report, samples, drain, options: { cwd: root, env: runtime.env } });
+        report.status = "passed-single-original-mov-diagnostic-not-acceptance";
+      }
     }
   } else {
   await page.goto(server.baseURL); await page.getByTestId("file-input").waitFor();
@@ -172,7 +182,7 @@ finally {
       report.birthCleanup = reconcileChromiumBirths({ identity, observedPids, samples, current });
       assert.equal(report.birthCleanup.allObservedBirthsAbsent, true);
     }
-    report.memoryDiagnostic = { acceptanceMetric: false, reason: elementary ? "Whole session; active windows reported for each job" : runMov ? "Whole session; active window is reported separately under mov" : "UI-only, no conversion and no stable blank qualification", samples: samples.length,
+    report.memoryDiagnostic = { acceptanceMetric: false, reason: videoCheck ? "Whole session; active conversion window reported separately" : runMov ? "Whole session; active window is reported separately under mov" : "UI-only, no conversion and no stable blank qualification", samples: samples.length,
       validSamples: samples.filter(s => Number.isFinite(s.privateBytes)).length, missingSamples: samples.filter(s => !Number.isFinite(s.privateBytes)).length,
       peakCompleteTreePrivateBytes: Math.max(...samples.filter(s => Number.isFinite(s.privateBytes)).map(s => s.privateBytes), 0) || null };
   } catch (error) { report.failures.push("Browser cleanup: " + error); process.exitCode = 1; }
@@ -183,7 +193,7 @@ finally {
     for (const [file, hash] of Object.entries(report.sourcePins)) assert.equal(sha(await readFile(path.join(root, file))), hash, file);
   } catch (error) { report.failures.push("Owned cleanup/source pins: " + error); process.exitCode = 1; }
   try {
-    if ((runMov || elementary) && samples.length) {
+    if ((runMov || videoCheck) && samples.length) {
       const file = "evidence/" + stamp + suffix + "-native.json.gz";
       const packed = gzipSync(JSON.stringify(samples));
       await writeFile(path.join(root, file), packed, { flag: "wx" });
@@ -191,7 +201,7 @@ finally {
     }
     if (report.originalBefore) report.originalAfter = await checkedOriginal(original);
   } catch (error) { report.failures.push(String(error)); process.exitCode = 1; }
-  if (report.failures.length) report.status = elementary ? "failed-elementary-video" : runMov ? "failed-original-mov-diagnostic" : "failed-publication-ui-check";
+  if (report.failures.length) report.status = mediaBatch ? "failed-media-batch" : elementary ? "failed-elementary-video" : runMov ? "failed-original-mov-diagnostic" : "failed-publication-ui-check";
   report.finishedAt = new Date().toISOString();
   const file = path.join(root, "evidence", stamp + suffix + ".json"); await writeFile(file, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
   console.log(JSON.stringify({ path: path.relative(root, file), status: report.status, failures: report.failures }));

@@ -31,7 +31,7 @@ import type {
   MediaSourceInspection,
   SourceStreamInspection,
 } from "../../lib/media-source-inspection";
-import { inspectMediaSourceInWorker } from "../../lib/media-source-inspection-client";
+import { inspectMediaSelectionInWorker, supportsMediaInspection } from "../../lib/media-source-inspection-client";
 import { describeJobProgress } from "../../lib/conversion-progress";
 import {
   inspectStructuredSource,
@@ -47,6 +47,8 @@ import {
 } from "../../lib/package-source-inspection";
 import {
   planMediaConversion,
+  planMediaBatch,
+  initialMkvBatchProfile,
   initialMkvCopyProfile,
   mkvMovSourceProblem,
   selectAutomaticMediaProfile,
@@ -282,6 +284,7 @@ function describeSourceStream(stream: SourceStreamInspection): string {
     facts.push(`${stream.sampleRateHz.toLocaleString("en-US")} Hz`);
   }
   if (stream.channelLayout) facts.push(stream.channelLayout);
+  if (stream.codecDelayNs) facts.push(`codec delay: ${(stream.codecDelayNs / 1e6).toFixed(3)} ms`);
   if (stream.bitsPerSample) facts.push(`${stream.bitsPerSample}-bit`);
   if (stream.bitrateBps) facts.push(formatBitrate(stream.bitrateBps));
   if (stream.durationSeconds) facts.push(formatMediaDuration(stream.durationSeconds));
@@ -425,8 +428,13 @@ export function ConverterApp() {
     ...DEFAULT_VIDEO_CONVERSION_OPTIONS,
   });
   const [mediaInspection, setMediaInspection] =
-    useState<{ file: File; result: MediaSourceInspection } | null>(null);
-  const sourceMediaInspection = mediaInspection?.file === file ? mediaInspection.result : null;
+    useState<{ files: File[]; results: readonly MediaSourceInspection[] } | null>(null);
+  const [checkedFiles, setCheckedFiles] = useState(0);
+  const [reviewIndex, setReviewIndex] = useState<number | null>(null);
+  const mediaBatch = batchFiles.length > 1 && supportsMediaInspection(inputFormat);
+  const inspectionFile = mediaBatch ? batchFiles[0] : file;
+  const inspections = mediaInspection?.files === batchFiles ? mediaInspection.results : null;
+  const sourceMediaInspection = file ? inspections?.[batchFiles.indexOf(file)] ?? null : null;
   const [timedTextSource, setTimedTextSource] = useState<{ file: File; choices: ReturnType<typeof timedTextTrackChoices> } | null>(null);
   const [timedTextSelection, setTimedTextSelection] = useState<{ file: File; id: number } | null>(null);
   const [sourceStructuredInspection, setSourceStructuredInspection] =
@@ -520,17 +528,25 @@ export function ConverterApp() {
       : publicProfilesFor(format, testMode),
     [testMode, timedTextPicker],
   );
-  const movProblem = inputFormat === "mkv" && !testMode && sourceMediaInspection
-    ? mkvMovSourceProblem(sourceMediaInspection) : null;
+  const movProblem = useMemo(() => {
+    if (inputFormat !== "mkv" || testMode || !inspections) return null;
+    for (const [index, source] of inspections.entries()) {
+      const problem = mkvMovSourceProblem(source);
+      if (problem) return mediaBatch ? `File ${index + 1}: ${problem}` : problem;
+    }
+    return null;
+  }, [inputFormat, testMode, inspections, mediaBatch]);
   const profiles = useMemo(() => {
     const available = availableProfiles(inputFormat);
     return movProblem ? available.filter(profile => profile.id !== "mkv-to-mov") : available;
   }, [availableProfiles, inputFormat, movProblem]);
   const requestedProfile = useMemo(() => {
+    if (requestedRoute.id === null && inputFormat === "mkv" && mediaBatch && inspections)
+      return initialMkvBatchProfile(profiles, inspections, batchFiles);
     if (requestedRoute.id === null && inputFormat === "mkv" && file && sourceMediaInspection && batchFiles.length === 1)
       return initialMkvCopyProfile(profiles, sourceMediaInspection, file.size);
     return profiles.find((profile) => profile.id === requestedRoute.id) ?? null;
-  }, [requestedRoute.id, profiles, inputFormat, file, sourceMediaInspection, batchFiles.length]);
+  }, [requestedRoute.id, profiles, inputFormat, file, sourceMediaInspection, batchFiles, mediaBatch, inspections]);
   // A format choice and its bounded inspection can arrive in either order.
   // Derive the effective route from both, so an older/default choice never
   // replaces the latest selection when the worker eventually replies.
@@ -562,9 +578,21 @@ export function ConverterApp() {
   const videoEncodingOptionsEnabled =
     supportsVideoEncodingOptions(selectedProfile);
   const privateMpeg2Options = selectedProfile?.id === MPEG2_JOB_PROFILE;
+  const batchPlan = useMemo(() =>
+    mediaBatch && selectedProfile && inspections && inspections.length === batchFiles.length
+      ? planMediaBatch(selectedProfile, inspections,
+          audioEncodingOptionsEnabled ? audioOptions : undefined,
+          videoEncodingOptionsEnabled ? videoOptions : undefined)
+      : null,
+    [mediaBatch, selectedProfile, inspections, batchFiles.length, audioEncodingOptionsEnabled,
+      audioOptions, videoEncodingOptionsEnabled, videoOptions],
+  );
+  const batchBlocked = mediaBatch && selectedProfile?.engine.startsWith("ffmpeg-") === true &&
+    (!batchPlan || batchPlan.rejected > 0);
+  const planIndex = reviewIndex ?? Math.max(0, batchPlan?.firstRejected ?? 0);
   const mediaConversionPlan = useMemo(
     () =>
-      selectedProfile && sourceMediaInspection
+      batchPlan ? batchPlan.plans[planIndex] : selectedProfile && sourceMediaInspection
         ? planMediaConversion(
             selectedProfile,
             sourceMediaInspection,
@@ -573,6 +601,8 @@ export function ConverterApp() {
           )
         : null,
     [
+      batchPlan,
+      planIndex,
       audioOptions,
       audioEncodingOptionsEnabled,
       selectedProfile,
@@ -585,6 +615,7 @@ export function ConverterApp() {
   useEffect(() => {
     let cancelled = false;
     const inspectionAbortController = new AbortController();
+    const file = inspectionFile;
     if (!file) return;
     void (async () => {
       await Promise.resolve();
@@ -599,18 +630,21 @@ export function ConverterApp() {
       setSourceInspectionError(null);
       try {
         const [
-          inspection,
+          results,
           structuredInspection,
           imageInspection,
           packageInspection,
         ] = await Promise.all([
-          inspectMediaSourceInWorker(file, inputFormat, inspectionAbortController.signal),
+          inspectMediaSelectionInWorker(batchFiles, inputFormat, inspectionAbortController.signal, completed => {
+            if (!cancelled) setCheckedFiles(completed);
+          }),
           inspectStructuredSource(file, inputFormat),
           inspectImageSource(file, inputFormat, inspectionAbortController.signal),
           inspectPackageSource(file, inputFormat),
         ]);
         if (cancelled) return;
-        setMediaInspection(inspection ? { file, result: inspection } : null);
+        const inspection = results?.[0];
+        setMediaInspection(results ? { files: batchFiles, results } : null);
         if (timedTextQualification && inspection?.streams && TIMED_TEXT_QUALIFICATION_INPUTS.some(format => format === inputFormat))
           setTimedTextSource({ file, choices: timedTextTrackChoices(inspection.streams) });
         setSourceStructuredInspection(structuredInspection);
@@ -635,7 +669,7 @@ export function ConverterApp() {
       cancelled = true;
       inspectionAbortController.abort();
     };
-  }, [file, inputFormat, timedTextQualification]);
+  }, [inspectionFile, batchFiles, inputFormat, timedTextQualification]);
 
   useEffect(() => {
     let disposed = false;
@@ -823,6 +857,7 @@ export function ConverterApp() {
             setOpfsNames([...batch.opfsNames]);
             const nextIndex = batch.index + 1;
             if (nextIndex < batch.files.length) {
+              if (batch.profile.engine.startsWith("ffmpeg-")) worker.retireCompletedItem();
               setBatchCompleted(nextIndex);
               setPhase(`Saved ${nextIndex} of ${batch.files.length}`);
               void beginBatchItem(worker, batch, nextIndex).catch((error) => {
@@ -1101,6 +1136,8 @@ export function ConverterApp() {
   const acceptFiles = useCallback(
     (nextFiles: File[]) => {
       if (jobState === "running" || nextFiles.length === 0) return;
+      setCheckedFiles(0);
+      setReviewIndex(null);
       resetSelectedDestination();
       if (nextFiles.length > MAX_BATCH_FILES) {
         setFile(null);
@@ -1210,7 +1247,7 @@ export function ConverterApp() {
   };
 
   const chooseDestination = async () => {
-    if (!file || !selectedProfile) return;
+    if (!file || !selectedProfile || batchBlocked) return;
     const revision = ++destinationRevision.current;
     // Keep the authority of an async picker response tied to the selection
     // and to this picker attempt, not to whichever file is currently shown.
@@ -1265,7 +1302,7 @@ export function ConverterApp() {
   const startConversion = async () => {
     if (jobIdRef.current || activeBatchRef.current) return;
     const worker = workerRef.current;
-    if (!file || !selectedProfile || !worker || !beginBatchItemRef.current) return;
+    if (!file || !selectedProfile || !worker || !beginBatchItemRef.current || batchBlocked) return;
     const revision = destinationRevision.current;
     const stillCurrent = () => destinationRevision.current === revision &&
       !jobIdRef.current && !activeBatchRef.current && workerRef.current === worker;
@@ -1980,6 +2017,7 @@ export function ConverterApp() {
                     value={profileId ?? ""}
                     onChange={(event) => {
                       resetSelectedDestination();
+                      setReviewIndex(null);
                       setRequestedRoute({ id: event.target.value, automatic: true });
                       setAudioOptions({ ...DEFAULT_AUDIO_CONVERSION_OPTIONS });
                       setVideoOptions({ ...DEFAULT_VIDEO_CONVERSION_OPTIONS });
@@ -2010,7 +2048,9 @@ export function ConverterApp() {
                     {!selectedProfile ? "Awaiting selection" : selectedProfile.route === "stream"
                       ? "Bounded stream"
                       : selectedProfile?.route === "stream-copy"
-                        ? "Lossless stream copy"
+                        ? batchPlan?.trimChanges || mediaConversionPlan?.streams.some(s => s.dropsAudioTrim)
+                          ? "Packet copy · audio trim changes"
+                          : "Lossless stream copy"
                         : "Decode + re-encode"}
                   </strong>
                 </div>
@@ -2402,6 +2442,15 @@ export function ConverterApp() {
                 </fieldset>
               ) : null}
 
+              {mediaBatch && sourceInspectionStatus === "inspecting" ? (
+                <p role="status" data-testid="media-batch-progress">
+                  Checking media headers: {checkedFiles} of {batchFiles.length} files.
+                </p>
+              ) : mediaBatch && sourceInspectionStatus === "error" ? (
+                <p className="warning" role="alert" data-testid="media-batch-error">
+                  {sourceInspectionError} No output was opened. Check this file separately or select another batch.
+                </p>
+              ) : null}
               {mediaConversionPlan ? (
                 <section
                   className="conversion-plan"
@@ -2414,6 +2463,36 @@ export function ConverterApp() {
                     </strong>
                     <span>Based on the bounded source scan</span>
                   </div>
+                  {batchPlan ? (
+                    <div className="batch-plan" data-testid="media-batch-plan">
+                      <p role="status">
+                        {batchPlan.plans.length} files checked · {batchPlan.exclusions} with excluded streams
+                        {" · "}{batchPlan.reencoded} with re-encoding
+                        {batchPlan.trimChanges ? ` · ${batchPlan.trimChanges} with audio trim changes` : ""}
+                        {batchPlan.deferred ? ` · ${batchPlan.deferred} need a codec check during conversion` : ""}
+                      </p>
+                      {batchPlan.rejected ? (
+                        <p className="warning" role="alert" data-testid="media-batch-blocked">
+                          {batchPlan.rejected} of {batchPlan.plans.length} files incompatible. Review file {batchPlan.firstRejected + 1} or choose another destination. No files will be written.
+                        </p>
+                      ) : null}
+                      <label>
+                        Review file
+                        <select data-testid="media-batch-review" value={planIndex}
+                          onChange={event => setReviewIndex(Number(event.target.value))}>
+                          {batchPlan.plans.map((plan, index) => (
+                            <option key={index} value={index}>
+                              {index + 1}. {batchFiles[index].name}
+                              {plan.blockingReasons.length ? " — Incompatible" : ""}
+                              {plan.streams.some(s => s.dropsAudioTrim) ? " — Audio trim changes" : ""}
+                              {plan.streams.some(s => s.action === "exclude") ? " — Exclusions" : ""}
+                              {plan.streams.some(s => s.action === "re-encode") ? " — Re-encode" : ""}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                  ) : null}
                   {mediaConversionPlan.blockingReasons.length ? (
                     <div className="conversion-plan-blocker" role="alert">
                       <strong>This fixed profile cannot accept the inspected source.</strong>
@@ -2450,11 +2529,10 @@ export function ConverterApp() {
                     ))}
                   </ul>
                   <p>{mediaConversionPlan.metadataSummary}</p>
-                  {batchFiles.length > 1 ? (
+                  {batchPlan ? (
                     <p>
-                      This preview describes the first selected file. Every batch
-                      item is inspected and validated by the conversion engine
-                      before output is committed.
+                      This plan describes file {planIndex + 1}. Header checks cannot detect every error.
+                      Each file is validated during conversion; files already saved will remain if a later job fails.
                     </p>
                   ) : null}
                 </section>
@@ -2486,6 +2564,7 @@ export function ConverterApp() {
                   onClick={chooseDestination}
                   disabled={
                     !selectedProfile ||
+                    batchBlocked ||
                     (selectedProfile.id === "mkv-to-mov" && sourceInspectionStatus !== "complete") ||
                     jobState === "running" ||
                     !(batchFiles.length > 1
@@ -2650,6 +2729,7 @@ export function ConverterApp() {
                   onClick={startConversion}
                   disabled={
                     !selectedProfile ||
+                    batchBlocked ||
                     (isTimedTextJob && (batchFiles.length !== 1 || selectedTimedTextTrackId === undefined)) ||
                     (mediaProfile && sourceInspectionStatus === "inspecting") ||
                     Boolean(mediaConversionPlan?.blockingReasons.length) ||

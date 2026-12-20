@@ -59,6 +59,8 @@ export interface SourceStreamInspection {
   isoVideoPresentation?: IsoVideoPresentation;
   /** Matroska/WebM track declarations, not codec payload or output metadata. */
   matroskaVideoPresentation?: MatroskaVideoPresentation;
+  /** Matroska TrackEntry CodecDelay, not an inferred count of audio samples. */
+  codecDelayNs?: number;
   durationSeconds: number | null;
   bitrateBps: number | null;
   sampleRateHz: number | null;
@@ -1823,6 +1825,7 @@ interface EbmlVint {
 }
 
 interface MatroskaTrack {
+  codecDelayNs?: number | null;
   type: number | null;
   codecId: string | null;
   defaultDurationNs: number | null;
@@ -2104,6 +2107,7 @@ async function inspectMatroska(file: Blob): Promise<MediaSourceInspection> {
           dataStart, dataEnd, depth + 1, nextTrack, completeTrack ? "complete-track" : undefined,
         );
         if (!cleanEnd) {
+          nextTrack.codecDelayNs = null;
           nextTrack.extendedLanguage = null;
           nextTrack.videoHeader = null;
         }
@@ -2140,6 +2144,8 @@ async function inspectMatroska(file: Blob): Promise<MediaSourceInspection> {
             track[field] = track[field] === undefined && size.value !== null && length <= MAX_TRACK_LANGUAGE_BYTES
               ? declaredLanguageTag(textValue(dataStart, length), field === "legacyLanguage")
               : null;
+          } else if (languageScope === "complete-track" && elementId === 0x56aa) {
+            track.codecDelayNs = track.codecDelayNs === undefined && size.value !== null ? integer(dataStart, length) : null;
           } else if (elementId === 0x83) track.type = integer(dataStart, length);
           else if (elementId === 0x86) track.codecId = textValue(dataStart, length);
           else if (elementId === 0x23e383) {
@@ -2247,6 +2253,7 @@ async function inspectMatroska(file: Blob): Promise<MediaSourceInspection> {
     return [{
       mediaType,
       codec: matroskaCodec(track.codecId),
+      ...(mediaType === "audio" && track.codecDelayNs ? { codecDelayNs: track.codecDelayNs } : {}),
       ...(languageTag ? { languageTag } : {}),
       ...(presentation ? { matroskaVideoPresentation: presentation } : {}),
       durationSeconds,

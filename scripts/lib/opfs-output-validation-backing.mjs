@@ -41,7 +41,13 @@ export function bindSustainedMkvOutputValidationBacking(page, profileDirectory, 
 export function bindScalingMkvOutputValidationBacking(page, profileDirectory, entryName, expectedBytes) {
   return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 12 * 1024 ** 3, "within-test-scaled-hevc.mp4");
 }
-async function bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, maximumBytes, exactName) {
+export function bindMediaBatchOutput(page, profileDirectory, entryName, expectedBytes, expectedFiles) {
+  assert.ok(expectedFiles.length <= 16 && expectedFiles.includes(entryName));
+  assert.equal(new Set(expectedFiles).size, expectedFiles.length);
+  assert.ok(expectedFiles.every(name => /^within-test-batch-[a-z0-9-]+\.ts$/.test(name)));
+  return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 8 * 1048576, undefined, expectedFiles);
+}
+async function bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, maximumBytes, exactName, expectedFiles = [entryName]) {
   const root = path.resolve(import.meta.dirname, "../.."), work = path.join(root, "work"), limits = OPFS_VALIDATION_BACKING_LIMITS;
   profileDirectory = path.resolve(profileDirectory);
   const relative = path.relative(work, profileDirectory); assert.ok(relative && !relative.startsWith("..") && !path.isAbsolute(relative));
@@ -53,20 +59,23 @@ async function bindFinishedOutput(page, profileDirectory, entryName, expectedByt
   const completeSmallOutput = expectedBytes <= limits.sampleRanges * limits.sampleBytes;
   const ranges = completeSmallOutput ? Array.from({ length: Math.ceil(expectedBytes / limits.sampleBytes) }, (_, index) => index * limits.sampleBytes)
     : [0, Math.floor((expectedBytes - limits.sampleBytes) / 2), expectedBytes - limits.sampleBytes];
-  const browser = await page.evaluate(async ({ name, size, ranges, sampleBytes }) => {
+  const browser = await page.evaluate(async ({ name, size, ranges, sampleBytes, expectedFiles }) => {
     const directory = await navigator.storage.getDirectory(), entries = [];
     for await (const [entry, handle] of directory.entries()) {
       if (entries.length >= 16) throw new Error("Unexpected OPFS validation inventory");
       entries.push({ name: entry, kind: handle.kind });
     }
-    if (entries.length !== 1 || entries[0].name !== name || entries[0].kind !== "file") throw new Error("Output must be the unique logical OPFS file");
+    if (expectedFiles.length === 1 && (entries.length !== 1 || entries[0].name !== name || entries[0].kind !== "file"))
+      throw new Error("Output must be the unique logical OPFS file");
+    if (entries.length !== expectedFiles.length || !entries.every(e => e.kind === "file" && expectedFiles.includes(e.name)) ||
+        entries.filter(e => e.name === name).length !== 1) throw new Error("Output must be the unique logical OPFS file for this name in the expected inventory");
     const file = await (await directory.getFileHandle(name)).getFile();
     if (file.size !== size) throw new Error("Logical output size changed");
     const samples = [];
     for (const offset of ranges) samples.push({ offset,
       encoded: window.__WITHIN_AUDIO_VALIDATION_CHUNK__(new Uint8Array(await file.slice(offset, offset + sampleBytes).arrayBuffer())) });
     return { bytes: file.size, samples };
-  }, { name: entryName, size: expectedBytes, ranges, sampleBytes: limits.sampleBytes });
+  }, { name: entryName, size: expectedBytes, ranges, sampleBytes: limits.sampleBytes, expectedFiles });
   assert.equal(browser.bytes, expectedBytes); assert.equal(browser.samples.length, ranges.length); assert.ok(ranges.length <= limits.sampleRanges);
   const samples = browser.samples.map((sample, index) => {
     assert.equal(sample.offset, ranges[index]); const bytes = decodeBoundedValidationChunk(sample.encoded);

@@ -1,5 +1,28 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **Media batch preflight: H.264/AAC and HEVC/AAC MKVs**.
+Installed normal-service headless Chrome 159. Public selector and headless
+directory adapter both refused H.264 extraction on item 2 before writing
+anything, including when reviewing item 1. Audio-only review identified both
+video exclusions. One inspector retired per selection. Direct MPEG-TS:
+
+- [Initial result](evidence/2026-12-20T14-37-56-731Z-media-batch.json): full-tree threshold cancellation;
+  journal peak 278.168 MiB above the stable blank. No save credit.
+- [Fresh codec per file](evidence/2026-12-20T14-40-53-986Z-media-batch.json): two closed outputs,
+  238.648 MiB peak and 36.949 MiB cleanup. Both audio hashes differed.
+- [Final disclosure diagnostic](evidence/2026-12-20T14-44-21-891Z-media-batch.json): no automatic
+  TS choice. Both warnings verified. Identical decoded pictures and compressed
+  AAC hashes, but strict PCM mismatch. The 994,708 and 6,221,296 B outputs
+  had zero skip versus 1,024 samples in both sources. Removing exactly those
+  samples during independent analysis reproduced each original PCM hash.
+  This does not repair the output. 236.055 MiB peak, 38.090 MiB cleanup,
+  12 valid active samples, zero missing, 29 requests, none forbidden.
+
+All three runs removed owned outputs, profiles and scratch data. No speedup
+or causal memory claim. 216 focused checks including native replay passed,
+as did the production build, TypeScript and scoped lint. The failed browser
+fidelity checks are not counted as passing conversions.
+
 2026-12-20 UTC **Elementary video, production source preview and saves**.
 [Receipt](evidence/2026-12-20T14-25-44-885Z-elementary-video.json) · [process samples](evidence/2026-12-20T14-25-44-885Z-elementary-video-native.json.gz).
 Headless Chrome 159.0.8154.110, normal services, direct test-directory

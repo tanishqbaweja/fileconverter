@@ -1050,7 +1050,8 @@ restarts the conversion worker, and explicitly deletes the entry.
 Files with the same detected input format can be selected as a batch. The user
 chooses one destination folder, existing names are never overwritten, and files
 are converted strictly sequentially through the same bounded engine with one
-write in flight; the worker is terminated after the batch. A batch is capped at
+write in flight. FFmpeg batches retire the codec worker between files as well
+as at the end. A batch is capped at
 256 files before format inspection or destination creation, bounding retained
 `File` handles, output names, and result slots. Worker progress is throttled to
 at most eight non-forced messages per second; phase text is capped at 256
@@ -1063,6 +1064,20 @@ cross-job mutable state, mutable module containers, binary response payloads,
 missing terminal cleanup, or an unreviewed worker inventory change. See
 `evidence/worker-lifecycle-bounds-2026-09-01.json` for the dated original inventory;
 the current tests retain the explicit updated inventory.
+
+Media batches check every header before opening a destination. A single
+inspection worker receives one file handle at a time. A batch over 2,048
+identified streams must be split. Review each file's actions in the conversion
+plan. Changing the review selection cannot bypass an incompatible file.
+Incomplete headers can block the batch; header checks cannot predict all
+decode or disk errors. Earlier saves remain if a later conversion fails.
+
+For MKV, an automatic batch suggestion requires one published copy route
+covering every file and its tested size. The converter will not suggest
+MPEG-TS when it detects AAC CodecDelay. Explicit MPEG-TS conversion copies
+compressed AAC but cannot preserve that initial trim. [Two recorded examples](evidence/2026-12-20T14-44-21-891Z-media-batch.json)
+retained identical video frames and AAC payloads but played 1,024 extra
+audio samples at the start. They failed sample-exact playback verification.
 
 The source-inspection panel reports the locally detected format and category,
 browser-provided MIME type, exact byte count, batch count, and modification time.

@@ -233,6 +233,30 @@ test("handoff queue is one descriptor; cancellation during save startup is forwa
   f.savers[0].emit({ type: "ready" }); assert.deepEqual(f.savers[0].messages.map(m => m.type), ["copy-staged", "cancel"]);
   assert.equal(Atomics.load(new Int32Array(f.savers[0].messages[0].cancellationBuffer), 0), 1); f.owner.terminate();
 });
+test("direct media batches retire the first codec, ignore stale output and preserve a cancellation during restart", () => {
+  const f = fixture(), first = start("a", "mkv-to-mpeg-ts"), second = start("b", "mkv-to-mpeg-ts");
+  first.destination = { mode: "handle", handle: { chosen: "a" } };
+  second.destination = { mode: "handle", handle: { chosen: "b" } };
+  const old = f.encoders[0];
+  old.emit({ type: "ready" });
+  f.owner.postMessage(first);
+  assert.throws(() => f.owner.retireCompletedItem(), /active/);
+  const stale = old.onmessage;
+  old.emit({ type: "complete", jobId: "a", metrics: metrics() });
+  f.owner.retireCompletedItem();
+  assert.ok(old.terminated);
+  assert.equal(f.encoders.length, 1);
+  f.owner.postMessage(second);
+  stale({ data: { type: "complete", jobId: "b", metrics: metrics() } });
+  assert.throws(() => f.owner.retireCompletedItem(), /active/);
+  f.owner.postMessage({ type: "cancel", jobId: "b" });
+  assert.deepEqual(f.encoders[1].messages, []);
+  f.encoders[1].emit({ type: "ready" });
+  assert.deepEqual(f.encoders[1].messages.map(m => [m.type, m.jobId]), [["start", "b"], ["cancel", "b"]]);
+  assert.equal(f.events.filter(e => e.type === "complete").length, 1);
+  f.owner.terminate();
+});
+
 test("batch next input gets a fresh codec worker after save completion, with a cloned bounded startup message", () => {
   const f = fixture(), first = start(); f.encoders[0].emit({ type: "ready" }); f.owner.postMessage(first); f.encoders[0].emit(handoff(first)); f.savers[0].emit({ type: "ready" });
   f.savers[0].emit({ type: "complete", jobId: first.jobId, metrics: metrics() });

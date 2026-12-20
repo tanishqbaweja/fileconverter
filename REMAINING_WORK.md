@@ -1,5 +1,33 @@
 # Remaining work audit
 
+2026-12-20 UTC M-02/M-03/A-08/P-06 — [AAC delay diagnostic](evidence/2026-12-20T14-44-21-891Z-media-batch.json).
+Per-file preflight, incompatibility blocking, plan review, exclusion counts,
+selection cancellation and separate codec lifetimes implemented. A common
+MKV copy recommendation must cover every input. An explicitly chosen
+MPEG-TS copy cannot carry the inspected MKV AAC delay, so it is identified
+as packet copy with changed audio trim and excluded from auto-selection.
+Both fixtures retained encoded AAC and decoded pictures, but lost the
+1,024-sample skip. Only the independent diagnostic applying the original
+skip matched all remaining PCM; the strict playback check remains failed.
+Peak 236.055 MiB and cleanup 38.090 MiB. This is not a claim of playback
+identity or all-profile repeatability. Do not retest this unchanged pair.
+
+2026-12-20 UTC M-03/A-08/P-06 — [fresh codec workers](evidence/2026-12-20T14-40-53-986Z-media-batch.json).
+Same two files, public selector and directory adapter. Both outputs
+completed, 238.648 MiB peak, +36.949 MiB cleanup. The first codec closed
+before the second launched. Video hashes matched; both full decoded audio
+hashes differed. **Failed** sample-exact audio. Both Matroska inputs have
+CodecDelay of 21,333,333 ns and 1,024 skip samples. Do not default to
+MPEG-TS on these inputs. Verify exact compressed data and timing effects
+independently; do not substitute those checks for the PCM result.
+
+2026-12-20 UTC M-03/A-08/P-06 — [first media batch](evidence/2026-12-20T14-37-56-731Z-media-batch.json).
+Both real MKV header checks, incompatible-second-file block and exclusion
+review passed before writing. The direct TS batch failed: 278.168 MiB
+above the stable blank, with cancellation and cleanup. The app reused a
+direct codec worker between completed files. Retire that worker before
+opening the next destination, then recheck the exact same inputs.
+
 2026-12-20 UTC M-03/M-04 — [elementary video inspection and four real saves](evidence/2026-12-20T14-25-44-885Z-elementary-video.json)
 passed in headless production Chrome. All 25 published FFmpeg input ids
 now reach a media inspection worker. New: H.264/HEVC sequence parameters,

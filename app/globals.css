@@ -563,6 +563,29 @@ h1 em {
   justify-content: space-between;
 }
 
+.batch-plan {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.65rem;
+}
+
+.batch-plan label {
+  display: grid;
+  min-width: 0;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+}
+
+.batch-plan select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+}
+
 .conversion-plan-heading span,
 .conversion-plan p {
   color: var(--muted);

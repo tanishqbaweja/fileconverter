@@ -143,10 +143,17 @@ export class StagedWorkerCoordinator extends EventTarget implements Worker {
     this.job = { jobId: message.jobId, profileId: message.profileId, sourceBytes: message.file.size,
       destination: { ...message.destination }, cancellationBuffer: message.cancellationBuffer, testFault: message.testFault };
     try {
-      if (this.role === "save") { this.stopActive(); this.pending = queued; this.install("conversion"); }
+      if (this.role === "save" || !this.active) { this.stopActive(); this.pending = queued; this.install("conversion"); }
       else if (this.ready) this.active!.postMessage(forwarded);
       else this.pending = queued;
     } catch (error) { this.fail(error); throw error; }
+  }
+  // A direct FFmpeg output has no separate saver to retire its codec.
+  // Release it before opening the next destination. The pending-start path
+  // installs a clean worker and forwards a cancellation received at startup.
+  retireCompletedItem(): void {
+    if (this.disposed || this.job || this.pending) throw new Error("Cannot retire an active batch item");
+    this.stopActive();
   }
   terminate(): void {
     if (this.disposed) return;
@@ -160,6 +167,6 @@ export class StagedWorkerCoordinator extends EventTarget implements Worker {
   }
 }
 
-export function createStagedWorkerCoordinator(conversion: () => Worker, save: () => Worker, staticCodeSlot?: VpxCompiledCoreSlot, mpeg2CodeSlot?: Mpeg2CompiledCoreSlot): Worker {
+export function createStagedWorkerCoordinator(conversion: () => Worker, save: () => Worker, staticCodeSlot?: VpxCompiledCoreSlot, mpeg2CodeSlot?: Mpeg2CompiledCoreSlot): StagedWorkerCoordinator {
   return new StagedWorkerCoordinator(conversion, save, staticCodeSlot, mpeg2CodeSlot);
 }
