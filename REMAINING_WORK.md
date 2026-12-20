@@ -1,5 +1,33 @@
 # Remaining work audit
 
+2026-12-20 UTC M-03/M-04/P-08 — [private A/V baseline](evidence/2026-12-20T15-32-21-017Z-mkv-mpeg4-aac.json)
+two files independently decoded. 96 + 288 exact video PTS, SSIM
+0.995634 / 0.997057 and 189 + 564 AAC packet, trim and complete PCM
+matches. 201.566 / 200.938 MiB. **Rate control rejected** even though
+those checks passed: 2.965 / 9.517 Mbps for 2 Mbps requested. In the
+pinned FFmpeg 8.1.2 ratecontrol.c, DTS picture PTS / fps assumed a frame
+clock; the timeline uses 60,000 ticks/s. Derive a private duration-based
+budget from those ticks without rewriting timing. Verified both upstream
+source hashes, focused wrapper tests and lint. Require the same fixtures
+and settings, existing SSIM threshold and memory check again.
+
+2026-12-20 UTC M-03/M-04 — [first private MPEG-4 + AAC run](evidence/2026-12-20T15-30-31-400Z-mkv-mpeg4-aac.json)
+H.264: all 96 frame clocks exact, SSIM 0.995634, 189 AAC packets,
+complete PCM and trim preserved. Peak 196.090 MiB. HEVC saved 14,477,850 B
+in 3.087 s but exceeded the 8 MiB small-file validator's scope. Not
+accepted. Both removed. Use the larger bounded timeline validator, bind
+only the two exact fixture outputs to their actual directory entries and
+check the unexpected bitrate. Same settings, same whole-tree limits.
+
+2026-12-20 UTC M-03/M-04 — [CPU build 50643700411](https://github.com/tanishqbaweja/fileconverter/actions/runs/50643700411)
+passed after explicit cross-compilation. Verified the wrapper, mux source
+hash, codec inventory and 96 MiB unshared JSPI module. Private asset pins
+in scripts/lib/check-mkv-mpeg4-aac.mjs. The public warning now reflects
+the 382.535 MiB second 9.51 GB failure and calls the published fallback
+video-only. Production build, 234 focused tests and two new policy tests
+passed after fixing a missing metadataSignals field in the synthetic test.
+No browser acceptance yet.
+
 2026-12-20 UTC M-03/M-04 — [build 50643439849](https://github.com/tanishqbaweja/fileconverter/actions/runs/50643439849)
 passed three wrapper tests and SDK installation, failed the FFmpeg configure
 C executable probe. No artifact or conversion. Cleanup succeeded. Select

@@ -6,7 +6,7 @@ import { copyFile, mkdir, readFile, realpath, writeFile } from "node:fs/promises
 import path from "node:path";
 import { promisify } from "node:util";
 import { makeVpxTimelineMuxSource } from "../media/ffmpeg/vpx-aac-candidate.mjs";
-import { checkBinary, heapBytes, specialistSource } from "./lib/mkv-mpeg4-aac-build.mjs";
+import { checkBinary, heapBytes, rateControlClock, specialistSource } from "./lib/mkv-mpeg4-aac-build.mjs";
 
 const root = path.resolve(import.meta.dirname, ".."), scratch = process.env.TMPDIR;
 assert.equal(process.platform, "linux");
@@ -38,6 +38,13 @@ const wrapper = specialistSource(await text("within_remux.c"));
 const muxPath = path.join(ff, "libavformat/movenc.c");
 const mov = makeVpxTimelineMuxSource(await readFile(muxPath, "utf8"), await text("patches/mov-fragmented-aac-exact-priming.patch"));
 await writeFile(muxPath, mov.generated);
+const rateControl = {};
+for (const name of ["ratecontrol.c", "ratecontrol.h"]) {
+  const file = path.join(ff, "libavcodec", name);
+  const changed = rateControlClock(name, await readFile(file, "utf8"));
+  rateControl[name] = sha(changed);
+  await writeFile(file, changed);
+}
 await writeFile(path.join(ff, "specialist.c"), wrapper, { flag: "wx" });
 const config = [
   "--cc=emcc", "--cxx=em++", "--ar=emar", "--ranlib=emranlib", "--nm=emnm", "--arch=wasm", "--target-os=none",
@@ -77,6 +84,6 @@ checkBinary(await read("within-mkv-mpeg4.wasm"), (await read("within-mkv-mpeg4.m
 await read("LICENSE.LGPLv2.1");
 await read("config_components.h");
 const proof = { head: process.env.GITHUB_SHA, run: process.env.GITHUB_RUN_ID, sdk, release, config, link, files,
-  wrapper: sha(wrapper), mov: sha(mov.generated), heapBytes, publicAcceptance: false };
+  wrapper: sha(wrapper), mov: sha(mov.generated), rateControl, heapBytes, publicAcceptance: false };
 await writeFile(path.join(out, "build.json"), JSON.stringify(proof, null, 2) + "\n", { flag: "wx" });
 console.log(JSON.stringify(proof));

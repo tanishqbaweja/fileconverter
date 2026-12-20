@@ -21,6 +21,7 @@ import {
 import { MPEG2_JOB_PROFILE, estimateMpeg2StageBytes } from "../lib/mpeg2-stage-policy";
 import { isTimedTextQualification, requirePrivateTimedTextSelection } from "../lib/timed-text-qualification";
 import { requireCorrectedDirectMkvBorrowedWrites, requireCorrectedDirectMkvInputWindow, requireCorrectedDirectMkvQualification, requireMkvOutputPipeline } from "../lib/mkv-corrected-direct-qualification";
+import { qualifyMkvMpeg4Aac } from "../lib/mkv-mpeg4-aac-qualification";
 import { isVpxDecoderProfile, validateVpxVideoOptions, assertVpxSource, estimateVpxStageBytes } from "../lib/vpx-decoder-policy";
 import type { VpxDecoderCore } from "./vpx-core-loader";
 import type { StagedCopyHandoff } from "../lib/staged-copy-protocol";
@@ -3977,6 +3978,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
       ? requirePrivateTimedTextSelection(workerScope.location.hostname, message.timedTextTrackId, message.destination.mode)
       : undefined;
     const correctedDirectMkv = requireCorrectedDirectMkvQualification(message.correctedDirectMkv, workerScope.location.hostname, profileId, message.destination.mode);
+    const privateMkvMpeg4Aac = qualifyMkvMpeg4Aac(message.privateMkvMpeg4Aac, workerScope.location.hostname, profileId, message.destination.mode);
     const correctedDirectMkvInputWindow = requireCorrectedDirectMkvInputWindow(message.correctedDirectMkvInputWindow, correctedDirectMkv);
     const borrowedMkvWrites = requireCorrectedDirectMkvBorrowedWrites(message.correctedDirectMkvBorrowedWrites, correctedDirectMkv, correctedDirectMkvInputWindow);
     const pipelineMkv = requireMkvOutputPipeline(message.correctedDirectMkvPipeline, correctedDirectMkv, correctedDirectMkvInputWindow, borrowedMkvWrites);
@@ -5043,6 +5045,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
         videoOptions,
         correctedDirectMkv,
         correctedDirectMkvInputWindow,
+        privateMkvMpeg4Aac,
         lowMemoryVideoCore:
           profileId === "hevc-to-webm",
         singleThreadVideoCore: profileId === "hevc-to-webm-vp9",

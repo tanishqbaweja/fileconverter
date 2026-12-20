@@ -1,7 +1,34 @@
 // Private MKV -> MPEG-4 Part 2 + copied AAC. Keep the public wrapper untouched.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { makeVpxTimelineSource } from "../../media/ffmpeg/vpx-aac-candidate.mjs";
 import { readWasmMemoryLimits } from "./wasm-memory-limits.mjs";
+
+// Private single-pass MPEG-4 uses a 60 kHz presentation clock, not frame
+// numbers. The generic controller's PTS / fps assigns 2,500 seconds of
+// bits per second at 24 fps. Only change budgeting, never packet clocks.
+export function rateControlClock(file, source) {
+  const edits = {
+    "ratecontrol.h": ["97f0043f1a4789c40dd2d4519c10f21cbfa413186a4c7f143f1f8f1be15e6b49",
+      "typedef struct RateControlContext{",
+      "typedef struct RateControlContext{\n    int within_clock_started;\n    int64_t within_clock_origin;"],
+    "ratecontrol.c": ["2911bd4cc03b67017d59c1e53b8264bf1a7de5c2f369b3a9af3e0efcbb8f6085",
+      "        else\n            wanted_bits_double = m->bit_rate * (double)dts_pic->f->pts / fps;",
+      `        else {
+            if (!rcc->within_clock_started) {
+                rcc->within_clock_origin = dts_pic->f->pts;
+                rcc->within_clock_started = 1;
+            }
+            const double elapsed_ticks = (double)dts_pic->f->pts - rcc->within_clock_origin;
+            wanted_bits_double = m->bit_rate * FFMAX(0.0, elapsed_ticks) * av_q2d(s->c.avctx->time_base);
+        }`],
+  };
+  assert.ok(Object.hasOwn(edits, file));
+  const [parent, before, after] = edits[file];
+  assert.equal(createHash("sha256").update(source).digest("hex"), parent);
+  assert.equal(source.split(before).length, 2);
+  return source.replace(before, () => after);
+}
 
 export function specialistSource(master) {
   const parent = makeVpxTimelineSource(master, { masterSource: true });

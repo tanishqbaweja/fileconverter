@@ -664,7 +664,18 @@ function planVideoReencode(
   let videoSelected = false;
   let audioSelected = false;
   const preservesOgvAudio = profile.input === "ogv";
+  const privateAac = !profile.public && "privateMkvMpeg4Aac" in profile && profile.privateMkvMpeg4Aac === true;
   return streams.map((stream, index) => {
+    if (privateAac) {
+      const codec = normalizedCodec(stream.codec);
+      if (stream.mediaType === "audio")
+        return codec === "AAC" ? planItem(stream, index, "copy", "Copy AAC packets with declared startup trim.")
+          : planItem(stream, index, "reject", "Only AAC audio may be copied by this private MP4 profile.");
+      if (stream.mediaType === "video" && (videoSelected || !["H.264", "HEVC"].includes(codec)))
+        return planItem(stream, index, "reject", "Exactly one H.264 or HEVC video track is required.");
+      if (stream.mediaType !== "video")
+        return planItem(stream, index, "exclude", "The private MP4 encoder excludes subtitles, attachments and other data.");
+    }
     if (!videoSelected && stream.mediaType === "video") {
       videoSelected = true;
       const sourceCodec = normalizedCodec(stream.codec);
@@ -716,6 +727,7 @@ function planVideoReencode(
           ? "a reconstructed 25 fps timeline (raw HEVC has no container timestamps)"
         : profile.input === "h264"
           ? "timing reconstructed from the detected H.264 frame rate"
+        : privateAac ? "source presentation timestamps"
           : "the source average frame rate";
       const quality =
         !videoOptions || videoOptions.quality === "automatic"

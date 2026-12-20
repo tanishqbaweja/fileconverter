@@ -9,21 +9,10 @@ const mib = 1048576;
 const mime = { "within-direct.mjs": /^(?:text|application)\/javascript(?:;|$)/i, "within-direct.wasm": /^application\/wasm(?:;|$)/i,
   "LICENSE.ffmpeg-lgpl3": /^text\/plain(?:;|$)/i };
 
-export async function stagePrivateMkvStaticPackage({ root, directory, jspiExperiment }) {
+export async function copyPrivateMkvSite(root, directory) {
   assert.equal(path.dirname(directory), path.join(root, "work"));
   assert.match(path.basename(directory), /^mkv-static-delivery-[a-zA-Z0-9]{6}$/);
   assert.equal(await realpath(directory), directory);
-  const { proof, assets } = await loadQualifiedHeaderNativeCache(root);
-  let selectedArtifacts = proof.build.artifacts;
-  if (jspiExperiment) {
-    const { status } = jspiExperiment.proof;
-    assert.ok(["verified-private-js-promise-integration-build-only", "verified-private-unshared-jspi-build-only"].includes(status));
-    assert.equal(jspiExperiment.proof.control.originalQualifiedHead, proof.head);
-    assert.deepEqual(jspiExperiment.proof.control.artifacts, proof.build.artifacts);
-    assert.equal(jspiExperiment.proof.publicAcceptance, false);
-    selectedArtifacts = status === "verified-private-unshared-jspi-build-only" ? jspiExperiment.proof.artifacts : jspiExperiment.proof.candidate;
-  }
-  const layout = privateMkvHeaderPackageLayout();
   const client = path.join(root, "dist", "client"), server = path.join(root, "dist", "server");
   await assert.rejects(lstat(path.join(client, "engines", "remux-qualification")), { code: "ENOENT" });
   // Match the deployed directory relationship without touching dist or public.
@@ -41,6 +30,22 @@ export async function stagePrivateMkvStaticPackage({ root, directory, jspiExperi
     await cp(dir, path.join(site, path.basename(dir)), { recursive: true, force: false, errorOnExist: true });
   }
   await mkdir(path.join(site, "client", "engines", "remux-qualification"));
+  return { site, files, snapshotBytes };
+}
+
+export async function stagePrivateMkvStaticPackage({ root, directory, jspiExperiment }) {
+  const { proof, assets } = await loadQualifiedHeaderNativeCache(root);
+  let selectedArtifacts = proof.build.artifacts;
+  if (jspiExperiment) {
+    const { status } = jspiExperiment.proof;
+    assert.ok(["verified-private-js-promise-integration-build-only", "verified-private-unshared-jspi-build-only"].includes(status));
+    assert.equal(jspiExperiment.proof.control.originalQualifiedHead, proof.head);
+    assert.deepEqual(jspiExperiment.proof.control.artifacts, proof.build.artifacts);
+    assert.equal(jspiExperiment.proof.publicAcceptance, false);
+    selectedArtifacts = status === "verified-private-unshared-jspi-build-only" ? jspiExperiment.proof.artifacts : jspiExperiment.proof.candidate;
+  }
+  const layout = privateMkvHeaderPackageLayout();
+  const { site, files, snapshotBytes } = await copyPrivateMkvSite(root, directory);
   // Extensions of upstream license files need not be recognized by the asset
   // server. Only the copied private package gets the explicit text type.
   const headers = path.join(site, "client", "_headers");
@@ -58,7 +63,7 @@ export async function stagePrivateMkvStaticPackage({ root, directory, jspiExperi
     ...(jspiExperiment ? { experimentalBuild: jspiExperiment.proof.job } : {}) };
 }
 
-async function verifyStaticAsset(baseURL, relative, expected, mime) {
+export async function verifyStaticAsset(baseURL, relative, expected, mime) {
   const response = await fetch(baseURL + "/" + relative, { redirect: "error", signal: AbortSignal.timeout(10000) });
   try {
     assert.equal(response.status, 200);

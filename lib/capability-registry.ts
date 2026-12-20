@@ -4396,18 +4396,19 @@ export const conversionProfiles: readonly ConversionProfile[] = (
       ],
       fidelityLimitations: [
         "The released muxer shifted source presentation timestamps in a verified HEVC/AAC fixture: video by 83 ms and audio packets by 21–83 ms. Exact source timing is not certified.",
-        "Neither corrected build qualifies for release. Staged output exceeded 250 MiB on the original. Direct output passed individual large files, but exceeded the complete-browser cap in the 5.35 GB repeat test.",
+        "Staged output exceeded 250 MiB on the original. An earlier direct writer exceeded the limit at 5.35 GB. The latest pipeline passed the active 5.35 GB checks but failed the second 9.51 GB job.",
       ],
       maxTestedBytes: 10_737_988_703,
       automatedTestStatus: "failed",
       public: false,
       publicationHold: {
         title: "Lossless MKV-to-MP4 is temporarily unavailable.",
-        reason: "The original muxer changed timestamps. The corrected direct writer reached 343.4 MiB in Chrome during the 5.35 GB test, above the 250 MiB repeat-memory limit. The MPEG-4 Part 2 option re-encodes video. A lossless replacement remains planned.",
+        reason: "The original muxer changed timestamps. The latest replacement reached 382.5 MiB in Chrome on the second 9.51 GB job, above the 250 MiB repeat-memory limit. The public MPEG-4 Part 2 option re-encodes video without audio. A lossless replacement remains planned.",
         evidenceFiles: [
           "evidence/2026-11-08-mkv-staged-timeline-cause.json",
           "evidence/2026-11-16T13-03-58-368Z-mkv-hevc-header-core-production-staged-original-repeats.json",
           "evidence/2026-12-11-mkv-repeat-change-headroom.json",
+          "evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-sessions.json",
         ],
       },
     },
@@ -4430,7 +4431,9 @@ export const conversionProfiles: readonly ConversionProfile[] = (
         "Video, subtitle, and attachment streams are explicitly excluded from the audio-only destination.",
         "Source chapters are not copied into this initial M4A profile.",
       ],
-      fidelityLimitations: [],
+      fidelityLimitations: [
+        "AAC is copied without re-encoding. Startup trim is preserved when declared in the inspected MKV header. Undetected delay and trailing padding may change playback.",
+      ],
       maxTestedBytes: 2_958_573_265,
       automatedTestStatus: "passed",
       public: true,

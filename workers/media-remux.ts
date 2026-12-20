@@ -18,6 +18,7 @@ import { explainAudioMetadataBudgetError } from "../lib/audio-metadata-budget-er
 import { requiresPersistentVorbisInput } from "../lib/audio-input-policy";
 import { createMediaTimelineObserver } from "../lib/media-progress";
 import { CORRECTED_DIRECT_MKV_CORE, CORRECTED_DIRECT_MKV_PROFILE, CORRECTED_DIRECT_MKV_WRITE_BYTES } from "../lib/mkv-corrected-direct-qualification";
+import { MKV_MPEG4_AAC_BASE, MKV_MPEG4_AAC_PROFILE } from "../lib/mkv-mpeg4-aac-qualification";
 import { releaseMkvInputReader } from "./mkv-input-reader-lifecycle";
 import { createMkvWindowedInput } from "./mkv-windowed-input";
 import { createMkvOutputPipeline } from "./mkv-output-pipeline";
@@ -116,6 +117,7 @@ export interface MediaRemuxOptions {
   aiffSpecialistCore?: boolean;
   correctedDirectMkv?: boolean;
   correctedDirectMkvInputWindow?: boolean;
+  privateMkvMpeg4Aac?: boolean;
   jobId: string;
   metrics: ConversionMetrics;
   startedAt: number;
@@ -159,6 +161,7 @@ export async function runMediaRemux({
   aiffSpecialistCore = false,
   correctedDirectMkv = false,
   correctedDirectMkvInputWindow = false,
+  privateMkvMpeg4Aac = false,
   jobId,
   metrics,
   startedAt,
@@ -307,7 +310,10 @@ export async function runMediaRemux({
   // MKV extraction reads the whole source even though it only writes audio.
   // Retire each seekable BYOB reader explicitly, including on failed saves.
   const m4aExtraction = profileId === "mkv-to-m4a" && remuxProfile === 2;
-  const mkvInputLifecycle: ConversionMetrics["mkvInputLifecycle"] = correctedDirectMkv || m4aExtraction ? {
+  if (privateMkvMpeg4Aac && (profileId !== MKV_MPEG4_AAC_PROFILE || remuxProfile !== 4 || correctedDirectMkv ||
+      vpxDecoderCore || webCodecsVp9Core || aiffSpecialistCore || mpeg2SplitCore || singleThreadVideoCore || lowMemoryVideoCore))
+    throw new Error("The private MKV MPEG-4 + AAC core cannot substitute for another profile.");
+  const mkvInputLifecycle: ConversionMetrics["mkvInputLifecycle"] = privateMkvMpeg4Aac || correctedDirectMkv || m4aExtraction ? {
     opened: 0, released: 0, releaseFailures: 0, nativeReadyAt: null, nativeSettledAt: null, inputFinalizedAt: null,
   } : undefined;
   if (mkvInputLifecycle) metrics.mkvInputLifecycle = mkvInputLifecycle;
@@ -324,7 +330,7 @@ export async function runMediaRemux({
     try { await releaseMkvInputReader(reader, reason); mkvInputLifecycle.released++; }
     catch (error) { mkvInputLifecycle.releaseFailures++; throw error; }
   };
-  const persistentAudioInput = m4aExtraction || requiresPersistentVorbisInput(profileId, remuxProfile, file.size);
+  const persistentAudioInput = m4aExtraction || requiresPersistentVorbisInput(profileId, remuxProfile, file.size) || privateMkvMpeg4Aac;
   const audioInputTransport = persistentAudioInput ? {
     strategy: "persistent-byob" as const, maximumBufferBytes: MAX_AVIO_CHUNK, readCalls: 0, streamOpens: 0, seekReopens: 0,
     explicitBufferAllocations: 0, explicitAllocatedBufferBytes: 0, maximumReadBytes: 0, inFlight: 0, peakInFlight: 0,
@@ -356,7 +362,7 @@ export async function runMediaRemux({
       ? null
       : synchronousFileReader;
   const threadedWorkerPoolSize =
-    webCodecsVp9Core || vpxDecoderCore || useSingleThreadVideoCore
+    privateMkvMpeg4Aac || webCodecsVp9Core || vpxDecoderCore || useSingleThreadVideoCore
       ? 0
       : useWebmQualityCore
       ? WEBM_QUALITY_WORKER_POOL_SIZE
@@ -715,7 +721,7 @@ export async function runMediaRemux({
       if (progress.mpeg2EncoderSettings) metrics.mpeg2EncoderSettings = { ...progress.mpeg2EncoderSettings };
       // Only the AVIO view tells us whether this private Wasm backing is
       // shared. The progress callback supplies a byte count, not its type.
-      const sharedHeap = !webCodecsVp9Core && (!correctedDirectMkv || nativeInputBackingIsShared === true);
+      const sharedHeap = !webCodecsVp9Core && (!(correctedDirectMkv || privateMkvMpeg4Aac) || nativeInputBackingIsShared === true);
       metrics.sharedArrayBufferBytes =
         (sharedHeap ? progress.wasmMemoryBytes : 0) + writerSharedBytes + cancellationSharedBytes;
       metrics.peakWasmMemoryBytes = Math.max(
@@ -737,6 +743,7 @@ export async function runMediaRemux({
   }
 
   const moduleUrl =
+    privateMkvMpeg4Aac ? MKV_MPEG4_AAC_BASE + ".mjs" :
     correctedDirectMkv
       ? CORRECTED_DIRECT_MKV_CORE.module
     : aiffSpecialistCore
@@ -757,6 +764,7 @@ export async function runMediaRemux({
         ? VP9_MODULE_URL
         : REMUX_MODULE_URL;
   const wasmUrl =
+    privateMkvMpeg4Aac ? MKV_MPEG4_AAC_BASE + ".wasm" :
     correctedDirectMkv
       ? CORRECTED_DIRECT_MKV_CORE.wasm
     : webCodecsVp9Core
@@ -813,7 +821,7 @@ export async function runMediaRemux({
     emitProgress(jobId, phase, metrics, startedAt, true);
 
     const usesCertifiedSpecialistAbi =
-      !vpxDecoderCore && moduleUrl !== REMUX_MODULE_URL && !webCodecsVp9Core && (
+      !privateMkvMpeg4Aac && !vpxDecoderCore && moduleUrl !== REMUX_MODULE_URL && !webCodecsVp9Core && (
       useDirectRemuxCore ||
       useSingleThreadVideoCore ||
       useWebmQualityCore ||

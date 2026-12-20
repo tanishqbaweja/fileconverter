@@ -15,6 +15,10 @@ export const OPFS_VALIDATION_BACKING_LIMITS = Object.freeze({ sampleBytes: 4096,
 export function bindOpfsOutputValidationBacking(page, profileDirectory, entryName, expectedBytes) {
   return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 8 * 1048576);
 }
+export function bindMpeg4FixtureBacking(page, profileDirectory, entryName, expectedBytes) {
+  assert.ok(["within-test-batch-hevc.mp4", "within-test-batch-h264.mp4"].includes(entryName));
+  return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 32 * 1048576, entryName);
+}
 // Separate finite stress scope: only the caller's already-finished browser file
 // grows. Probe buffers/ranges/queues/identity and full validators do not change.
 export function bindLargeAudioOutputValidationBacking(page, profileDirectory, entryName, expectedBytes) {
