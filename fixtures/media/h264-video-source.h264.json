@@ -2,7 +2,7 @@
   "generatedBy": "scripts/generate-h264-fixture.mjs",
   "source": "fixtures/media/mobile-video-source.3gp",
   "sourceSha256": "539481414789229431ef9054d16c4da74fea6164b9bb86d6e9297a0cfc48eee7",
-  "durationSeconds": 3.84,
+  "durationSeconds": 4,
   "decodedVideoFrames": 96,
   "bytes": 870299,
   "sha256": "a78094eb548bc86a5fe2217ae69aa5af9b21557997983f03a2cd73e62412e479",

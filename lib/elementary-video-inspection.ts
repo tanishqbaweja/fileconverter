@@ -49,7 +49,7 @@ function bits(data: Uint8Array, escaped = false) {
   }
   function ue(maximum = 65535) {
     let zeros = 0;
-    while (!read(1)) check(++zeros <= 16);
+    while (!read(1)) check(++zeros <= (maximum > 65535 ? 31 : 16));
     const value = 2 ** zeros - 1 + read(zeros);
     check(value <= maximum);
     return value;
@@ -136,6 +136,7 @@ export function inspectAvcSps(payload: Uint8Array) {
     height -= (ue() + ue()) * (chroma === 1 ? 2 : 1) * (2 - frameOnly);
   }
   let rate: number | null = null;
+  let cadence: { scale: number; ticks: number; fixed: boolean } | null = null;
   let timingBit: number | null = null;
   if (read(1)) { // VUI: report only an explicitly fixed progressive cadence.
     if (read(1) && read(8) === 255) read(32);
@@ -145,10 +146,40 @@ export function inspectAvcSps(payload: Uint8Array) {
     timingBit = reader.position();
     if (read(1)) {
       const units = read(32), scale = read(32), fixed = read(1);
-      if (frameOnly && fixed && units && scale) rate = scale / (2 * units);
+      if (frameOnly && units && scale) {
+        cadence = { scale, ticks: 2 * units, fixed: Boolean(fixed) };
+        if (fixed) rate = scale / (2 * units);
+      }
     }
   }
-  return { header: size(width, height, rate), profile, frameOnly, timingBit, reader };
+  return { header: size(width, height, rate), profile, frameOnly, timingBit, reader, cadence, order };
+}
+
+// A progressive VUI time base gives a nominal cadence, not proof of
+// constant presentation intervals. Do not report a nominal rate as fixed.
+export function avcCopyClock(sps: Uint8Array) {
+  const { cadence, order, reader } = inspectAvcSps(sps);
+  if (!cadence || cadence.scale < cadence.ticks || cadence.scale > 240 * cadence.ticks ||
+      cadence.scale > 0x7fffffff) return null;
+  const { read, ue } = reader;
+  const hrd = () => {
+    if (!read(1)) return false;
+    const count = ue(31) + 1;
+    read(8);
+    for (let i = 0; i < count; i++) { ue(0xfffffffe); ue(0xfffffffe); read(1); }
+    read(20);
+    return true;
+  };
+  const nal = hrd(), vcl = hrd();
+  if (nal || vcl) read(1);
+  if (read(1)) return null; // pic_struct could change the cadence per picture
+  if (read(1)) {
+    read(1); ue(16); ue(16); ue(16); ue(16);
+    if (ue(16) !== 0) return null;
+    ue(16);
+  } else if (order !== 2) return null;
+  reader.marker();
+  return cadence;
 }
 
 export function annexBHeader(bytes: Uint8Array, format: "h264" | "hevc"): VideoHeader | null {
@@ -244,6 +275,17 @@ export async function inspectElementaryVideo(file: Blob, format: Format): Promis
     mediaType: "video", codec, ...header, sampleRateHz: null, channels: null,
     channelLayout: null, bitsPerSample: null, durationSeconds: null, bitrateBps: null,
   };
+  if (format === "h264") {
+    stream.avcCopyFrameRate = null;
+    for (const unit of units(bytes)) {
+      if ((unit[0] & 0x9f) !== 7) continue;
+      try {
+        const clock = avcCopyClock(unit.subarray(1));
+        if (clock) stream.avcCopyFrameRate = clock.scale / clock.ticks;
+      } catch { /* Incomplete VUI: keep the clock unavailable. */ }
+      break;
+    }
+  }
   const notes = [
     "Raw video has no container timestamps, audio tracks, chapters or subtitles. The first header does not establish the total duration or average bitrate.",
   ];

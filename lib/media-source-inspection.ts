@@ -72,6 +72,8 @@ export interface SourceStreamInspection {
   width: number | null;
   height: number | null;
   frameRate: number | null;
+  /** Nominal progressive Annex B cadence for constant-rate MP4 reconstruction. */
+  avcCopyFrameRate?: number | null;
 }
 
 export interface MediaSourceInspection {

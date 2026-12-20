@@ -2797,7 +2797,7 @@ and repeatable memory use. [Current release decision](RELEASE_BLOCKERS.md).
 | MP4 → M4V                                          |               3 |    179,625,218 B |    179,609,473 B |                        195.4 MiB |    32 MiB |                  cleanup passed |
 | MOV → M4V                                          |               3 |    179,625,169 B |    179,609,473 B |                        198.9 MiB |    32 MiB |                  cleanup passed |
 | AVI → M4V                                          |               3 |    179,650,578 B |    179,609,473 B |                        201.9 MiB |    32 MiB |                  cleanup passed |
-| H.264 → MP4                                        |               3 |    145,801,019 B |    145,812,361 B |                        233.9 MiB |  54.4 MiB |                  cleanup passed |
+| H.264 → MP4, reconstructed clock (Chrome 159)       |               3 |    145,801,019 B |    145,812,361 B |                      212.441 MiB |  76.1 MiB |               −8.141–−1.586 MiB |
 | H.264 → VP8 WebM                                   |               3 |    145,801,019 B |      4,752,826 B |                        239.7 MiB |    40 MiB |                  cleanup passed |
 | H.264 → VP9 WebM                                   |               3 |    145,801,019 B |      3,265,035 B |                        243.7 MiB |    56 MiB |                  cleanup passed |
 | MKV → H.264                                        |               3 |    146,855,294 B |    145,801,019 B |                        207.2 MiB |    32 MiB |                  cleanup passed |
@@ -3096,11 +3096,39 @@ Vorbis fixture passed 3/3 in 3.39–3.75 seconds at 213.1 MiB; AVI passed in
 1.26–1.60 seconds at 223.3 MiB. Every source and output was removed after
 validation.
 
-The H.264 elementary gate reuses one optimized fixture pass: a single
+**Raw H.264 → MP4 timing.** An Annex B video has no container timestamps.
+The MP4 option uses the nominal progressive sequence clock and assumes
+constant frame intervals. A missing or unsuitable clock or reordered
+pictures cannot be safely converted this way. Use a timestamped input
+for variable-rate video. There is no audio in an elementary video file.
+
+The direct writer handles one fragmented MP4 metadata box at a time
+(128 KiB maximum), plus a fixed table for up to 6,896 fragment positions
+and frame numbers. It sets the media time scale, default and per-frame
+durations, fragment decode times and seek times together. Sample data
+flows through unchanged. Unexpected layouts fail before commit.
+
+The [timing report](evidence/2026-12-20T22-15-41-962Z-h264-to-mp4-stress.html)
+replaces the old MP4 result. FFprobe's raw average of 25 fps gave a
+3.84-second estimate for a four-second fixture. Independent packet
+durations, the 3GP source and the nominal H.264 clock all support
+24 fps. Both the 96-frame control and the 1,560-frame stress source now
+match that rate exactly. Chrome wrote three identical 65-second MP4s in
+2.592–2.720 seconds each. The older 1.75–2.26 s timings did not qualify
+playback cadence; they are not a valid matched speed comparison.
+Replay without creating media: `node scripts/report-avc-clock.mjs --check`.
+The [fresh and cancellation checks](evidence/2026-12-20T22-20-55-314Z-elementary-video.json)
+passed before a test-runner navigation failure. In the separate
+[write-failure check](evidence/2026-12-20T22-23-28-661Z-elementary-video.json), the next
+save matched the repeated outputs at 230.230 MiB above blank, the highest
+observed peak including recovery. Neither interruption left a partial video.
+
+The earlier H.264 elementary gate reused one fixture pass: a single
 65-second high-bitrate encode is remuxed into six containers and extracted to
 a 145,801,019-byte Annex B stream. All seven >128 MiB sources were generated
-under `fixtures/stress` in 6.26 seconds. H.264-to-MP4 passed 3/3 in
-1.75–2.26 seconds at 233.9 MiB; VP8 passed in 9.46–9.87 seconds at 239.7 MiB;
+under `fixtures/stress` in 6.26 seconds. The separate WebM encodes have
+not been verified against this corrected packet clock. In the original
+checks VP8 passed in 9.46–9.87 seconds at 239.7 MiB;
 and VP9 passed in 13.77–14.18 seconds at 243.7 MiB, retaining 6.3 MiB of
 headroom below the unchanged limit. The six extraction routes passed in
 1.60–3.09 seconds at 207.2–213.8 MiB. Independent validation fully decoded
@@ -3604,13 +3632,16 @@ An original report that exists must match its SHA-256. A damaged, failed
 or redirected file cannot fall back to its summary.
 
 - [Portable measurements](evidence/public-stress-measurements.json.gz) retain
-  numeric results and hashes from 388 local reports (1,167 runs). CI
+  numeric results and hashes from 388 local reports (1,167 runs).
+  The current index uses 387 of them (1,164 runs); the newer H.264
+  timing result supersedes one report. CI
   recalculates peak private memory above blank, conversion-only increase
   and cleanup above loaded idle. The earlier 64 MiB cleanup limits remain
   binding. Validation also checks repeated hashes, I/O and queue bounds.
   On the machine with the originals, replay the projection using
   `node scripts/collect-public-stress-measurements.mjs`.
-- Three committed MKV reports cover 18 completed saves including recovery.
+- Four committed reports cover 18 completed MKV saves including recovery
+  and three direct H.264 → MP4 saves.
 - For 15 profiles, the 17 original reports are unavailable here. The
   [session map](scripts/lib/public-stress-summaries.mjs) verifies separate
   retained records against the referenced hash, source size, run count and

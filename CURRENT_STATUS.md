@@ -4,6 +4,20 @@ Updated 2026-12-20 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Raw H.264 → MP4 • corrected playback and seeking
+
+[Three-run report](evidence/2026-12-20T22-15-41-962Z-h264-to-mp4-stress.html) · [Cancellation](evidence/2026-12-20T22-20-55-314Z-elementary-video.json) · [Write recovery](evidence/2026-12-20T22-23-28-661Z-elementary-video.json).
+The former 25 fps reconstruction shortened a 24 fps control to 3.84 s.
+The production path now copies the pictures at 24 fps, 4.000 s for the
+control and 65.000 s at the published limit. Peak 212.441 MiB for the three
+repeats; 230.230 MiB including recovery. The first recovery runner failed
+on navigation after the cancellation and next save; the missing write
+rejection was verified separately. Recheck with `node scripts/report-avc-clock.mjs --check`
+and `node --test tests/avc-fragment-clock.test.mjs`. Do not rerun those
+conversions. The separate WebM transcodes still have 3.84 s expectations
+and require independent timing validation. Neither is a fix for the
+large HEVC MKV hold. The earlier hosted results below predate this change.
+
 ## Hosted tests • 1,014 browser cases passed across matching production inputs
 
 [Results and hashes](evidence/2026-12-20-hosted-regression-38f17efc.json) · [Release blockers](RELEASE_BLOCKERS.md).

@@ -1,3 +1,4 @@
+import { clock24 } from "./lib/avc-fixture-clock.mjs";
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { createReadStream } from "node:fs";
@@ -45,10 +46,8 @@ try {
   );
   const probe = JSON.parse(stdout);
   const video = probe.streams.find((stream) => stream.codec_type === "video");
-  const [frameRateNumerator, frameRateDenominator] = String(video?.avg_frame_rate)
-    .split("/").map(Number);
   const decodedVideoFrames = Number(video?.nb_read_frames);
-  const durationSeconds = decodedVideoFrames * frameRateDenominator / frameRateNumerator;
+  const { durationSeconds } = await clock24({ directory: projectRoot }, fixturePath, video, true);
   if (
     probe.format?.format_name !== "h264" ||
     probe.streams.length !== 1 ||

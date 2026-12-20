@@ -5,9 +5,12 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { bundleFile, projectStressReport, readNamedReport, sha } from "./lib/public-stress-measurements.mjs";
+import { readArchivedGitSource } from "../tests/helpers/archived-git-source.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
-const manifest = JSON.parse(await readFile(path.join(root, "evidence/public-profile-evidence.json"), "utf8"));
+// The measurement bundle is immutable. Replay its original 388 references,
+// not superseding reports from later releases (e.g. corrected AVC timing).
+const manifest = JSON.parse(readArchivedGitSource("04fafced0b92b02f0679ab0827ed70f8f5c72a56", "evidence/public-profile-evidence.json"));
 const seen = new Set(), reports = [];
 for (const { profileId, repeatableEvidence, maximumSizeEvidence } of manifest.profiles) {
   for (const ref of [repeatableEvidence, maximumSizeEvidence]) {

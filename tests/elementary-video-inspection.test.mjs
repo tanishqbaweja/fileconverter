@@ -52,6 +52,20 @@ test("an MPEG-2 sequence extension contributes high dimension bits and rational 
   await assert.rejects(scan(Buffer.concat([base, ext]), "m2v"), /sequence header/);
 });
 
+test("H.264 copy uses the nominal progressive rate without labelling it fixed or guessing a missing clock", async () => {
+  const route = conversionProfiles.find(p => p.id === "h264-to-mp4");
+  const good = await inspectMediaSource(await fixture("h264-video-source.h264"), "h264");
+  assert.equal(good.frameRate, null);
+  assert.equal(good.streams[0].avcCopyFrameRate, 24);
+  const plan = planMediaConversion(route, good);
+  assert.deepEqual(plan.blockingReasons, []);
+  assert.match(plan.metadataSummary, /constant 24 fps.*Variable timing/);
+  // Baseline SPS, POC type 2, progressive video with no VUI timing.
+  const noClock = await scan(Buffer.from("000000016742c028da7900", "hex"), "h264");
+  assert.equal(noClock.streams[0].avcCopyFrameRate, null);
+  assert.match(planMediaConversion(route, noClock).blockingReasons.join(), /progressive.*timing/);
+});
+
 test("a renamed container, cut-off SPS and malformed codes never invent a raw stream", async () => {
   const mp4 = Buffer.from("00000018667479706d703432000001b328016832ffffe118000001b5148a00010000", "hex");
   for (const format of ["m2v", "m4v", "h264", "hevc"]) {

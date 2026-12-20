@@ -1158,7 +1158,9 @@ function h264InputProfile(
     memoryClass: "bounded-medium",
     metadataLimitations: [
       "The input is a single Annex B H.264 elementary video stream with no audio, subtitles, chapters, attachments, or general container metadata.",
-      "Frame timestamps are synthesized from the detected source frame rate.",
+      webm
+        ? "Frame timestamps are reconstructed by the video encoder, not copied from a container."
+        : "MP4 reconstructs a constant rate from one progressive H.264 sequence clock. Variable timing, clock changes and reordered pictures are not supported.",
       webm
         ? "Compatible aspect-ratio and color descriptors are copied where WebM can represent them."
         : "Compatible video descriptors are copied into fragmented MP4.",

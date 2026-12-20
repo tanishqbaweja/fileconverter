@@ -91,6 +91,14 @@ test("active evidence withholds MP4, adds SubRip, refreshes both ISO routes and 
       runs: 3, incrementalPrivateMiB: Math.max(...direct.incrementalPrivateMiB),
     };
   }
+  const avc = profiles.find(p => p.profileId === "h264-to-mp4");
+  const clockReport = "2026-12-20T22-15-41-962Z-h264-to-mp4-stress.json";
+  const clock = {
+    report: clockReport, reportSha256: sha(await readFile("evidence/" + clockReport)),
+    runs: 3, sourceBytes: avc.maxTestedBytes, incrementalPrivateMiB: 212.44140625,
+  };
+  assert.equal(clock.reportSha256, "15b9ab7801ccbfcb1872885dc58cb59a3f495ba3496c6ee65cd0e5bef41224f2");
+  avc.repeatableEvidence = avc.maximumSizeEvidence = clock;
   profiles.sort((a,b) => a.profileId.localeCompare(b.profileId));
   assert.deepEqual(current, { ...before, profiles });
   assert.equal(before.profiles.length, 403); assert.equal(current.profiles.length, 403);

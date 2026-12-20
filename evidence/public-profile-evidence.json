@@ -2455,18 +2455,18 @@
       "profileId": "h264-to-mp4",
       "maxTestedBytes": 145801019,
       "repeatableEvidence": {
-        "report": "2026-08-02T01-17-13-840Z-h264-to-mp4-stress.json",
-        "reportSha256": "cb6ece69d8a591b792a8a445deafad0fe4a6de5c190892bbcdf742731cf7a667",
+        "report": "2026-12-20T22-15-41-962Z-h264-to-mp4-stress.json",
+        "reportSha256": "15b9ab7801ccbfcb1872885dc58cb59a3f495ba3496c6ee65cd0e5bef41224f2",
         "runs": 3,
         "sourceBytes": 145801019,
-        "incrementalPrivateMiB": 233.87890625
+        "incrementalPrivateMiB": 212.44140625
       },
       "maximumSizeEvidence": {
-        "report": "2026-08-02T01-17-13-840Z-h264-to-mp4-stress.json",
-        "reportSha256": "cb6ece69d8a591b792a8a445deafad0fe4a6de5c190892bbcdf742731cf7a667",
+        "report": "2026-12-20T22-15-41-962Z-h264-to-mp4-stress.json",
+        "reportSha256": "15b9ab7801ccbfcb1872885dc58cb59a3f495ba3496c6ee65cd0e5bef41224f2",
         "runs": 3,
         "sourceBytes": 145801019,
-        "incrementalPrivateMiB": 233.87890625
+        "incrementalPrivateMiB": 212.44140625
       }
     },
     {

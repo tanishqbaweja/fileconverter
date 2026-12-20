@@ -758,6 +758,10 @@ export async function runMediaRemux({
     const inspected = await inspectMediaSource(file, "mkv");
     assertActive();
     outputBridge = withM4aEdits(bridge, m4aTracks(inspected));
+  } else if (profileId === "h264-to-mp4") {
+    const { withAvcFragmentClock } = await import("../lib/avc-fragment-clock");
+    assertActive();
+    outputBridge = withAvcFragmentClock(bridge);
   }
 
   const moduleUrl =

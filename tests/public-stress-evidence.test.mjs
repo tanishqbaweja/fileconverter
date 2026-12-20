@@ -57,13 +57,13 @@ test("a clean checkout needs no hidden reports; an existing corrupted original c
       "evidence/mpeg-ts-to-avi-current-chrome-optimization-2026-09-23.json",
       "evidence/raw-hevc-webm-feasibility-2026-09-09.json"
     ];
-    const direct = manifest.profiles.filter(p => ["mkv-to-mov", "mkv-to-3gp", "mkv-to-srt"].includes(p.profileId));
+    const direct = manifest.profiles.filter(p => ["mkv-to-mov", "mkv-to-3gp", "mkv-to-srt", "h264-to-mp4"].includes(p.profileId));
     for (const file of [bundleFile, ...names, ...direct.map(p => "evidence/" + p.repeatableEvidence.report)])
       await copyFile(path.join(root, file), path.join(rootCopy, file));
     const result = await verifyStressEvidence(rootCopy, manifest);
     assert.deepEqual(result, {
-      projectedReports: 388, projectedRuns: 1167, localOriginalsRechecked: 0,
-      trackedReports: 3, trackedCompletedRuns: 18, retainedSummaryReports: 17, retainedSummaryProfiles: 15,
+      projectedReports: 387, projectedRuns: 1164, localOriginalsRechecked: 0,
+      trackedReports: 4, trackedCompletedRuns: 21, retainedSummaryReports: 17, retainedSummaryProfiles: 15,
     });
     const ref = manifest.profiles[0].repeatableEvidence;
     await mkdir(path.join(rootCopy, reports), { recursive: true });

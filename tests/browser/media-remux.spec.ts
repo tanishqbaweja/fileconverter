@@ -6885,10 +6885,13 @@ test("browser FFmpeg losslessly wraps H.264 elementary video in MP4", async () =
     h264FixturePath,
     {
       expectedWarningFragments: [],
-      expectedDurationSeconds: 3.84,
-      durationToleranceSeconds: 0.1,
+      expectedDurationSeconds: 4,
+      durationToleranceSeconds: 0.000001,
       validate: async (probe, outputPath) => {
         expect(probe.streams).toHaveLength(1);
+        expect(probe.streams[0]).toMatchObject({
+          avg_frame_rate: "24/1", r_frame_rate: "24/1", nb_read_frames: "96",
+        });
         await expectDecodedVideoMatch(h264FixturePath, outputPath);
       },
     },

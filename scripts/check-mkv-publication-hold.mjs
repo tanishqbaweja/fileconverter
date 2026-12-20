@@ -45,7 +45,11 @@ const root = path.resolve(import.meta.dirname, ".."), stamp = new Date().toISOSt
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
 const runMov = process.argv[2] === "--original-mov";
 const subrip = /^--subrip-(original|fresh|recovery|picker)$/.exec(process.argv[2] ?? "")?.[1];
-const elementary = process.argv[2] === "--elementary-video";
+const avcRejectOnly = process.argv[2] === "--avc-clock-write-recovery";
+const avcRecovery = avcRejectOnly || process.argv[2] === "--avc-clock-recovery";
+const avcStress = avcRecovery || process.argv[2] === "--avc-clock-stress";
+const avcCopy = avcStress || process.argv[2] === "--avc-clock";
+const elementary = avcCopy || process.argv[2] === "--elementary-video";
 const m4a = process.argv[2] === "--m4a-batch";
 const fresh = /^--m4a-clean=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
 const recovery = process.argv[2] === "--m4a-recovery";
@@ -118,6 +122,18 @@ try {
     report.scope = "MKV AAC to M4A: independent compressed and decoded audio, first-packet trim and serialized edit check for both batch outputs. No release or stress claim.";
   }
   if (elementary) report.scope = "Published elementary video profiles: production preview, direct save, FFprobe and complete decode. Not stress or promotion evidence.";
+  if (avcStress) {
+    report.avcStress = true;
+    report.scope = "Raw H.264 to MP4: three same-session direct saves at the published byte limit. No MKV or transcode acceptance.";
+    if (avcRecovery) {
+      report.avcRecovery = true;
+      report.scope = "Raw H.264 to MP4: fresh session, cancel, save, write rejection, save at the same published limit.";
+      if (avcRejectOnly) {
+        report.avcRejectOnly = true;
+        report.scope = "Raw H.264 to MP4: write rejection and recovery save at the published limit only.";
+      }
+    }
+  }
   if (videoFlac) report.scope = "Private video packet copy plus AAC to 16-bit FLAC in streaming MKV. Not publication or scale acceptance. " +
     (originalFlac ? "One full original, HE-AAC 5.1, HEVC, SubRip and PNG." :
       flacRecovery ? "Interrupt the protected input twice; only the HEVC fixture can finish." :
@@ -250,7 +266,15 @@ try {
         await requireVideoFlacRecovery(report);
       } else await requireMpeg4Recovery(report);
     } else if (videoFlac) report.inputs = await prepareVideoFlac(root, runtime, mp4FlacOnly, flacRecovery);
-    else report.inputs = await (mediaBatch || mpeg4 ? prepareMediaBatch : prepareElementaryVideo)(root, runtime);
+    else report.inputs = mediaBatch || mpeg4 ? await prepareMediaBatch(root, runtime) :
+      await prepareElementaryVideo(root, runtime, avcCopy, avcStress);
+    if (elementary) for (const file of ["lib/avc-fragment-clock.ts", "lib/fragmented-iso-output.ts",
+      "scripts/lib/avc-fixture-clock.mjs", "scripts/lib/bounded-native-lines.mjs", "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm"])
+      report.sourcePins[file] = sha(await readFile(path.join(root, file)));
+    if (avcStress) {
+      report.preLaunch = await inspectStressHostMemory();
+      assert.ok(report.preLaunch.safeToStart);
+    }
     if (m4a) for (const file of ["scripts/lib/mkv-mp4-timeline-boxes.mjs", "lib/m4a-aac-edits.ts", "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
   } else if (!runMov) {
@@ -291,7 +315,7 @@ try {
     const request = route.request(); let frameUrl = null; try { frameUrl = request.frame()?.url() ?? null; } catch {}
     const kind = classifyPrivateRequest({ method: request.method(), url: request.url(), postData: request.postData(), frameUrl,
       serviceWorkerUrl: request.serviceWorker?.()?.url() ?? null }, server.baseURL);
-    const recoveryPage = (flacRecovery || recovery || subrip === "recovery") && request.url() === server.baseURL + "/?test=1&directory=1&fault=write";
+    const recoveryPage = (avcRecovery || flacRecovery || recovery || subrip === "recovery") && request.url() === server.baseURL + "/?test=1&directory=1&fault=write";
     const specialistPage = hevcMov && (request.url() === server.baseURL + hevcMovQuery ||
       hevcSeries === "recovery" && request.url() === server.baseURL + hevcMovQuery + "&fault=write") ||
       isoClock && (request.url() === server.baseURL + isoQuery ||
@@ -377,8 +401,9 @@ try {
         await checkOriginalM4a({ root, runtime, page, profile, report, samples, drain, original, fresh, recovery, baseURL: server.baseURL });
         report.status = fresh ? "passed-m4a-original-clean" : recovery ? "passed-m4a-recovery" : "passed-m4a-original-three";
       } else if (elementary) {
-        await checkElementaryVideo({ root, runtime, page, profile, report, samples, drain });
-        report.status = "passed-elementary-video-preview-and-save";
+        await checkElementaryVideo({ root, runtime, page, profile, report, samples, drain, baseURL: server.baseURL });
+        report.status = avcRejectOnly ? "passed-h264-clock-write-recovery" :
+          avcRecovery ? "passed-h264-clock-recovery" : avcStress ? "passed-h264-clock-repeat" : "passed-elementary-video-preview-and-save";
       } else {
         await checkProtectedMov({ page, profile, original, report, samples, drain, options: { cwd: root, env: runtime.env } });
         report.status = "passed-single-original-mov-diagnostic-not-acceptance";

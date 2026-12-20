@@ -1,5 +1,24 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **Raw H.264 → MP4 timing corrected**. Headless production
+Chrome 159.0.8154.110, real FFmpeg Wasm remux and a direct file handle
+in the repository-owned test profile. No native conversion or manual picker.
+[Graph](evidence/2026-12-20T22-15-41-962Z-h264-to-mp4-stress.html) · [CSV](evidence/2026-12-20T22-15-41-962Z-h264-to-mp4-stress.csv) · [JSON](evidence/2026-12-20T22-15-41-962Z-h264-to-mp4-stress.json).
+
+| Case | Result | Peak above blank |
+| --- | --- | ---: |
+| [96-frame control](evidence/2026-12-20T22-10-57-295Z-elementary-video.json) | 4 s at 24 fps; old MP4 averaged 11520/461 fps | 171.508 MiB |
+| [Rejected validation](evidence/2026-12-20T22-13-46-839Z-elementary-video.json) | 8 MiB helper refused the large file. Not a content pass. | 202.199 MiB |
+| [145,801,019 B × 3](evidence/2026-12-20T22-15-41-962Z-elementary-video.json) | 65 s, not 62.4 s. 2.692 / 2.720 / 2.592 s worker. | 212.441 MiB |
+| [Fresh save, cancellation, save](evidence/2026-12-20T22-20-55-314Z-elementary-video.json) | Cancelled after 6,816,530 B acknowledged. Recovery passed; runner then failed on navigation. | 206.578 MiB |
+| [Write refusal, save](evidence/2026-12-20T22-23-28-661Z-elementary-video.json) | No nonempty partial file. Recovery passed in 6.299 s. | 230.230 MiB |
+
+All six independently validated full-size outputs matched at 145,812,361 B.
+Every decoded picture, PTS, DTS and sample duration was checked. Reads,
+writes and peak queue ≤256 KiB; one pending write. Zero missing active
+readings, worst cleanup +22.301 MiB. Test outputs, fixtures and profiles
+removed. Separate timing task for WebM re-encoding; no HEVC MKV approval.
+
 2026-12-20 UTC **Hosted production browser checks and recovery**.
 [Run IDs, artifact hashes, test-ID digests and matching source trees](evidence/2026-12-20-hosted-regression-38f17efc.json).
 Headless only. These are functional checks, not large-file memory results.

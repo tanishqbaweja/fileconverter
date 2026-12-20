@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream, openAsBlob } from "node:fs";
-import { copyFile } from "node:fs/promises";
+import { copyFile, rm, statfs } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
@@ -11,8 +11,9 @@ import { conversionProfiles, isPublishedProfile } from "../../lib/capability-reg
 import { settleTree } from "./protected-mkv-mov.mjs";
 import { cancelBrowserConversionBeforeCleanup } from "./cancel-browser-conversion-before-cleanup.mjs";
 import { summarizeProtectedWindow } from "./mkv-protected-repeat-contract.mjs";
+import { clock24 } from "./avc-fixture-clock.mjs";
 import { selectOwnedLocalBrowserFile } from "./select-owned-local-browser-file.mjs";
-import { bindOpfsOutputValidationBacking, assertOpfsOutputValidationBackingUnchanged } from "./opfs-output-validation-backing.mjs";
+import { bindOpfsOutputValidationBacking, bindLargeAudioOutputValidationBacking, assertOpfsOutputValidationBackingUnchanged } from "./opfs-output-validation-backing.mjs";
 
 const definitions = [
   ["h264", "h264-video-source.h264", "h264-to-mp4", "h264", "mp4"],
@@ -30,7 +31,7 @@ async function digest(file) {
 }
 async function probe(runtime, file) {
   const p = JSON.parse(await run(runtime, "ffprobe", ["-count_frames", "-show_entries",
-    "stream=codec_type,codec_name,width,height,nb_read_frames,avg_frame_rate,r_frame_rate:format=format_name,size", "-of", "json", file]));
+    "stream=codec_type,codec_name,width,height,nb_read_frames,avg_frame_rate,r_frame_rate,time_base,duration_ts:format=format_name,size", "-of", "json", file]));
   assert.equal(p.streams.length, 1);
   assert.equal(p.streams[0].codec_type, "video");
   assert.ok(Number(p.streams[0].nb_read_frames) > 0);
@@ -43,9 +44,33 @@ const decode = async (runtime, file) => {
   return result.trim().slice(7);
 };
 
-export async function prepareElementaryVideo(root, runtime) {
+// Reproduce just the two intermediates in the archived H.264 generation
+// path. Both live in this invocation's owned runtime, never shared fixtures.
+async function avcStress(root, runtime, file) {
+  const space = await statfs(runtime.directory);
+  assert.ok(space.bavail * space.bsize >= 2 * 1024 ** 3);
+  const seed = path.join(root, "fixtures/media/mobile-video-source.3gp");
+  assert.equal(await digest(seed), "539481414789229431ef9054d16c4da74fea6164b9bb86d6e9297a0cfc48eee7");
+  const first = path.join(runtime.directory, "seed.3gp"), second = path.join(runtime.directory, "seed.mp4");
+  try {
+    await run(runtime, "ffmpeg", ["-nostdin", "-n", "-stream_loop", "-1", "-i", seed, "-t", "65",
+      "-map", "0:v:0", "-map", "0:a:0", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+      "-vf", "scale=1282:536,setsar=1", "-b:v", "18M", "-minrate", "18M", "-maxrate", "18M", "-bufsize", "36M",
+      "-x264-params", "nal-hrd=cbr:force-cfr=1", "-c:a", "copy", "-map_metadata", "0", "-fflags", "+bitexact", "-f", "3gp", first]);
+    await run(runtime, "ffmpeg", ["-nostdin", "-n", "-i", first, "-map", "0:v:0", "-map", "0:a:0", "-c", "copy",
+      "-map_metadata", "0", "-fflags", "+bitexact", "-f", "mp4", second]);
+    await run(runtime, "ffmpeg", ["-nostdin", "-n", "-i", second, "-map", "0:v:0", "-c:v", "copy",
+      "-bsf:v", "h264_mp4toannexb", "-fflags", "+bitexact", "-f", "h264", file]);
+  } finally {
+    for (const scratch of [first, second]) await rm(scratch, { force: true });
+  }
+  assert.equal(await digest(file), "c6486a12dd936ad67be7336aa3f2304f80cf619aa71d9a08643881397399b283");
+}
+
+export async function prepareElementaryVideo(root, runtime, h264Only = false, stress = false) {
   const inputs = [];
   for (const [format, name, profileId, codec, container] of definitions) {
+    if (h264Only && format !== "h264") continue;
     assert.ok(conversionProfiles.some(p => p.id === profileId && isPublishedProfile(p)));
     const source = path.join(root, "fixtures/media", name);
     const filename = "within-test-raw-" + format + "." + format;
@@ -55,18 +80,24 @@ export async function prepareElementaryVideo(root, runtime) {
       // HEVC seed. No native tool ever writes the requested browser output.
       await run(runtime, "ffmpeg", ["-nostdin", "-n", "-i", source, "-map", "0:v:0",
         "-c:v", "copy", "-bsf:v", "hevc_mp4toannexb", "-f", "hevc", file]);
-    } else await copyFile(source, file);
+    } else if (stress) await avcStress(root, runtime, file);
+    else await copyFile(source, file);
     const expected = await probe(runtime, file);
     const preview = await inspectMediaSource(await openAsBlob(file), format);
     assert.equal(expected.codec_name, codec);
     assert.deepEqual([preview.width, preview.height], [expected.width, expected.height]);
     assert.equal(preview.inspectedBytes, 65536);
     assert.equal(preview.durationSeconds, null);
-    if (preview.frameRate !== null) {
+    if (format === "h264") {
+      assert.equal(preview.streams[0].avcCopyFrameRate, 24);
+      if (preview.frameRate !== null) assert.equal(preview.frameRate, 24);
+      if (stress) assert.deepEqual([Number(expected.size), Number(expected.nb_read_frames)], [145801019, 1560]);
+    } else if (preview.frameRate !== null) {
       const [num, den] = expected.r_frame_rate.split("/").map(Number);
       assert.equal(preview.frameRate, num / den);
     }
-    inputs.push({ filename, profileId, container, format, preview, expected,
+    const clock = format === "h264" ? await clock24(runtime, file, expected, true) : undefined;
+    inputs.push({ filename, profileId, container, format, preview, expected, clock,
       sha256: await digest(file), decodedSha256: await decode(runtime, file) });
   }
   return inputs;
@@ -87,17 +118,32 @@ async function validate(runtime, file, input, metrics) {
     for (const key of ["width", "height", "codec_name"]) assert.equal(output[key], input.expected[key]);
     assert.equal(decodedSha256, input.decodedSha256, "Decoded pixels must be identical after stream copy");
   }
-  return { output, sha256, decodedSha256 };
+  const clock = input.clock ? await clock24(runtime, file, output, false) : undefined;
+  if (clock) assert.equal(clock.packets, input.clock.packets);
+  return { output, sha256, decodedSha256, clock };
 }
 
-export async function checkElementaryVideo({ runtime, page, profile, report, samples, drain }) {
+export async function checkElementaryVideo({ runtime, page, profile, report, samples, drain, baseURL }) {
   report.loaded = await settleTree(drain, samples);
   report.jobs = [];
-  for (const input of report.inputs) {
+  const actions = report.avcRejectOnly ? ["reject", "save"] :
+    report.avcRecovery ? ["fresh", "cancel", "save", "reject", "save"] :
+    Array(report.avcStress ? 3 : report.inputs.length).fill("save");
+  for (const [index, action] of actions.entries()) {
+    const input = report.inputs[report.avcStress ? 0 : index];
+    if (action === "reject" || actions[index - 1] === "reject") {
+      await page.goto(baseURL + "/?test=1&directory=1" + (action === "reject" ? "&fault=write" : ""));
+      await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
+    }
     const file = path.join(runtime.directory, input.filename);
-    const job = { profileId: input.profileId };
+    const job = { profileId: input.profileId, action };
     report.jobs.push(job);
+    if (report.avcStress && report.jobs.length > 1) {
+      await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
+      await page.getByTestId("file-input").evaluate(el => { el.value = ""; });
+    }
     job.selection = await selectOwnedLocalBrowserFile(page, file, runtime.directory);
+    if (report.avcStress) await page.waitForFunction(() => window.__WITHIN_TEST__.getState().jobState === "idle");
     const panel = page.getByTestId("source-inspection");
     if (!await panel.evaluate(el => el.open)) await panel.locator("summary").click();
     await page.getByTestId("media-inspection-status").getByText(input.preview.notes[0], { exact: true }).waitFor();
@@ -113,15 +159,25 @@ export async function checkElementaryVideo({ runtime, page, profile, report, sam
     const plan = page.getByTestId("media-conversion-plan");
     await plan.waitFor({ state: "visible" });
     job.plan = await plan.innerText();
+    if (input.clock) assert.match(job.plan, /constant 24 fps/);
     assert.ok(job.plan.includes(preview.codec) && job.plan.includes("Timestamps are reconstructed"));
     assert.match(job.plan, input.format === "hevc" ? /encoded as VP8.*reconstructed 25 fps/ : /copied/i);
     assert.ok(await page.getByTestId("convert-button").isEnabled());
     job.inspectionVerified = true;
     await drain();
     job.start = Date.now();
-    report.conversions++;
     try {
       await page.getByTestId("convert-button").click({ timeout: 10000 });
+      if (action === "cancel") {
+        const saved = await page.waitForFunction(() => {
+          const state = window.__WITHIN_TEST__.getState();
+          const bytes = (state.metrics?.outputBytes ?? 0) - (state.metrics?.queuedBytes ?? 0);
+          return state.jobState === "running" && bytes >= 1048576 ? bytes : null;
+        }, undefined, { timeout: 10000 });
+        try { job.acknowledged = await saved.jsonValue(); }
+        finally { await saved.dispose(); }
+        await page.getByRole("button", { name: "Cancel safely", exact: true }).click({ timeout: 5000 });
+      }
       let final;
       do {
         await delay(300);
@@ -139,15 +195,40 @@ export async function checkElementaryVideo({ runtime, page, profile, report, sam
         assert.ok(Date.now() - job.start < 90000);
       } while (!job.end);
       const m = job.metrics = final.metrics;
+      if (action === "cancel" || action === "reject") {
+        job.error = final.error;
+        assert.equal(job.state, action === "cancel" ? "cancelled" : "error", final.error ?? "Expected interruption");
+        if (action === "cancel") assert.ok(job.acknowledged >= 1048576);
+        else assert.match(job.error, /destination rejected a bounded write/i);
+        assert.deepEqual([m.queuedBytes, m.pendingOperations], [0, 0]);
+        job.emptyOrAbsent = await page.evaluate(async () => {
+          for await (const [name, entry] of (await navigator.storage.getDirectory()).entries())
+            if (name !== "within-test-raw-h264.mp4" || entry.kind !== "file" || (await entry.getFile()).size !== 0) return false;
+          return true;
+        });
+        assert.ok(job.emptyOrAbsent);
+        continue;
+      }
       assert.equal(job.state, "complete", final.error ?? "Expected a completed conversion");
+      report.conversions++;
       assert.equal(final.batchOutputNames.length, 1);
       assert.equal(final.opfsName, null);
-      const binding = await bindOpfsOutputValidationBacking(page, profile, final.batchOutputNames[0], m.outputBytes);
+      // Same bounded physical identity proof as the large MOV/3GP checks.
+      // Match the archived byte count before using the larger extent.
+      if (report.avcStress) {
+        assert.equal(final.batchOutputNames[0], "within-test-raw-h264.mp4");
+        assert.equal(m.outputBytes, 145812361);
+      }
+      const bind = report.avcStress ? bindLargeAudioOutputValidationBacking : bindOpfsOutputValidationBacking;
+      const binding = await bind(page, profile, final.batchOutputNames[0], m.outputBytes);
       job.binding = binding.proof;
       try {
         job.validation = await validate(runtime, binding.file, input, m);
+        if (report.avcStress) assert.deepEqual(job.validation, report.jobs.find(item => item.state === "complete").validation);
+        if (report.avcRecovery)
+          assert.equal(job.validation.sha256, "10bd254d7c42995bd7e0a02bd1926a41984d8a4f92683a2a6615654b10036445");
         for (const field of ["maxReadChunkBytes", "maxWriteChunkBytes", "peakQueuedBytes"])
-          assert.ok(m[field] > 0 && m[field] <= 1048576, field);
+          assert.ok(m[field] > 0 && m[field] <= (input.clock ? 262144 : 1048576), field);
         assert.deepEqual([m.peakPendingOperations, m.pendingOperations, m.queuedBytes], [1, 0, 0]);
       } finally { await assertOpfsOutputValidationBackingUnchanged(binding); }
     } finally {
@@ -165,7 +246,9 @@ export async function checkElementaryVideo({ runtime, page, profile, report, sam
       if (job.end) job.memory = summarizeProtectedWindow(samples, { start: job.start, end: job.end }, report.blank.privateBytes);
       job.cleanupAboveIdleMiB = (job.after.privateBytes - report.loaded.privateBytes) / 1048576;
       assert.ok(job.cleanupAboveIdleMiB <= 96);
+      if (report.avcStress && job.memory) assert.equal(job.memory.unavailableSamples, 0);
+      assert.equal(await digest(file), input.sha256);
     }
-    assert.equal(await digest(file), input.sha256);
   }
+  if (report.avcStress) assert.equal(report.conversions, report.avcRejectOnly ? 1 : 3);
 }
