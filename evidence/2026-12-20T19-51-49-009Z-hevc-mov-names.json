@@ -1,0 +1,41 @@
+{
+  "startedAt": "2026-12-20T19:51:49.009Z",
+  "physicalFile": "work/mkv-static-delivery-1wC0o7/profile/Default/File System/000/t/00/00000001",
+  "physicalIdentity": {
+    "dev": "1887170595",
+    "ino": "4785074611560571",
+    "size": "2962296028",
+    "birthtimeNs": "1797796164684931100",
+    "mtimeNs": "1797796178344721200"
+  },
+  "originalBefore": {
+    "bytes": 2958573265,
+    "sha256": "31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34"
+  },
+  "independentlyVerified": true,
+  "tracks": [
+    {
+      "index": 0,
+      "codec": "hevc",
+      "probedNameMatches": true,
+      "namePayloadMatches": true,
+      "kindBoxPresent": true,
+      "forcedMatches": true
+    },
+    {
+      "index": 1,
+      "codec": "aac",
+      "probedNameMatches": true,
+      "namePayloadMatches": true,
+      "kindBoxPresent": true,
+      "forcedMatches": true
+    }
+  ],
+  "metadataBytesRead": 172,
+  "outputSha256": "ee57026facf53c91d8f1c3e8646165f5a4966aeee924ca0d00e49981fd646c87",
+  "originalAfter": {
+    "bytes": 2958573265,
+    "sha256": "31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34"
+  },
+  "scriptSha256": "11c5dabd5229e0eda54c40c32669bdb89a844e8f1359d758577122091f91ed3a"
+}

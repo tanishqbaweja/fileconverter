@@ -1,0 +1,710 @@
+{
+  "scope": "Full protected original, two private HEVC/AAC MOV builds; stream copy, not re-encode. Not release evidence alone.",
+  "browser": "159.0.8154.110",
+  "primaryLimitMiB": 250,
+  "rows": [
+    {
+      "label": "Clock correction",
+      "file": "evidence/2026-12-20T19-41-05-706Z-mkv-hevc-mov.json",
+      "receiptSha256": "4c651c4fbb4c4d7a77d1fce0774c81b78782fad6198251bfbb14a36665da918b",
+      "archive": "evidence/2026-12-20T19-41-05-706Z-mkv-hevc-mov-native.ndjson.gz",
+      "status": "failed-private-hevc-mov",
+      "engineRun": "50670220650",
+      "inputBytes": 2958573265,
+      "writtenBytes": 2962295924,
+      "completed": true,
+      "workerSeconds": 29.848,
+      "activeSeconds": 30.607,
+      "inputMiBps": 94.529,
+      "blankMiB": 311.27,
+      "loadedMiB": 354.43,
+      "loadedOverBlankMiB": 43.16,
+      "peakMiB": 486.855,
+      "peakOverBlankMiB": 175.586,
+      "peakOverIdleMiB": 132.426,
+      "peakRssMiB": 892.234,
+      "afterOverIdleMiB": 37.461,
+      "samples": 280,
+      "unavailable": 0,
+      "exceeded": 0,
+      "processes": [
+        {
+          "pid": 14700,
+          "role": "renderer",
+          "privateMiB": 140.992,
+          "rssMiB": 193.234,
+          "atStart": true,
+          "changeSinceSelectionMiB": 89.156
+        },
+        {
+          "pid": 25076,
+          "role": "browser",
+          "privateMiB": 96.84,
+          "rssMiB": 196.348,
+          "atStart": true,
+          "changeSinceSelectionMiB": 34.922
+        },
+        {
+          "pid": 40624,
+          "role": "gpu-process",
+          "privateMiB": 89.738,
+          "rssMiB": 113.547,
+          "atStart": true,
+          "changeSinceSelectionMiB": 5.449
+        },
+        {
+          "pid": 16568,
+          "role": "unknown",
+          "privateMiB": 3.781,
+          "rssMiB": 18.66,
+          "atStart": true,
+          "changeSinceSelectionMiB": 0.223
+        },
+        {
+          "pid": 39828,
+          "role": "network.mojom.NetworkService",
+          "privateMiB": 14.316,
+          "rssMiB": 39.59,
+          "atStart": true,
+          "changeSinceSelectionMiB": 0.055
+        },
+        {
+          "pid": 7564,
+          "role": "renderer",
+          "privateMiB": 18.82,
+          "rssMiB": 38.164,
+          "atStart": true,
+          "changeSinceSelectionMiB": 0.004
+        },
+        {
+          "pid": 20908,
+          "role": "renderer",
+          "privateMiB": 19.199,
+          "rssMiB": 40.25,
+          "atStart": true,
+          "changeSinceSelectionMiB": 0
+        },
+        {
+          "pid": 26080,
+          "role": "renderer",
+          "privateMiB": 21.355,
+          "rssMiB": 40.738,
+          "atStart": true,
+          "changeSinceSelectionMiB": 0
+        },
+        {
+          "pid": 28264,
+          "role": "unknown",
+          "privateMiB": 3.043,
+          "rssMiB": 14.895,
+          "atStart": true,
+          "changeSinceSelectionMiB": 0
+        },
+        {
+          "pid": 30240,
+          "role": "unknown",
+          "privateMiB": 3.063,
+          "rssMiB": 14.914,
+          "atStart": true,
+          "changeSinceSelectionMiB": 0
+        },
+        {
+          "pid": 31592,
+          "role": "unknown",
+          "privateMiB": 3.441,
+          "rssMiB": 15.871,
+          "atStart": true,
+          "changeSinceSelectionMiB": 0
+        },
+        {
+          "pid": 33476,
+          "role": "storage.mojom.StorageService",
+          "privateMiB": 7.836,
+          "rssMiB": 17.199,
+          "atStart": true,
+          "changeSinceSelectionMiB": 0
+        },
+        {
+          "pid": 34828,
+          "role": "renderer",
+          "privateMiB": 20.684,
+          "rssMiB": 44.875,
+          "atStart": true,
+          "changeSinceSelectionMiB": 0
+        },
+        {
+          "pid": 5104,
+          "role": "unknown",
+          "privateMiB": 2.613,
+          "rssMiB": 9.719,
+          "atStart": true,
+          "changeSinceSelectionMiB": -0.133
+        },
+        {
+          "pid": 26112,
+          "role": "renderer",
+          "privateMiB": 13.941,
+          "rssMiB": 28.918,
+          "atStart": true,
+          "changeSinceSelectionMiB": -0.375
+        },
+        {
+          "pid": 13652,
+          "role": "renderer",
+          "privateMiB": 27.191,
+          "rssMiB": 65.313,
+          "atStart": true,
+          "changeSinceSelectionMiB": -3.84
+        }
+      ],
+      "peakQueueBytes": 1048576,
+      "peakPending": 1,
+      "peakWasmBytes": 25165824,
+      "workers": 1,
+      "sharedBytes": 4,
+      "readBytesMax": 262144,
+      "writeBytesMax": 1048576,
+      "transfer": {
+        "strategy": "copy",
+        "copiedBytes": 2962295924,
+        "borrowedBytes": 0,
+        "pipeline": {
+          "submitted": 5193,
+          "completed": 5193,
+          "completedBytes": 2962295924,
+          "readsDuringWrite": 11289,
+          "blockedHandoffs": 5192
+        }
+      },
+      "intervals": [
+        {
+          "elapsedSeconds": 3.075,
+          "outputBytes": 624000417,
+          "writeMiBps": 193.526,
+          "mediaSeconds": 2833.688,
+          "peakPrivateMiB": 127.855,
+          "storageUsageBytes": 635912375,
+          "pageHeapBytes": 6402679,
+          "workerHeapBytes": null
+        },
+        {
+          "elapsedSeconds": 8.419,
+          "outputBytes": 1736675988,
+          "writeMiBps": 198.565,
+          "mediaSeconds": 7847.23,
+          "peakPrivateMiB": 171.371,
+          "storageUsageBytes": 1738130173,
+          "pageHeapBytes": 6453534,
+          "workerHeapBytes": null
+        },
+        {
+          "elapsedSeconds": 13.77,
+          "outputBytes": 2431836434,
+          "writeMiBps": 123.894,
+          "mediaSeconds": 10533.022,
+          "peakPrivateMiB": 175.586,
+          "storageUsageBytes": 2435843614,
+          "pageHeapBytes": 6458298,
+          "workerHeapBytes": null
+        },
+        {
+          "elapsedSeconds": 19.113,
+          "outputBytes": 2629624411,
+          "writeMiBps": 35.303,
+          "mediaSeconds": 10935.105,
+          "peakPrivateMiB": 175.586,
+          "storageUsageBytes": 2631852203,
+          "pageHeapBytes": 6920617,
+          "workerHeapBytes": null
+        },
+        {
+          "elapsedSeconds": 24.471,
+          "outputBytes": 2795198351,
+          "writeMiBps": 29.471,
+          "mediaSeconds": 11603.522,
+          "peakPrivateMiB": 175.586,
+          "storageUsageBytes": 2800196009,
+          "pageHeapBytes": 6683464,
+          "workerHeapBytes": null
+        },
+        {
+          "elapsedSeconds": 29.851,
+          "outputBytes": 2959399278,
+          "writeMiBps": 29.107,
+          "mediaSeconds": 12317.866,
+          "peakPrivateMiB": 175.586,
+          "storageUsageBytes": 2962046742,
+          "pageHeapBytes": 7125840,
+          "workerHeapBytes": null
+        }
+      ],
+      "validation": {
+        "brand": "qt  ",
+        "seconds": 12340.095,
+        "streams": [
+          {
+            "codec": "hevc",
+            "start": "0.000000",
+            "duration": "12339.999000",
+            "language": null,
+            "configuration": "SHA256:35c8e633e70fd5851ba31f3e2dab3e30d9e59a8c6feef81c08c435303f1d684e",
+            "frameRate": "24/1"
+          },
+          {
+            "codec": "aac",
+            "start": "0.000000",
+            "duration": "12340.095000",
+            "language": "hin",
+            "configuration": "SHA256:00f2bc2511bf5c712017a6ff23ec24d43dc28c1ccec247c006c9bcd10837969c",
+            "frameRate": "0/0"
+          }
+        ],
+        "timeline": {
+          "movie": {
+            "timeScale": 1000,
+            "durationTicks": "0"
+          },
+          "tracks": [
+            {
+              "id": 1,
+              "kind": "vide",
+              "timeScale": 16000,
+              "durationTicks": "0",
+              "editListPresent": true,
+              "edits": [
+                {
+                  "segmentDurationTicks": "0",
+                  "mediaTimeTicks": "1328",
+                  "mediaRateInteger": 1,
+                  "mediaRateFraction": 0
+                }
+              ],
+              "firstFragmentDecodeTimeTicks": "0"
+            },
+            {
+              "id": 2,
+              "kind": "soun",
+              "timeScale": 48000,
+              "durationTicks": "0",
+              "editListPresent": true,
+              "edits": [
+                {
+                  "segmentDurationTicks": "0",
+                  "mediaTimeTicks": "5058",
+                  "mediaRateInteger": 1,
+                  "mediaRateFraction": 0
+                }
+              ],
+              "firstFragmentDecodeTimeTicks": "0"
+            }
+          ],
+          "fragmentCount": 8,
+          "bytesRead": 481,
+          "maximumReadBytes": 12,
+          "mediaPayloadBytesRead": 0,
+          "completeFragmentInventory": false
+        },
+        "failures": [
+          "structure: Stream 0 disposition forced changed"
+        ],
+        "video": {
+          "packets": 296160,
+          "comparableDts": 296158,
+          "unavailableSourceDts": 2,
+          "maximumPtsDeltaUs": 0,
+          "maximumDtsDeltaUs": 0,
+          "maximumIntervalErrorUs": 0,
+          "maximumDefaultDurationDifferenceUs": 1000,
+          "sourceMinimumPtsUs": 0,
+          "outputMinimumPtsUs": 0,
+          "sourceEndUs": 12339999000,
+          "outputEndUs": 12340000000,
+          "generatedStartupDtsValidated": true,
+          "packetBytesIdentical": true,
+          "clockToleranceUs": 1000,
+          "everyOutputIntervalCheckedAgainstAdjacentDts": true,
+          "sourceDefaultDurationTreatedAsDecodeCadence": false,
+          "maximumRetainedPacketPair": 2,
+          "maximumRetainedPreviousTimingScalars": 2,
+          "maximumStartupTimingScalars": 15
+        },
+        "audio": {
+          "packets": 289221,
+          "initialSkipSamples": 5058,
+          "trailingDiscardSamples": 0,
+          "unavailableSourceDuration": 0,
+          "maximumPtsErrorSeconds": 0.0003750000014406396,
+          "maximumDtsErrorSeconds": 0.0003750000014406396,
+          "maximumDurationErrorSeconds": 0.0010000000000000009,
+          "packetBytesIdentical": true
+        }
+      },
+      "qualifiedForPublication": false
+    },
+    {
+      "label": "Track roles",
+      "file": "evidence/2026-12-20T19-48-53-248Z-mkv-hevc-mov.json",
+      "receiptSha256": "83160b21e6567ae1f2a810d63545347dca94b6d860a4c300996a2eabc2800bd5",
+      "archive": "evidence/2026-12-20T19-48-53-248Z-mkv-hevc-mov-native.ndjson.gz",
+      "status": "passed-single-private-hevc-mov",
+      "engineRun": "50671372852",
+      "inputBytes": 2958573265,
+      "writtenBytes": 2962296028,
+      "completed": true,
+      "workerSeconds": 13.671,
+      "activeSeconds": 13.753,
+      "inputMiBps": 206.39,
+      "blankMiB": 302.672,
+      "loadedMiB": 351.813,
+      "loadedOverBlankMiB": 49.141,
+      "peakMiB": 472.941,
+      "peakOverBlankMiB": 170.27,
+      "peakOverIdleMiB": 121.129,
+      "peakRssMiB": 886.758,
+      "afterOverIdleMiB": -1.961,
+      "samples": 127,
+      "unavailable": 0,
+      "exceeded": 0,
+      "processes": [
+        {
+          "pid": 41720,
+          "role": "renderer",
+          "privateMiB": 138.469,
+          "rssMiB": 191.563,
+          "atStart": true,
+          "changeSinceSelectionMiB": 89.25
+        },
+        {
+          "pid": 28308,
+          "role": "browser",
+          "privateMiB": 85.539,
+          "rssMiB": 191.988,
+          "atStart": true,
+          "changeSinceSelectionMiB": 22.379
+        },
+        {
+          "pid": 18844,
+          "role": "gpu-process",
+          "privateMiB": 91.117,
+          "rssMiB": 114.883,
+          "atStart": true,
+          "changeSinceSelectionMiB": 7.027
+        },
+        {
+          "pid": 30132,
+          "role": "unknown",
+          "privateMiB": 3.793,
+          "rssMiB": 18.676,
+          "atStart": true,
+          "changeSinceSelectionMiB": 0.219
+        },
+        {
+          "pid": 39960,
+          "role": "network.mojom.NetworkService",
+          "privateMiB": 14.473,
+          "rssMiB": 40.051,
+          "atStart": true,
+          "changeSinceSelectionMiB": 0.133
+        },
+        {
+          "pid": 20556,
+          "role": "renderer",
+          "privateMiB": 21.422,
+          "rssMiB": 40.789,
+          "atStart": true,
+          "changeSinceSelectionMiB": 0
+        },
+        {
+          "pid": 20688,
+          "role": "renderer",
+          "privateMiB": 21.566,
+          "rssMiB": 40.895,
+          "atStart": true,
+          "changeSinceSelectionMiB": 0
+        },
+        {
+          "pid": 31832,
+          "role": "renderer",
+          "privateMiB": 20.34,
+          "rssMiB": 43.91,
+          "atStart": true,
+          "changeSinceSelectionMiB": 0
+        },
+        {
+          "pid": 35072,
+          "role": "storage.mojom.StorageService",
+          "privateMiB": 7.836,
+          "rssMiB": 17.199,
+          "atStart": true,
+          "changeSinceSelectionMiB": 0
+        },
+        {
+          "pid": 35556,
+          "role": "unknown",
+          "privateMiB": 3.063,
+          "rssMiB": 14.91,
+          "atStart": true,
+          "changeSinceSelectionMiB": 0
+        },
+        {
+          "pid": 35704,
+          "role": "unknown",
+          "privateMiB": 3.383,
+          "rssMiB": 15.824,
+          "atStart": true,
+          "changeSinceSelectionMiB": 0
+        },
+        {
+          "pid": 39212,
+          "role": "renderer",
+          "privateMiB": 19.098,
+          "rssMiB": 40.125,
+          "atStart": true,
+          "changeSinceSelectionMiB": 0
+        },
+        {
+          "pid": 41312,
+          "role": "unknown",
+          "privateMiB": 3.059,
+          "rssMiB": 14.922,
+          "atStart": true,
+          "changeSinceSelectionMiB": 0
+        },
+        {
+          "pid": 36048,
+          "role": "unknown",
+          "privateMiB": 2.609,
+          "rssMiB": 9.703,
+          "atStart": true,
+          "changeSinceSelectionMiB": -0.133
+        },
+        {
+          "pid": 41892,
+          "role": "renderer",
+          "privateMiB": 13.938,
+          "rssMiB": 28.898,
+          "atStart": true,
+          "changeSinceSelectionMiB": -0.48
+        },
+        {
+          "pid": 37040,
+          "role": "renderer",
+          "privateMiB": 23.238,
+          "rssMiB": 62.422,
+          "atStart": true,
+          "changeSinceSelectionMiB": -3.594
+        }
+      ],
+      "peakQueueBytes": 1048576,
+      "peakPending": 1,
+      "peakWasmBytes": 25165824,
+      "workers": 1,
+      "sharedBytes": 4,
+      "readBytesMax": 262144,
+      "writeBytesMax": 1048576,
+      "transfer": {
+        "strategy": "copy",
+        "copiedBytes": 2962296028,
+        "borrowedBytes": 0,
+        "pipeline": {
+          "submitted": 5193,
+          "completed": 5193,
+          "completedBytes": 2962296028,
+          "readsDuringWrite": 11290,
+          "blockedHandoffs": 5192
+        }
+      },
+      "intervals": [
+        {
+          "elapsedSeconds": 3.076,
+          "outputBytes": 611726644,
+          "writeMiBps": 189.658,
+          "mediaSeconds": 2781.98,
+          "peakPrivateMiB": 130.453,
+          "storageUsageBytes": 616088404,
+          "pageHeapBytes": 6425974,
+          "workerHeapBytes": null
+        },
+        {
+          "elapsedSeconds": 8.408,
+          "outputBytes": 1782594026,
+          "writeMiBps": 209.42,
+          "mediaSeconds": 8116.522,
+          "peakPrivateMiB": 161.738,
+          "storageUsageBytes": 1799011301,
+          "pageHeapBytes": 6569416,
+          "workerHeapBytes": null
+        },
+        {
+          "elapsedSeconds": 13.757,
+          "outputBytes": 2962296028,
+          "writeMiBps": 210.329,
+          "mediaSeconds": 12340.096,
+          "peakPrivateMiB": 170.27,
+          "storageUsageBytes": 2962296190,
+          "pageHeapBytes": 6746398,
+          "workerHeapBytes": null
+        }
+      ],
+      "validation": {
+        "brand": "qt  ",
+        "seconds": 12340.095,
+        "tags": {
+          "title": true,
+          "creationTimeToSecond": true,
+          "website": false,
+          "streamTitles": [
+            false,
+            false
+          ],
+          "roles": [
+            {
+              "original": [
+                1,
+                1
+              ],
+              "written": [
+                1,
+                1
+              ]
+            },
+            {
+              "original": [
+                1,
+                1
+              ],
+              "written": [
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        "streams": [
+          {
+            "codec": "hevc",
+            "start": "0.000000",
+            "duration": "12339.999000",
+            "language": null,
+            "configuration": "SHA256:35c8e633e70fd5851ba31f3e2dab3e30d9e59a8c6feef81c08c435303f1d684e",
+            "frameRate": "24/1"
+          },
+          {
+            "codec": "aac",
+            "start": "0.000000",
+            "duration": "12340.095000",
+            "language": "hin",
+            "configuration": "SHA256:00f2bc2511bf5c712017a6ff23ec24d43dc28c1ccec247c006c9bcd10837969c",
+            "frameRate": "0/0"
+          }
+        ],
+        "timeline": {
+          "movie": {
+            "timeScale": 1000,
+            "durationTicks": "0"
+          },
+          "tracks": [
+            {
+              "id": 1,
+              "kind": "vide",
+              "timeScale": 16000,
+              "durationTicks": "0",
+              "editListPresent": true,
+              "edits": [
+                {
+                  "segmentDurationTicks": "0",
+                  "mediaTimeTicks": "1328",
+                  "mediaRateInteger": 1,
+                  "mediaRateFraction": 0
+                }
+              ],
+              "firstFragmentDecodeTimeTicks": "0"
+            },
+            {
+              "id": 2,
+              "kind": "soun",
+              "timeScale": 48000,
+              "durationTicks": "0",
+              "editListPresent": true,
+              "edits": [
+                {
+                  "segmentDurationTicks": "0",
+                  "mediaTimeTicks": "5058",
+                  "mediaRateInteger": 1,
+                  "mediaRateFraction": 0
+                }
+              ],
+              "firstFragmentDecodeTimeTicks": "0"
+            }
+          ],
+          "fragmentCount": 8,
+          "bytesRead": 481,
+          "maximumReadBytes": 12,
+          "mediaPayloadBytesRead": 0,
+          "completeFragmentInventory": false
+        },
+        "failures": [],
+        "structure": {
+          "streamPropertiesMatch": true,
+          "languagePreserved": true,
+          "subtitleDisclosed": true,
+          "artworkDisclosed": true,
+          "durationDeltaSeconds": 0.0010000000002037268
+        },
+        "video": {
+          "packets": 296160,
+          "comparableDts": 296158,
+          "unavailableSourceDts": 2,
+          "maximumPtsDeltaUs": 0,
+          "maximumDtsDeltaUs": 0,
+          "maximumIntervalErrorUs": 0,
+          "maximumDefaultDurationDifferenceUs": 1000,
+          "sourceMinimumPtsUs": 0,
+          "outputMinimumPtsUs": 0,
+          "sourceEndUs": 12339999000,
+          "outputEndUs": 12340000000,
+          "generatedStartupDtsValidated": true,
+          "packetBytesIdentical": true,
+          "clockToleranceUs": 1000,
+          "everyOutputIntervalCheckedAgainstAdjacentDts": true,
+          "sourceDefaultDurationTreatedAsDecodeCadence": false,
+          "maximumRetainedPacketPair": 2,
+          "maximumRetainedPreviousTimingScalars": 2,
+          "maximumStartupTimingScalars": 15
+        },
+        "audio": {
+          "packets": 289221,
+          "initialSkipSamples": 5058,
+          "trailingDiscardSamples": 0,
+          "unavailableSourceDuration": 0,
+          "maximumPtsErrorSeconds": 0.0003750000014406396,
+          "maximumDtsErrorSeconds": 0.0003750000014406396,
+          "maximumDurationErrorSeconds": 0.0010000000000000009,
+          "packetBytesIdentical": true
+        },
+        "sha256": "ee57026facf53c91d8f1c3e8646165f5a4966aeee924ca0d00e49981fd646c87",
+        "pcm": "SHA256=fb471aa05453872ec23aa688a15c4bc79657826a08edb26b7f42aea311286f43",
+        "completeVideo": {
+          "status": "passed-complete-independent-video-decode",
+          "decodedFrames": 296160,
+          "finalOutputTimeSeconds": 12340,
+          "duplicateFrames": 0,
+          "droppedFrames": 0,
+          "completedProgressReports": 20,
+          "retainedDecodedFrames": 0,
+          "decodedFileCreated": false,
+          "decoderThreads": 4,
+          "elapsedMs": 591846,
+          "deadlineMs": 1800000,
+          "maximumProgressLineBytes": 4096,
+          "maximumProgressReports": 600,
+          "nativeToolUsedForConversion": false,
+          "exactBrowserOutputBytes": 2962296028,
+          "extentScope": "fresh-independently-validated-protected-browser-output"
+        },
+        "passed": true
+      },
+      "qualifiedForPublication": false
+    }
+  ]
+}

@@ -1,5 +1,22 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **Full HEVC MKV → MOV, first successful private save**.
+[Comparison](evidence/2026-12-20T19-48-53-248Z-mkv-hevc-mov-summary.html) ·
+[CSV](evidence/2026-12-20T19-48-53-248Z-mkv-hevc-mov-summary.csv) ·
+[JSON](evidence/2026-12-20T19-48-53-248Z-mkv-hevc-mov-summary.json) ·
+[Track names](evidence/2026-12-20T19-51-49-009Z-hevc-mov-names.json).
+The original 2,958,573,265 B MKV was not uploaded or copied. Chrome
+159 wrote 2,962,296,028 B, checked in place. 13.671 s worker, 127/127
+active readings and 170.270 MiB peak above stable blank. The earlier
+clock-only writer took 29.848 s but failed the forced flag check; two
+single runs are not a controlled speedup estimate. Complete decoded
+5.1 PCM matched; all 296,160 frames decoded without duplicates or drops
+in 591.846 s. Video start restored to zero, both forced flags retained,
+5,058 samples skipped correctly and every packet compared. MOV stores
+the track titles as names, independently checked in both user-data atoms.
+Custom website tag absent. Subtitle and cover excluded. Zero forbidden
+requests. No conversions, user data or browser profiles saved as proof.
+
 2026-12-20 UTC **H.264/AAC MKV to MOV and 3GP** (headless Chrome
 159.0.8154.110; real stream-copy in Wasm, no native conversion).
 [Public writer](evidence/2026-12-20T18-53-19-022Z-mkv-iso-aac.json) ·

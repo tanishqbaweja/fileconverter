@@ -1,5 +1,41 @@
 # Remaining work audit
 
+2026-12-20 UTC M-03/P-08/T-07 — [full HEVC MOV passed](evidence/2026-12-20T19-48-53-248Z-mkv-hevc-mov.json)
+[comparison](evidence/2026-12-20T19-48-53-248Z-mkv-hevc-mov-summary.html) · [names](evidence/2026-12-20T19-51-49-009Z-hevc-mov-names.json).
+Headless Chrome 159, normal services, full original through production
+worker and real selected file handle via adapted directory picker.
+2,962,296,028 B, 13.671 s worker; full-tree peak 170.270 MiB above blank,
+127/127 valid active readings. AAC priming 5,058, decoded 5.1 PCM equal,
+all 289,221 AAC packets, all 296,160 video packets, 296,158 known DTS
+and all PTS preserved. Fresh complete 591.846 s independent decode:
+296,160 frames, no drops or duplicates. File title, creation second,
+both titles in name atoms and both forced/default flags confirmed.
+WEBSITE omitted, SubRip/PNG explicitly excluded. Native journal and
+identity-bound supplementary check replayed. Worker retired; all 41
+observed Chrome births gone; zero forbidden requests, storage usage 0,
+no output/profile left; test.mkv unchanged. Same-page repeats and
+recovery still required. Available virtual memory fell below the
+2 GiB launch precondition after this run.
+
+2026-12-20 UTC M-03 — [separate track-name check](evidence/2026-12-20T19-51-49-009Z-hevc-mov-names.json)
+on the completed 2,962,296,028-byte role-build MOV. Both Matroska
+stream titles match QuickTime track names byte-for-byte; 172 bytes
+of box headers and names inspected, two kind boxes, two matching
+forced flags. Do not mistake literal stream_tags.title absence for
+losing the values. Bind the supplementary result to the main job by
+physical identity, complete-output hash, original hash and validation
+interval before counting it. File title, creation second and codec
+configuration matched. The custom website tag did not round-trip.
+Full video validation still in progress; no release.
+
+2026-12-20 UTC M-03 — [role build 50671372852](https://github.com/tanishqbaweja/fileconverter/actions/runs/50671372852)
+succeeded, including mandatory H.264 Wasm and JS reproducibility checks.
+HEVC MOV changed muxer SHA and compiled Wasm, not glue, components, SDK,
+FFmpeg version, wrapper, link settings or memory limits. Unchanged
+rejection gate. Added separate comparison of title, track names,
+creation time and both default/forced dispositions without logging the
+source tag values. Both focused tests plus changed-file lint passed.
+
 2026-12-20 UTC M-03/P-08 — [first private HEVC MOV](evidence/2026-12-20T19-41-05-706Z-mkv-hevc-mov.json)
 **failed** structural validation: forced video disposition changed. No
 release. 2,962,295,924 B in 29.848 s worker, 175.586 MiB peak, 280/280

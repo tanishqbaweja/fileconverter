@@ -860,6 +860,46 @@ the video start from 0 to 83 ms, omitted the 5,058-sample AAC trim and changed
 the forced disposition. The picker and per-file worker now block this case.
 See the [MOV validation and memory results](evidence/2026-12-20-mkv-original-mov.html).
 
+The separate **private HEVC MOV** engine loads only Matroska demux,
+HEVC and AAC parsers and the QuickTime muxer. It uses the HEVC header
+reorder depth and a bounded packet prefix to reconstruct missing startup
+DTS. It carries AAC priming in the track edit list, preserves known
+timestamps, and copies packets without decoding video. A 24 MiB fixed
+unshared Wasm heap, 256 KiB input reads, one owned 1 MiB output slot and
+one in-flight write replace the older path. Input reads can overlap the
+write; flush, truncate and close must await it. Only the cancellation
+word is shared. A failed write must not become a completed save.
+
+The [first private pass](evidence/2026-12-20T19-41-05-706Z-mkv-hevc-mov.json)
+fixed both clocks but failed the track flag check. The replacement
+uses [QuickTime track user data](https://developer.apple.com/documentation/quicktime-file-format/track_atom/user-defined_data_atom)
+and the existing [FFmpeg track kind writer](https://github.com/FFmpeg/FFmpeg/blob/n8.1.2/libavformat/movenc.c#L3992)
+for role metadata. This is FFmpeg round-trip metadata, not a guarantee
+that QuickTime players enforce the Matroska forced flag. Track titles
+are stored as track names. The custom website field, encoder identity,
+SubRip track and PNG attachment are not preserved.
+
+The private writer is compiled separately (no published files
+replaced). To reproduce it, use the non-container
+[CPU recipe](.github/workflows/mkv-iso-clock.yml), which pins the SDK
+checkout, compiler version, FFmpeg tarball, parser changes, linker
+arguments and Wasm memory bounds. `scripts/build-mkv-iso-clock.mjs --hevc-mov`
+generates the HEVC-only package in CI-owned scratch. The Windows check
+verifies every downloaded binary against the recorded build and serves
+them from a separate, short-lived production build copy under `work`.
+A headless directory picker adapter supplies a real browser file handle
+in the test profile; no manual/external-drive picker coverage is implied.
+
+The original is never copied or truncated. For the first completed MOV
+of a new build, FFprobe compares the complete packet streams, codec
+configuration, disposition flags, language and duration. FFmpeg checks
+decoded audio against the known source PCM digest and independently
+decodes the full video to a null sink. It never creates the MOV. A new
+repeat may reuse that decode only on complete file hash and length
+identity, an unchanged engine, the original source and an independently
+checked serialized edit list. Memory, cleanup and privacy are checked
+separately on every job.
+
 ### Optional CPU-only Colab verification
 
 The [fixture generator](scripts/colab-mkv-fixture.py) runs in a fresh CPU

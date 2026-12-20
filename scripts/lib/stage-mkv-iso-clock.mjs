@@ -13,7 +13,7 @@ const prefix = "engines/remux-qualification/";
 
 export async function stageIsoClock(root, directory, hevc = false) {
   const [run, head, pin] = hevc
-    ? ["50670220650", "a978210333ca1e1ba0e2c868c6738e42d5793596", "ab3f5ce2f345a142599412315f5247b68ce2496d049d3c00b61b9caf03e739d1"]
+    ? ["50671372852", "6df8ded0766283431ca305d309d06b588bf1e58f", "978e4897dd09c9cd6b52c133135d56c046168cde2f9425ff9068afc749066c34"]
     : ["50666509528", "9c216322956d62adf597bc2a6aa931be7abd5860", "444d6d1dad6c74d298605f9f0ee393c6454388e13faa462e68832b07329abed6"];
   const cache = path.join(root, "work", (hevc ? "mkv-hevc-mov-" : "mkv-iso-clock-") + run);
   assert.equal(await realpath(cache), cache);

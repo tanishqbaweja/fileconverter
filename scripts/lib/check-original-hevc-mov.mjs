@@ -22,6 +22,24 @@ export function checkOriginalHevcMov(context) {
   });
 }
 
+// Keep source metadata private. Only record whether the represented
+// values agree, not original titles, dates or user-entered text.
+export function compareMovTags(source, out) {
+  const tag = (s, key) => Object.entries(s.tags ?? {}).find(([k]) => k.toLowerCase() === key)?.[1];
+  const same = (a, b, key) => tag(a, key) === undefined ? null : tag(a, key) === tag(b, key);
+  const seconds = f => Math.floor(Date.parse(tag(f, "creation_time")) / 1000);
+  return {
+    title: same(source.format, out.format, "title"),
+    creationTimeToSecond: seconds(source.format) === seconds(out.format),
+    website: same(source.format, out.format, "website"),
+    streamTitles: out.streams.map((s, i) => same(source.streams[i], s, "title")),
+    roles: out.streams.map((s, i) => ({
+      original: [source.streams[i].disposition.default, source.streams[i].disposition.forced],
+      written: [s.disposition.default, s.disposition.forced],
+    })),
+  };
+}
+
 async function validate(runtime, original, source, file, job) {
   const options = { cwd: runtime.directory, env: runtime.env, windowsHide: true,
     timeout: 600000, timeoutMs: 600000, maxBuffer: 1048576 };
@@ -34,6 +52,7 @@ async function validate(runtime, original, source, file, job) {
     "-show_data_hash", "sha256", "-of", "json", file]));
   const proof = job.validation = {
     brand: out.format.tags?.major_brand, seconds: Number(out.format.duration),
+    tags: compareMovTags(source, out),
     streams: out.streams.map(s => ({ codec: s.codec_name, start: s.start_time, duration: s.duration,
       language: s.tags?.language ?? null, configuration: s.extradata_hash, frameRate: s.r_frame_rate })),
   };
@@ -72,7 +91,7 @@ async function validate(runtime, original, source, file, job) {
     assert.equal(proof.timeline.tracks[1].edits[0].mediaTimeTicks, "5058");
   });
   console.log(JSON.stringify({ fullMovBytes: bytes, videoPackets: proof.video?.packets,
-    audioPackets: proof.audio?.packets, firstSkip: proof.audio?.initialSkipSamples, failures }));
+    audioPackets: proof.audio?.packets, firstSkip: proof.audio?.initialSkipSamples, tags: proof.tags, failures }));
   assert.deepEqual(failures, []);
   const hash = createHash("sha256");
   for await (const chunk of createReadStream(file, { highWaterMark: 262144 })) hash.update(chunk);
