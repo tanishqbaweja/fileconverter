@@ -34,7 +34,8 @@ test("corrected direct mode is explicit, private, and refuses remote and mismatc
   const guard = worker.indexOf("requireCorrectedDirectMkvQualification(message.correctedDirectMkv");
   assert.ok(guard > 0 && guard < worker.indexOf("destination = { writable: await openCorrectedDirectMkvOutput("));
   assert.ok(guard < worker.indexOf("destination = await openDestination("));
-  assert.match(worker, /if \(correctedDirectMkv\) destination\.writable\.maximumWriteBytes = maximumWriteBytes/);
+  assert.match(worker, /const singleSlotWriter = correctedDirectMkv \|\| hevcMov;/);
+  assert.match(worker, /if \(singleSlotWriter\) destination\.writable\.maximumWriteBytes = maximumWriteBytes/);
   assert.match(remux, /correctedDirectMkv\s*\? CORRECTED_DIRECT_MKV_CORE\.module/);
   assert.match(remux, /correctedDirectMkv\s*\? CORRECTED_DIRECT_MKV_CORE\.wasm/);
 });

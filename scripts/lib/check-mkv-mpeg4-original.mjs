@@ -178,12 +178,13 @@ export function checkOriginalMpeg4(context) {
   });
 }
 
-// Keep one observation/cleanup path for both original-file jobs. Only
+// Keep one observation/cleanup path for the original-file jobs. Only
 // the explicit destination contract and independent oracles differ.
 export async function checkOriginalVideo({ page, profile, runtime, report, samples, drain, original, journal }, policy) {
   const { name, profileId, quotaGiB, heapMiB, audioPlan, videoPlan, bind, validate } = policy;
+  const hevcMov = name === "test.mov" && profileId === "mkv-to-mov" && quotaGiB === 4 && heapMiB === 24;
   assert.ok((name === "test.mp4" && profileId === "mkv-to-mp4-mpeg4" && quotaGiB === 4 && heapMiB === 64) ||
-    (name === "test-flac.mkv" && profileId === "mkv-to-mkv-flac" && quotaGiB === 12 && heapMiB === 32));
+    (name === "test-flac.mkv" && profileId === "mkv-to-mkv-flac" && quotaGiB === 12 && heapMiB === 32) || hevcMov);
   const source = await probe(original, runtime);
   assertMkvProtectedSource(source);
   report.loaded = await settleTree(drain, samples);
@@ -226,7 +227,7 @@ export async function checkOriginalVideo({ page, profile, runtime, report, sampl
   workers[0].once("close", () => { job.workerClosedAt = Date.now(); });
   await drain();
   job.start = Date.now();
-  let nextProgress = 15000;
+  let nextProgress = hevcMov ? 3000 : 15000;
   try {
     await button.click({ timeout: 10000 });
     let state;
@@ -254,7 +255,7 @@ export async function checkOriginalVideo({ page, profile, runtime, report, sampl
           storage: await storage(), peakPrivateMiB: memory.incrementalPrivateMiB });
         console.log(JSON.stringify({ elapsed: Math.round(elapsed / 1000), seconds, bytes: job.metrics.outputBytes,
           peakMiB: memory.incrementalPrivateMiB, remainingSeconds: seconds > 0 ? Math.round(elapsed / 1000 * (mkvProtectedCopy.seconds / seconds - 1)) : null }));
-        nextProgress = elapsed + 60000;
+        nextProgress = elapsed + (hevcMov ? 5000 : 60000);
       }
     } while (!job.end);
     assert.equal(job.state, "complete", state.error ?? "Incomplete full video job");
@@ -265,8 +266,18 @@ export async function checkOriginalVideo({ page, profile, runtime, report, sampl
     assert.equal(m.activeWorkerCount, 1);
     assert.equal(m.sharedArrayBufferBytes, 4);
     assert.deepEqual([m.peakPendingOperations, m.queuedBytes, m.pendingOperations, m.peakWasmMemoryBytes], [1, 0, 0, heapMiB * MiB]);
-    for (const k of ["maxReadChunkBytes", "maxWriteChunkBytes", "peakQueuedBytes"])
-      assert.ok(m[k] > 0 && m[k] <= 262144);
+    assert.ok(m.maxReadChunkBytes > 0 && m.maxReadChunkBytes <= 262144);
+    for (const k of ["maxWriteChunkBytes", "peakQueuedBytes"])
+      assert.ok(m[k] > 0 && m[k] <= (hevcMov ? MiB : 262144));
+    if (hevcMov) {
+      const { strategy, pipeline, copiedBytes, borrowedBytes } = m.mkvOutputTransfer;
+      assert.equal(strategy, "copy");
+      assert.equal(borrowedBytes, 0);
+      assert.ok(pipeline.readsDuringWrite > 0 && pipeline.submitted > 0);
+      assert.equal(pipeline.submitted, pipeline.completed);
+      assert.equal(pipeline.completedBytes, copiedBytes);
+      assert.ok(copiedBytes >= m.outputBytes);
+    }
     const life = m.mkvInputLifecycle;
     assert.ok(life.opened && life.opened === life.released && !life.releaseFailures);
     assert.equal(m.audioInputTransport.explicitBufferAllocations, 1);

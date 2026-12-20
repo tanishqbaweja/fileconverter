@@ -1,5 +1,27 @@
 # Remaining work audit
 
+2026-12-20 UTC M-03/P-08 — [first private HEVC MOV](evidence/2026-12-20T19-41-05-706Z-mkv-hevc-mov.json)
+**failed** structural validation: forced video disposition changed. No
+release. 2,962,295,924 B in 29.848 s worker, 175.586 MiB peak, 280/280
+active samples, 37.461 MiB cleanup, 35 observed births gone. Both
+packet sequences exact, all 296,160 video PTS and 296,158 known DTS
+exact, 289,221 audio packets with 5,058 samples of priming. No decode
+credit. Original hash unchanged; no output, profile or forbidden request.
+FFmpeg 8.1.2 movenc.c only writes track kinds in MP4 mode. Reuse that
+track user-data writer in the separate HEVC MOV build. Verify both
+audio and video roles, not just the first error. FFmpeg metadata
+round-trip is not evidence of native QuickTime playback preferences.
+The H.264 CI build now also enforces the two-run binary hash pair.
+
+2026-12-20 UTC M-03 — [CPU build 50670220650](https://github.com/tanishqbaweja/fileconverter/actions/runs/50670220650)
+passed. HEVC MOV 756,516 B Wasm (142f55be…793c), HEVC and AAC
+parsers, Matroska demux and MOV mux, no decoder or encoder. Clean
+H.264 control rebuild matches all four prior files byte for byte.
+Private, local-only HEVC selection guarded in planner and worker.
+74 focused checks passed. TypeScript initially caught a route string
+in a boolean writer option; explicitly converted to boolean. Rebuilt
+production and TypeScript passed. Not a full-file result.
+
 2026-12-20 UTC M-03/P-08 — HEVC → MOV new strategy, NOT a retry
 of the failed public writer. Reuse the verified Matroska reader and
 SPS reorder metadata patches with bounded startup reconstruction and

@@ -3986,6 +3986,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
     const privateMkvMpeg4Aac = qualifyMkvMpeg4Aac(message.privateMkvMpeg4Aac, workerScope.location.hostname, profileId, message.destination.mode);
     const videoFlac = qualifyVideoFlac(workerScope.location.hostname, profileId, message.destination.mode);
     const privateIsoClock = requireIsoClock(message.privateIsoClock, workerScope.location.hostname, profileId, message.destination.mode);
+    const hevcMov = privateIsoClock === "hevc-mov";
     singleUseMpeg4Worker = privateMkvMpeg4Aac;
     const correctedDirectMkvInputWindow = requireCorrectedDirectMkvInputWindow(message.correctedDirectMkvInputWindow, correctedDirectMkv);
     const borrowedMkvWrites = requireCorrectedDirectMkvBorrowedWrites(message.correctedDirectMkvBorrowedWrites, correctedDirectMkv, correctedDirectMkvInputWindow);
@@ -4001,7 +4002,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
     if (profileId === "mkv-to-mov") {
       const { inspectMediaSource } = await import("../lib/media-source-inspection");
       const { mkvMovSourceProblem } = await import("../lib/media-conversion-plan");
-      const problem = mkvMovSourceProblem(await inspectMediaSource(file, "mkv"));
+      const problem = mkvMovSourceProblem(await inspectMediaSource(file, "mkv"), hevcMov);
       if (problem) throw new Error(problem);
     }
     if (isVpxJob) {
@@ -4059,10 +4060,11 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
       message.videoOptions,
     );
     emitProgress(jobId, "Worker started", metrics, startedAt, true);
-    if (correctedDirectMkv && message.destination.mode === "handle") {
+    const singleSlotWriter = correctedDirectMkv || hevcMov;
+    if (singleSlotWriter && message.destination.mode === "handle") {
       const { openCorrectedDirectMkvOutput } = await import("./mkv-corrected-direct-output");
       const transfer = metrics.mkvOutputTransfer = { strategy: borrowedMkvWrites ? "borrow" : "copy", copiedBytes: 0, borrowedBytes: 0,
-        ...(pipelineMkv ? { pipeline: { submitted: 0, completed: 0, completedBytes: 0, readsDuringWrite: 0, blockedHandoffs: 0 } } : {}) };
+        ...(pipelineMkv || hevcMov ? { pipeline: { submitted: 0, completed: 0, completedBytes: 0, readsDuringWrite: 0, blockedHandoffs: 0 } } : {}) };
       destination = { writable: await openCorrectedDirectMkvOutput(message.destination.handle, transfer) };
     } else if (message.destination.mode === "staged-handle") {
       destination = await openStagedDirectDestination(
@@ -4271,7 +4273,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
           : MAX_WRITE_CHUNK,
         // This JSPI encoder can suspend while the actual file stream writes.
         // It does not need a child worker, blocking Atomics or a shared payload.
-        privateIsoClock || videoFlac || privateMkvMpeg4Aac || profileId === "avi-to-flv" || profileId === "mkv-to-mp4" || profileId === "docx-to-html" || isTimedTextJob,
+        Boolean(privateIsoClock) || videoFlac || privateMkvMpeg4Aac || profileId === "avi-to-flv" || profileId === "mkv-to-mp4" || profileId === "docx-to-html" || isTimedTextJob,
       );
     }
     if (profileId === "svg-to-png") {
@@ -4287,7 +4289,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
         destination.writable,
         message.testFault,
       );
-      if (correctedDirectMkv) destination.writable.maximumWriteBytes = maximumWriteBytes;
+      if (singleSlotWriter) destination.writable.maximumWriteBytes = maximumWriteBytes;
     }
     emitProgress(jobId, "Destination opened", metrics, startedAt, true);
     if (

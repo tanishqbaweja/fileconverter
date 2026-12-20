@@ -6,7 +6,7 @@ import { copyFile, mkdir, readFile, realpath, writeFile } from "node:fs/promises
 import path from "node:path";
 import { promisify } from "node:util";
 import { h264StartupHeaderSha256 } from "../media/ffmpeg/mkv-h264-startup-candidate.mjs";
-import { isoMuxer, isoSource, checkBinary, checkComponents, heapBytes as h264HeapBytes, hevcHeapBytes } from "./lib/mkv-iso-clock-build.mjs";
+import { isoMuxer, isoSource, hevcMovRoles, checkBinary, checkComponents, heapBytes as h264HeapBytes, hevcHeapBytes } from "./lib/mkv-iso-clock-build.mjs";
 import { makeHevcKnownDtsParser } from "../media/ffmpeg/mkv-hevc-known-dts-candidate.mjs";
 import { makeHevcMatroskaHeaderParser } from "../media/ffmpeg/mkv-hevc-header-parser-candidate.mjs";
 
@@ -43,7 +43,8 @@ await run("tar", ["-xf", "ffmpeg.tar.xz"]);
 const text = file => readFile(path.join(root, "media/ffmpeg", file), "utf8");
 const master = await text("within_remux.c");
 const file = path.join(ff, "libavformat/movenc.c");
-const muxer = isoMuxer(await readFile(file), await text("patches/mov-fragmented-aac-exact-priming.patch"));
+const timedMuxer = isoMuxer(await readFile(file), await text("patches/mov-fragmented-aac-exact-priming.patch"));
+const muxer = hevc ? hevcMovRoles(timedMuxer) : timedMuxer;
 await writeFile(file, muxer);
 const header = await text("h264-startup-dts.h");
 assert.equal(sha(header), h264StartupHeaderSha256);
@@ -99,6 +100,11 @@ const files = {}, read = async name => {
 checkBinary(await read(stem + ".wasm"), (await read(stem + ".mjs")).toString(), hevc);
 await read("LICENSE.LGPLv2.1");
 checkComponents((await read("config_components.h")).toString(), hevc);
+if (!hevc) {
+  // Both 50666509528 and 50670220650 produced these exact bytes.
+  assert.equal(files[stem + ".wasm"].sha256, "cc145fe7cea1619c7af9bc4bf46764e6fea1e862839699961f75498926430151");
+  assert.equal(files[stem + ".mjs"].sha256, "32b042f6e4629a7ae178ac456a97fdf1a2cf365210957ea8098ae62a7000c127");
+}
 const proof = { head: process.env.GITHUB_SHA, run: process.env.GITHUB_RUN_ID, sdk, release, config, link, files, patches,
   wrapper: sha(wrapper), muxer: sha(muxer), header: sha(header), heapBytes, publicAcceptance: false };
 await writeFile(path.join(out, "build.json"), JSON.stringify(proof, null, 2) + "\n", { flag: "wx" });

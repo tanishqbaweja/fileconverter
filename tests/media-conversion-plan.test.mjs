@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { conversionProfiles, publicProfilesFor } from "../lib/capability-registry.ts";
-import { privateIsoClockPreview } from "../lib/mkv-iso-clock-qualification.ts";
+import { privateIsoClockPreview, privateHevcMovPreview, requireIsoClock } from "../lib/mkv-iso-clock-qualification.ts";
 import {
   initialMkvCopyProfile,
   initialMkvBatchProfile,
@@ -152,6 +152,24 @@ test("the MKV-to-MOV worker preflight rejects the failed codec even later in a b
     assert.deepEqual(planMediaConversion(profile("mkv-to-mpeg-ts"), source).blockingReasons, []);
   }
   assert.ok(mkvMovSourceProblem(null));
+});
+
+test("only the separate local HEVC MOV engine can plan the protected codec and retain AAC trim", () => {
+  const id = "mkv-to-mov", original = profile(id), candidate = privateHevcMovPreview(original);
+  const video = stream("video", "HEVC/H.265"), audio = { ...stream("audio", "AAC"), codecDelayNs: 105375000 };
+  const tracks = inspection([video, audio, stream("subtitle", "SubRip")]);
+  assert.equal(candidate.public, false);
+  assert.ok(planMediaConversion(original, tracks).blockingReasons.length);
+  assert.ok(planMediaConversion(privateIsoClockPreview(original), tracks).blockingReasons.length);
+  const plan = planMediaConversion(candidate, tracks);
+  assert.deepEqual(plan.blockingReasons, []);
+  assert.deepEqual(plan.streams.map(s => s.action), ["copy", "copy", "exclude"]);
+  assert.match(plan.streams[1].presentationNotes[0], /105\.375 ms/);
+  for (const invalid of [[video, stream("video", "H.264")], [video, stream("audio", "Opus")], [audio]])
+    assert.ok(planMediaConversion(candidate, inspection(invalid)).blockingReasons.length);
+  assert.equal(requireIsoClock("hevc-mov", "localhost", id, "handle"), "hevc-mov");
+  for (const args of [["localhost", "mkv-to-3gp", "handle"], ["localhost", id, "opfs-test"], ["example.org", id, "handle"]])
+    assert.throws(() => requireIsoClock("hevc-mov", ...args));
 });
 
 test("a file-specific rotation warning distinguishes dropped metadata from copied video", () => {

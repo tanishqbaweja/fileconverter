@@ -14,6 +14,22 @@ export function isoMuxer(base, patch) {
   return generated.replace(old, "const int exact_aac_priming = (mov->mode == MODE_MOV || mov->mode == MODE_3GP) &&");
 }
 
+// QuickTime supports a user-data atom per track. Carry FFmpeg's existing
+// role mapping in that atom, alongside the track title. This is metadata
+// interoperability, not a promise that a player enforces the source flag.
+// Never synthesize a role, change stream types or touch sample data.
+export function hevcMovRoles(muxer) {
+  assert.equal(sha(muxer), "424350fe672bb231f05dc6f619f286b82d6d1cca60dbeffcd33c1bdd65623619");
+  const old = "    if (mov->mode & MODE_MP4) {\n        if ((ret = mov_write_track_kinds(pb_buf, st)) < 0)\n            return ret;";
+  const replacement = "    if (mov->mode & (MODE_MP4|MODE_MOV)) {\n" +
+    "        if ((ret = mov_write_track_kinds(pb_buf, st)) < 0) {\n" +
+    "            ffio_free_dyn_buf(&pb_buf);\n            return ret;\n        }";
+  assert.equal(muxer.split(old).length, 2);
+  const result = muxer.replace(old, replacement);
+  assert.equal(result.replace(replacement, old), muxer);
+  return result;
+}
+
 export function isoSource(master, prefix, hevc = false) {
   assert.equal(sha(master), "ae501a2e7b435b246a1056959ae93b7e573f1548b1729171eec5b215e0683068");
   assert.equal(sha(prefix), h264StartupPrefixSha256);
