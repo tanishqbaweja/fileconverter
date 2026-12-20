@@ -3401,7 +3401,7 @@ async function runMediaRoute(
       profileId === "hevc-to-webm"
     ) {
       expect(state.metrics?.activeWorkerCount).toBe(
-        profileId === "hevc-to-webm" ? 5 : 9,
+        profileId === "h264-to-webm" ? 1 : profileId === "hevc-to-webm" ? 5 : 9,
       );
     } else if (
       profileId === "mkv-to-webm-vp9" ||
@@ -3417,7 +3417,7 @@ async function runMediaRoute(
       profileId === "hevc-to-webm-vp9"
     ) {
       expect(state.metrics?.activeWorkerCount).toBe(
-        profileId === "hevc-to-webm-vp9" ? 1 : 9,
+        profileId === "h264-to-webm-vp9" || profileId === "hevc-to-webm-vp9" ? 1 : 9,
       );
     } else if (
       profileId === "mkv-to-mp4-mpeg4" ||
@@ -3539,6 +3539,7 @@ async function validateH264WebmOutput(
 ): Promise<void> {
   const video = probe.streams.find((stream) => stream.codec_type === "video");
   expect(video?.width).toBe(640);
+  expect(video).toMatchObject({ r_frame_rate: "24/1", avg_frame_rate: "24/1", nb_read_frames: "96" });
   expect(video?.height).toBe(360);
   expect(probe.streams).toHaveLength(1);
   expect(probe.chapters ?? []).toEqual([]);
@@ -6911,8 +6912,8 @@ for (const route of [
       h264FixturePath,
       {
         expectedWarningFragments: ["normalizes variable frame timing"],
-        expectedDurationSeconds: 3.84,
-        durationToleranceSeconds: 0.1,
+        expectedDurationSeconds: 4,
+        durationToleranceSeconds: 0.000001,
         validate: validateH264WebmOutput,
       },
     );

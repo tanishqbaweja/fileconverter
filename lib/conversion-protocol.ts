@@ -141,7 +141,6 @@ export interface StartConversionMessage {
   correctedDirectMkvPipeline?: true;
   privateMkvMpeg4Aac?: true;
   privateIsoClock?: import("./mkv-iso-clock-qualification").PrivateIsoClock;
-  privateAvcWebm?: true;
   /** Coordinator-owned static code only; never caller-provided user data. */
   vpxCompiledCore?: VpxCompiledCore;
   /** Coordinator-owned immutable MPEG-2 code pair, never caller media/state. */

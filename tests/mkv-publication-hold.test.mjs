@@ -99,6 +99,17 @@ test("active evidence withholds MP4, adds SubRip, refreshes both ISO routes and 
   };
   assert.equal(clock.reportSha256, "15b9ab7801ccbfcb1872885dc58cb59a3f495ba3496c6ee65cd0e5bef41224f2");
   avc.repeatableEvidence = avc.maximumSizeEvidence = clock;
+  for (const [profileId, pin, peak] of [
+    ["h264-to-webm", "00c3ac817db463b178cf7c4272ff8c64caa631392724dc954f3460c6d221dd37", 173.01953125],
+    ["h264-to-webm-vp9", "8af59b3a93b91f733a792d6b8ece3374eb8adaec14046e662b28c0333bb42772", 208.05859375],
+  ]) {
+    const webm = profiles.find(p => p.profileId === profileId);
+    const report = "2026-12-20T23-33-50-124Z-" + profileId + "-stress.json";
+    assert.equal(sha(await readFile("evidence/" + report)), pin);
+    webm.repeatableEvidence = webm.maximumSizeEvidence = {
+      report, reportSha256: pin, runs: 3, sourceBytes: webm.maxTestedBytes, incrementalPrivateMiB: peak,
+    };
+  }
   profiles.sort((a,b) => a.profileId.localeCompare(b.profileId));
   assert.deepEqual(current, { ...before, profiles });
   assert.equal(before.profiles.length, 403); assert.equal(current.profiles.length, 403);

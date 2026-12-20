@@ -58,7 +58,8 @@ for (const engine of matrix) {
   report.engines.push({ id: engine.id, reproductionKind: engine.reproductionKind, output: engine.output, historicalCommit,
     files, removedHistoricalFiles: [...baseline.keys()], unchanged: files.every(file => file.sameHistoricalBytes) && baseline.size === 0 });
 }
-assert.equal(report.engines.length, 13);
+assert.equal(report.engines.length, 14);
+assert.equal(report.engines.filter(engine => engine.id === "avc-webm").length, 1);
 assert.equal(report.engines.filter(engine => engine.id === "mkv-iso").length, 1);
 report.summary = { publishedDirectories: report.engines.length,
   nativeSourceRecipes: report.engines.filter(engine => engine.reproductionKind === "native-source").length,

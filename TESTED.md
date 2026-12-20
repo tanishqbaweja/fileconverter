@@ -1,5 +1,18 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **Packaged raw H.264 → VP8 and VP9 WebM**.
+[VP8](evidence/2026-12-20T23-33-50-124Z-h264-to-webm-stress.json) · [VP9](evidence/2026-12-20T23-33-50-124Z-h264-to-webm-vp9-stress.json) · [Server-off](evidence/2026-12-20T23-30-10-965Z-avc-webm-offline.json) · [Frame caps](evidence/2026-12-20T23-32-03-833Z-avc-webm-caps.json) · [Release limit](evidence/2026-12-20T23-33-50-124Z-avc-webm-limit.json).
+Chrome 159.0.8154.110, Windows, headless, browser handle adapter, CPU only.
+All eight fresh saves passed. The 145,801,019-byte controls took
+14.880 s (VP8, 104.051 MiB) and 21.671 s (VP9, 140.531 MiB) in the
+worker. Both reproduced the complete per-codec verification below.
+The four short online/offline saves had identical respective outputs;
+highest full-tree delta 240.563 MiB. The 15 fps cap selected 60 frames;
+30 left all 96. No missing samples or forbidden requests. Outputs, profiles,
+generated inputs and processes removed. The two previous reports with
+incorrect 25 fps duration are superseded. No MKV or native picker claim.
+Replay: `node scripts/report-avc-webm-release.mjs --check`.
+
 2026-12-20 UTC **Private browser H.264 → WebM, 145,801,019 bytes**.
 [VP8/VP9 first repeats](evidence/2026-12-20T23-00-11-151Z-avc-webm-repeat-comparison.html) · [VP8 changed reader](evidence/2026-12-20T23-13-10-960Z-avc-webm-vp8-stress.json) · [Recovery graph](evidence/2026-12-20T23-16-24-561Z-avc-webm-recovery-comparison.html) · [CSV](evidence/2026-12-20T23-16-24-561Z-avc-webm-recovery-comparison.csv) · [JSON](evidence/2026-12-20T23-16-24-561Z-avc-webm-recovery-comparison.json) · [Independent rebuild](evidence/2026-12-20-avc-webm-rebuild.json).
 

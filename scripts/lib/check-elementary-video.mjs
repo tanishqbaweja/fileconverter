@@ -139,13 +139,15 @@ async function referenceWebmSave(report) {
     ["evidence/2026-12-20T22-53-51-790Z-avc-webm-vp9-stress.json", "a8ce8bbb02a04cff9ff065c1b536f93e26a3acff0ea9533295352cce8459fd07"];
   const { report: prior, samples } = await readAvcWebm(file, hash);
   assert.deepEqual([prior.failures, prior.jobs.length], [[], 3]);
-  assert.deepEqual(report.inputs, prior.inputs);
-  assert.deepEqual(report.staged.build, prior.staged.build);
+  // Historical qualification used the same binary under a different URL.
+  // Compare actual engine, source and decoder proof, not the changed UI.
+  for (const key of ["sha256", "decodedSha256", "clock", "expected"])
+    assert.deepEqual(report.inputs[0][key], prior.inputs[0][key]);
+  for (const key of ["wrapper", "files", "links", "config"])
+    assert.deepEqual(report.staged.build[key], prior.staged.build[key]);
   assert.deepEqual(report.browser, prior.browser);
   assert.notEqual(report.browserBirth.createdAt, prior.browserBirth.createdAt);
-  for (const key of ["app/converter/ConverterApp.tsx", "workers/media-remux.ts", "workers/conversion.worker.ts",
-    "lib/elementary-video-inspection.ts", "scripts/lib/avc-webm-validation.mjs"])
-    assert.equal(report.sourcePins[key], prior.sourcePins[key]);
+  assert.equal(report.sourcePins["scripts/lib/avc-webm-validation.mjs"], prior.sourcePins["scripts/lib/avc-webm-validation.mjs"]);
   for (let i = 0; i < 3; i++) {
     verifyAvcWebmJob(prior, samples, i);
     assert.deepEqual(prior.jobs[i].validation, prior.jobs[0].validation);
@@ -154,23 +156,24 @@ async function referenceWebmSave(report) {
   return prior.jobs[0].validation;
 }
 
-export async function checkElementaryVideo({ runtime, page, profile, report, samples, drain, baseURL }) {
+export async function checkElementaryVideo({ runtime, page, profile, report, samples, drain, baseURL, offline }) {
   report.loaded = await settleTree(drain, samples);
   report.jobs = [];
   const webm = report.avcWebm;
   const repeated = webm?.endsWith("-stress");
   const recovery = webm?.endsWith("-recovery");
   const reference = recovery ? await referenceWebmSave(report) : null;
-  const variants = webm === "matrix" ? ["default", "caps"] : [webm];
+  const variants = offline ? ["default", "default"] : webm === "matrix" ? ["default", "caps"] : [webm];
   const cases = webm ? variants.flatMap(mode =>
     (recovery || repeated ? Array(recovery ? 4 : 3).fill(mode.slice(0, 3)) : ["vp8", "vp9"]).map(codec => ({
       ...report.inputs[0], profileId: codec === "vp9" ? "h264-to-webm-vp9" : "h264-to-webm", container: "webm",
       variant: { codec, cap: mode === "caps" ? (codec === "vp8" ? 15 : 30) : 0, quality: mode === "caps" ? "higher" : "automatic" },
     }))) : report.inputs;
-  const actions = recovery ? ["cancel", "save", "reject", "save"] : report.avcRejectOnly ? ["reject", "save"] :
+  const actions = offline ? ["online", "online", "offline", "offline"] : recovery ? ["cancel", "save", "reject", "save"] : report.avcRejectOnly ? ["reject", "save"] :
     report.avcRecovery ? ["fresh", "cancel", "save", "reject", "save"] :
     Array(report.avcStress ? 3 : cases.length).fill("save");
   for (const [index, action] of actions.entries()) {
+    if (offline && index === 2) await offline.disconnect();
     const input = cases[report.avcStress ? 0 : index];
     if (action === "reject" || actions[index - 1] === "reject") {
       await page.goto(baseURL + (recovery ? avcWebmQuery : "/?test=1&directory=1") + (action === "reject" ? "&fault=write" : ""));
@@ -183,7 +186,8 @@ export async function checkElementaryVideo({ runtime, page, profile, report, sam
       await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
       await page.getByTestId("file-input").evaluate(el => { el.value = ""; });
     }
-    job.selection = await selectOwnedLocalBrowserFile(page, file, runtime.directory);
+    job.selection = await selectOwnedLocalBrowserFile(page, file, runtime.directory, offline?.picker);
+    if (action === "offline") await offline.checkPhase(input.variant.codec + " selected");
     if (report.avcStress || webm) await page.waitForFunction(() => window.__WITHIN_TEST__.getState().jobState === "idle");
     const panel = page.getByTestId("source-inspection");
     if (!await panel.evaluate(el => el.open)) await panel.locator("summary").click();
@@ -204,12 +208,13 @@ export async function checkElementaryVideo({ runtime, page, profile, report, sam
     const plan = page.getByTestId("media-conversion-plan");
     await plan.waitFor({ state: "visible" });
     job.plan = await plan.innerText();
-    if (input.clock && !webm) assert.match(job.plan, /constant 24 fps/);
+    if (input.clock) assert.match(job.plan, /constant 24 fps/);
     assert.ok(job.plan.includes(preview.codec) && job.plan.includes("Timestamps are reconstructed"));
     assert.match(job.plan, webm ? new RegExp("encoded as " + input.variant.codec, "i") :
       input.format === "hevc" ? /encoded as VP8.*reconstructed 25 fps/ : /copied/i);
     assert.ok(await page.getByTestId("convert-button").isEnabled());
     job.inspectionVerified = true;
+    if (action === "offline") await offline.checkPhase(input.variant.codec + " ready");
     await drain();
     job.start = Date.now();
     try {
@@ -240,6 +245,7 @@ export async function checkElementaryVideo({ runtime, page, profile, report, sam
         assert.deepEqual(report.forbiddenRequests, []);
         assert.ok(Date.now() - job.start < 90000);
       } while (!job.end);
+      if (action === "offline") await offline.checkPhase(input.variant.codec + " terminal");
       const m = job.metrics = final.metrics;
       if (action === "cancel" || action === "reject") {
         job.error = final.error;
@@ -272,7 +278,7 @@ export async function checkElementaryVideo({ runtime, page, profile, report, sam
         job.validation = await validate(runtime, binding.file, input, m, job);
         if (webm) {
           if (reference) assert.deepEqual(job.validation, reference);
-          const mode = "solo";
+          if (action === "offline") assert.deepEqual(job.validation, report.jobs[index - 2].validation);
           assert.equal(m.activeWorkerCount, 2);
           assert.ok(m.sharedArrayBufferBytes > 0 && m.sharedArrayBufferBytes < 1048576);
           if (input.variant.codec === "vp8") {
@@ -283,7 +289,7 @@ export async function checkElementaryVideo({ runtime, page, profile, report, sam
             assert.ok(life.opened && life.opened === life.released && !life.releaseFailures);
           }
           for (const ext of ["mjs", "wasm"])
-            assert.ok(report.engineRequests.includes("/engines/remux-qualification/within-avc-webm-" + mode + "." + ext));
+            assert.ok(report.engineRequests.includes("/engines/avc-webm/within-avc-webm-solo." + ext));
           assert.ok(m.peakWasmMemoryBytes > 0 && m.peakWasmMemoryBytes <= 96 * 1048576);
         }
         if (report.avcStress || repeated) assert.deepEqual(job.validation, report.jobs.find(item => item.state === "complete").validation);

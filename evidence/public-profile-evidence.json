@@ -2473,36 +2473,36 @@
       "profileId": "h264-to-webm",
       "maxTestedBytes": 145801019,
       "repeatableEvidence": {
-        "report": "2026-08-02T01-20-14-001Z-h264-to-webm-stress.json",
-        "reportSha256": "fd60c3da4981eac0a41b39088bbccdc9c8789645c6fd54a7a49c318df1011350",
+        "report": "2026-12-20T23-33-50-124Z-h264-to-webm-stress.json",
+        "reportSha256": "00c3ac817db463b178cf7c4272ff8c64caa631392724dc954f3460c6d221dd37",
         "runs": 3,
         "sourceBytes": 145801019,
-        "incrementalPrivateMiB": 239.73046875
+        "incrementalPrivateMiB": 173.01953125
       },
       "maximumSizeEvidence": {
-        "report": "2026-08-02T01-20-14-001Z-h264-to-webm-stress.json",
-        "reportSha256": "fd60c3da4981eac0a41b39088bbccdc9c8789645c6fd54a7a49c318df1011350",
+        "report": "2026-12-20T23-33-50-124Z-h264-to-webm-stress.json",
+        "reportSha256": "00c3ac817db463b178cf7c4272ff8c64caa631392724dc954f3460c6d221dd37",
         "runs": 3,
         "sourceBytes": 145801019,
-        "incrementalPrivateMiB": 239.73046875
+        "incrementalPrivateMiB": 173.01953125
       }
     },
     {
       "profileId": "h264-to-webm-vp9",
       "maxTestedBytes": 145801019,
       "repeatableEvidence": {
-        "report": "2026-08-02T01-22-25-229Z-h264-to-webm-vp9-stress.json",
-        "reportSha256": "a210b79d47955d442e79a7edbda86f65da436ba96e70842d885de5533c77d109",
+        "report": "2026-12-20T23-33-50-124Z-h264-to-webm-vp9-stress.json",
+        "reportSha256": "8af59b3a93b91f733a792d6b8ece3374eb8adaec14046e662b28c0333bb42772",
         "runs": 3,
         "sourceBytes": 145801019,
-        "incrementalPrivateMiB": 243.68359375
+        "incrementalPrivateMiB": 208.05859375
       },
       "maximumSizeEvidence": {
-        "report": "2026-08-02T01-22-25-229Z-h264-to-webm-vp9-stress.json",
-        "reportSha256": "a210b79d47955d442e79a7edbda86f65da436ba96e70842d885de5533c77d109",
+        "report": "2026-12-20T23-33-50-124Z-h264-to-webm-vp9-stress.json",
+        "reportSha256": "8af59b3a93b91f733a792d6b8ece3374eb8adaec14046e662b28c0333bb42772",
         "runs": 3,
         "sourceBytes": 145801019,
-        "incrementalPrivateMiB": 243.68359375
+        "incrementalPrivateMiB": 208.05859375
       }
     },
     {

@@ -14,6 +14,7 @@ import { privateHevcMovPreview, type PrivateIsoClock } from "../../lib/mkv-iso-c
 import { MKV_MPEG4_AAC_PROFILE, privateMkvMpeg4Preview } from "../../lib/mkv-mpeg4-aac-qualification";
 import { MKV_HEVC_ID, mkvHevcSizeProblem } from "../../lib/mkv-hevc-limit";
 import { MKV_WEBM_COPY_ID, mkvWebmCopyProblem } from "../../lib/mkv-webm-limit";
+import { avcWebmSizeProblem, isAvcWebm } from "../../lib/avc-webm";
 import { runMpeg2QualificationJob, validateMpeg2QualificationRequest, type Mpeg2QualificationResult } from "../../lib/mpeg2-qualification-job";
 import { isVpxDecoderProfile } from "../../lib/vpx-decoder-policy";
 import { runVpxQualificationJob, validateVpxQualificationRequest } from "../../lib/vpx-qualification-job";
@@ -152,7 +153,6 @@ interface ActiveBatch {
   correctedDirectMkvPipeline?: true;
   privateMkvMpeg4Aac?: true;
   privateIsoClock?: PrivateIsoClock;
-  privateAvcWebm?: true;
   runId: string;
   index: number;
   opfsNames: string[];
@@ -548,6 +548,8 @@ export function ConverterApp() {
   }, [inputFormat, testMode, inspections, mediaBatch]);
   const hevcSizeProblem = useMemo(() => inputFormat === "mkv"
     ? mkvHevcSizeProblem(batchFiles) : null, [inputFormat, batchFiles]);
+  const avcSizeProblem = useMemo(() => inputFormat === "h264"
+    ? avcWebmSizeProblem(batchFiles) : null, [inputFormat, batchFiles]);
   const webmCopyProblem = useMemo(() => inputFormat === "mkv"
     ? mkvWebmCopyProblem(batchFiles) : null, [inputFormat, batchFiles]);
   const subripTooLarge = inputFormat === "mkv" && !!file && file.size > MKV_SUBRIP_LIMIT;
@@ -559,8 +561,9 @@ export function ConverterApp() {
       !(subripTooLarge && profile.id === MKV_SUBRIP_ID) &&
       !(movProblem && profile.id === "mkv-to-mov") &&
       !(webmCopyProblem && profile.id === MKV_WEBM_COPY_ID) &&
+      !(avcSizeProblem && isAvcWebm(profile.id)) &&
       !(hevcSizeProblem && profile.id === MKV_HEVC_ID));
-  }, [availableProfiles, inputFormat, movProblem, hevcSizeProblem, webmCopyProblem, subripTooLarge, testMkvMpeg4Aac, testHevcMov]);
+  }, [availableProfiles, inputFormat, movProblem, hevcSizeProblem, avcSizeProblem, webmCopyProblem, subripTooLarge, testMkvMpeg4Aac, testHevcMov]);
   const requestedProfile = useMemo(() => {
     if (requestedRoute.id === null && inputFormat === "mkv" && mediaBatch && inspections)
       return initialMkvBatchProfile(profiles, inspections, batchFiles);
@@ -796,7 +799,6 @@ export function ConverterApp() {
         ...(batch.correctedDirectMkvPipeline ? { correctedDirectMkvPipeline: true } : {}),
         ...(batch.privateMkvMpeg4Aac ? { privateMkvMpeg4Aac: true } : {}),
         ...(batch.privateIsoClock ? { privateIsoClock: batch.privateIsoClock } : {}),
-        ...(batch.privateAvcWebm ? { privateAvcWebm: true } : {}),
         cancellationBuffer,
         testFault: batch.testFault,
       };
@@ -1386,8 +1388,6 @@ export function ConverterApp() {
       ...(testMkvPipeline && selectedProfile.id === CORRECTED_DIRECT_MKV_PROFILE ? { correctedDirectMkvPipeline: true } : {}),
       ...(testMkvMpeg4Aac && selectedProfile.id === MKV_MPEG4_AAC_PROFILE ? { privateMkvMpeg4Aac: true } : {}),
       ...(testHevcMov && selectedProfile.id === "mkv-to-mov" ? { privateIsoClock: "hevc-mov" as const } : {}),
-      ...(testDirectoryMode && new URLSearchParams(window.location.search).get("avc-webm") === "1" &&
-        ["h264-to-webm", "h264-to-webm-vp9"].includes(selectedProfile.id) ? { privateAvcWebm: true as const } : {}),
       outputNames: batchOutputNames(files, selectedProfile),
       destinationHandle,
       destinationDirectoryHandle: testDirectoryMode || (testMode && selectedProfile.id === MPEG2_JOB_PROFILE)
@@ -2023,6 +2023,9 @@ export function ConverterApp() {
           ) : null}
           {file && webmCopyProblem ? (
             <p className="warning" role="status" data-testid="mkv-webm-size-limit">{webmCopyProblem}</p>
+          ) : null}
+          {file && avcSizeProblem ? (
+            <p className="warning" role="status" data-testid="avc-webm-size-limit">{avcSizeProblem}</p>
           ) : null}
           {file && hevcSizeProblem ? (
             <p className="warning" role="status" data-testid="mkv-hevc-size-limit">{hevcSizeProblem}</p>

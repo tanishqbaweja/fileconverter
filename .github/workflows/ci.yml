@@ -27,6 +27,7 @@ on:
           - reproduce-only
           - ffmpeg-remux
           - mkv-iso
+          - avc-webm
           - bzip2
           - xz
           - xz-decoder

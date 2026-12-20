@@ -300,9 +300,12 @@ export async function inspectElementaryVideo(file: Blob, format: Format): Promis
   };
   if (format === "h264") {
     stream.avcCopyFrameRate = null;
+    stream.avcEncoderFrameRate = null;
     for (const unit of units(bytes)) {
       if ((unit[0] & 0x9f) !== 7) continue;
       try {
+        const encoding = avcClock(unit.subarray(1), false);
+        if (encoding) stream.avcEncoderFrameRate = encoding.scale / encoding.ticks;
         const clock = avcCopyClock(unit.subarray(1));
         if (clock) stream.avcCopyFrameRate = clock.scale / clock.ticks;
       } catch { /* Incomplete VUI: keep the clock unavailable. */ }

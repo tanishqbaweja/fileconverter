@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "engine": "avc-webm",
+  "profiles": [
+    "h264-to-webm",
+    "h264-to-webm-vp9"
+  ],
+  "emscripten": "6.0.4",
+  "emsdkCommit": "224ec5f9f2f72f09f9ce0e26d66bae7dbd8b692f",
+  "recipe": "media/ffmpeg/reproduce-avc-webm.sh",
+  "wrapperRecipe": "scripts/lib/avc-webm-build.mjs",
+  "sources": [
+    {
+      "url": "https://ffmpeg.org/releases/ffmpeg-8.1.2.tar.xz",
+      "sha256": "464beb5e7bf0c311e68b45ae2f04e9cc2af88851abb4082231742a74d97b524c",
+      "license": "LICENSE.ffmpeg"
+    },
+    {
+      "url": "https://codeload.github.com/webmproject/libvpx/tar.gz/refs/tags/v1.16.0",
+      "sha256": "7a479a3c66b9f5d5542a4c6a1b7d3768a983b1e5c14c60a9396edc9b649e015c",
+      "license": "LICENSE.libvpx",
+      "patents": "PATENTS.libvpx"
+    }
+  ],
+  "shared": false,
+  "initialBytes": 33554432,
+  "maximumBytes": 100663296,
+  "growthStep": 8388608,
+  "threads": 1,
+  "wrapper": "3bcf279d70d9a71895b8b9d78a2be529c18554ae07f9b271faf3d7ad0dbb62bc",
+  "vpxRecipe": "aa1d4aab7fc2b6bbdd2852f4167ec25f48392cc84e2fb046fb9ee6b204f9bc50",
+  "config": [
+    "--cc=emcc",
+    "--cxx=em++",
+    "--ar=emar",
+    "--ranlib=emranlib",
+    "--nm=emnm",
+    "--arch=wasm",
+    "--target-os=none",
+    "--enable-cross-compile",
+    "--disable-everything",
+    "--disable-autodetect",
+    "--disable-programs",
+    "--disable-doc",
+    "--disable-debug",
+    "--disable-network",
+    "--disable-devices",
+    "--disable-avdevice",
+    "--disable-avfilter",
+    "--disable-asm",
+    "--disable-runtime-cpudetect",
+    "--disable-iconv",
+    "--disable-zlib",
+    "--disable-bzlib",
+    "--disable-lzma",
+    "--pkg-config=/usr/bin/pkg-config",
+    "--pkg-config-flags=--static",
+    "--enable-libvpx",
+    "--disable-pthreads",
+    "--disable-w32threads",
+    "--disable-os2threads",
+    "--enable-avformat",
+    "--enable-avcodec",
+    "--enable-avutil",
+    "--enable-swscale",
+    "--enable-swresample",
+    "--enable-demuxer=h264",
+    "--enable-parser=h264",
+    "--enable-decoder=h264",
+    "--enable-encoder=libvpx_vp8,libvpx_vp9",
+    "--enable-muxer=webm",
+    "--enable-bsf=extract_extradata,vp9_superframe",
+    "--extra-cflags=-O3 -fno-math-errno -msimd128 -I$PREFIX/include",
+    "--extra-ldflags=-O3 -L$PREFIX/lib"
+  ],
+  "links": {
+    "solo": [
+      "specialist.c",
+      "-I.",
+      "-DWITHIN_VIDEO_THREADS=1",
+      "libavformat/libavformat.a",
+      "libavcodec/libavcodec.a",
+      "libswresample/libswresample.a",
+      "libswscale/libswscale.a",
+      "libavutil/libavutil.a",
+      "../install/lib/libvpx.a",
+      "-O3",
+      "-flto",
+      "-msimd128",
+      "-sJSPI=1",
+      "-sJSPI_EXPORTS=[\"within_remux\"]",
+      "-sIMPORTED_MEMORY=1",
+      "-sALLOW_MEMORY_GROWTH=1",
+      "-sINITIAL_MEMORY=33554432",
+      "-sMAXIMUM_MEMORY=100663296",
+      "-sMEMORY_GROWTH_LINEAR_STEP=8388608",
+      "-sSTACK_SIZE=1048576",
+      "-sMALLOC=emmalloc",
+      "-sMODULARIZE=1",
+      "-sEXPORT_ES6=1",
+      "-sENVIRONMENT=worker",
+      "-sFILESYSTEM=0",
+      "-sASSERTIONS=0",
+      "-sWASM_BIGINT=1",
+      "-sEXPORTED_FUNCTIONS=[\"_within_remux\"]",
+      "-sEXPORTED_RUNTIME_METHODS=[\"ccall\"]",
+      "-sJSPI_IMPORTS=[\"within_input_read\",\"within_output_write\",\"within_output_truncate\",\"within_output_flush\",\"within_output_rotate\"]",
+      "-Wl,--no-entry",
+      "-o",
+      "../package/within-avc-webm-solo.mjs"
+    ]
+  },
+  "files": {
+    "within-avc-webm-solo.wasm": {
+      "bytes": 3728165,
+      "sha256": "f1277013971f44916d93bb52613aab70b385dd9484325d1231883f9cd53c8ca7"
+    },
+    "within-avc-webm-solo.mjs": {
+      "bytes": 26689,
+      "sha256": "2b4315e3b98122ada94b738430c49daadea7bba96bfc94550c1e44cae8898e1f"
+    },
+    "LICENSE.libvpx": {
+      "bytes": 1537,
+      "sha256": "8267348d5af1262c11d1a08de2f5afc77457755f1ac658627dd9acf71011d615"
+    },
+    "PATENTS.libvpx": {
+      "bytes": 1436,
+      "sha256": "cc3273e0694ea5896145e0677699b53471b03ea43021ddc50e7923fbb9f5023c"
+    },
+    "LICENSE.ffmpeg": {
+      "bytes": 26517,
+      "sha256": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30"
+    },
+    "config_components.h": {
+      "bytes": 75831,
+      "sha256": "cf87bb1adc6284b0a71556d3da9e0e9ef7111be12bc0158352e6014fedf22d9c"
+    }
+  }
+}

@@ -3,10 +3,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { sha, ffPin, vpxPin } from "./avc-webm-build.mjs";
+import { releaseManifest } from "./stage-avc-webm.mjs";
 import { summarizeProtectedWindow } from "./mkv-protected-repeat-contract.mjs";
 
 export async function readAvcWebm(file, pin) {
-  assert.match(file, /^evidence\/\d{4}-\d\d-\d\dT[\d-]+Z-avc-webm-(?:default|caps|matrix|vp[89]-(?:stress|recovery))\.json$/);
+  assert.match(file, /^evidence\/\d{4}-\d\d-\d\dT[\d-]+Z-avc-webm-(?:default|caps|matrix|offline|limit|vp[89]-(?:stress|recovery))\.json$/);
   const data = await readFile(new URL("../../" + file, import.meta.url));
   assert.equal(sha(data), pin, file);
   const r = JSON.parse(data);
@@ -18,7 +19,7 @@ export async function readAvcWebm(file, pin) {
 
 export function verifyAvcWebmJob(r, samples, index) {
   const source = r.inputs[0], j = r.jobs[index], m = j.metrics, variant = j.variant;
-  const large = /-(?:stress|recovery)$/.test(r.avcWebm);
+  const large = r.avcWebm === "limit" || /-(?:stress|recovery)$/.test(r.avcWebm);
   assert.ok(r.blank.stable && r.loaded.stable && r.ownedRuntimeRemoved && r.birthCleanup.allObservedBirthsAbsent);
   assert.deepEqual([r.pageErrors, r.forbiddenRequests], [[], []]);
   assert.ok(r.headless && r.windowsHide && !r.wholeGoalComplete && !r.publicEngineReplacement);
@@ -31,10 +32,17 @@ export function verifyAvcWebmJob(r, samples, index) {
   assert.equal(j.selection.contentPayloadsSent, 0);
   const build = r.staged.build;
   const mode = Object.hasOwn(build.links, "solo") ? "solo" : variant.quality === "higher" ? "quality" : "fast";
-  assert.deepEqual([build.ffPin, build.vpxPin, build.publicAcceptance], [ffPin, vpxPin, false]);
+  const released = r.staged.directReleaseAssets === true;
+  if (released) {
+    assert.equal(r.staged.manifestSha256, releaseManifest);
+    assert.equal(sha(JSON.stringify(build, null, 2) + "\n"), releaseManifest);
+    assert.deepEqual(build.sources.map(source => source.sha256), [ffPin, vpxPin]);
+    assert.equal(r.sourcePins["public/engines/avc-webm/build-manifest.json"], releaseManifest);
+    assert.match(j.plan, /constant 24 fps/);
+  } else assert.deepEqual([build.ffPin, build.vpxPin, build.publicAcceptance], [ffPin, vpxPin, false]);
   for (const ext of ["mjs", "wasm"]) {
     const name = "within-avc-webm-" + mode + "." + ext;
-    const relative = "engines/remux-qualification/" + name;
+    const relative = (released ? "engines/avc-webm/" : "engines/remux-qualification/") + name;
     const asset = r.served.find(item => item.relative === relative);
     assert.ok(asset.securityHeadersVerified && r.engineRequests.includes("/" + relative));
     assert.equal(asset.sha256, build.files[name].sha256);

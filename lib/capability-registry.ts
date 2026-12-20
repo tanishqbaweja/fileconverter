@@ -1,3 +1,4 @@
+import { AVC_WEBM_LIMIT } from "./avc-webm.ts";
 import { VIDEO_FLAC_INPUTS } from "./video-flac-qualification.ts";
 import { isTimedTextQualification, MKV_SUBRIP_ID, MKV_SUBRIP_LIMIT, TIMED_TEXT_QUALIFICATION_INPUTS } from "./timed-text-qualification.ts";
 
@@ -1125,8 +1126,8 @@ function containerWmaOutputProfile(
 
 const h264ElementaryEvidence = {
   "h264-to-mp4": 145_801_019,
-  "h264-to-webm": 145_801_019,
-  "h264-to-webm-vp9": 145_801_019,
+  "h264-to-webm": AVC_WEBM_LIMIT,
+  "h264-to-webm-vp9": AVC_WEBM_LIMIT,
   "mkv-to-h264": 146_855_294,
   "mp4-to-h264": 146_854_557,
   "mov-to-h264": 146_854_612,
@@ -1150,6 +1151,7 @@ function h264InputProfile(
     route: webm ? "re-encode" : "stream-copy",
     browserRequirements: [
       "WebAssembly",
+      ...(webm ? ["WebAssembly JSPI", "Web Workers", "BYOB byte streams"] : []),
       "SharedArrayBuffer",
       "cross-origin isolation",
       "File System Access",
@@ -1159,7 +1161,7 @@ function h264InputProfile(
     metadataLimitations: [
       "The input is a single Annex B H.264 elementary video stream with no audio, subtitles, chapters, attachments, or general container metadata.",
       webm
-        ? "Frame timestamps are reconstructed by the video encoder, not copied from a container."
+        ? "WebM reconstructs constant timing from the first progressive H.264 sequence clock. Variable timing and clock changes cannot be recovered. A lower frame-rate cap drops pictures."
         : "MP4 reconstructs a constant rate from one progressive H.264 sequence clock. Variable timing, clock changes and reordered pictures are not supported.",
       webm
         ? "Compatible aspect-ratio and color descriptors are copied where WebM can represent them."
@@ -1167,7 +1169,7 @@ function h264InputProfile(
     ],
     fidelityLimitations: webm
       ? [
-          `H.264 video is decoded, downscaled to at most 640 pixels wide, and encoded as lossy ${codec} at 600 kbit/s${output === "webm-vp9" ? " in realtime mode" : ""} with no lookahead.`,
+          `H.264 is decoded and re-encoded as lossy ${codec} by default. The default width limit is 640 pixels without upscaling and the default target is 600 kbit/s. Both are adjustable.`,
         ]
       : [],
     maxTestedBytes: evidence,

@@ -62,6 +62,7 @@ import { runOdfConversion } from "./odf-conversion";
 import { runPptxToText } from "./pptx-conversion";
 import { runXlsxToCsv } from "./xlsx-conversion";
 import { runMediaRemux } from "./media-remux";
+import { avcWebmSizeProblem, isAvcWebm } from "../lib/avc-webm";
 import {
   runTarToSevenZip,
   runSevenZipToTar,
@@ -3986,15 +3987,14 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
     const privateMkvMpeg4Aac = qualifyMkvMpeg4Aac(message.privateMkvMpeg4Aac, workerScope.location.hostname, profileId, message.destination.mode);
     const videoFlac = qualifyVideoFlac(workerScope.location.hostname, profileId, message.destination.mode);
     const privateIsoClock = requireIsoClock(message.privateIsoClock, workerScope.location.hostname, profileId, message.destination.mode);
-    const privateAvcWebm = message.privateAvcWebm === true;
-    if (message.privateAvcWebm !== undefined && (!privateAvcWebm || message.destination.mode !== "handle" ||
-        !["localhost", "127.0.0.1", "[::1]"].includes(workerScope.location.hostname) ||
-        !["h264-to-webm", "h264-to-webm-vp9"].includes(profileId)))
-      throw new Error("AVC clock qualification requires a local direct H.264 to WebM job.");
     const hevcMov = privateIsoClock === "hevc-mov";
-    if (privateAvcWebm && (typeof WebAssembly !== "object" || typeof Reflect.get(WebAssembly, "Suspending") !== "function" ||
-        typeof Reflect.get(WebAssembly, "promising") !== "function"))
-      throw new Error("The unshared AVC clock encoder requires WebAssembly JSPI.");
+    if (isAvcWebm(profileId)) {
+      const problem = avcWebmSizeProblem([file]);
+      if (problem) throw new Error(problem);
+      if (typeof WebAssembly !== "object" || typeof Reflect.get(WebAssembly, "Suspending") !== "function" ||
+          typeof Reflect.get(WebAssembly, "promising") !== "function")
+        throw new Error("Raw H.264 to WebM requires WebAssembly JSPI. Update your browser before saving.");
+    }
     const isoClock = isMkvIsoCopy(profileId);
     if (isoClock && (typeof WebAssembly !== "object" || typeof Reflect.get(WebAssembly, "Suspending") !== "function" ||
         typeof Reflect.get(WebAssembly, "promising") !== "function"))
@@ -5104,7 +5104,6 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
         correctedDirectMkvInputWindow,
         privateMkvMpeg4Aac,
         privateIsoClock,
-        privateAvcWebm,
         lowMemoryVideoCore:
           profileId === "hevc-to-webm",
         singleThreadVideoCore: profileId === "hevc-to-webm-vp9",

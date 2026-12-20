@@ -10,6 +10,7 @@ const ffmpeg = memory(512, 1536, true, true);
 // Updating a tool's declaration or adding a module requires explicit review.
 export const releaseWasmMemoryContract = Object.freeze({
   "engines/archive7z/within-archive7z.wasm": memory(896),
+  "engines/avc-webm/within-avc-webm-solo.wasm": memory(512, 1536, true, false),
   "engines/avif/within-avif.wasm": memory(640),
   "engines/avif-encoder/within-avif-animation-encoder.wasm": memory(1408),
   "engines/avif-encoder/within-avif-encoder.wasm": memory(1280),

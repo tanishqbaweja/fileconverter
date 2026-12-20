@@ -29,7 +29,7 @@ test("both actual AVIO input adapters observe the real destination buffer before
   assert.match(worker, /readSync: synchronousInputReader[\s\S]*?observeNativeInputMemory[\s\S]*?recordRead/);
   assert.match(worker, /async read\(offset, destination\)[\s\S]*?observeNativeInputMemory[\s\S]*?recordRead/);
   assert.equal(worker.split("nativeInputBackingIsShared = observeNativeInputMemory").length - 1, 2);
-  assert.match(worker, /const sharedHeap = !webCodecsVp9Core && \(!\(privateAvcWebm \|\| isoClock \|\| videoFlac \|\| correctedDirectMkv \|\| privateMkvMpeg4Aac\) \|\| nativeInputBackingIsShared === true\);\s*metrics.sharedArrayBufferBytes =\s*\(sharedHeap \? progress.wasmMemoryBytes : 0\) \+ writerSharedBytes \+ cancellationSharedBytes;/);
+  assert.match(worker, /const sharedHeap = !webCodecsVp9Core && \(!\(avcWebmInput \|\| isoClock \|\| videoFlac \|\| correctedDirectMkv \|\| privateMkvMpeg4Aac\) \|\| nativeInputBackingIsShared === true\);\s*metrics.sharedArrayBufferBytes =\s*\(sharedHeap \? progress.wasmMemoryBytes : 0\) \+ writerSharedBytes \+ cancellationSharedBytes;/);
   assert.match(worker, /metrics.maxWriteChunkBytes = Math.max\(metrics.maxWriteChunkBytes, source.byteLength\);\s*let completed: boolean;[\s\S]*?writable.writeSync/);
   assert.doesNotMatch(source, /new (?:Uint8Array|ArrayBuffer|SharedArrayBuffer)|33554432|\.slice\(/);
 });

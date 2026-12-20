@@ -1,3 +1,4 @@
+import { AVC_WEBM_BASE, isAvcWebm } from "../lib/avc-webm";
 import type { ConversionMetrics, WorkerResponse } from "../lib/conversion-protocol";
 import {
   audioCodecCode,
@@ -121,7 +122,6 @@ export interface MediaRemuxOptions {
   correctedDirectMkvInputWindow?: boolean;
   privateMkvMpeg4Aac?: boolean;
   privateIsoClock?: PrivateIsoClock | false;
-  privateAvcWebm?: boolean;
   jobId: string;
   metrics: ConversionMetrics;
   startedAt: number;
@@ -167,7 +167,6 @@ export async function runMediaRemux({
   correctedDirectMkvInputWindow = false,
   privateMkvMpeg4Aac = false,
   privateIsoClock = false,
-  privateAvcWebm = false,
   jobId,
   metrics,
   startedAt,
@@ -188,6 +187,7 @@ export async function runMediaRemux({
   const videoFlac = isVideoFlac(profileId);
   const hevcMov = privateIsoClock === "hevc-mov";
   const isoClock = isMkvIsoCopy(profileId);
+  const avcWebmInput = isAvcWebm(profileId);
   if (hevcMov && (profileId !== "mkv-to-mov" || !metrics.mkvOutputTransfer?.pipeline ||
       writable.maximumWriteBytes !== CORRECTED_DIRECT_MKV_WRITE_BYTES || writable.requiresOwnedWriteBuffer))
     throw new Error("HEVC MOV requires the direct single-slot writer.");
@@ -233,11 +233,10 @@ export async function runMediaRemux({
       remuxProfile === 7 ||
       remuxProfile === 10 ||
       remuxProfile === 11);
-  if (privateAvcWebm && (!["h264-to-webm", "h264-to-webm-vp9"].includes(profileId) ||
-      (remuxProfile !== 5 && remuxProfile !== 10) || singleThreadVideoCore || lowMemoryVideoCore ||
+  if (avcWebmInput && ((remuxProfile !== 5 && remuxProfile !== 10) || singleThreadVideoCore || lowMemoryVideoCore ||
       webCodecsVp9Core || vpxDecoderCore || mpeg2SplitCore || aiffSpecialistCore))
     throw new Error("Incompatible AVC clock engine selection.");
-  const avcWebm = privateAvcWebm ? "/engines/remux-qualification/within-avc-webm-solo" : null;
+  const avcWebm = avcWebmInput ? AVC_WEBM_BASE : null;
   const phase = videoFlac ? "Copying video and encoding FLAC audio" :
     webCodecsVp9Core
       ? "Encoding VP9 WebM (private WebCodecs encoder)"
@@ -338,7 +337,7 @@ export async function runMediaRemux({
   // With an unshared JSPI heap, the synchronous adapter still allocates a
   // FileReaderSync ArrayBuffer for every AVIO slice. Reuse a single BYOB
   // allocation and explicitly release each reader at seek or terminal exit.
-  const avcByob = privateAvcWebm && remuxProfile === 5;
+  const avcByob = avcWebmInput && remuxProfile === 5;
   if (privateMkvMpeg4Aac && (profileId !== MKV_MPEG4_AAC_PROFILE || remuxProfile !== 4 || correctedDirectMkv ||
       vpxDecoderCore || webCodecsVp9Core || aiffSpecialistCore || mpeg2SplitCore || singleThreadVideoCore || lowMemoryVideoCore))
     throw new Error("The private MKV MPEG-4 + AAC core cannot substitute for another profile.");
@@ -391,7 +390,7 @@ export async function runMediaRemux({
       ? null
       : synchronousFileReader;
   const threadedWorkerPoolSize =
-    privateAvcWebm || isoClock || videoFlac || privateMkvMpeg4Aac || webCodecsVp9Core || vpxDecoderCore || useSingleThreadVideoCore
+    avcWebmInput || isoClock || videoFlac || privateMkvMpeg4Aac || webCodecsVp9Core || vpxDecoderCore || useSingleThreadVideoCore
       ? 0
       : useWebmQualityCore
       ? WEBM_QUALITY_WORKER_POOL_SIZE
@@ -750,7 +749,7 @@ export async function runMediaRemux({
       if (progress.mpeg2EncoderSettings) metrics.mpeg2EncoderSettings = { ...progress.mpeg2EncoderSettings };
       // Only the AVIO view tells us whether this private Wasm backing is
       // shared. The progress callback supplies a byte count, not its type.
-      const sharedHeap = !webCodecsVp9Core && (!(privateAvcWebm || isoClock || videoFlac || correctedDirectMkv || privateMkvMpeg4Aac) || nativeInputBackingIsShared === true);
+      const sharedHeap = !webCodecsVp9Core && (!(avcWebmInput || isoClock || videoFlac || correctedDirectMkv || privateMkvMpeg4Aac) || nativeInputBackingIsShared === true);
       metrics.sharedArrayBufferBytes =
         (sharedHeap ? progress.wasmMemoryBytes : 0) + writerSharedBytes + cancellationSharedBytes;
       metrics.peakWasmMemoryBytes = Math.max(

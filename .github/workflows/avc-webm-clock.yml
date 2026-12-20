@@ -1,4 +1,4 @@
-name: Build CPU AVC to WebM clock candidate
+name: Reproduce CPU AVC to WebM engine
 
 on:
   push:
@@ -8,6 +8,9 @@ on:
       - "scripts/build-avc-webm.mjs"
       - "scripts/lib/avc-webm-build.mjs"
       - "scripts/verify-avc-webm-rebuild.mjs"
+      - "scripts/package-avc-webm.mjs"
+      - "media/ffmpeg/reproduce-avc-webm.sh"
+      - "public/engines/avc-webm/**"
 
 permissions:
   contents: read
@@ -50,13 +53,10 @@ jobs:
           git diff --exit-code HEAD -- public lib media
       - name: Compare all six rebuilt files with the verified single-thread browser package
         run: node scripts/verify-avc-webm-rebuild.mjs
-      - name: Retain private engine and build proof only
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: private-avc-webm-${{ github.run_id }}
-          path: ${{ env.TMPDIR }}/avc-webm/package/
-          if-no-files-found: error
-          retention-days: 1
+      - name: Verify rebuilt package against every committed release blob
+        run: |
+          node scripts/package-avc-webm.mjs --ci-output
+          node scripts/verify-engine-artifacts.mjs "$GITHUB_SHA" avc-webm rebuilt
       - name: Remove owned SDK, compiled files and candidate package
         if: always()
         env:

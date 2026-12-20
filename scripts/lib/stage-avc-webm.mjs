@@ -1,55 +1,31 @@
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import { promisify } from "node:util";
-import { unzipSync } from "fflate";
-import { copyPrivateMkvSite, verifyStaticAsset } from "./mkv-static-package.mjs";
-import { avcWebmSource, checkAvcWebmBinary, checkAvcWebmComponents, ffPin, vpxPin, sha, modes } from "./avc-webm-build.mjs";
+import { verifyStaticAsset } from "./mkv-static-package.mjs";
+import { avcWebmSource, checkAvcWebmBinary, checkAvcWebmComponents, ffPin, vpxPin, sha } from "./avc-webm-build.mjs";
 
-export const avcWebmQuery = "/?test=1&directory=1&avc-webm=1";
-const run = "50690598918", head = "bb4413d7026ae28078bce301b644cd00cf0442d4";
-const prefix = "engines/remux-qualification/";
-const assets = Object.keys(modes).flatMap(mode =>
-  ["mjs", "wasm"].map(ext => "within-avc-webm-" + mode + "." + ext));
-const names = [...assets, "config_components.h", "LICENSE.libvpx", "PATENTS.libvpx", "LICENSE.ffmpeg", "build.json"];
-const api = async endpoint => (await promisify(execFile)("gh",
-  ["api", "repos/tanishqbaweja/fileconverter/actions/" + endpoint],
-  { windowsHide: true, encoding: "buffer", maxBuffer: 16 * 1048576, timeout: 90000 })).stdout;
+export const avcWebmQuery = "/?test=1&directory=1";
+export const releaseManifest = "54d71886f09073d5307fc8aacd226819af5253493079e484b85bce561a452b40";
+const prefix = "engines/avc-webm/";
+const assets = ["within-avc-webm-solo.mjs", "within-avc-webm-solo.wasm"];
 
-export async function stageAvcWebm(root, directory) {
-  const workflow = JSON.parse(await api("runs/" + run));
-  assert.deepEqual([workflow.id, workflow.head_sha, workflow.head_branch, workflow.conclusion, workflow.run_attempt],
-    [Number(run), head, "media-options", "success", 1]);
-  const list = JSON.parse(await api("runs/" + run + "/artifacts")).artifacts;
-  const artifact = list.find(a => a.name === "private-avc-webm-" + run);
-  assert.ok(artifact && !artifact.expired && artifact.workflow_run.head_sha === head);
-  const zip = await api("artifacts/" + artifact.id + "/zip");
-  assert.equal(zip.length, artifact.size_in_bytes);
-  assert.equal("sha256:" + sha(zip), artifact.digest);
-  const files = unzipSync(zip, { filter(entry) {
-    assert.ok(names.includes(entry.name) && entry.originalSize > 0 && entry.originalSize <=
-      (entry.name.endsWith(".wasm") ? 8 * 1048576 : 512 * 1024));
-    return true;
-  } });
-  assert.deepEqual(Object.keys(files).sort(), [...names].sort());
-  const build = JSON.parse(Buffer.from(files["build.json"]));
-  assert.deepEqual([build.head, build.run, build.ffPin, build.vpxPin, build.publicAcceptance], [head, run, ffPin, vpxPin, false]);
+// Inspect the packaged static site in place. Never inject an artifact into it.
+export async function stageAvcWebm(root) {
+  const dir = path.join(root, "dist/client", prefix);
+  const manifest = await readFile(path.join(dir, "build-manifest.json"));
+  assert.equal(sha(manifest), releaseManifest);
+  const build = JSON.parse(manifest);
+  assert.deepEqual(build.sources.map(source => source.sha256), [ffPin, vpxPin]);
   assert.equal(build.wrapper, sha(avcWebmSource(await readFile(path.join(root, "media/ffmpeg/within_remux.c"), "utf8"))));
-  checkAvcWebmComponents(Buffer.from(files["config_components.h"]).toString());
-  for (const name of names.filter(n => n !== "build.json")) {
-    const bytes = files[name];
-    assert.deepEqual(build.files[name], { bytes: bytes.length, sha256: sha(bytes) });
+  assert.deepEqual((await readdir(dir)).sort(), [...Object.keys(build.files), "build-manifest.json"].sort());
+  const files = {};
+  for (const [name, expected] of Object.entries(build.files)) {
+    const bytes = files[name] = await readFile(path.join(dir, name));
+    assert.deepEqual(expected, { bytes: bytes.length, sha256: sha(bytes) });
   }
-  for (const mode of Object.keys(modes)) {
-    const stem = "within-avc-webm-" + mode;
-    checkAvcWebmBinary(files[stem + ".wasm"], Buffer.from(files[stem + ".mjs"]).toString());
-  }
-  const snapshot = await copyPrivateMkvSite(root, directory);
-  for (const name of assets)
-    await writeFile(path.join(snapshot.site, "client", prefix + name), files[name], { flag: "wx" });
-  return { build, files: snapshot.files, snapshotBytes: snapshot.snapshotBytes,
-    artifactId: artifact.id, archiveSha256: sha(zip), manifestSha256: sha(files["build.json"]) };
+  checkAvcWebmComponents(files["config_components.h"].toString());
+  checkAvcWebmBinary(files[assets[1]], files[assets[0]].toString());
+  return { build, directReleaseAssets: true, manifestSha256: releaseManifest };
 }
 
 export async function verifyAvcWebm(base, staged) {

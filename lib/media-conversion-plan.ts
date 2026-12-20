@@ -1,3 +1,4 @@
+import { isAvcWebm } from "./avc-webm.ts";
 import { isVideoFlac } from "./video-flac-qualification.ts";
 import { isMkvIsoCopy, isPrivateHevcMov } from "./mkv-iso-clock-qualification.ts";
 import type { ConversionProfile } from "./capability-registry";
@@ -925,6 +926,9 @@ export function planMediaConversion(
   if (profile.id === "h264-to-mp4" && !streams[0]?.avcCopyFrameRate) {
     blockingReasons.push("MP4 needs a progressive H.264 header with usable timing and no picture reordering. Choose a timestamped source instead.");
   }
+  if (isAvcWebm(profile.id) && !streams[0]?.avcEncoderFrameRate) {
+    blockingReasons.push("WebM needs a progressive H.264 header with usable timing. Choose a timestamped source instead.");
+  }
   if (
     profile.route === "stream-copy" &&
     profile.output === "flv" &&
@@ -988,7 +992,9 @@ export function planMediaConversion(
     streams: blockingReasons.length ? plannedStreams : plannedStreams.map((plan) => withPresentationNotes(profile, streams[plan.streamIndex], plan)),
     ...planAttachments(profile, inspection),
     blockingReasons: [...new Set(blockingReasons)],
-    metadataSummary: profile.id === "h264-to-mp4" && streams[0]?.avcCopyFrameRate
+    metadataSummary: isAvcWebm(profile.id) && streams[0]?.avcEncoderFrameRate
+      ? `Timestamps are reconstructed at a constant ${Number(streams[0].avcEncoderFrameRate.toFixed(6))} fps from the first H.264 header before any frame-rate cap. Variable timing and clock changes cannot be recovered. Raw video has no audio or container metadata.`
+      : profile.id === "h264-to-mp4" && streams[0]?.avcCopyFrameRate
       ? `Timestamps are reconstructed at a constant ${Number(streams[0].avcCopyFrameRate.toFixed(6))} fps from the first H.264 header. Variable timing and changes of frame rate cannot be recovered. No audio or container metadata.`
       : VIDEO_ELEMENTARY_OUTPUTS.has(profile.input)
       ? "Raw video has no container metadata or audio tracks to carry over. Timestamps are reconstructed; check the selected destination's timing and descriptor limitations."

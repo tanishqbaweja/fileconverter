@@ -50,7 +50,7 @@ const avcRejectOnly = process.argv[2] === "--avc-clock-write-recovery";
 const avcRecovery = avcRejectOnly || process.argv[2] === "--avc-clock-recovery";
 const avcStress = avcRecovery || process.argv[2] === "--avc-clock-stress";
 const avcCopy = avcStress || process.argv[2] === "--avc-clock";
-const avcWebm = /^--avc-webm-(default|caps|matrix|vp[89]-(?:stress|recovery))$/.exec(process.argv[2] ?? "")?.[1];
+const avcWebm = /^--avc-webm-(default|caps|matrix|offline|limit|vp[89]-(?:stress|recovery))$/.exec(process.argv[2] ?? "")?.[1];
 const avcWebmRecovery = avcWebm?.endsWith("-recovery");
 const elementary = !!avcWebm || avcCopy || process.argv[2] === "--elementary-video";
 const m4a = process.argv[2] === "--m4a-batch";
@@ -75,7 +75,7 @@ const isoReference = /^--iso-clock-recovery=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3
 const isoStress = isoReference ? "recovery" : /^--iso-clock-(stress|fresh)$/.exec(process.argv[2] ?? "")?.[1];
 const isoClock = isoOffline || !!isoStress || isoVariable || process.argv[2] === "--iso-clock";
 const avc = /^--software-avc-(quality|realtime)(?:-4m)?$/.exec(process.argv[2] ?? "")?.[1];
-const privateSite = mpeg4 || videoFlac || hevcMov || avc || avcWebm;
+const privateSite = mpeg4 || videoFlac || hevcMov || avc;
 const isoAac = isoClock || process.argv[2] === "--iso-aac";
 const webmScale = /^--webm-scale-(control|5gb)$/.exec(process.argv[2] ?? "")?.[1];
 if (webmScale && (conversionProfiles.find(p => p.id === "mkv-to-webm-av1" && isPublishedProfile(p))?.maxTestedBytes ?? 0)
@@ -127,7 +127,7 @@ try {
   if (elementary) report.scope = "Published elementary video profiles: production preview, direct save, FFprobe and complete decode. Not stress or promotion evidence.";
   if (avcWebm) {
     report.avcWebm = avcWebm;
-    report.scope = "Private raw H.264 decoder to VP8/VP9 WebM clock qualification. Not released. " + avcWebm;
+    report.scope = "Packaged H.264 decoder to VP8/VP9 WebM; headless picker. " + avcWebm;
   }
   if (avcStress) {
     report.avcStress = true;
@@ -274,15 +274,17 @@ try {
       } else await requireMpeg4Recovery(report);
     } else if (videoFlac) report.inputs = await prepareVideoFlac(root, runtime, mp4FlacOnly, flacRecovery);
     else report.inputs = mediaBatch || mpeg4 ? await prepareMediaBatch(root, runtime) :
-      await prepareElementaryVideo(root, runtime, avcCopy || !!avcWebm, avcStress || avcWebmRecovery || avcWebm?.endsWith("-stress"));
+      await prepareElementaryVideo(root, runtime, avcCopy || !!avcWebm, avcStress || avcWebm === "limit" || avcWebmRecovery || avcWebm?.endsWith("-stress"));
     if (avcWebm) {
       for (const file of ["scripts/lib/avc-webm-build.mjs", "scripts/lib/stage-avc-webm.mjs",
+        "scripts/lib/iso-clock-offline.mjs", "lib/avc-webm.ts", "scripts/lib/avc-fixture-clock.mjs",
+        "scripts/lib/bounded-native-lines.mjs", "public/engines/avc-webm/build-manifest.json",
         "scripts/lib/check-elementary-video.mjs", "scripts/lib/avc-webm-validation.mjs",
         "lib/conversion-protocol.ts", "lib/media-native-arguments.ts", "media/ffmpeg/within_remux.c"])
         report.sourcePins[file] = sha(await readFile(path.join(root, file)));
-      report.staged = await stageAvcWebm(root, runtime.directory);
+      report.staged = await stageAvcWebm(root);
     }
-    if (elementary) for (const file of ["lib/avc-fragment-clock.ts", "lib/fragmented-iso-output.ts",
+    if (elementary && !avcWebm) for (const file of ["lib/avc-fragment-clock.ts", "lib/fragmented-iso-output.ts",
       "scripts/lib/avc-fixture-clock.mjs", "scripts/lib/bounded-native-lines.mjs", "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
     if (avcStress || avcWebm) {
@@ -300,7 +302,7 @@ try {
   }
   server = await startOwnedProductionTestServer({ root, directory: runtime.directory, env: runtime.env, port: await port(), useOwnedMkvPackage: privateSite });
   report.serverLaunch = server.launchRecord;
-  if (privateSite || isoClock) {
+  if (privateSite || isoClock || avcWebm) {
     report.served = await (avcWebm ? verifyAvcWebm : avc ? verifyAvc : isoClock || hevcMov ? verifyIsoClock : videoFlac ? verifyVideoFlac : verifyMpeg4)(server.baseURL, report.staged);
     report.engineRequests = [];
   }
@@ -337,7 +339,7 @@ try {
       isoClock && (request.url() === server.baseURL + isoQuery ||
       report.isoRecovery && request.url() === server.baseURL + isoQuery + "&fault=write") || mpeg4 && (request.url() === server.baseURL + specialistQuery ||
       mpeg4Recovery && request.url() === server.baseURL + specialistQuery + "&fault=write");
-    if ((privateSite || isoClock) && report.served.some(f => request.url() === server.baseURL + "/" + f.relative))
+    if ((privateSite || isoClock || avcWebm) && report.served.some(f => request.url() === server.baseURL + "/" + f.relative))
       report.engineRequests.push(new URL(request.url()).pathname);
     if (++report.requests > 256 || !(kind === "browser-local" || kind === "app-static" && (specialistPage || recoveryPage || isCompatibilityStaticPath(request.url(), server.baseURL, assets)))) {
       if (report.forbiddenRequests.length < 16) report.forbiddenRequests.push({ method: request.method(), urlSha256: sha(request.url()) });
@@ -364,7 +366,7 @@ try {
       } catch { report.burstRoleWitnessUnavailable = true; }
     }
     await context.addInitScript(`window.__WITHIN_AUDIO_VALIDATION_CHUNK__=(${encodeBoundedValidationChunk.toString()});`);
-    const offline = isoOffline ? await prepareOfflineClock({ page, server, assets, report }) : null;
+    const offline = isoOffline || avcWebm === "offline" ? await prepareOfflineClock({ page, server, assets, report }) : null;
     await page.goto(server.baseURL + (mediaBatch || subrip === "picker" ? "/" :
       avcWebm ? avcWebmQuery : hevcMov ? hevcMovQuery : isoClock ? isoQuery : mpeg4 ? specialistQuery : "/?test=1&directory=1"));
     if (subrip === "picker") {
@@ -417,8 +419,11 @@ try {
         await checkOriginalM4a({ root, runtime, page, profile, report, samples, drain, original, fresh, recovery, baseURL: server.baseURL });
         report.status = fresh ? "passed-m4a-original-clean" : recovery ? "passed-m4a-recovery" : "passed-m4a-original-three";
       } else if (elementary) {
-        await checkElementaryVideo({ root, runtime, page, profile, report, samples, drain, baseURL: server.baseURL });
-        report.status = avcWebm ? "passed-private-avc-webm-" + avcWebm : avcRejectOnly ? "passed-h264-clock-write-recovery" :
+        try {
+          await checkElementaryVideo({ root, runtime, page, profile, report, samples, drain, baseURL: server.baseURL, offline });
+          if (offline) await offline.verify();
+        } finally { await offline?.close(); }
+        report.status = avcWebm ? "passed-release-avc-webm-" + avcWebm : avcRejectOnly ? "passed-h264-clock-write-recovery" :
           avcRecovery ? "passed-h264-clock-recovery" : avcStress ? "passed-h264-clock-repeat" : "passed-elementary-video-preview-and-save";
       } else {
         await checkProtectedMov({ page, profile, original, report, samples, drain, options: { cwd: root, env: runtime.env } });
@@ -595,7 +600,7 @@ finally {
   } catch (error) { report.failures.push("Browser cleanup: " + error); process.exitCode = 1; }
   try {
     await finishOwnedCleanup([async () => monitor?.close(), async () => server?.close()]);
-    if ((privateSite || subrip || isoClock) && monitor) report.observer = monitor.ownershipSummary();
+    if ((privateSite || subrip || isoClock || avcWebm) && monitor) report.observer = monitor.ownershipSummary();
   } catch (error) { report.failures.push("Observer/server cleanup: " + error); process.exitCode = 1; }
   try {
     if (journal) await journal.save(path.join(root, "evidence", stamp + suffix + "-native.ndjson.gz"));
@@ -618,7 +623,7 @@ finally {
   if (hevcMov && report.failures.length) report.status = "failed-private-hevc-mov";
   if (webmScale && report.failures.length) report.status = "failed-webm-scale-" + webmScale;
   if (avc && report.failures.length) report.status = "failed-software-avc";
-  if (avcWebm && report.failures.length) report.status = "failed-private-avc-webm";
+  if (avcWebm && report.failures.length) report.status = "failed-release-avc-webm";
   report.finishedAt = new Date().toISOString();
   const file = path.join(root, "evidence", stamp + suffix + ".json"); await writeFile(file, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
   console.log(JSON.stringify({ path: path.relative(root, file), status: report.status, failures: report.failures }));

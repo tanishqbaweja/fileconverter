@@ -21,6 +21,16 @@ https://github.com/tanishqbaweja/fileconverter/blob/media-options/scripts/build-
 https://github.com/tanishqbaweja/fileconverter/blob/media-options/scripts/lib/mkv-iso-clock-build.mjs
 https://github.com/tanishqbaweja/fileconverter/tree/media-options/media/ffmpeg
 
+The engines/avc-webm H.264 to WebM specialist uses the same FFmpeg 8.1.2
+source and libvpx 1.16.0 below. The wrapper supplies bounded I/O and
+reconstructs timestamps before encoding VP8 and VP9. See:
+/engines/avc-webm/LICENSE.ffmpeg
+/engines/avc-webm/LICENSE.libvpx
+/engines/avc-webm/PATENTS.libvpx
+/engines/avc-webm/build-manifest.json
+https://github.com/tanishqbaweja/fileconverter/blob/media-options/scripts/build-avc-webm.mjs
+https://github.com/tanishqbaweja/fileconverter/blob/media-options/scripts/lib/avc-webm-build.mjs
+
 OpenCORE AMR 0.1.6
 Source: https://downloads.sourceforge.net/project/opencore-amr/opencore-amr/opencore-amr-0.1.6.tar.gz
 SHA-256: 483eb4061088e2b34b358e47540b5d495a96cd468e361050fae615b1809dc4a1

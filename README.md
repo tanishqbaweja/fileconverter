@@ -2798,8 +2798,8 @@ and repeatable memory use. [Current release decision](RELEASE_BLOCKERS.md).
 | MOV → M4V                                          |               3 |    179,625,169 B |    179,609,473 B |                        198.9 MiB |    32 MiB |                  cleanup passed |
 | AVI → M4V                                          |               3 |    179,650,578 B |    179,609,473 B |                        201.9 MiB |    32 MiB |                  cleanup passed |
 | H.264 → MP4, reconstructed clock (Chrome 159)       |               3 |    145,801,019 B |    145,812,361 B |                      212.441 MiB |  76.1 MiB |               −8.141–−1.586 MiB |
-| H.264 → VP8 WebM                                   |               3 |    145,801,019 B |      4,752,826 B |                        239.7 MiB |    40 MiB |                  cleanup passed |
-| H.264 → VP9 WebM                                   |               3 |    145,801,019 B |      3,265,035 B |                        243.7 MiB |    56 MiB |                  cleanup passed |
+| H.264 → VP8 WebM (24 fps, Chrome 159)              |               3 |    145,801,019 B |      4,928,436 B |                      139.375 MiB |    32 MiB |              −16.102–−2.340 MiB |
+| H.264 → VP9 WebM (24 fps, Chrome 159)              |               3 |    145,801,019 B |      3,382,922 B |                      186.645 MiB |    32 MiB |              +48.453–64.816 MiB |
 | MKV → H.264                                        |               3 |    146,855,294 B |    145,801,019 B |                        207.2 MiB |    32 MiB |                  cleanup passed |
 | MP4 → H.264                                        |               3 |    146,854,557 B |    145,801,019 B |                        213.8 MiB |    32 MiB |                  cleanup passed |
 | MOV → H.264                                        |               3 |    146,854,612 B |    145,801,019 B |                        208.3 MiB |    32 MiB |                  cleanup passed |
@@ -3123,14 +3123,33 @@ passed before a test-runner navigation failure. In the separate
 save matched the repeated outputs at 230.230 MiB above blank, the highest
 observed peak including recovery. Neither interruption left a partial video.
 
+**Raw H.264 → WebM timing.** These two options decode the video and
+encode it again as lossy [VP8](evidence/2026-12-20T23-33-50-124Z-h264-to-webm-stress.json) or
+[VP9](evidence/2026-12-20T23-33-50-124Z-h264-to-webm-vp9-stress.json). They require a usable progressive clock in
+the first 64 KiB and reconstruct constant timing, not variable timestamps.
+The decoder can handle reordered pictures. A lower frame-rate cap drops
+pictures; a higher cap does not duplicate them. The defaults limit width
+to 640 pixels without upscaling and target 600 kbit/s. The options are
+limited to 145,801,019 bytes per file. They require WebAssembly JSPI,
+workers, cross-origin isolation and direct file access. The encoder uses
+one CPU thread with an unshared 32–96 MiB Wasm memory.
+
+At that limit, three qualification saves and two recovery saves per codec
+matched the [packaged app](evidence/2026-12-20T23-33-50-124Z-avc-webm-limit.json) byte for byte:
+1,560 frames, 65.000 seconds at 24 fps. The packaged VP8/VP9 worker times
+were 14.880/21.671 seconds. The faster historical 25 fps results produced
+the wrong duration and are not valid speed baselines. Reusing a single
+256 KiB VP8 input buffer cut the corrected median from 16.729 to 14.538 s.
+The highest full-tree measurement including the small
+[online/offline controls](evidence/2026-12-20T23-30-10-965Z-avc-webm-offline.json) was
+240.563 MiB. These were headless tests with a browser-backed destination
+handle, not manual native-picker or large MKV checks. Replay the receipts:
+`node scripts/report-avc-webm-release.mjs --check`.
+
 The earlier H.264 elementary gate reused one fixture pass: a single
 65-second high-bitrate encode is remuxed into six containers and extracted to
 a 145,801,019-byte Annex B stream. All seven >128 MiB sources were generated
-under `fixtures/stress` in 6.26 seconds. The separate WebM encodes have
-not been verified against this corrected packet clock. In the original
-checks VP8 passed in 9.46–9.87 seconds at 239.7 MiB;
-and VP9 passed in 13.77–14.18 seconds at 243.7 MiB, retaining 6.3 MiB of
-headroom below the unchanged limit. The six extraction routes passed in
+under `fixtures/stress` in 6.26 seconds. The six extraction routes passed in
 1.60–3.09 seconds at 207.2–213.8 MiB. Independent validation fully decoded
 every output, checked VP8/VP9 visual similarity, and proved that each raw
 extraction retained all 1,560 decoded frames. Forced-write tests removed every
@@ -3633,15 +3652,15 @@ or redirected file cannot fall back to its summary.
 
 - [Portable measurements](evidence/public-stress-measurements.json.gz) retain
   numeric results and hashes from 388 local reports (1,167 runs).
-  The current index uses 387 of them (1,164 runs); the newer H.264
-  timing result supersedes one report. CI
+  The current index uses 385 of them (1,158 runs); the newer H.264
+  timing results supersede three reports. CI
   recalculates peak private memory above blank, conversion-only increase
   and cleanup above loaded idle. The earlier 64 MiB cleanup limits remain
   binding. Validation also checks repeated hashes, I/O and queue bounds.
   On the machine with the originals, replay the projection using
   `node scripts/collect-public-stress-measurements.mjs`.
-- Four committed reports cover 18 completed MKV saves including recovery
-  and three direct H.264 → MP4 saves.
+- Six committed reports cover 18 completed MKV saves including recovery,
+  three direct H.264 → MP4 saves and 12 H.264 → WebM saves.
 - For 15 profiles, the 17 original reports are unavailable here. The
   [session map](scripts/lib/public-stress-summaries.mjs) verifies separate
   retained records against the referenced hash, source size, run count and
@@ -3665,12 +3684,16 @@ The source archive checksum, license, component header and exact
 JavaScript and Wasm hashes travel with the package. Rebuilds are
 compared against committed Git blobs, not the current working copy.
 
+For raw AVC to WebM, use the same SDK and `npm run build:avc-webm` on
+Linux. The [recipe](media/ffmpeg/reproduce-avc-webm.sh) builds from pinned
+FFmpeg and libvpx source into `work/avc-webm-nondocker-output`.
+
 The manual CI `engine` input accepts `verify-only` for the production, privacy,
-unit, and browser gates; `reproduce-only` executes all 13 published-engine
+unit, and browser gates; `reproduce-only` executes all 14 checked-in engine
 recipes without repeating those browser suites. Both paths avoid Docker. The default
 `all` selection runs both sets of gates, while a named engine selects one
-reproducibility check. Of those thirteen entries, twelve
-have native source recipes, but `svg` copies the pinned resvg npm Wasm package.
+reproducibility check. Of those fourteen entries, thirteen
+have native source recipes. The excluded `svg` directory copies the pinned resvg npm Wasm package.
 That package-copy check cannot satisfy the original source-build requirement.
 `node scripts/engine-reproducibility-manifest.mjs --check --require-source-builds`
 is the strict source-completeness audit and currently fails explicitly on SVG.
