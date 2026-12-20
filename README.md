@@ -3580,17 +3580,30 @@ peaks against the current registry without committing hundreds of bulky raw
 reports. `npm run audit:engine-reproducibility` similarly ensures that every
 published engine directory has a reproducible build entry.
 
+The isolated [MKV ISO package](public/engines/mkv-iso/build-manifest.json)
+is built from the same FFmpeg 8.1.2 source archive, without the larger
+engine's extra codec libraries. For a clean Linux build, activate
+Emscripten 6.0.4 at emsdk commit
+`224ec5f9f2f72f09f9ce0e26d66bae7dbd8b692f` and run
+`npm run build:mkv-iso` from the repository root. The result goes to
+`work/mkv-iso-nondocker-output` (must not already exist). The
+[builder](scripts/build-mkv-iso-clock.mjs) and [source changes](scripts/lib/mkv-iso-clock-build.mjs)
+provide the complete configure, patch, compile and relink steps.
+The source archive checksum, license, component header and exact
+JavaScript and Wasm hashes travel with the package. Rebuilds are
+compared against committed Git blobs, not the current working copy.
+
 The manual CI `engine` input accepts `verify-only` for the production, privacy,
-unit, and browser gates; `reproduce-only` executes all 12 published-engine
+unit, and browser gates; `reproduce-only` executes all 13 published-engine
 recipes without repeating those browser suites. Both paths avoid Docker. The default
 `all` selection runs both sets of gates, while a named engine selects one
-reproducibility check. This is not twelve source compilations: eleven entries
+reproducibility check. Of those thirteen entries, twelve
 have native source recipes, but `svg` copies the pinned resvg npm Wasm package.
 That package-copy check cannot satisfy the original source-build requirement.
 `node scripts/engine-reproducibility-manifest.mjs --check --require-source-builds`
 is the strict source-completeness audit and currently fails explicitly on SVG.
 The ordinary audit only checks complete recipe inventory. See
-`evidence/2026-10-27-engine-source-provenance.json` for current artifact hashes,
+`evidence/2026-10-27-engine-source-provenance.json` for the October artifact hashes,
 revalidated historical jobs and the remaining SVG lock/toolchain provenance gap.
 
 The corrected partitioned hosted baseline is recorded in

@@ -6,3 +6,5 @@ fixtures/qualification-tools/within-test-mkv-header-core.wasm -text
 fixtures/qualification-tools/LICENSE.ffmpeg-lgpl3 -text
 fixtures/data/sample.csv text eol=lf
 fixtures/data/native-picker-sentinel.tsv text eol=lf
+public/engines/mkv-iso/* -text
+media/ffmpeg/reproduce-mkv-iso.sh text eol=lf

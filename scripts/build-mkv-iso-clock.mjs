@@ -1,4 +1,4 @@
-// CI-only, no browser data. All paths underneath the runtime made for this job.
+// No browser data. All paths underneath the runtime made for this job.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -11,16 +11,17 @@ import { makeHevcKnownDtsParser } from "../media/ffmpeg/mkv-hevc-known-dts-candi
 import { makeHevcMatroskaHeaderParser } from "../media/ffmpeg/mkv-hevc-header-parser-candidate.mjs";
 
 const hevc = process.argv[2] === "--hevc-mov";
-assert.deepEqual(process.argv.slice(2), hevc ? ["--hevc-mov"] : []);
+const local = process.argv[2] === "--local";
+assert.deepEqual(process.argv.slice(2), hevc ? ["--hevc-mov"] : local ? ["--local"] : []);
 const heapBytes = hevc ? hevcHeapBytes : h264HeapBytes;
 const stem = hevc ? "within-mkv-hevc-mov" : "within-mkv-iso-clock";
 
 const root = path.resolve(import.meta.dirname, ".."), scratch = process.env.TMPDIR;
 assert.equal(process.platform, "linux");
 assert.equal(path.dirname(scratch), path.join(root, "work"));
-assert.match(path.basename(scratch), /^ci-[A-Za-z0-9]{6}$/);
+assert.match(path.basename(scratch), local ? /^iso-rebuild-[A-Za-z0-9]{6}$/ : /^ci-[A-Za-z0-9]{6}$/);
 assert.equal(await realpath(scratch), scratch);
-assert.equal(process.env.WITHIN_CI_RUNTIME_OWNER, path.join(scratch, "ci-runtime-owner.json"));
+if (!local) assert.equal(process.env.WITHIN_CI_RUNTIME_OWNER, path.join(scratch, "ci-runtime-owner.json"));
 const dir = path.join(scratch, "isoclock"), out = path.join(dir, "package"), ff = path.join(dir, "ffmpeg-8.1.2");
 await mkdir(dir);
 await mkdir(out);

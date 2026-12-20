@@ -128,6 +128,7 @@
     "fixtures:archives:stress": "node scripts/generate-archive-fixtures.mjs --include-stress",
     "fixtures:inspect-test-mkv": "node scripts/inspect-test-fixture.mjs",
     "fixtures:media-stress": "node scripts/generate-media-stress-fixture.mjs",
+    "build:mkv-iso": "bash media/ffmpeg/reproduce-mkv-iso.sh",
     "build:ffmpeg-remux": "docker build --file media/ffmpeg/Dockerfile --output type=local,dest=public/engines/remux media/ffmpeg",
     "build:bzip2": "docker build --file compression/bzip2/Dockerfile --output type=local,dest=public/engines/bzip2 compression/bzip2",
     "build:xz": "docker build --file compression/xz/Dockerfile --output type=local,dest=public/engines/xz compression/xz",

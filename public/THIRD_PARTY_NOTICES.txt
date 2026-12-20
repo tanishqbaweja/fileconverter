@@ -7,8 +7,19 @@ FFmpeg 8.1.2
 Source: https://ffmpeg.org/releases/ffmpeg-8.1.2.tar.xz
 SHA-256: 464beb5e7bf0c311e68b45ae2f04e9cc2af88851abb4082231742a74d97b524c
 Project: https://ffmpeg.org/
-License for the configured build: LGPL-3.0-or-later
+License for the existing engines/remux build: LGPL-3.0-or-later
 The build excludes FFmpeg's GPL and nonfree configuration switches.
+
+The separate engines/mkv-iso H.264 packet-copy module uses FFmpeg 8.1.2
+from the same archive under LGPL-2.1-or-later (no GPL, nonfree or version3
+switch). License: /engines/mkv-iso/LICENSE.LGPLv2.1.
+Modifications include bounded browser I/O, packet timing and AAC edit lists.
+Configure/link arguments, source checksum, build recipe and artifact hashes:
+/engines/mkv-iso/build-manifest.json
+Build and relink sources:
+https://github.com/tanishqbaweja/fileconverter/blob/media-options/scripts/build-mkv-iso-clock.mjs
+https://github.com/tanishqbaweja/fileconverter/blob/media-options/scripts/lib/mkv-iso-clock-build.mjs
+https://github.com/tanishqbaweja/fileconverter/tree/media-options/media/ffmpeg
 
 OpenCORE AMR 0.1.6
 Source: https://downloads.sourceforge.net/project/opencore-amr/opencore-amr/opencore-amr-0.1.6.tar.gz

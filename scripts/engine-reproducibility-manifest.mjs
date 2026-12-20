@@ -7,6 +7,18 @@ const projectRoot = path.resolve(scriptDirectory, "..");
 
 const engines = [
   {
+    id: "mkv-iso",
+    reproductionKind: "native-source",
+    command: "npm run build:mkv-iso",
+    output: "public/engines/mkv-iso",
+    installNodeModules: false,
+    buildEnvironment: "emscripten",
+    nonDockerCommand:
+      "source work/emsdk/emsdk_env.sh && bash media/ffmpeg/reproduce-mkv-iso.sh",
+    emscriptenVersion: "6.0.4",
+    emsdkCommit: "224ec5f9f2f72f09f9ce0e26d66bae7dbd8b692f",
+  },
+  {
     id: "ffmpeg-remux",
     reproductionKind: "native-source",
     command: "npm run build:ffmpeg-remux",

@@ -1,4 +1,4 @@
-name: Build private Matroska MOV and 3GP clock specialists
+name: Verify Matroska MOV and 3GP clock specialists
 
 on:
   push:
@@ -6,6 +6,9 @@ on:
     paths:
       - ".github/workflows/mkv-iso-clock.yml"
       - "scripts/build-mkv-iso-clock.mjs"
+      - "scripts/package-mkv-iso.mjs"
+      - "media/ffmpeg/reproduce-mkv-iso.sh"
+      - "public/engines/mkv-iso/**"
       - "scripts/lib/mkv-iso-clock-build.mjs"
       - "tests/mkv-iso-clock-build.test.mjs"
       - "media/ffmpeg/mkv-hevc-known-dts-candidate.mjs"
@@ -47,7 +50,7 @@ jobs:
           test "$(git -C "$sdk" rev-parse HEAD)" = 224ec5f9f2f72f09f9ce0e26d66bae7dbd8b692f
           "$sdk/emsdk" install 6.0.4
           "$sdk/emsdk" activate 6.0.4
-      - name: Compile private CPU-only engine
+      - name: Compile CPU-only engine
         shell: bash
         run: |
           runner_node="$(command -v node)"
@@ -58,6 +61,11 @@ jobs:
             "$runner_node" scripts/build-mkv-iso-clock.mjs
           fi
           git diff --exit-code HEAD -- public lib media
+      - name: Compare every H.264 release artifact with its committed Git blob
+        if: matrix.variant == 'iso-clock'
+        run: |
+          node scripts/package-mkv-iso.mjs --ci-output
+          node scripts/verify-engine-artifacts.mjs "$GITHUB_SHA" mkv-iso rebuilt
       - name: Retain private engine and build proof only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

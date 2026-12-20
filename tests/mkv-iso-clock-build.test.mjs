@@ -1,10 +1,27 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { isoSource, checkComponents, heapBytes, hevcHeapBytes } from "../scripts/lib/mkv-iso-clock-build.mjs";
+import { isoSource, checkBinary, checkComponents, heapBytes, hevcHeapBytes } from "../scripts/lib/mkv-iso-clock-build.mjs";
 import { createHash } from "node:crypto";
 
 const read = file => readFile(new URL("../media/ffmpeg/" + file, import.meta.url), "utf8");
+test("shipped MKV ISO writer matches the complete tested H.264 build, with neither HEVC nor a mutable run ID", async () => {
+  const asset = n => readFile(new URL("../public/engines/mkv-iso/" + n, import.meta.url));
+  const manifest = JSON.parse(await asset("build-manifest.json"));
+  const control = JSON.parse(await readFile(new URL("../evidence/2026-12-20T19-11-45-653Z-mkv-iso-aac.json", import.meta.url))).staged.build;
+  for (const k of ["config", "link", "files", "wrapper", "muxer", "header", "heapBytes"])
+    assert.deepEqual(manifest[k], control[k], k);
+  assert.deepEqual(manifest.profiles, ["mkv-to-mov", "mkv-to-3gp"]);
+  assert.ok(!manifest.run && !manifest.head && !manifest.shared && !manifest.growth);
+  assert.doesNotMatch(manifest.config.join(" "), /--enable-(?:gpl|nonfree|version3)|hevc/);
+  for (const [name, pin] of Object.entries(manifest.files)) {
+    const bytes = await asset(name);
+    assert.equal(bytes.length, pin.bytes);
+    assert.equal(createHash("sha256").update(bytes).digest("hex"), pin.sha256);
+  }
+  checkBinary(await asset("within-mkv-iso-clock.wasm"), (await asset("within-mkv-iso-clock.mjs")).toString());
+  checkComponents((await asset("config_components.h")).toString());
+});
 test("MOV and 3GP specialist preserves known clocks and only infers verified startup DTS", async () => {
   const master = await read("within_remux.c"), prefix = await read("h264-startup-prefix.inc");
   const source = isoSource(master, prefix);

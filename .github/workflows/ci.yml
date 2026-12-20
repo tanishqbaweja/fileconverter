@@ -25,6 +25,7 @@ on:
           - audio-destination-scopes
           - reproduce-only
           - ffmpeg-remux
+          - mkv-iso
           - bzip2
           - xz
           - xz-decoder

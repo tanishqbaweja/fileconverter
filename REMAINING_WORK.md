@@ -1,5 +1,15 @@
 # Remaining work audit
 
+2026-12-20 UTC M-03/P-05/CI — assembled a standalone MKV H.264/AAC
+MOV and 3GP package from authenticated build 50666509528. All four
+static artifacts and configure/link arguments match the 163 MB receipt.
+Added deterministic manifest, 512/512-page unshared memory contract,
+license, relink instructions and a non-Docker recipe to the existing
+engine verification matrix. 36 focused tests, changed-file lint and
+the 13-tree inventory passed; SVG package-copy exception remains.
+Pending actual Git blob comparison, final-URL, worker and UI tests;
+no public routing or profile-size change yet. HEVC release held.
+
 2026-12-20 UTC verification — 466/466 media, memory, lifecycle, role
 and offline tests passed. Changed-file lint, TypeScript, production build
 (existing plugin/source-map warnings) and 403-entry public manifest
