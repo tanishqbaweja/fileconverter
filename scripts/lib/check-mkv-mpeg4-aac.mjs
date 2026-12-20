@@ -32,10 +32,10 @@ export function checkMpeg4RateAndQuality(video, ssim) {
   const rateError = Math.abs(actual - target) / target;
   return { target, actual, rateError, rateWithin15Percent: rateError <= 0.15, ssimAtLeast098: ssim >= 0.98 };
 }
-const run = "50646889612", head = "d8172241a115210d9c86be3c764f90345f44ebdb";
+const run = "50647799682", head = "e64ff8de5d454341e8d24a50b528b42fff692fb0";
 const manifests = {
-  motion: "f1e0706b1272bafa8a0ccaafca17c07a6deadecdd62134c36f6b66c8711d2fe7",
-  bidir: "b5ac0943fc5afa9d1e6ab849049eb53a5700895cfddc0352d0d6e827c54252a4",
+  bframes: "43177328ecbc477485df8f6db7b00bc59a2073d6035f24797a74859b2473cfac",
+  bframesrd: "7764ee975fd52dfb2cf2d99de9b23be6f9d2a7081014554fc52b92c03e110e6d",
 };
 export async function stageMpeg4(root, directory, decisions) {
   assert.ok(Object.hasOwn(manifests, decisions));
@@ -182,7 +182,8 @@ async function requireRecoveryProof(recovery, report) {
   assert.deepEqual(prior.staged.build, report.staged.build);
   assert.deepEqual(prior.inputs, report.inputs);
   assert.deepEqual(prior.browser, report.browser);
-  assert.deepEqual(prior.sourcePins, report.sourcePins);
+  const { verifyReadinessChange } = await import("./mkv-mpeg4-aac-replay.mjs");
+  report.recoverySourceProof = await verifyReadinessChange(prior.sourcePins, report.sourcePins);
   assert.equal(prior.jobs.length, 2);
   assert.deepEqual(prior.forbiddenRequests, []);
   assert.ok(prior.ownedRuntimeRemoved && prior.birthCleanup.allObservedBirthsAbsent);
@@ -216,7 +217,7 @@ export async function checkMpeg4({ page, profile, runtime, report, samples, drai
     const name = input ? input.name.replace(/\.mkv$/, ".mp4") : "test.mp4";
     const job = { sourceCodec: input ? input.facts.streams[0].codec_name : "hevc", protectedOriginal: !input };
     report.jobs.push(job);
-    await page.waitForFunction(() => window.__WITHIN_TEST__.getState().workerStatus === "ready");
+    await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
     job.selection = input ? await selectOwnedLocalBrowserFile(page, original, runtime.directory) : await selectExactLocalOriginal(page, source);
     await page.getByTestId("media-inspection-status").getByText(/These stream facts came from bounded local header reads/).waitFor({ state: "attached" });
     await page.getByTestId("format-select").selectOption("mkv-to-mp4-mpeg4");
@@ -275,10 +276,9 @@ export async function checkMpeg4({ page, profile, runtime, report, samples, drai
       job.binding = binding.proof;
       try {
         await validate(runtime, original, input.facts, binding.file, job);
-        const reordered = report.staged.build.decisions === "bidir";
-        assert.equal(job.validation.pictures.output.B > 0, reordered);
-        assert.ok(job.validation.pictures.output.longestBRun <= (reordered ? 2 : 0));
-        assert.equal(job.validation.decodeOrder.reordered > 0, reordered);
+        assert.ok(job.validation.pictures.output.B > 0);
+        assert.ok(job.validation.pictures.output.longestBRun <= 2);
+        assert.ok(job.validation.decodeOrder.reordered > 0);
         if (expected) assert.equal(job.validation.sha256, expected);
       } finally { await assertOpfsOutputValidationBackingUnchanged(binding); }
       assert.deepEqual([m.peakPendingOperations, m.queuedBytes, m.pendingOperations, m.peakWasmMemoryBytes], [1, 0, 0, heapBytes]);

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>MKV encoder comparison · 20 Dec 2026</title>
+<style>
+body{margin:3vw;font:16px/1.5 system-ui;color:#203645}p{max-width:90ch}h1,h2{line-height:1.1}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:.48em .7em;border-bottom:1px solid #cddddd;text-align:right;white-space:nowrap}
+th:first-child{text-align:left}a{color:#00625c}meter{width:7em}td:last-child{color:#942a1f}td.pass:last-child{color:#00625c}
+</style><h1>MKV video with copied AAC · 20 Dec 2026</h1>
+<p>Private MKV → MPEG-4 Part 2 + AAC. One headless session per engine, one run per fixture. No speedup or release claim. Chrome 159.0.8154.110. Video target 2 Mbit/s ±15%; decoded picture SSIM ≥0.98;
+full-tree private increase ≤250 MiB. All listed files matched input presentation timestamps, compressed AAC and full decoded audio.
+Times exclude browser startup and validation. Click an engine label for the raw test and journal reference.</p>
+<h2>HEVC · 1280×720 · 288 frames</h2>
+<table><thead><tr><th>Encoder</th><th>Mbit/s</th><th>SSIM</th><th>Seconds</th><th>FPS</th><th>MiB over blank</th><th>Output B</th><th>Result</th></tr></thead>
+<tbody><tr>
+<th><a href="2026-12-20T15-32-21-017Z-mkv-mpeg4-aac.json">Frame clock</a></th><td>9.517</td><td>0.997057</td>
+<td><meter min="0" max="8.569" value="3.089"></meter> 3.089</td><td>93.228</td>
+<td><meter min="0" max="250" value="200.938"></meter> 200.938</td><td>14,477,850</td>
+<td class="bitrate">Failed bitrate</td></tr><tr>
+<th><a href="2026-12-20T15-39-37-795Z-mkv-mpeg4-aac.json">Corrected clock</a></th><td>2.048</td><td>0.978161</td>
+<td><meter min="0" max="8.569" value="2.976"></meter> 2.976</td><td>96.786</td>
+<td><meter min="0" max="250" value="192.547"></meter> 192.547</td><td>3,274,471</td>
+<td class="quality">Failed quality</td></tr><tr>
+<th><a href="2026-12-20T15-46-59-709Z-mkv-mpeg4-aac-rd.json">RD</a></th><td>2.043</td><td>0.979066</td>
+<td><meter min="0" max="8.569" value="7.477"></meter> 7.477</td><td>38.519</td>
+<td><meter min="0" max="250" value="188.898"></meter> 188.898</td><td>3,267,047</td>
+<td class="quality">Failed quality</td></tr><tr>
+<th><a href="2026-12-20T15-48-32-081Z-mkv-mpeg4-aac-trellis.json">RD + trellis</a></th><td>2.043</td><td>0.978743</td>
+<td><meter min="0" max="8.569" value="8.569"></meter> 8.569</td><td>33.608</td>
+<td><meter min="0" max="250" value="192.059"></meter> 192.059</td><td>3,266,135</td>
+<td class="quality">Failed quality</td></tr><tr>
+<th><a href="2026-12-20T16-00-35-749Z-mkv-mpeg4-aac-motion.json">Four vectors</a></th><td>2.049</td><td>0.977668</td>
+<td><meter min="0" max="8.569" value="4.25"></meter> 4.25</td><td>67.766</td>
+<td><meter min="0" max="250" value="187.539"></meter> 187.539</td><td>3,275,305</td>
+<td class="quality">Failed quality</td></tr><tr>
+<th><a href="2026-12-20T16-02-06-993Z-mkv-mpeg4-aac-bidir.json">Four vectors + B</a></th><td>1.974</td><td>0.979427</td>
+<td><meter min="0" max="8.569" value="6.175"></meter> 6.175</td><td>46.643</td>
+<td><meter min="0" max="250" value="195.949"></meter> 195.949</td><td>3,164,896</td>
+<td class="quality">Failed quality</td></tr><tr>
+<th><a href="2026-12-20T16-09-24-952Z-mkv-mpeg4-aac-bframes.json">Single vector + B</a></th><td>1.973</td><td>0.979182</td>
+<td><meter min="0" max="8.569" value="5.097"></meter> 5.097</td><td>56.507</td>
+<td><meter min="0" max="250" value="188.902"></meter> 188.902</td><td>3,163,720</td>
+<td class="quality">Failed quality</td></tr><tr>
+<th><a href="2026-12-20T16-10-47-963Z-mkv-mpeg4-aac-bframesrd.json">Single vector + B + RD</a></th><td>1.982</td><td>0.983001</td>
+<td><meter min="0" max="8.569" value="6.986"></meter> 6.986</td><td>41.223</td>
+<td><meter min="0" max="250" value="189.496"></meter> 189.496</td><td>3,176,379</td>
+<td class="pass">Pass</td></tr></tbody></table><h2>H.264 · 640×360 · 96 frames</h2>
+<table><thead><tr><th>Encoder</th><th>Mbit/s</th><th>SSIM</th><th>Seconds</th><th>FPS</th><th>MiB over blank</th><th>Output B</th><th>Result</th></tr></thead>
+<tbody><tr>
+<th><a href="2026-12-20T15-32-21-017Z-mkv-mpeg4-aac.json">Frame clock</a></th><td>2.965</td><td>0.995634</td>
+<td><meter min="0" max="8.569" value="0.427"></meter> 0.427</td><td>224.643</td>
+<td><meter min="0" max="250" value="201.566"></meter> 201.566</td><td>1,550,069</td>
+<td class="bitrate">Failed bitrate</td></tr><tr>
+<th><a href="2026-12-20T15-39-37-795Z-mkv-mpeg4-aac.json">Corrected clock</a></th><td>2.217</td><td>0.992943</td>
+<td><meter min="0" max="8.569" value="0.38"></meter> 0.38</td><td>252.578</td>
+<td><meter min="0" max="250" value="196.234"></meter> 196.234</td><td>1,176,150</td>
+<td class="pass">Pass</td></tr><tr>
+<th><a href="2026-12-20T15-46-59-709Z-mkv-mpeg4-aac-rd.json">RD</a></th><td>2.228</td><td>0.995867</td>
+<td><meter min="0" max="8.569" value="0.887"></meter> 0.887</td><td>108.229</td>
+<td><meter min="0" max="250" value="209.527"></meter> 209.527</td><td>1,181,645</td>
+<td class="pass">Pass</td></tr><tr>
+<th><a href="2026-12-20T15-48-32-081Z-mkv-mpeg4-aac-trellis.json">RD + trellis</a></th><td>2.226</td><td>0.99586</td>
+<td><meter min="0" max="8.569" value="1.04"></meter> 1.04</td><td>92.318</td>
+<td><meter min="0" max="250" value="200.801"></meter> 200.801</td><td>1,180,771</td>
+<td class="pass">Pass</td></tr><tr>
+<th><a href="2026-12-20T16-00-35-749Z-mkv-mpeg4-aac-motion.json">Four vectors</a></th><td>2.224</td><td>0.993277</td>
+<td><meter min="0" max="8.569" value="0.573"></meter> 0.573</td><td>167.621</td>
+<td><meter min="0" max="250" value="198.273"></meter> 198.273</td><td>1,179,630</td>
+<td class="pass">Pass</td></tr><tr>
+<th><a href="2026-12-20T16-02-06-993Z-mkv-mpeg4-aac-bidir.json">Four vectors + B</a></th><td>2.102</td><td>0.994567</td>
+<td><meter min="0" max="8.569" value="0.816"></meter> 0.816</td><td>117.651</td>
+<td><meter min="0" max="250" value="215.402"></meter> 215.402</td><td>1,119,232</td>
+<td class="pass">Pass</td></tr><tr>
+<th><a href="2026-12-20T16-09-24-952Z-mkv-mpeg4-aac-bframes.json">Single vector + B</a></th><td>2.107</td><td>0.994739</td>
+<td><meter min="0" max="8.569" value="0.656"></meter> 0.656</td><td>146.337</td>
+<td><meter min="0" max="250" value="224.254"></meter> 224.254</td><td>1,121,937</td>
+<td class="pass">Pass</td></tr><tr>
+<th><a href="2026-12-20T16-10-47-963Z-mkv-mpeg4-aac-bframesrd.json">Single vector + B + RD</a></th><td>2.088</td><td>0.99613</td>
+<td><meter min="0" max="8.569" value="0.892"></meter> 0.892</td><td>107.658</td>
+<td><meter min="0" max="250" value="210.332"></meter> 210.332</td><td>1,112,179</td>
+<td class="pass">Pass</td></tr></tbody></table>
+<p>Complete Chrome tree peak private bytes during conversion minus same clean session stable blank, divided by 1048576. See <a href="2026-12-20T16-10-47-963Z-mkv-mpeg4-aac-bframesrd-comparison.csv">CSV</a> and <a href="2026-12-20T16-10-47-963Z-mkv-mpeg4-aac-bframesrd-comparison.json">JSON</a>.
+The earliest result predates bitrate enforcement and is rechecked here. Blank B-frame counts mean not measured.</p></html>

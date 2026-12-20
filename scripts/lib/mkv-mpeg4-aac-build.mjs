@@ -111,7 +111,9 @@ export function specialistSource(master, decisions = "simple") {
 `;
 }
 
-export const heapBytes = 96 * 1048576;
+// Relink only the B-frame + RD winner, keeping frame and queue bounds.
+// A smaller fixed heap must still pass exact output and original startup.
+export const heapBytes = 64 * 1048576;
 export function checkBinary(wasm, glue) {
   assert.deepEqual(readWasmMemoryLimits(wasm), [{
     imported: true, initialPages: heapBytes / 65536, maximumPages: heapBytes / 65536, shared: false,

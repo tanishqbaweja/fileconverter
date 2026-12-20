@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-20T16:12:22.535Z",
+  "scope": "Unmodified production public/private selector and catalogue only; no conversion or memory acceptance",
+  "headless": true,
+  "windowsHide": true,
+  "conversions": 0,
+  "publicEngineReplacement": false,
+  "wholeGoalComplete": false,
+  "failures": [
+    "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n3 !== 2\n\n    at file:///H:/Github%20Repositories/fileconverter/scripts/check-mkv-publication-hold.mjs:66:51"
+  ],
+  "requests": 0,
+  "forbiddenRequests": [],
+  "sourcePins": {},
+  "memoryDiagnostic": {
+    "acceptanceMetric": false,
+    "reason": "UI-only, no conversion and no stable blank qualification",
+    "samples": 0,
+    "validSamples": 0,
+    "missingSamples": 0,
+    "peakCompleteTreePrivateBytes": null
+  },
+  "ownedRuntimeRemoved": false,
+  "status": "failed-publication-ui-check",
+  "finishedAt": "2026-12-20T16:12:22.536Z"
+}

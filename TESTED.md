@@ -13,6 +13,8 @@ not a repeatable speed benchmark.
 | [Elapsed-time budget](evidence/2026-12-20T15-39-37-795Z-mkv-mpeg4-aac.json) | 2,217,007 · 0.992943 · 0.380 | 2,048,276 · 0.978161 · 2.976 | 196.234 |
 | [Rate-distortion decisions](evidence/2026-12-20T15-46-59-709Z-mkv-mpeg4-aac-rd.json) | 2,227,998 · 0.995867 · 0.887 | 2,043,327 · 0.979066 · 7.477 | 209.527 |
 | [Add trellis](evidence/2026-12-20T15-48-32-081Z-mkv-mpeg4-aac-trellis.json) | 2,226,250 · 0.995860 · 1.040 | 2,042,719 · 0.978743 · 8.569 | 200.801 |
+| [Four motion vectors](evidence/2026-12-20T16-00-35-749Z-mkv-mpeg4-aac-motion.json) | 2,223,967 · 0.993277 · 0.573 | 2,048,832 · 0.977668 · 4.250 | 198.273 |
+| [Four vectors + B](evidence/2026-12-20T16-02-06-993Z-mkv-mpeg4-aac-bidir.json) | 2,101,652 · 0.994567 · 0.816 | 1,974,140 · 0.979427 · 6.175 | 215.402 |
 
 The first row failed rate control. Subsequent rows failed HEVC quality.
 No promotion or full-length attempt. Every row: 96 + 288 video frames

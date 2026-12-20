@@ -1,10 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { gunzipSync } from "node:zlib";
-import { summarizeProtectedWindow } from "../scripts/lib/mkv-protected-repeat-contract.mjs";
+import { replay, sameSettings } from "../scripts/lib/mkv-mpeg4-aac-replay.mjs";
 import { checkDecodeOrder, checkMpeg4RateAndQuality, compareDisplayedFrames } from "../scripts/lib/check-mkv-mpeg4-aac.mjs";
+
+test("the recovery command accepts a real timestamp including seconds and a complete receipt pin", async () => {
+  const cli = await readFile(new URL("../scripts/check-mkv-publication-hold.mjs", import.meta.url), "utf8");
+  const match = /^const mpeg4Recovery = \/(.+)\/\.exec\(process\.argv/m.exec(cli);
+  assert.ok(match);
+  const parser = new RegExp(match[1]);
+  const stamp = "2026-12-20T16-10-47-963Z", pin = "cf30726e5b4486848ffaffbff4e5cd3a24c1b7073358b3c191df7679829383c6";
+  const good = "--mpeg4-aac-recovery-bframesrd=" + stamp + ":" + pin;
+  assert.deepEqual(parser.exec(good)?.slice(1), ["bframesrd", stamp, pin]);
+  for (const invalid of [good.replace("-47-", "-"), good.slice(0, -1), good.replace(stamp, "../" + stamp)])
+    assert.equal(parser.test(invalid), false);
+});
 
 test("compare display order independently of encoder-selected prediction, fail on guessed or absent clocks", async () => {
   const frame = (type, pts, best = pts) =>
@@ -30,63 +40,11 @@ test("MPEG-4 decode order allows a leading negative DTS, not regressions or pres
   await assert.rejects(checkDecodeOrder(packets, 4));
 });
 
-const read = file => readFile(new URL("../" + file, import.meta.url));
-const sha = data => createHash("sha256").update(data).digest("hex");
-async function replay(file, pin) {
-  const bytes = await read(file);
-  assert.equal(sha(bytes), pin);
-  const r = JSON.parse(bytes);
-  assert.equal(r.staged.build.publicAcceptance, false);
-  assert.ok(r.blank.stable && r.loaded.stable && r.headless && r.windowsHide);
-  assert.deepEqual(r.forbiddenRequests, []);
-  assert.ok(r.ownedRuntimeRemoved && r.birthCleanup.allObservedBirthsAbsent);
-  for (const item of r.served) {
-    assert.equal(item.sha256, r.staged.build.files[item.relative.split("/").at(-1)].sha256);
-    assert.ok(item.securityHeadersVerified && r.engineRequests.includes("/" + item.relative));
-  }
-  const gz = await read(r.archive.file);
-  assert.equal(sha(gz), r.archive.sha256);
-  const samples = JSON.parse(gunzipSync(gz, { maxOutputLength: 16 * 1048576 }));
-  assert.equal(r.jobs.length, 2);
-  for (const [i, j] of r.jobs.entries()) {
-    const input = r.inputs[i].facts;
-    assert.deepEqual(j.memory, summarizeProtectedWindow(samples, { start: j.start, end: j.end }, r.blank.privateBytes));
-    assert.equal(j.memory.unavailableSamples, 0);
-    assert.equal(j.cleanupAboveIdleMiB, (j.after.privateBytes - r.loaded.privateBytes) / 1048576);
-    assert.ok(j.outputRemoved && j.cleanupAboveIdleMiB <= 96);
-    assert.equal(j.metrics.peakWasmMemoryBytes, 96 * 1048576);
-    assert.ok(j.metrics.peakQueuedBytes <= 262144 && j.metrics.peakPendingOperations === 1);
-    const v = j.validation;
-    if (!v) continue;
-    assert.deepEqual(v.structure.streams.map(s => s.codec_name), ["mpeg4", "aac"]);
-    assert.deepEqual(v.pts, { count: Number(input.streams[0].nb_read_packets), maxErrorSeconds: 0 });
-    assert.equal(v.aac.packets, Number(input.streams[1].nb_read_packets));
-    assert.ok(v.aac.packetBytesIdentical);
-    assert.equal(v.aac.initialSkipSamples, input.skipSamples);
-    assert.equal("1,a," + v.decodedAudio, input.decoded[1]);
-    assert.equal(v.timeline.tracks[1].edits[0].mediaTimeTicks, String(input.skipSamples));
-  }
-  return r;
-}
 const baseline = () => replay("evidence/2026-12-20T15-32-21-017Z-mkv-mpeg4-aac.json",
   "0d98a82298482f300791d528101ba08619662f5f89744c378462bf30f874ff93");
 const corrected = () => replay("evidence/2026-12-20T15-39-37-795Z-mkv-mpeg4-aac.json",
   "bf8f54cc3c08a50a94e786560b20e1c9cf410c810fcfa1d5f4d55492691bcdae");
 
-function sameSettings(a, b) {
-  assert.deepEqual(a.inputs, b.inputs);
-  assert.deepEqual(a.browser, b.browser);
-  for (const [i, job] of a.jobs.entries()) assert.equal(job.plan, b.jobs[i].plan);
-  for (const [name, pin] of Object.entries(a.sourcePins)) {
-    if (!name.startsWith("scripts/")) assert.equal(b.sourcePins[name], pin, name);
-  }
-  const first = a.staged.build, second = b.staged.build;
-  for (const key of ["config", "sdk", "release", "heapBytes", "mov"])
-    assert.deepEqual(first[key], second[key], key);
-  assert.deepEqual(first.link.slice(1, -1), second.link.slice(1, -1));
-  assert.deepEqual(first.files["config_components.h"], second.files["config_components.h"]);
-  assert.notEqual(first.files["within-mkv-mpeg4.wasm"].sha256, second.files["within-mkv-mpeg4.wasm"].sha256);
-}
 
 test("rate fix corrects both bitrates but the 720p re-encode still misses the picture gate", async () => {
   const [before, after] = await Promise.all([baseline(), corrected()]);
@@ -122,6 +80,28 @@ test("rate accuracy and picture quality are independent gates", () => {
   assert.equal(checkMpeg4RateAndQuality({ bit_rate: "2300001" }, 1).rateWithin15Percent, false);
   assert.throws(() => checkMpeg4RateAndQuality({ bit_rate: "N/A" }, 1));
   assert.throws(() => checkMpeg4RateAndQuality({ bit_rate: "2000000" }, NaN));
+});
+
+test("the four-vector comparison measured real packet reordering, not just a configured flag", async () => {
+  const [control, motion, bidir] = await Promise.all([
+    corrected(),
+    replay("evidence/2026-12-20T16-00-35-749Z-mkv-mpeg4-aac-motion.json",
+      "ba4567c13442955e16c1593d5f8f4216c3acf26f7cededed67a0c91779908cb5"),
+    replay("evidence/2026-12-20T16-02-06-993Z-mkv-mpeg4-aac-bidir.json",
+      "83a209527182c9fe4db0493f63384cbe2817eed99b3f5768646408fcc395c501"),
+  ]);
+  for (const r of [motion, bidir]) {
+    sameSettings(control, r);
+    assert.equal(r.status, "failed-private-mkv-mpeg4-aac");
+    assert.deepEqual(r.jobs.map(j => j.validation.quality.ssimAtLeast098), [true, false]);
+    assert.deepEqual(r.jobs.map(j => j.validation.quality.rateWithin15Percent), [true, true]);
+    assert.deepEqual(r.jobs[1].validation.pictures.input, { I: 6, P: 67, B: 215, longestBRun: 3 });
+  }
+  assert.deepEqual(motion.jobs.map(j => j.validation.decodeOrder.reordered), [0, 0]);
+  assert.deepEqual(bidir.jobs.map(j => j.validation.decodeOrder.reordered), [32, 96]);
+  assert.deepEqual(bidir.jobs.map(j => j.validation.pictures.output.longestBRun), [2, 2]);
+  assert.deepEqual(bidir.jobs.map(j => j.validation.pictures.output.B), [63, 191]);
+  assert.deepEqual([motion, bidir].map(r => r.jobs[1].validation.ssim), [0.977668, 0.979427]);
 });
 
 test("neither higher-cost decision mode clears the same HEVC quality bar", async () => {

@@ -49,7 +49,9 @@ test("copy every AAC stream with an edit, not a packet duration equal to multi-p
   assert.match(source, /"frag_size", "1048576"/);
   assert.match(source, /copy_chapters\(output_format, input_format\)/);
 });
-test("video specialist budget cannot silently grow or use the empty Wasm module", () => {
-  assert.equal(heapBytes, 96 * 1048576);
+test("64 MiB relink keeps the byte-exact B + RD encoder source and rejects invalid modules", () => {
+  assert.equal(heapBytes, 64 * 1048576);
+  assert.equal(createHash("sha256").update(specialistSource(master, "bframesrd")).digest("hex"),
+    "38ef7bf93d1c4493c79cdd3d117f31d764a5b01587ebc412a6f89d09bd299889");
   assert.throws(() => checkBinary(Buffer.from("0061736d01000000", "hex"), ""));
 });

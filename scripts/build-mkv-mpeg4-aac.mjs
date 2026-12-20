@@ -71,13 +71,13 @@ const link = ["specialist.c", "-I.", "-DWITHIN_VIDEO_THREADS=1", ...libraries,
   "-sALLOW_MEMORY_GROWTH=0", "-sIMPORTED_MEMORY=1", "-sINITIAL_MEMORY=" + heapBytes, "-sMAXIMUM_MEMORY=" + heapBytes,
   "-sSTACK_SIZE=1048576", '-sEXPORTED_FUNCTIONS=["_within_remux"]', '-sEXPORTED_RUNTIME_METHODS=["ccall"]',
   "-Wl,--no-entry", "-o", "../package/within-mkv-mpeg4.mjs"];
-// Both use one-vector search and bounded picture reordering. Compare only
-// the block selection method, sharing the pinned FFmpeg library build.
-for (const decisions of ["bframes", "bframesrd"]) {
+// No search. Rebuild only the qualified encoder with a smaller fixed heap.
+{
+  const decisions = "bframesrd";
   const output = path.join(out, decisions);
   await mkdir(output);
   const wrapper = specialistSource(master, decisions);
-  await writeFile(path.join(ff, "specialist.c"), wrapper, { flag: decisions === "bframes" ? "wx" : "w" });
+  await writeFile(path.join(ff, "specialist.c"), wrapper, { flag: "wx" });
   const args = [...link.slice(0, -1), "../package/" + decisions + "/within-mkv-mpeg4.mjs"];
   await run("emcc", args, ff);
   await copyFile(path.join(ff, "COPYING.LGPLv2.1"), path.join(output, "LICENSE.LGPLv2.1"));

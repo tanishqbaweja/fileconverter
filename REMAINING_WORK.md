@@ -1,5 +1,58 @@
 # Remaining work audit
 
+2026-12-20 UTC P-06/A-08/T-07 — [corrected recovery](evidence/2026-12-20T16-17-59-207Z-mkv-mpeg4-aac-recovery-bframesrd.json)
+**failed final cleanup +119.125 MiB**. Both original interruptions and
+two independently validated byte-identical fixture saves passed functionally.
+Worst active peak 207.828 MiB; all readers released, 222 active samples
+valid. Same-birth PID 39908 grew 43.227 → 196.570 MiB at the loaded and
+final cleanup medians. Its process type is unavailable; not proof of a
+Wasm leak. Do not wait longer, reset the baseline, or exclude a child.
+Test a 64 MiB fixed heap (32 MiB reduction vs 23.125 MiB excess) on the
+exact qualified encoder, target, sources and audio settings. Require the
+same complete file hashes and original-input cancellation/rejection.
+
+2026-12-20 UTC M-04/T-07 — [first recovery](evidence/2026-12-20T16-14-53-363Z-mkv-mpeg4-aac-recovery-bframesrd.json)
+cancelled the original after 1,258,736 acknowledged bytes, verified
+empty/absent output, then saved and verified the identical HEVC fixture.
+After navigation the checker read getState before the test bridge mounted.
+No write failure injection occurred. The whole run failed. Wait for bridge
+readiness; require exact old and new harness bytes and every production pin.
+
+2026-12-20 UTC M-04/T-07 — [fresh-session gate](evidence/2026-12-20T16-13-18-662Z-mkv-mpeg4-aac-bframesrd.json)
+passed after command parser correction. Independent validation objects
+including complete output hashes match both prior fixture files. Peak
+201.664 MiB, 79/0 valid/unavailable active samples. Only the command
+parser's script pin differs; no browser or native code changed.
+
+2026-12-20 UTC M-04/T-07 — [recovery command refused](evidence/2026-12-20T16-12-22-534Z-mkv-publication-ui.json)
+before launch. The command parser missed the seconds field of the receipt
+timestamp. Zero selections, conversions or browser launches. Correct the
+parser; obtain a separate fresh-session byte-repeatability result for the
+successful engine with identical checker pins for recovery.
+
+2026-12-20 UTC M-03/M-04 — [two B frames, single vector, RD](evidence/2026-12-20T16-10-47-963Z-mkv-mpeg4-aac-bframesrd.json)
+passes **both fixture gates**. HEVC 1,981,795 bit/s, 0.983001 SSIM,
+6.986 s. H.264 2,087,548 bit/s, 0.996130, 0.892 s. Exact presentation
+timestamps and AAC, peak 210.332 MiB across 76 active samples, no gaps.
+Only this engine may advance to interrupted-original recovery. Not a
+speed, public or large-file acceptance result.
+
+2026-12-20 UTC M-03/P-08 — [single-vector simple](evidence/2026-12-20T16-09-24-952Z-mkv-mpeg4-aac-bframes.json)
+rejected. HEVC 5.097 s at 1,973,356 bit/s, SSIM 0.979182. Peak across
+both jobs 224.254 MiB, cleanup at most 1.883 MiB above loaded idle.
+Original PTS and AAC preserved. Neither output was retained.
+
+2026-12-20 UTC M-03/P-08 — [single-vector B-frame build 50647799682](https://github.com/tanishqbaweja/fileconverter/actions/runs/50647799682)
+passed including owned CI cleanup. Both wrapper hashes matched the local
+sources. Same rate-control patch, library inventory and fixed heap as the
+prior pair. No browser qualification inferred from compilation.
+
+2026-12-20 UTC M-03/T-07 — shared comparison replay validated 363 active
+native samples in twelve fixture conversions across six candidate builds.
+The report checks session baseline, complete-tree peaks, output binding,
+AAC fidelity, input identity and production/codec pins, and re-applies
+the bitrate test to the early uncorrected result. No media recreated.
+
 2026-12-20 UTC M-03/M-04 — [two B frames plus four motion vectors](evidence/2026-12-20T16-02-06-993Z-mkv-mpeg4-aac-bidir.json)
 improved HEVC SSIM to 0.979427 vs 0.977668 but still missed 0.98.
 191 B frames at 720p, max run two; all 288 PTS exact. Peak 215.402
