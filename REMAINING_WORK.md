@@ -1,5 +1,12 @@
 # Remaining work audit
 
+2026-12-20 UTC M-03/M-04/M-06 — private audio-inside-video specialist
+started. H.264/HEVC packets copied into streaming Matroska; only the AAC
+track is decoded to 16-bit PCM and encoded to FLAC. No video re-encode
+claim, no public selector change, no MP4 memory waiver. Initial two source
+and component tests and changed-script lint passed. CPU build, browser
+conversion, fidelity, recovery and scaling still require separate evidence.
+
 2026-12-20 UTC M-03/N-07/P-05/T-07 — MKV → SRT is public, 403
 profiles. [Proof](evidence/2026-12-20T17-40-34-029Z-mkv-to-srt-stress.html) and
 [normal selector with adapted picker](evidence/2026-12-20T17-52-09-651Z-mkv-subrip-picker.json).
