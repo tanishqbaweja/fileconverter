@@ -10,12 +10,22 @@ test("local original picker adapter selects existing DOM input without remote tr
   const calls = []; let detached = false;
   const page = { context: () => ({ newCDPSession: async () => ({ send: async (method, params) => {
     calls.push({ method, params }); return method === "DOM.getDocument" ? { root: { nodeId: 1 } } : method === "DOM.querySelector" ? { nodeId: 2 } : {};
-  }, detach: async () => { detached = true; } }) }), waitForFunction: async () => {} };
+  }, detach: async () => { detached = true; } }) }), waitForFunction: async () => {}, evaluate: async () => false };
   const file = fileURLToPath(new URL("../test.mkv", import.meta.url));
   const result = await selectExactLocalOriginal(page, file);
   assert.deepEqual(calls.map(c => c.method), ["DOM.getDocument", "DOM.querySelector", "DOM.setFileInputFiles"]);
   assert.deepEqual(calls.at(-1).params, { nodeId: 2, files: [file] }); assert.equal(detached, true);
   assert.equal(result.remotePlaywrightUpload, false); assert.equal(result.sourceCopyCreated, false); assert.equal(result.alternateConversionPath, false);
+  assert.equal(result.reselected, false);
+  const input = { files: [{ name: "test.mkv", size: MPEG2_ORIGINAL_GATE.bytes }],
+    set value(value) { assert.equal(value, ""); this.files = []; } };
+  page.evaluate = async callback => {
+    const { runInNewContext } = await import("node:vm");
+    return runInNewContext(`(${callback})()`, { document: { querySelector: () => input } });
+  };
+  assert.equal((await selectExactLocalOriginal(page, file)).reselected, true);
+  assert.equal(input.files.length, 0);
+  assert.deepEqual(calls.at(-1).params, { nodeId: 2, files: [file] });
   await assert.rejects(selectExactLocalOriginal(page, file + ".copy"));
 });
 function fixture() {

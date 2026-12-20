@@ -1,5 +1,19 @@
 # Remaining work audit
 
+2026-12-20 UTC M-03/T-07 [first pipeline session](evidence/2026-12-20T13-31-00-456Z-mkv-pipeline-original-repeats.json)
+saved and validated three exact full originals (242.008/182.988/174.016 MiB).
+This attempt failed its inspector count, not content or memory: one inspection
+for three identical picker paths. The clean session did not run. Fix the
+picker adapter to request a fresh inspection without resetting the app, and
+keep the one-inspector-per-selection requirement. No acceptance from this run.
+
+2026-12-20 UTC P-06/P-08 [full original serial control](evidence/2026-12-20T13-27-19-972Z-mkv-pipeline-original-ab.json)
+stopped at 260.043 MiB after roughly 2.64 GB of output. A birth-matched renderer
+had grown by 218.184 MiB. The gate cancelled normally and all owned scratch
+was removed. No pipeline job ran; no speed comparison is valid. Do not rerun
+this unchanged serial control. Assess the candidate separately with the same
+3+1 original-file requirements and unchanged memory ceiling.
+
 2026-12-20 UTC P-08/M-03 — [one-slot output pipeline recovery](evidence/2026-12-20T13-25-23-670Z-mkv-pipeline-small.json).
 New private production-worker scheduling only: the owned 1 MiB copy is
 made synchronously, then demux can resume while the sole write is in flight.

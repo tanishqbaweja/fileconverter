@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Full MKV writer check</title>
+<style>body{font:16px system-ui;max-width:1100px;margin:auto;padding:16px;color:#182736}svg{max-width:700px;width:100%}td,th{padding:6px;border-bottom:1px solid #ccc;text-align:right}code{overflow-wrap:anywhere}div{overflow-x:auto}</style>
+<h1>MKV → MP4 · Gate failed</h1>
+<p>Headless Chrome. Complete original 2958573265 bytes, stream copy, not re-encoding. No speedup, larger-file or release claim.</p>
+<svg viewBox="0 0 670 270" role="img" aria-label="Peak private MiB over the stable blank, all Chromium processes">
+<text x="20" y="20">Whole Chrome tree over blank · MiB</text><path d="M20 85H650" stroke="#b34223" stroke-dasharray="4 4"/><text x="580" y="75">250 MiB</text><rect x="60" y="78.97421875" width="80" height="156.02578125" fill="#b34223"/>
+<text x="60" y="68.97421875">260.043</text><text x="60" y="252">S1 · J1</text></svg>
+<div><table><tr><th>Session</th><th>Job</th><th>Writer</th><th>Saved</th><th>Delta MiB</th><th>Loaded over blank MiB</th><th>Peak over loaded MiB</th><th>Seconds</th><th>Output bytes</th><th>Valid</th><th>Unavailable</th><th>Cleanup over loaded MiB</th></tr>
+<tr><td>1</td><td>1</td><td>serial</td><td>false</td><td>260.043</td><td>49.617</td><td>210.426</td><td>unavailable</td><td>unavailable</td><td>129</td><td>0</td><td>unavailable</td></tr></table></div>
+<p>Delta is the peak during each conversion minus the session's original stable blank. Cleanup uses the original loaded idle. Missing samples are excluded. Unfinished jobs are not timed as saves.</p>
+<p>Completed files must match every byte of the previously decoded output: <code>64f8a3c3fc8812857ec0c0fd2ec446622100e389e8377911d6d1e0b976fc7b36</code>. No new full decode claimed. All owned runtime directories removed.</p></html>

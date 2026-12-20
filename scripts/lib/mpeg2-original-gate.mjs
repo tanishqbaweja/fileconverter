@@ -9,12 +9,22 @@ export async function selectExactLocalOriginal(page, file) {
     const { root } = await session.send("DOM.getDocument", { depth: 0 });
     const { nodeId } = await session.send("DOM.querySelector", { nodeId: root.nodeId, selector: 'input[type="file"]' });
     assert.ok(Number.isSafeInteger(nodeId) && nodeId > 0, "Production input element unavailable");
+    // Chromium treats selecting the same path twice as a cancelled picker.
+    // Clear only the DOM chooser value, not the app's File, worker, or page.
+    // The next genuine selection must deliver its own change and inspection.
+    const reselected = await page.evaluate(() => {
+      const input = document.querySelector('input[type="file"]');
+      if (input?.files?.length !== 1 || input.files[0].name !== "test.mkv" || input.files[0].size !== 2958573265) return false;
+      input.value = "";
+      if (input.files.length !== 0) throw new Error("Could not reset the repeated original selection");
+      return true;
+    });
     await session.send("DOM.setFileInputFiles", { nodeId, files: [file] });
     await page.waitForFunction(() => {
       const files = document.querySelector('input[type="file"]')?.files;
       return files?.length === 1 && files[0].name === "test.mkv" && files[0].size === 2958573265;
     });
-    return { mechanism: "DOM.setFileInputFiles on existing production input; same-host OS-picker adapter only",
+    return { mechanism: "DOM.setFileInputFiles on existing production input; same-host OS-picker adapter only", reselected,
       remotePlaywrightUpload: false, sourceCopyCreated: false, completeOriginalSelected: true, alternateConversionPath: false };
   } finally { await session.detach(); }
 }

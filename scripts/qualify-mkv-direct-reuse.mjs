@@ -95,9 +95,10 @@ const qualificationBrowserName = edgeQualification ? "Edge" : braveQualification
 const headerH264Regression = headerParserH264Regression(process.argv.slice(2, alternativeBrowser ? 5 : undefined));
 const headerStagedOriginalRepeats = process.argv[2] === "--hevc-header-parser-production-staged-original-repeats-cache";
 const pipelineSmall = process.argv[2] === "--mkv-pipeline-small-cache";
-const pipelineAb = /^--mkv-pipeline-original-ab=(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
+const pipelineAb = /^--mkv-pipeline-original-(?:ab|repeats)=(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
+const pipelineRepeats = !!pipelineAb && process.argv[2].startsWith("--mkv-pipeline-original-repeats=");
 if (pipelineSmall || pipelineAb) assert.equal(process.argv.length, 5, "Only installed Chrome and the exact native core");
-const pipelineOrder = ["serial", "pipeline", "pipeline", "serial"];
+const pipelineOrder = pipelineRepeats ? ["pipeline", "pipeline"] : ["serial", "pipeline", "pipeline", "serial"];
 const headerProductionDirectOriginal = !!pipelineAb || process.argv[2] === "--hevc-header-parser-production-direct-original-repeats-cache";
 const headerProtectedRetention = process.argv[2] === "--hevc-header-parser-protected-retention";
 const headerProtectedRepeats = headerProtectedRetention || headerStagedOriginalRepeats || headerProductionDirectOriginal || process.argv[2] === "--hevc-header-parser-protected-repeats";
@@ -311,6 +312,7 @@ if (pipelineSmall) report.scope = "One owned-slot MKV pipeline: actual static pr
 if (pipelineAb) {
   report.scope = "Serial/pipelined/pipelined/serial writes on the entire original in four fresh normal Chrome sessions. Same core, page, source, one owned slot and one pending write. Not a same-session repeat or a publication gate.";
   report.pipelineOrder = pipelineOrder;
+  if (pipelineRepeats) report.scope = "Candidate only, complete original: three saves in one session and one clean session, one owned write slot. Not a matched benchmark, 5 GB scaling or publication acceptance.";
 }
 const hashFile = async file => {
   const hash = createHash("sha256");
@@ -318,7 +320,7 @@ const hashFile = async file => {
   return hash.digest("hex");
 };
 const prefix = headerProductionStaticSuspensionAb ? `evidence/${stamp}-mkv-hevc-header-core-production-static-suspension-${traceSuspensionCleanup ? "cleanup" : inputWindowAb ? "input-window-ab" : "ab"}` : `evidence/${stamp}-mkv-${headerProductionStatic ? `hevc-header-core-production-static-${headerProductionStaticSmall ? "small" : headerProductionStaticRetention ? "scale-5gb-renderer-diagnostic" : "scale-5gb-repeats"}` : headerProductionDirect ? `hevc-header-core-production-direct-${headerProductionDirectOriginal ? "original-repeats" : headerProductionDirectScaling ? `scale-${near10GbScaling ? "near10gb" : "5gb"}${headerProductionDirectReadAb ? "-read-ab" : headerProductionDirectIoProfile ? "-io-profile" : ""}` : "small"}` : headerStagedOriginalRepeats ? "hevc-header-core-production-staged-original-repeats" : headerStagedIntegration ? "hevc-header-core-production-staged" : near10GbScaling ? "hevc-header-core-scale-near10gb" : largeScaling ? `hevc-header-core-scale-5gb${largeScalingRepeats ? "-repeats" : ""}` : headerProtected ? `hevc-header-core-protected${headerProtectedRetention ? "-retention-diagnostic" : headerProtectedRepeats ? "-repeats" : ""}` : headerH264Regression ? `hevc-header-core-${headerH264Regression}` : hevcHeaderParser ? "hevc-header-parser-loop-source-control" : hevcKnownDts ? "hevc-known-dts-loop-source-control" : scalingLoopControl ? "startup-core-loop-source-control" : startupProtectedRepeats ? "startup-core-protected-repeats" : startupProtected ? "startup-core-protected" : startupHevcControl ? "startup-core-hevc-control" : startupSimpleControl ? "startup-core-no-b-control" : fixedHevcBaseline ? "fixed-input-hevc-baseline" : probeHevcControl ? "probe-decoder-hevc-control" : positiveStartCandidate ? "startup-dts-positive" : startupCandidate ? "startup-dts-bframes" : bframeControl ? "probe-decoder-bframes" : complexTimeline ? "exact-aac-complex" : protectedFullDecode ? "exact-aac-protected-full-decode" : protectedRepeats ? "exact-aac-protected-repeats" : protectedMode ? "exact-aac-protected" : sustained ? "exact-aac-sustained" : compareDestinations ? "exact-aac-destination-control" : exactAacCandidate ? "edit-list-aac-candidate" : editListCandidate ? "edit-list-candidate" : stagedDiagnostic ? "staged-clock" : "direct-reuse"}`;
-const experimentPrefix = pipelineAb || pipelineSmall ? `evidence/${stamp}-mkv-pipeline-${pipelineAb ? "original-ab" : "small"}` :
+const experimentPrefix = pipelineAb || pipelineSmall ? `evidence/${stamp}-mkv-pipeline-${pipelineRepeats ? "original-repeats" : pipelineAb ? "original-ab" : "small"}` :
   borrowWriteAb ? `evidence/${stamp}-mkv-unshared-borrow-write-ab` :
   borrowedSmall ? `evidence/${stamp}-mkv-unshared-borrow-small` : prefix;
 const borrowRecoveryFile = borrowWriteAb ? `evidence/${borrowWriteAb[1]}-mkv-unshared-borrow-small.json` : null;
@@ -1657,8 +1659,9 @@ try {
     }
     if (pipelineAb) {
       assertInstalledChromePinsEqual(browser, report.productionDirectRecoveryReference.browserPin);
-      for (const schedule of pipelineOrder) {
-        await arm("production-direct", protectedPath, null, { ...baseline, schedule }, 1);
+      for (const [i, schedule] of pipelineOrder.entries()) {
+        const count = pipelineRepeats && i === 0 ? 3 : 1;
+        await arm("production-direct", protectedPath, null, { ...baseline, schedule }, count);
         const latest = report.arms.at(-1);
         assert.equal(latest.ownedRuntimeRemoved, true);
         assert.equal(latest.status, "passed-protected-repeat-session");
@@ -1675,11 +1678,12 @@ try {
     assertInstalledChromePinsEqual(await inspectInstalledChromePin(), browser);
     if (pipelineAb) {
       assert.deepEqual(report.arms.map(a => a.schedule), pipelineOrder);
-      const times = report.arms.map(a => a.cases[0].metrics.elapsedMs);
+      assert.deepEqual(report.arms.map(a => a.cases.length), pipelineRepeats ? [3, 1] : [1, 1, 1, 1]);
+      const times = report.arms.flatMap(a => a.cases.map(c => c.metrics.elapsedMs));
       assert.ok(times.every(ms => Number.isFinite(ms) && ms > 0));
       report.elapsedMs = times;
-      report.pairedReductionsPercent = [100 * (1 - times[1] / times[0]), 100 * (1 - times[2] / times[3])];
-      report.status = "completed-pipeline-original-ab-not-public-acceptance";
+      if (!pipelineRepeats) report.pairedReductionsPercent = [100 * (1 - times[1] / times[0]), 100 * (1 - times[2] / times[3])];
+      report.status = pipelineRepeats ? "passed-pipeline-original-repeats-not-public-acceptance" : "completed-pipeline-original-ab-not-public-acceptance";
     } else if (protectedRepeats) {
       assert.deepEqual(report.arms.map(a => a.cases.length), headerProtectedRetention ? [MKV_RETENTION_LIMITS.jobs] : [3, 1]);
       report.status = headerProductionDirectOriginal ? "passed-unmodified-production-direct-original-repeats-not-public-acceptance" : headerStagedOriginalRepeats ? "passed-unmodified-production-staged-original-repeats-not-public-acceptance" : headerProtectedRetention ? "completed-header-core-protected-retention-diagnostic-not-acceptance" : headerProtectedRepeats ? "passed-header-core-protected-repeats-not-public-acceptance" : startupProtected ? "passed-startup-core-protected-repeats-not-public-acceptance" : "passed-protected-repeats-not-public-acceptance";
