@@ -17,7 +17,7 @@ Use [the current checkpoint](CURRENT_STATUS.md) and the
   of the original. Do not rerun these implementations unchanged.
 - **B07–B09:** Hosted functional tests do not cover Windows whole-tree
   memory, native picker interactions, every codec or final release approval.
-  The current 403 profiles and 20 shipped Wasm modules exclude raw SVG
+  The current 403 profiles and 21 shipped Wasm modules exclude raw SVG
   rendering. The independent engine evidence and remaining gaps are in
   T-09 and T-10 of the audit.
 

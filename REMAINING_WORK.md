@@ -1,5 +1,24 @@
 # Remaining work audit
 
+2026-12-20 UTC T-09/T-10 — [CPU rebuild 50695932807](https://github.com/tanishqbaweja/fileconverter/actions/runs/50695932807)
+at `143996e3` succeeded. Fresh native build plus manifest matched all
+7 blobs, 3,864,401 B, tree SHA-256
+`e3c5818b7ad525095ff41856f389665f23f53d60d1da9695636385ae55f31347`.
+[Portable 50695980299](https://github.com/tanishqbaweja/fileconverter/actions/runs/50695980299)
+stopped before privacy checks: 3,416 passed, 4 skipped, 1 stale reader
+selector assertion. The updated check additionally requires the exact
+VP8-only condition and lifecycle tracking while retaining the M4A,
+Vorbis, seek and terminal assertions. 18 focused tests plus lint passed.
+No runtime change. Run the portable gate on the corrected test.
+
+2026-12-20 UTC T-04/T-09/T-10 — local Playwright on 143996e3: both
+changed `tests/browser/media-remux.spec.ts` H.264 → WebM cases passed
+(12.5 s) with the standard non-directory path and synthetic fixtures in
+an isolated owned tree, cleaned. Release contains 105 matched engine
+files including 21 Wasm, no SVG. Published AVC tree matches all seven
+committed blobs. CPU source job 50695932807 and portable/production
+job 50695980299 dispatched. No separate public deployment.
+
 2026-12-20 UTC M-03/T-04/P-06 — [final packaged limit](evidence/2026-12-20T23-33-50-124Z-avc-webm-limit.json)
 passed at 145,801,019 bytes per input. Browser worker VP8 14.880 s at
 104.051 MiB; VP9 21.671 s at 140.531 MiB. Full decoded output,
