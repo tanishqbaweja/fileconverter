@@ -8529,33 +8529,12 @@ for (const route of [
   });
 }
 
-test("browser FFmpeg losslessly remuxes HEVC MKV to bounded MOV", async () => {
-  await runMediaRoute(
-    "mkv-to-mov",
-    containerMovOutputPaths.mkv,
-    ["hevc", "aac"],
-    100_000,
-    hevcContainerFixturePaths.mkv,
-    {
-      expectedWarningFragments: [],
-      expectedDurationSeconds: 4,
-      durationToleranceSeconds: 0.3,
-      validate: async (probe, outputPath) => {
-        expect(probe.format.format_name?.split(",")).toContain("mov");
-        expect(probe.format.tags?.major_brand).toBe("qt  ");
-        expect(probe.streams).toHaveLength(2);
-        await expectDecodedVideoMatch(
-          hevcContainerFixturePaths.mkv,
-          outputPath,
-        );
-        await expectIsoBmffAacPacketMatch(
-          hevcContainerFixturePaths.mkv,
-          outputPath,
-          false,
-        );
-      },
-    },
-  );
+test("HEVC MKV cannot start MOV after the full-file timestamp and priming failure", async () => {
+  await page.goto("/?test=1");
+  await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
+  await page.getByTestId("file-input").setInputFiles(hevcContainerFixturePaths.mkv);
+  await page.getByTestId("format-select").selectOption("mkv-to-mov");
+  await expectSourcePlanBlocked("mkv-to-mov", "changed video timing and lost AAC trim");
 });
 
 for (const rejection of [

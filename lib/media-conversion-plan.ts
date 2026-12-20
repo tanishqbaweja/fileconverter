@@ -217,6 +217,7 @@ function containerCodecCompatible(
   const codec = normalizedCodec(stream.codec);
   if (profile.output === "mkv") return mkvCompatible(stream);
   if (stream.mediaType === "subtitle") return false;
+  if (profile.id === "mkv-to-mov") return stream.mediaType === "video" ? codec === "H.264" : codec === "AAC";
   if (
     profile.input === "avi" &&
     ["3gp", "mov", "mpeg-ts"].includes(profile.output)
@@ -790,6 +791,20 @@ export function planMpeg2Conversion(
     "Private MPEG-2 route; not public or large-file acceptance. This bounded header preview is not a complete metadata inventory. The native muxer handles compatible tags, languages, chapters and stream side data and warns about nonrepresentable streams. Encoder provenance is relabelled for freshly encoded video. Attachments/artwork have an 8 MiB aggregate guard; text metadata has 4096-entry/2 MiB guards and chapters a 1024-entry guard. Destination-specific preservation still requires independent qualification." };
 }
 
+// Shared by the public picker and the worker. Never rely on batch item 1
+// to establish codec compatibility for the remaining files.
+export function mkvMovSourceProblem(inspection: MediaSourceInspection | null): string | null {
+  const streams = inspection?.streams;
+  if (!streams?.some(s => s.mediaType === "video"))
+    return "MOV requires an inspected H.264 video track in this MKV.";
+  if (streams.some(s => s.mediaType === "video" && normalizedCodec(s.codec) === "HEVC"))
+    return "MOV is unavailable for HEVC in MKV. The current writer changed video timing and lost AAC trim in a full-file test.";
+  if (streams.some(s => (s.mediaType === "video" && normalizedCodec(s.codec) !== "H.264") ||
+      (s.mediaType === "audio" && normalizedCodec(s.codec) !== "AAC")))
+    return "MKV to MOV supports H.264 video and AAC audio only.";
+  return null;
+}
+
 export function planMediaConversion(
   profile: ConversionProfile,
   inspection: MediaSourceInspection,
@@ -818,6 +833,10 @@ export function planMediaConversion(
         ? stream.detail
         : `Stream ${stream.streamIndex + 1} (${stream.codec}) is incompatible with this fixed profile.`,
     );
+  if (profile.id === "mkv-to-mov") {
+    const reason = mkvMovSourceProblem(inspection);
+    if (reason) blockingReasons.push(reason);
+  }
   if (
     profile.route === "stream-copy" &&
     profile.output === "flv" &&
@@ -882,6 +901,29 @@ export function planMediaConversion(
     blockingReasons: [...new Set(blockingReasons)],
     metadataSummary: metadataSummary(inspection),
   };
+}
+
+// Only for the initial suggestion, never for a destination the user picked.
+// A codec match is insufficient: an extractor may silently lose the audio,
+// and a successful small-file test is not a large-file qualification.
+export function initialMkvCopyProfile(
+  candidates: readonly ConversionProfile[],
+  inspection: MediaSourceInspection,
+  sourceBytes: number,
+): ConversionProfile | null {
+  if (!Number.isSafeInteger(sourceBytes) || sourceBytes <= 0 ||
+      !inspection.streams?.some(stream => stream.mediaType === "video")) return null;
+  for (const output of ["mp4", "mov", "webm-av1", "ogv", "mpeg-ts"]) {
+    const profile = candidates.find(candidate =>
+      candidate.input === "mkv" && candidate.output === output && candidate.route === "stream-copy" &&
+      candidate.public && !candidate.publicationHold && candidate.automatedTestStatus === "passed" &&
+      candidate.maxTestedBytes !== null && candidate.maxTestedBytes >= sourceBytes);
+    if (!profile) continue;
+    const plan = planMediaConversion(profile, inspection);
+    if (plan && !plan.blockingReasons.length && plan.streams.every(stream =>
+      stream.mediaType === "subtitle" || stream.action === "copy")) return profile;
+  }
+  return null;
 }
 
 export function selectAutomaticMediaProfile(

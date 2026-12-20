@@ -1444,7 +1444,9 @@ function containerMovProfile(
     metadataLimitations: [
       input === "avi"
         ? "Certified AVI input accepts H.264 or MPEG-4 Part 2 video and packet-copies it without re-encoding. AAC audio is retained when present; incompatible AVI audio, including MP3, is explicitly excluded. Other video codecs require a separately verified route."
-        : "The certified inputs contain H.264 or HEVC video with AAC audio; other codecs require a separately verified route.",
+        : input === "mkv"
+          ? "MKV to MOV requires H.264 video with AAC audio. HEVC input is withheld because the muxer changed video timing and lost AAC trim in a full-file test."
+          : "The certified inputs contain H.264 or HEVC video with AAC audio; other codecs require a separately verified route.",
       input === "avi"
         ? "Compatible compressed video and AAC streams are copied without re-encoding; incompatible AVI audio is explicitly excluded. Compatible stream language/general tags, display rotation, aspect, and color fields are preserved; subtitles, attachments, attached pictures, chapters, and unsupported metadata are explicitly excluded."
         : "All compatible video and audio streams are copied without re-encoding; compatible stream language/general tags, display rotation, aspect, and color fields are preserved; subtitles, attachments, attached pictures, chapters, and unsupported metadata are explicitly excluded.",
@@ -4394,17 +4396,18 @@ export const conversionProfiles: readonly ConversionProfile[] = (
       ],
       fidelityLimitations: [
         "The released muxer shifted source presentation timestamps in a verified HEVC/AAC fixture: video by 83 ms and audio packets by 21–83 ms. Exact source timing is not certified.",
-        "The corrected private engine preserves complete content, but its production-staged original-file repeat gate exceeded the unchanged 250 MiB complete-Chrome limit. This route remains required and under qualification, not permanently unsupported.",
+        "Neither corrected build qualifies for release. Staged output exceeded 250 MiB on the original. Direct output passed individual large files, but exceeded the complete-browser cap in the 5.35 GB repeat test.",
       ],
       maxTestedBytes: 10_737_988_703,
       automatedTestStatus: "failed",
       public: false,
       publicationHold: {
         title: "Lossless MKV-to-MP4 is temporarily unavailable.",
-        reason: "The released remuxer changed source timestamps in a verified fixture. Its corrected replacement has not passed the 250 MiB complete-browser repeat-memory gate. Choose another verified destination only if it meets your needs; restoring this lossless route remains planned.",
+        reason: "The original muxer changed timestamps. The corrected direct writer reached 343.4 MiB in Chrome during the 5.35 GB test, above the 250 MiB repeat-memory limit. The MPEG-4 Part 2 option re-encodes video. A lossless replacement remains planned.",
         evidenceFiles: [
           "evidence/2026-11-08-mkv-staged-timeline-cause.json",
           "evidence/2026-11-16T13-03-58-368Z-mkv-hevc-header-core-production-staged-original-repeats.json",
+          "evidence/2026-12-11-mkv-repeat-change-headroom.json",
         ],
       },
     },

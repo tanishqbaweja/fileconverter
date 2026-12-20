@@ -1,8 +1,25 @@
 # Current project checkpoint
 
-Updated 2026-12-12 (local). Read this first after resuming; then follow the cited receipts.
+Updated 2026-12-20 UTC. Read this first after resuming; then follow the cited receipts.
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
+
+## Large MKV release decision: reject the current MP4 builds and HEVC → MOV
+
+Do not repeat browser variants or tune tiny buffers on the same implementation.
+The [5.35 GB direct failures](evidence/2026-12-11-mkv-repeat-change-headroom.json)
+rule out a renderer-only fix for the observed Chrome process tree. The two
+corrected implementations are not releasable under the 250 MiB cap.
+The original can reach MOV in 46.287 s at 222.566 MiB, but also failed
+[independent preservation checks](evidence/2026-12-20-mkv-original-mov.html).
+No MOV fallback for HEVC. A future replacement needs exact timeline and trim
+and a materially different memory strategy. Other release checks can proceed.
+
+The [production selection check](evidence/2026-12-20T12-37-58-536Z-mkv-publication-ui.json)
+verifies a compatible H.264/AAC default and explicit destination choice for the
+full original. No automatic incompatible OGV, lossy MP4 or audio-only default.
+Workers enforce the MOV restriction per file. The 402 profile IDs do not
+imply all codecs within every pair. Headless only; no manual picker claim.
 
 ## Private DOCX now preserves explicit conditional table fills
 

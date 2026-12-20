@@ -47,6 +47,8 @@ import {
 } from "../../lib/package-source-inspection";
 import {
   planMediaConversion,
+  initialMkvCopyProfile,
+  mkvMovSourceProblem,
   selectAutomaticMediaProfile,
   type MediaPlanAction,
 } from "../../lib/media-conversion-plan";
@@ -516,14 +518,17 @@ export function ConverterApp() {
       : publicProfilesFor(format, testMode),
     [testMode, timedTextPicker],
   );
-  const profiles = useMemo(
-    () => availableProfiles(inputFormat),
-    [availableProfiles, inputFormat],
-  );
-  const requestedProfile = useMemo(
-    () => profiles.find((profile) => profile.id === requestedRoute.id) ?? null,
-    [requestedRoute.id, profiles],
-  );
+  const movProblem = inputFormat === "mkv" && !testMode && sourceMediaInspection
+    ? mkvMovSourceProblem(sourceMediaInspection) : null;
+  const profiles = useMemo(() => {
+    const available = availableProfiles(inputFormat);
+    return movProblem ? available.filter(profile => profile.id !== "mkv-to-mov") : available;
+  }, [availableProfiles, inputFormat, movProblem]);
+  const requestedProfile = useMemo(() => {
+    if (requestedRoute.id === null && inputFormat === "mkv" && file && sourceMediaInspection && batchFiles.length === 1)
+      return initialMkvCopyProfile(profiles, sourceMediaInspection, file.size);
+    return profiles.find((profile) => profile.id === requestedRoute.id) ?? null;
+  }, [requestedRoute.id, profiles, inputFormat, file, sourceMediaInspection, batchFiles.length]);
   // A format choice and its bounded inspection can arrive in either order.
   // Derive the effective route from both, so an older/default choice never
   // replaces the latest selection when the worker eventually replies.
@@ -534,7 +539,7 @@ export function ConverterApp() {
     [batchFiles.length, profiles, requestedProfile, requestedRoute.automatic, sourceMediaInspection],
   );
   const selectedProfile = automaticRoute?.profile ?? requestedProfile;
-  const profileId = selectedProfile?.id ?? requestedRoute.id;
+  const profileId = selectedProfile?.id ?? null;
   const automaticRouteNotice = automaticRoute?.reason ?? null;
   const isTimedTextJob = timedTextQualification && isTimedTextQualification(selectedProfile?.id);
   const timedTextChoices = timedTextSource && timedTextSource.file === file ? timedTextSource.choices : [];
@@ -1162,7 +1167,10 @@ export function ConverterApp() {
       setFile(nextFile);
       setBatchFiles(nextFiles);
       setInputFormat(detected);
-      setRequestedRoute({ id: preferredProfileFor(detected, nextProfiles)?.id ?? null, automatic: true });
+      // Never assume the first MKV output in the catalogue matches its tracks.
+      // A user choice made while inspection runs always wins.
+      const inspectFirst = detected === "mkv" && !testMode;
+      setRequestedRoute({ id: inspectFirst ? null : preferredProfileFor(detected, nextProfiles)?.id ?? null, automatic: true });
       setAudioOptions({ ...DEFAULT_AUDIO_CONVERSION_OPTIONS });
       setVideoOptions({ ...DEFAULT_VIDEO_CONVERSION_OPTIONS });
       setMediaInspection(null);
@@ -1183,7 +1191,7 @@ export function ConverterApp() {
       setCompletedBatchOutputNames([]);
       setBatchCompleted(0);
     },
-    [availableProfiles, jobState, resetSelectedDestination],
+    [availableProfiles, jobState, resetSelectedDestination, testMode],
   );
 
   const onFileInput = (event: ChangeEvent<HTMLInputElement>) => {
@@ -1933,6 +1941,9 @@ export function ConverterApp() {
               <span>{profile.publicationHold!.reason}</span>
             </div>
           )) : null}
+          {file && movProblem ? (
+            <p className="warning" role="status" data-testid="mkv-mov-unavailable">{movProblem}</p>
+          ) : null}
 
           {file && svgRasterizationWithheld ? (
             <div className="honesty-note" role="status" data-testid="svg-qualification-notice">
@@ -1980,6 +1991,7 @@ export function ConverterApp() {
                     }}
                     disabled={jobState === "running"}
                   >
+                    {!profileId ? <option value="" disabled>Choose a destination</option> : null}
                     {profiles.map((profile) => (
                       <option key={profile.id} value={profile.id}>
                         {formatById(profile.output)?.label ?? profile.output}
@@ -1991,7 +2003,7 @@ export function ConverterApp() {
                 <div className="route-panel">
                   <span>Processing route</span>
                   <strong>
-                    {selectedProfile?.route === "stream"
+                    {!selectedProfile ? "Awaiting selection" : selectedProfile.route === "stream"
                       ? "Bounded stream"
                       : selectedProfile?.route === "stream-copy"
                         ? "Lossless stream copy"
@@ -2444,6 +2456,15 @@ export function ConverterApp() {
                 </section>
               ) : null}
 
+              {!selectedProfile && inputFormat === "mkv" ? (
+                <p className="warning" role="status" data-testid="mkv-destination-choice">
+                  {sourceInspectionStatus === "inspecting"
+                    ? "Checking which destinations can copy your video and audio…"
+                    : batchFiles.length > 1
+                      ? "Choose a destination for the batch. Tracks can differ between MKV files."
+                      : "No automatic copy choice covers the detected tracks and file size. Choose a destination to review its tested size and any streams it would exclude or re-encode."}
+                </p>
+              ) : null}
               {automaticRouteNotice ? (
                 <p
                   className="warning"
@@ -2460,6 +2481,8 @@ export function ConverterApp() {
                   type="button"
                   onClick={chooseDestination}
                   disabled={
+                    !selectedProfile ||
+                    (selectedProfile.id === "mkv-to-mov" && sourceInspectionStatus !== "complete") ||
                     jobState === "running" ||
                     !(batchFiles.length > 1
                       ? capabilities?.directoryAccess

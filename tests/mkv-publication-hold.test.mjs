@@ -24,7 +24,12 @@ test("hold is supported by exact retained failure receipts and unchanged shippin
   for (const item of gate.evidence) assert.equal(sha(await readFile(item.path)), item.sha256);
   const binary = await readFile("public/engines/remux/within-direct.wasm");
   assert.equal(binary.length, 1197888); assert.equal(sha(binary), "306d44ccae312668190f6e43c6e51867981e75868c6c45a7267f1b24e3ce30d0");
-  assert.deepEqual(profile.publicationHold.evidenceFiles, gate.evidence.map(item => item.path));
+  const repeats = "evidence/2026-12-11-mkv-repeat-change-headroom.json";
+  assert.deepEqual(profile.publicationHold.evidenceFiles, [...gate.evidence.map(item => item.path), repeats]);
+  const data = JSON.parse(await readFile(repeats));
+  assert.equal(data.sourceBytes, 5347972392);
+  const failedChrome = data.traces.find(t => t.browser === "chrome" && t.failedJob === 2);
+  assert.ok(profile.publicationHold.reason.includes((failedChrome.recordedPeak.actualIncrementBytes / 1048576).toFixed(1) + " MiB"));
   assert.equal(gate.qualifiedLosslessMkvMp4StillRequiredByGoal, true);
   for (const key of ["wholeGoalComplete", "publicEngineReplacement", "fidelityMemoryPrivacyOrCleanupThresholdsWeakened", "otherPublicProfilesOrNativeEnginesChanged"]) assert.equal(gate[key], false);
 });

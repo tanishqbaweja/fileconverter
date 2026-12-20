@@ -29,6 +29,9 @@ export function bindLargeDocumentOutputValidationBacking(page, profileDirectory,
 export function bindProtectedMkvOutputValidationBacking(page, profileDirectory, entryName, expectedBytes) {
   return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 4 * 1024 ** 3, "test.mp4");
 }
+export function bindProtectedMovOutputValidationBacking(page, profileDirectory, entryName, expectedBytes) {
+  return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 4 * 1024 ** 3, "test.mov");
+}
 export function bindSustainedMkvOutputValidationBacking(page, profileDirectory, entryName, expectedBytes) {
   return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 256 * 1048576, "within-test-scaled-hevc.mp4");
 }

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { conversionProfiles } from "../lib/capability-registry.ts";
+import { conversionProfiles, publicProfilesFor } from "../lib/capability-registry.ts";
 import {
+  initialMkvCopyProfile,
+  mkvMovSourceProblem,
   mediaOutputFamily,
   planMediaConversion,
   planMpeg2Conversion,
@@ -52,6 +54,32 @@ function inspection(streams, metadataSignals = []) {
     maximumInspectionBytes: 1024,
   };
 }
+
+test("initial MKV suggestions preserve all detected audio/video and respect the evidence size", () => {
+  const candidates = publicProfilesFor("mkv");
+  const source = inspection([stream("video", "H.264"), stream("audio", "AAC"), stream("subtitle", "SubRip")]);
+  const mov = profile("mkv-to-mov");
+  assert.equal(initialMkvCopyProfile(candidates, source, mov.maxTestedBytes), mov);
+  assert.equal(initialMkvCopyProfile(candidates, source, 2958573265), null);
+  assert.equal(initialMkvCopyProfile(candidates, inspection([stream("video", "Theora"), stream("audio", "Vorbis")]), 65536)?.id, "mkv-to-ogv");
+  assert.equal(initialMkvCopyProfile(candidates, inspection([stream("video", "VP9"), stream("audio", "Opus")]), 65536)?.id, "mkv-to-webm-av1");
+  assert.equal(initialMkvCopyProfile(candidates, inspection([stream("video", "VP9"), stream("audio", "AAC")]), 65536), null);
+  assert.equal(initialMkvCopyProfile(candidates, inspection([stream("audio", "AAC")]), 65536), null);
+  assert.equal(initialMkvCopyProfile([{ ...profile("mkv-to-mp4"), public: true, automatedTestStatus: "passed" }], source, 65536), null);
+});
+
+test("the MKV-to-MOV worker preflight rejects the failed codec even later in a batch or stream list", () => {
+  const avc = stream("video", "H.264/AVC"), hevc = stream("video", "HEVC/H.265"), audio = stream("audio", "AAC");
+  assert.equal(mkvMovSourceProblem(inspection([avc, audio])), null);
+  for (const tracks of [[hevc, audio], [avc, audio, hevc]]) {
+    const source = inspection(tracks);
+    assert.match(mkvMovSourceProblem(source), /HEVC.*timing.*trim/);
+    assert.ok(planMediaConversion(profile("mkv-to-mov"), source).blockingReasons.includes(mkvMovSourceProblem(source)));
+    assert.notEqual(initialMkvCopyProfile(publicProfilesFor("mkv"), source, 65536)?.id, "mkv-to-mov");
+    assert.deepEqual(planMediaConversion(profile("mkv-to-mpeg-ts"), source).blockingReasons, []);
+  }
+  assert.ok(mkvMovSourceProblem(null));
+});
 
 test("a file-specific rotation warning distinguishes dropped metadata from copied video", () => {
   const video = { ...stream("video", "H.264"), matroskaVideoPresentation: { rotation: 90, color: { matrix: 1 } } };

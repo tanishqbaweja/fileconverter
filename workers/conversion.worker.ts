@@ -3982,6 +3982,12 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
     let vpxDecoderCore: VpxDecoderCore | undefined;
     let mpeg2SplitCore: Mpeg2SplitCore | undefined;
     let requiredScratchBytes: number | undefined;
+    if (profileId === "mkv-to-mov") {
+      const { inspectMediaSource } = await import("../lib/media-source-inspection");
+      const { mkvMovSourceProblem } = await import("../lib/media-conversion-plan");
+      const problem = mkvMovSourceProblem(await inspectMediaSource(file, "mkv"));
+      if (problem) throw new Error(problem);
+    }
     if (isVpxJob) {
       const options = validateVpxVideoOptions(message.audioOptions, message.videoOptions);
       if (message.destination.mode !== "staged-handle") throw new Error("The private VPX route requires bounded selected-destination staging.");

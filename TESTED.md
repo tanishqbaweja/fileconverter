@@ -1,5 +1,28 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **Large MKV decision, Chrome 159.0.8154.110 headless**.
+Both real browser MOV jobs used the complete 2,958,573,265 B original, a
+real selected test file handle, 256 KiB reads/writes, one outstanding write
+and no conversion server. Both closed 2,962,151,451 B outputs.
+[First](evidence/2026-12-20T12-29-46-541Z-mkv-original-mov.json): 72.969 s,
+234.660 MiB, validation setup failed before binding. Fixed missing bounded
+sample encoder and checked before start. [Second](evidence/2026-12-20T12-32-32-788Z-mkv-original-mov.json):
+46.287 s, 222.566 MiB, 4.215 MiB after cleanup above idle. FFprobe verified
+QuickTime HEVC/AAC, but forced disposition changed, first video PTS was
+outside 1 ms and the 5,058-sample initial AAC trim became zero. Checks
+stopped at the first mismatches, not complete decodes. No speedup claim.
+[Graph](evidence/2026-12-20-mkv-original-mov.html) and [all active rows](evidence/2026-12-20-mkv-original-mov.csv):
+670 and 157 valid, zero missing. One pre-terminal row arrived late in run 2
+(156 live); replay confirmed the same peak. Future terminal counts use
+the drained timeline. Both failed saves removed, original hash unchanged.
+
+[Post-fix picker](evidence/2026-12-20T12-37-58-536Z-mkv-publication-ui.json):
+normal UI suggests MOV for the small H.264/AAC source, withholds both unsafe
+copy choices on the original, and allows explicit MPEG-4 Part 2 selection.
+Private MOV start disabled. Zero forbidden requests and owned profiles removed.
+The [prior repeat evidence](evidence/2026-12-11-mkv-repeat-change-headroom.json)
+continues to reject the current MP4 builds without repeating them.
+
 2026-12-12 UTC **DOCX explicit conditional shading, actual saved HTML**.
 `c9bf15fe`, `--table-condition-control`, normal-service installed headless
 Chrome 159 and independently generated python-docx 1.2.0 input with six

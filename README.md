@@ -710,14 +710,32 @@ Pushed commit `c3a525a` passed the exact no-Docker `within-direct` rebuild in
 [run 35809382089](https://github.com/tanishqbaweja/fileconverter/actions/runs/35809382089)
 with no retained build artifact.
 
-Publication hold (2026-11-16): lossless `mkv-to-mp4` is temporarily absent from
-the public selector and catalogue. The released core has the timestamp defect
-below; its corrected private replacement has not passed the unchanged 250 MiB
-complete-browser repeat-memory gate (repeat 3: 405.113 MiB). Historical results
-remain retained, not current certification. Restoring this route remains required
-work; other destinations are not advertised as equivalent lossless substitutes.
-Explicit localhost qualification remains available. See
-`evidence/2026-11-16-mkv-publication-hold.json` and `REMAINING_WORK.md`.
+Lossless MKV → MP4 is **not supported by the current builds**. It is absent
+from both the public selector and the catalogue. The original muxer changes
+timing. The corrected staged version exceeded 250 MiB on the third full
+original (405.113 MiB). The corrected direct writer passed three original
+files in one session and one in a fresh session (213.074 MiB worst), and
+individual 5.35 and 9.51 GB files. It failed the 5.35 GB repeat test with
+the production assets served normally: Chrome reached 343.395 MiB on job
+two; Edge and Brave exceeded 300 MiB on job one. A Chrome background
+service contributed to the peak. No browser services are discounted.
+The [repeat traces](evidence/2026-12-11-mkv-repeat-change-headroom.json)
+rule out a Wasm-only fix. These implementations are rejected for release;
+this is not a claim that the format pair is inherently impossible.
+See the [original withdrawal](evidence/2026-11-16-mkv-publication-hold.json).
+
+For a single MKV, the public selector waits for stream inspection. It can
+suggest a published container copy only if every detected video and audio
+track can be copied and the input is within the recorded test size. If no
+such suggestion is available, choose the destination explicitly and review
+the exclusions. MP4 with MPEG-4 Part 2 re-encodes the video; audio extraction
+omits it. Neither is a lossless substitute for MKV → MP4.
+
+MKV → MOV is restricted to H.264 video and AAC audio. On the full original
+the HEVC writer produced a real 2,962,151,451-byte QuickTime file, but shifted
+the video start from 0 to 83 ms, omitted the 5,058-sample AAC trim and changed
+the forced disposition. The picker and per-file worker now block this case.
+See the [MOV validation and memory results](evidence/2026-12-20-mkv-original-mov.html).
 
 Known timing limitation: on a verified HEVC/AAC Matroska fixture, the current
 staged MKV-to-MP4 route copied every compressed packet but changed their
@@ -1083,7 +1101,7 @@ necessary parsers and bitstream filters. It stream-copies compatible HEVC and
 AAC packets plus certified AV1/Opus or AV1/Vorbis Matroska streams, performs real bounded audio decode/resample/encode pipelines, or
 decodes H.264/HEVC video and performs a real video encode.
 
-The lossless MKV/MOV/MPEG-TS-to-MP4 planner accepts only H.264 or HEVC video plus AAC;
+The lossless MOV/MPEG-TS-to-MP4 planner accepts only H.264 or HEVC video plus AAC;
 3GP-to-MP4 accepts the verified H.264/AAC combination.
 FLV-to-MP4 accepts the verified H.264/AAC combination, and AVI-to-MP4 accepts
 the verified MPEG-4 Part 2/MP3 combination. M4A extraction
