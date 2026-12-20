@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { inspectMediaSourceInWorker } from "../lib/media-source-inspection-client.ts";
 import { inspectMediaSource } from "../lib/media-source-inspection.ts";
-import { formats as registryFormats } from "../lib/capability-registry.ts";
+import { conversionProfiles, formats as registryFormats, isPublishedProfile } from "../lib/capability-registry.ts";
 
 function createMockWorker(postFailure) {
   return {
@@ -60,10 +60,13 @@ test("unsupported or already cancelled selections launch nothing, and terminal f
 
 test("worker activation covers the exact parser formats without starting for unrelated selections", async () => {
   const file = new Blob(), signal = new AbortController().signal;
+  const publicMedia = new Set(conversionProfiles.filter(p => isPublishedProfile(p) && p.engine.startsWith("ffmpeg-")).map(p => p.input));
+  assert.ok(publicMedia.size >= 25);
   for (const id of new Set([...registryFormats.map(format => format.id), "not-a-format"])) {
     // Empty media may be rejected as corrupt, but only supported formats are
     // routed to a parser at all. This also guards new registry additions.
     const supported = await inspectMediaSource(file, id).then(result => result !== null, () => true);
+    if (publicMedia.has(id)) assert.ok(supported, "No media header parser for published input " + id);
     let launched = false;
     const worker = createMockWorker();
     const pending = inspectMediaSourceInWorker(file, id, signal, () => { launched = true; return worker; });

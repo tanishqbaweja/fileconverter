@@ -704,6 +704,10 @@ function planVideoReencode(
         ? `a ${videoOptions.frameRateFps} fps cap (never frame-rate upconversion)`
         : profile.input === "m2v"
           ? "the detected encoded MPEG-2 sequence-header frame rate"
+        : profile.input === "hevc"
+          ? "a reconstructed 25 fps timeline (raw HEVC has no container timestamps)"
+        : profile.input === "h264"
+          ? "timing reconstructed from the detected H.264 frame rate"
           : "the source average frame rate";
       const quality =
         !videoOptions || videoOptions.quality === "automatic"
@@ -899,7 +903,9 @@ export function planMediaConversion(
   return {
     streams: blockingReasons.length ? plannedStreams : plannedStreams.map((plan) => withPresentationNotes(profile, streams[plan.streamIndex], plan)),
     blockingReasons: [...new Set(blockingReasons)],
-    metadataSummary: metadataSummary(inspection),
+    metadataSummary: VIDEO_ELEMENTARY_OUTPUTS.has(profile.input)
+      ? "Raw video has no container metadata or audio tracks to carry over. Timestamps are reconstructed; check the selected destination's timing and descriptor limitations."
+      : metadataSummary(inspection),
   };
 }
 

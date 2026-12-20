@@ -4,6 +4,16 @@ Updated 2026-12-20 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Public raw video preview covers the four previously skipped inputs
+
+[Result](evidence/2026-12-20T14-25-44-885Z-elementary-video.json). 25/25 published FFmpeg input
+formats have parser and worker dispatch. Production H.264, MPEG-2,
+MPEG-4 Part 2 and HEVC previews and saves passed. 112 checks including
+memory replay passed. This is first-header inspection, not full source
+validation, stress, or a new public format. Do not repeat unchanged.
+The new inspection worker and plan change the production bundle; the
+large MKV results below remain historical, not acceptance for this revision.
+
 ## Large MKV: near-10 GB repeat failed. Keep the lossless MP4 route private.
 
 [Comparison](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-comparison.html) · [Session replay](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-sessions.json) · [Raw result](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats.json).

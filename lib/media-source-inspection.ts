@@ -1,3 +1,4 @@
+import { annexBHeader, inspectElementaryVideo } from "./elementary-video-inspection.ts";
 import { inspectOggCommentDeclarations, MAX_OGG_COMMENT_READ_BYTES } from "./ogg-comment-inspection.ts";
 
 export const MAX_WAV_INSPECTION_BYTES = 256 * 1024;
@@ -2558,137 +2559,6 @@ function parseTransportPts(bytes: Uint8Array, offset: number): number | null {
   );
 }
 
-function h264Dimensions(bytes: Uint8Array): { width: number; height: number } | null {
-  let start = -1;
-  let end = bytes.byteLength;
-  for (let index = 0; index + 4 < bytes.byteLength; index += 1) {
-    const fourBytePrefix =
-      bytes[index] === 0 &&
-      bytes[index + 1] === 0 &&
-      bytes[index + 2] === 0 &&
-      bytes[index + 3] === 1;
-    const threeBytePrefix =
-      bytes[index] === 0 &&
-      bytes[index + 1] === 0 &&
-      bytes[index + 2] === 1 &&
-      (index === 0 || bytes[index - 1] !== 0);
-    const prefix = fourBytePrefix || threeBytePrefix;
-    if (!prefix) continue;
-    const nal = index + (threeBytePrefix ? 3 : 4);
-    if (start >= 0) {
-      end = index;
-      break;
-    }
-    if ((bytes[nal] & 0x1f) === 7) start = nal + 1;
-  }
-  if (start < 0 || end <= start) return null;
-  const rbsp: number[] = [];
-  for (let index = start; index < end; index += 1) {
-    if (
-      index >= start + 2 &&
-      bytes[index] === 3 &&
-      bytes[index - 1] === 0 &&
-      bytes[index - 2] === 0
-    ) {
-      continue;
-    }
-    rbsp.push(bytes[index]);
-  }
-  let bit = 0;
-  const readBits = (count: number): number => {
-    if (count < 0 || count > 32 || bit + count > rbsp.length * 8) {
-      throw new Error("The H.264 SPS is truncated.");
-    }
-    let value = 0;
-    for (let index = 0; index < count; index += 1) {
-      value = value * 2 + ((rbsp[bit >>> 3] >>> (7 - (bit & 7))) & 1);
-      bit += 1;
-    }
-    return value;
-  };
-  const ue = (): number => {
-    let zeros = 0;
-    while (readBits(1) === 0) {
-      zeros += 1;
-      if (zeros > 31) throw new Error("The H.264 SPS code is invalid.");
-    }
-    return 2 ** zeros - 1 + (zeros ? readBits(zeros) : 0);
-  };
-  const se = (): number => {
-    const value = ue();
-    return (value & 1) === 1 ? (value + 1) / 2 : -(value / 2);
-  };
-  const skipScalingList = (size: number): void => {
-    let lastScale = 8;
-    let nextScale = 8;
-    for (let index = 0; index < size; index += 1) {
-      if (nextScale !== 0) nextScale = (lastScale + se() + 256) % 256;
-      lastScale = nextScale === 0 ? lastScale : nextScale;
-    }
-  };
-  try {
-    const profile = readBits(8);
-    readBits(16);
-    ue();
-    let chromaFormat = 1;
-    let separateColourPlane = 0;
-    if ([100, 110, 122, 244, 44, 83, 86, 118, 128, 138, 139, 134, 135].includes(profile)) {
-      chromaFormat = ue();
-      if (chromaFormat === 3) separateColourPlane = readBits(1);
-      ue();
-      ue();
-      readBits(1);
-      if (readBits(1)) {
-        const count = chromaFormat === 3 ? 12 : 8;
-        for (let index = 0; index < count; index += 1) {
-          if (readBits(1)) skipScalingList(index < 6 ? 16 : 64);
-        }
-      }
-    }
-    ue();
-    const picOrderCountType = ue();
-    if (picOrderCountType === 0) ue();
-    else if (picOrderCountType === 1) {
-      readBits(1);
-      se();
-      se();
-      const cycles = ue();
-      for (let index = 0; index < cycles; index += 1) se();
-    }
-    ue();
-    readBits(1);
-    const widthMbs = ue() + 1;
-    const heightMapUnits = ue() + 1;
-    const frameMbsOnly = readBits(1);
-    if (!frameMbsOnly) readBits(1);
-    readBits(1);
-    let cropLeft = 0;
-    let cropRight = 0;
-    let cropTop = 0;
-    let cropBottom = 0;
-    if (readBits(1)) {
-      cropLeft = ue();
-      cropRight = ue();
-      cropTop = ue();
-      cropBottom = ue();
-    }
-    const chromaArray = separateColourPlane ? 0 : chromaFormat;
-    const subWidth = chromaArray === 1 || chromaArray === 2 ? 2 : 1;
-    const subHeight = chromaArray === 1 ? 2 : 1;
-    const cropUnitX = chromaArray === 0 ? 1 : subWidth;
-    const cropUnitY =
-      chromaArray === 0 ? 2 - frameMbsOnly : subHeight * (2 - frameMbsOnly);
-    return {
-      width: widthMbs * 16 - cropUnitX * (cropLeft + cropRight),
-      height:
-        heightMapUnits * 16 * (2 - frameMbsOnly) -
-        cropUnitY * (cropTop + cropBottom),
-    };
-  } catch {
-    return null;
-  }
-}
-
 async function inspectMpegTs(file: Blob): Promise<MediaSourceInspection> {
   const headLength = Math.min(file.size, MPEG_TS_WINDOW_BYTES);
   const tailLength = Math.min(Math.max(0, file.size - headLength), MPEG_TS_WINDOW_BYTES);
@@ -2854,7 +2724,7 @@ async function inspectMpegTs(file: Blob): Promise<MediaSourceInspection> {
     let channels: number | null = null;
     let codec = track.codec;
     if (elementary && track.streamType === 0x1b) {
-      const dimensions = h264Dimensions(elementary);
+      const dimensions = annexBHeader(elementary, "h264");
       width = dimensions?.width ?? null;
       height = dimensions?.height ?? null;
     }
@@ -3557,5 +3427,7 @@ export async function inspectMediaSource(
   if (formatId === "ogv") return inspectOggVideo(file);
   if (formatId === "wma") return inspectAsf(file);
   if (formatId === "ivf") return inspectIvf(file);
+  if (formatId === "h264" || formatId === "hevc" || formatId === "m2v" || formatId === "m4v")
+    return inspectElementaryVideo(file, formatId);
   return null;
 }

@@ -1,5 +1,17 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **Elementary video, production source preview and saves**.
+[Receipt](evidence/2026-12-20T14-25-44-885Z-elementary-video.json) · [process samples](evidence/2026-12-20T14-25-44-885Z-elementary-video-native.json.gz).
+Headless Chrome 159.0.8154.110, normal services, direct test-directory
+handles. A single 65,536-byte source read per preview. H.264 → MP4,
+MPEG-2 → MPEG-TS and MPEG-4 Part 2 → MP4 each retained 96 decoded frames
+and identical pixel hashes (156.500/123.641/126.750 MiB over blank).
+HEVC → VP8 WebM re-encoded 288 frames from 1280×720 to 640×360 at
+25 fps (176.219 MiB). All 34 active native samples valid. One pending
+operation, max queue 262,144 B. 27 requests, none forbidden. All outputs
+and owned runtime removed. Production build, TypeScript, scoped lint and
+112 focused checks passed. No manual or new scaling claim.
+
 2026-12-20 UTC **Private near-10 GB pipeline repeat failed**.
 [Browser receipt](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats.json) · [Report](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats.html) · [Cross-size chart](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-comparison.html)
 · [CSV](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-comparison.csv) · [Session evidence](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-sessions.json).

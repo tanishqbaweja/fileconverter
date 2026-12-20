@@ -1,5 +1,15 @@
 # Remaining work audit
 
+2026-12-20 UTC M-03/M-04 — [elementary video inspection and four real saves](evidence/2026-12-20T14-25-44-885Z-elementary-video.json)
+passed in headless production Chrome. All 25 published FFmpeg input ids
+now reach a media inspection worker. New: H.264/HEVC sequence parameters,
+MPEG-2 sequence + extension and rectangular MPEG-4 Part 2 VOL. One 64 KiB
+read at most. Raw timing is explicitly reconstructed; duration and average
+bitrate remain unknown. Three 96-frame stream copies matched decoded hashes;
+288-frame HEVC → WebM actually re-encoded to VP8. Worst peak 176.219 MiB,
+all outputs removed. This closes the missing raw preview dispatch, not full
+metadata preservation, stress/repeat acceptance or the MKV → MP4 hold.
+
 2026-12-20 UTC P-05/P-06/P-08/M-03/T-07 — **lossless HEVC/AAC MKV → MP4
 on the tested one-slot writer: intentionally unsupported for release**.
 [Three-size comparison](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-comparison.html) · [Session diagnostic](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-sessions.json).

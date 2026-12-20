@@ -1650,6 +1650,17 @@ range to 175.7–211.3 MiB while completing 140–143 MiB-class inputs in
 container timing, language, artwork, dispositions, or container-only metadata;
 compatible general text fields are written as ID3v2 where representable.
 
+The [raw video source preview](evidence/2026-12-20T14-25-44-885Z-elementary-video.json)
+uses one read of up to 64 KiB in a short-lived worker. It inspects the
+first H.264 or HEVC sequence parameter set, an MPEG-2 sequence header with
+its extension, or a rectangular MPEG-4 Part 2 visual object layer. This is
+a header preview, not a full decode. It reports dimensions after declared
+cropping and a frame rate only when established by the inspected fields.
+It does not infer duration, average bitrate, or later changes to the stream.
+Truncated, unsupported or missing headers leave inspection unconfirmed.
+The conversion plan distinguishes reconstructed timing from the source,
+including the 25 fps policy on the raw HEVC-to-WebM route.
+
 Raw Annex B H.264 input uses the same 262,144-byte bounded AVIO reader. It can
 be stream-copied into fragmented MP4 or genuinely decoded and encoded as
 600 kbit/s VP8/VP9 WebM with the same 640-pixel width and zero-lookahead limits.

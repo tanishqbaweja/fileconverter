@@ -5,7 +5,7 @@ import type { MediaSourceInspection } from "./media-source-inspection";
 const formats = new Set([
   "wav", "mp3", "flac", "aiff", "aac", "ogg", "opus", "amr", "amr-wb",
   "m4a", "mp4", "mov", "3gp", "mkv", "webm", "flv", "mpeg-ts", "avi",
-  "ogv", "wma", "ivf",
+  "ogv", "wma", "ivf", "h264", "hevc", "m2v", "m4v",
 ]);
 const timeoutMs = 30_000;
 export type MediaInspectionRequest = { file: Blob; formatId: string };
