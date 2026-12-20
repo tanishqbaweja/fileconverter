@@ -64,7 +64,11 @@ async function independent(file) {
 }
 function live() {
   if (error) throw error;
-  if (samples.length >= 5 && samples.slice(-5).every(s => s.sampleError))
+  // Baselines require at least eight seconds and a stable five-row
+  // window. Retain all startup failures, including incomplete forks,
+  // rather than stopping the browser before it has opened its CDP port.
+  if (samples.length >= 5 && samples.at(-1).elapsedMs - samples[0].elapsedMs >= 8000 &&
+      samples.slice(-5).every(s => s.sampleError))
     throw new Error("Complete process tree unavailable: " + samples.at(-1).sampleError);
   assert.equal(report.denied, 0);
   assert.equal(child.exitCode, null);
@@ -243,6 +247,8 @@ finally {
   report.samples = samples.length;
   report.missing = samples.filter(s => s.sampleError).length;
   report.sampleErrors = [...new Set(samples.map(s => s.sampleError).filter(Boolean))].slice(0, 8);
+  report.firstBad = samples.find(s => s.sampleError) ?? null;
+  report.lastGood = samples.findLast(s => !s.sampleError) ?? null;
   report.pilotPassed = !report.failures.length;
   console.log("LINUX_MKV_PILOT " + JSON.stringify(report));
 }

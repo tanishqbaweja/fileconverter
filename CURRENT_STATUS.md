@@ -6,6 +6,13 @@ specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complet
 
 ## Raw H.264 → WebM • shipped engine and browser checks passed
 
+[Release evidence](evidence/2026-12-20-avc-webm-release-ci.json):
+all seven files rebuilt from source on 143996e3. After a stale test
+assertion was corrected (5986bb80; identical converter), 3,417 portable
+tests passed, four skipped, plus 25 hosted privacy and offline tests.
+Both affected Playwright conversions passed locally. The earlier 1,014
+cases below are historical and were not repeated for this update.
+
 [Small inputs and caps](evidence/2026-12-20T22-51-15-526Z-avc-webm-matrix-comparison.html) · [Original reader repeats](evidence/2026-12-20T23-00-11-151Z-avc-webm-repeat-comparison.html) · [Recovery and final VP8 reader](evidence/2026-12-20T23-16-24-561Z-avc-webm-recovery-comparison.html) · [Source reproduction](evidence/2026-12-20-avc-webm-rebuild.json).
 Source build 50690598918, rebuilt byte-for-byte in 50692755401.
 Chrome headless, same full 145,801,019 B input, 1,560 pictures,
@@ -41,9 +48,9 @@ repeats; 230.230 MiB including recovery. The first recovery runner failed
 on navigation after the cancellation and next save; the missing write
 rejection was verified separately. Recheck with `node scripts/report-avc-clock.mjs --check`
 and `node --test tests/avc-fragment-clock.test.mjs`. Do not rerun those
-conversions. The shipped WebM transcodes still have 3.84 s expectations;
-the private replacement is described above. Neither is a fix for the
-large HEVC MKV hold. The earlier hosted results below predate this change.
+conversions. The shipped WebM tests above also verify 4.000 seconds.
+The large HEVC MKV hold remains. The earlier hosted results below
+predate this change.
 
 ## Hosted tests • 1,014 browser cases passed across matching production inputs
 

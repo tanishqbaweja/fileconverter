@@ -1,5 +1,26 @@
 # Remaining work audit
 
+2026-12-20 UTC T-03/A-09 — [IPv4 pilot 50697102500](https://github.com/tanishqbaweja/fileconverter/actions/runs/50697102500)
+launched standard Google Chrome 158.0.8127.88. Five of seven startup
+rows were null; only ERR_ASSERTION was reported. Stopped before the
+browser opened the app (zero requests). Chrome, server and runtime
+removed. Add bounded phase, birth and diagnostic details and retain
+the actual first unavailable and last valid rows. Do not abort startup
+before the existing 8 s minimum observation period. Stable-window
+criteria, all active rows, process list, limits and browser settings
+unchanged. No multi-GB attempt or Windows acceptance.
+
+2026-12-20 UTC T-09/T-10 — [release CI receipt](evidence/2026-12-20-avc-webm-release-ci.json)
+ties 143996e3's exact source rebuild to 5986bb80's unchanged converter.
+[Hosted recovery 50696551613](https://github.com/tanishqbaweja/fileconverter/actions/runs/50696551613)
+passed production build, lint, TypeScript, 3,417 portable tests (four
+skips; separate qualification not executed), all 25 privacy/offline/host
+tests with zero flaky or skipped cases, 105-file release inventory and
+cleanup. Verified report ZIP and every browser outcome. Protected input
+rechecked at 2,958,573,265 B SHA-256
+`31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34`.
+No reason to rerun the unchanged prior conversion matrix.
+
 2026-12-20 UTC T-03/A-09 — [Linux pilot 50696826420](https://github.com/tanishqbaweja/fileconverter/actions/runs/50696826420)
 stopped before Chrome. Linux Wrangler emitted `localhost` rather than
 the required IPv4 loopback. No browser requests, conversion or sampling.

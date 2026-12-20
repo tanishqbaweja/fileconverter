@@ -22,10 +22,10 @@ export function procMemory(text) {
     assert.ok(!data.has(key) && Number.isSafeInteger(bytes));
     data.set(key, bytes);
   }
-  assert.equal(data.size, 6, "Incomplete smaps_rollup");
+  assert.equal(data.size, 6, "Incomplete smaps_rollup, fields read: " + [...data.keys()].join(","));
   const privateBytes = data.get("Private_Clean") + data.get("Private_Dirty") + data.get("Private_Hugetlb");
   const rssBytes = data.get("Rss") + data.get("Private_Hugetlb") + data.get("Shared_Hugetlb");
-  assert.ok(rssBytes > 0 && privateBytes <= rssBytes);
+  assert.ok(rssBytes > 0 && privateBytes <= rssBytes, "Invalid private/RSS: " + privateBytes + "/" + rssBytes);
   return { privateBytes, rssBytes, swapBytes: data.get("Swap") };
 }
 
@@ -77,14 +77,16 @@ export function linuxTreeSample(root, seen, sequence, sources = {}) {
   const started = Date.now(), timestamp = new Date(started).toISOString();
   const scan = sources.scan ?? census;
   const memory = sources.memory ?? (pid => procMemory(readFileSync("/proc/" + pid + "/smaps_rollup", "utf8")));
-  let result;
+  let result, phase = "initial census";
   try {
     const before = descendants(root, scan(), seen);
     const processes = before.map(p => {
+      phase = "owned " + birth(p);
       const values = memory(p.pid);
       if (values.swapBytes !== 0) throw new Error("Swapped pages outside resident measurement");
       return { ...p, ...values };
     });
+    phase = "second census";
     const after = descendants(root, scan(), seen);
     if (before.map(birth).join() !== after.map(birth).join()) throw new Error("Tree changed");
     const total = name => processes.reduce((s,p) => s + p[name], 0);
@@ -92,7 +94,7 @@ export function linuxTreeSample(root, seen, sequence, sources = {}) {
       swapBytes: total("swapBytes"), sampleError: null };
   } catch (e) {
     result = { processes: null, privateBytes: null, rssBytes: null, swapBytes: null,
-      sampleError: String(e.code ?? e.message).slice(0, 160) };
+      sampleError: (phase + ": " + (e.code && e.code !== "ERR_ASSERTION" ? e.code : e.message)).slice(0, 180) };
   }
   return { sequence, timestamp, elapsedMs: started, nativeElapsedMs: Date.now() - started, ...result };
 }

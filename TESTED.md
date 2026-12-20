@@ -34,8 +34,8 @@ changed reader used one allocation for 558 reads. Three-run median
 VP8 time fell 13.1% with the same engine, source, settings and output
 hash, across separate Chrome sessions. This is not a speed claim over
 the older 25 fps engine. No disposable media retained. Offline replay
-and 173 focused checks passed. The public worker still needs deployment
-and validation of this replacement.
+and 173 focused checks passed. This entry records the private trial;
+the packaged worker result above supersedes it.
 
 2026-12-20 UTC **Private H.264 → VP8 and VP9 clock correction**.
 [Comparison](evidence/2026-12-20T22-51-15-526Z-avc-webm-matrix-comparison.html) · [JSON](evidence/2026-12-20T22-51-15-526Z-avc-webm-matrix-comparison.json) · [CSV](evidence/2026-12-20T22-51-15-526Z-avc-webm-matrix-comparison.csv).

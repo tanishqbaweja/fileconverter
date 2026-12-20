@@ -28,6 +28,8 @@ test("birth changes between censuses, denied memory and missing roots invalidate
   const result = measure(() => list);
   assert.equal(result.privateBytes, 86 * 1024);
   assert.equal(result.swapBytes, 0);
+  const bad = measure(() => list, () => procMemory("Rss: 512 kB\n"));
+  assert.match(bad.sampleError, /^owned 12:100: Incomplete smaps_rollup, fields read: Rss/);
   let i = 0;
   for (const row of [measure(() => []), measure(() => list, () => procMemory(sample)),
     measure(() => list, () => { throw new Error("denied"); }),

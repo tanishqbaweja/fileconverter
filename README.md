@@ -1861,16 +1861,18 @@ Truncated, unsupported or missing headers leave inspection unconfirmed.
 The conversion plan distinguishes reconstructed timing from the source,
 including the 25 fps policy on the raw HEVC-to-WebM route.
 
-Raw Annex B H.264 input uses the same 262,144-byte bounded AVIO reader. It can
-be stream-copied into fragmented MP4 or genuinely decoded and encoded as
-600 kbit/s VP8/VP9 WebM with the same 640-pixel width and zero-lookahead limits.
+Raw Annex B H.264 input uses bounded AVIO reads of at most 262,144 bytes.
+It can be stream-copied into fragmented MP4 or decoded and re-encoded
+as VP8/VP9 WebM with adjustable defaults of 600 kbit/s and a 640-pixel
+width limit. For WebM output, the limit is 145,801,019 bytes per raw
+H.264 file. Both paths require a progressive header clock.
 Conversely, MKV, MP4, MOV, 3GP, MPEG-TS, and FLV can extract their first
 certified H.264 video stream without re-encoding. Audio, subtitles,
 attachments, chapters, extra video, and data streams are explicitly excluded.
-Elementary H.264 cannot carry container timestamps or metadata, so all encoded
-frames are preserved exactly while playback timing is reconstructed from the
-detected raw frame rate; tests compare decoded-frame SHA-256 rather than
-claiming that container timing survives extraction.
+Elementary H.264 cannot carry container timestamps or metadata. The
+extraction tests compare decoded-frame SHA-256 to verify picture
+preservation without claiming that container timing survives extraction.
+WebM is lossy and is checked separately for timing and visual similarity.
 
 MKV → raw HEVC has an enforced input limit of **148,952,609 bytes per
 file**. The [selector and worker](evidence/2026-12-20T17-20-04-267Z-mkv-publication-ui.json)
