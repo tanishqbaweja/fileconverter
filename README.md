@@ -780,8 +780,12 @@ quality threshold. [Eight encoder settings](evidence/2026-12-20T16-10-47-963Z-mk
 were tested. Only the last met both targets on both fixtures. The
 [single-worker version](evidence/2026-12-20T16-30-39-731Z-mkv-mpeg4-aac-bframesrd.json)
 matched both validated files and [recovered from cancellation and write failure](evidence/2026-12-20T16-32-09-268Z-mkv-mpeg4-aac-recovery-bframesrd.json).
-Neither interrupted run establishes full-movie quality or memory use.
-This is not a public profile.
+The [subsequent full-source attempt](evidence/2026-12-20T16-43-03-385Z-mkv-mpeg4-original-summary.html)
+exceeded the 250 MiB limit. Chrome's full tree peaked at 365.922 MiB
+above blank. A new process accounted for 236.758 MiB; its role is
+unknown. The browser cancelled and the partial file was removed.
+There is no completed full-movie output or quality result for this
+engine. It is not a public profile.
 
 MKV → MOV is restricted to H.264 video and AAC audio. On the full original
 the HEVC writer produced a real 2,962,151,451-byte QuickTime file, but shifted

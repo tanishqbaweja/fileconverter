@@ -12,8 +12,15 @@ passed the fixture thresholds, but the 96 MiB build failed recovery
 cleanup. The [64 MiB single-worker build](evidence/2026-12-20T16-30-39-731Z-mkv-mpeg4-aac-bframesrd.json)
 matched both outputs exactly and [passed recovery](evidence/2026-12-20T16-32-09-268Z-mkv-mpeg4-aac-recovery-bframesrd.json).
 Both interruptions on the original left empty or absent output. The
-recovery saves were 12-second fixtures, **not the full movie**. Test only
-this build on the full source. Replay without media via
+recovery saves were 12-second fixtures, **not the full movie**.
+The [full-source run](evidence/2026-12-20T16-43-03-385Z-mkv-mpeg4-original-summary.html)
+then failed at **365.922 MiB** after 116.875 s of media. 1,452 active
+samples, none missing. A newly observed Chrome child (role unknown)
+held 236.758 MiB at the peak. Normal cancellation, closed writer,
+empty queue, all four readers released, no output retained. Do not
+run this implementation again unchanged or infer a different process
+role from the older remux. Replay without media via
+`node scripts/report-mkv-mpeg4-original.mjs --check` and
 `node --test tests/mkv-mpeg4-aac-evidence.test.mjs`. The public Part 2 route is silent.
 The [older six MPEG-2 passes](evidence/2026-10-20-jspi-cold-repeat-independent-analysis.json)
 were a different implementation; [normal production](evidence/2026-10-24-normal-opfs-original-analysis.json)

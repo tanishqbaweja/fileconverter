@@ -21,6 +21,7 @@ import { checkElementaryVideo, prepareElementaryVideo } from "./lib/check-elemen
 import { checkMediaBatch, prepareMediaBatch } from "./lib/check-media-batch.mjs";
 import { checkOriginalM4a } from "./lib/check-original-m4a.mjs";
 import { checkMpeg4, stageMpeg4, verifyMpeg4, specialistQuery } from "./lib/check-mkv-mpeg4-aac.mjs";
+import { checkOriginalMpeg4, originalJournal, requireMpeg4Recovery } from "./lib/check-mkv-mpeg4-original.mjs";
 import { selectExactLocalOriginal } from "./lib/mpeg2-original-gate.mjs";
 import { encodeBoundedValidationChunk } from "./lib/bounded-validation-chunk.mjs";
 import { cleanupOwnedChromium, queryObservedPidCensus } from "./lib/owned-chromium-cleanup.mjs";
@@ -38,21 +39,28 @@ const recovery = process.argv[2] === "--m4a-recovery";
 const fullM4a = !!fresh || recovery || process.argv[2] === "--m4a-original";
 const mediaBatch = m4a || process.argv[2] === "--media-batch";
 const mpeg4Recovery = /^--mpeg4-aac-recovery-(bframesrd)=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
-const decisions = mpeg4Recovery?.[1] ?? /^--mpeg4-aac-(bframesrd)$/.exec(process.argv[2] ?? "")?.[1];
+const longVideo = process.argv[2] === "--mpeg4-aac-original";
+const decisions = longVideo ? "bframesrd" : mpeg4Recovery?.[1] ?? /^--mpeg4-aac-(bframesrd)$/.exec(process.argv[2] ?? "")?.[1];
 const mpeg4 = !!decisions;
 const videoCheck = elementary || mediaBatch || mpeg4;
 const suffix = fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
-  mpeg4 ? "-mkv-mpeg4-aac-" + (mpeg4Recovery ? "recovery-" : "") + decisions :
+  longVideo ? "-mkv-mpeg4-original" : mpeg4 ? "-mkv-mpeg4-aac-" + (mpeg4Recovery ? "recovery-" : "") + decisions :
   m4a ? "-m4a-batch" : mediaBatch ? "-media-batch" : elementary ? "-elementary-video" : runMov ? "-mkv-original-mov" : "-mkv-publication-ui";
 const original = path.join(root, "test.mkv");
 const report = { schemaVersion: 1, startedAt: new Date().toISOString(), scope: "Unmodified production public/private selector and catalogue only; no conversion or memory acceptance",
   headless: true, windowsHide: true, conversions: 0, publicEngineReplacement: false, wholeGoalComplete: false, failures: [], requests: 0, forbiddenRequests: [], sourcePins: {} };
 let runtime, server, child, browser, identity, monitor;
 const samples = [];
-let draining;
+let draining, journal;
 async function drain() {
   if (!monitor) return;
-  draining ??= monitor.drain().then(batch => {
+  draining ??= monitor.drain().then(async batch => {
+    if (journal) {
+      await journal.consume(batch);
+      samples.push(...batch.samples);
+      if (samples.length > 256) samples.splice(0, samples.length - 256);
+      return;
+    }
     assert.ok(samples.length + batch.samples.length <= 10000);
     samples.push(...batch.samples);
   }).finally(() => { draining = null; });
@@ -74,11 +82,12 @@ try {
   if (elementary) report.scope = "Published elementary video profiles: production preview, direct save, FFprobe and complete decode. Not stress or promotion evidence.";
   if (mpeg4) report.scope = "Private H.264/HEVC MKV to MPEG-4 Part 2 MP4 with AAC packet copy. Two deterministic fixtures, not full-source or publication acceptance.";
   if (mpeg4Recovery) report.scope = "Private encoder recovery only. Interrupt the original after output, inject write rejection, validate HEVC fixture after each. No full original save claim.";
+  if (longVideo) report.scope = "One private full-original HEVC to MPEG-4 Part 2 encode with AAC copy. Not repeat, release or native picker acceptance.";
   if (runMov) report.scope = "Full test.mkv to QuickTime MOV stream copy. Production app with headless picker adapter; not MP4, repeat or publication acceptance.";
   const disk = await statfs(root);
   report.availableBytes = disk.bavail * disk.bsize;
-  assert.ok(report.availableBytes >= (runMov || fullM4a || mpeg4Recovery ? 8 : 1) * 1024 ** 3);
-  if (!videoCheck || mpeg4Recovery) report.originalBefore = await checkedOriginal(original);
+  assert.ok(report.availableBytes >= (longVideo ? 24 : runMov || fullM4a || mpeg4Recovery ? 8 : 1) * 1024 ** 3);
+  if (!videoCheck || mpeg4Recovery || longVideo) report.originalBefore = await checkedOriginal(original);
   report.host = await inspectStressHostMemory(); assert.equal(report.host.safeToStart, true);
   for (const file of ["scripts/check-mkv-publication-hold.mjs", "app/converter/ConverterApp.tsx", "lib/capability-registry.ts", "lib/published-catalogue.ts", "evidence/public-profile-evidence.json",
     "lib/media-conversion-plan.ts", "scripts/lib/protected-mkv-mov.mjs", "scripts/lib/opfs-output-validation-backing.mjs", "workers/conversion.worker.ts", "workers/media-remux.ts"])
@@ -104,7 +113,15 @@ try {
         report.sourcePins[file] = sha(await readFile(path.join(root, file)));
       report.staged = await stageMpeg4(root, runtime.directory, decisions);
     }
-    report.inputs = await (mediaBatch || mpeg4 ? prepareMediaBatch : prepareElementaryVideo)(root, runtime);
+    if (longVideo) {
+      for (const name of ["check-mkv-mpeg4-original", "lossless-native-memory-journal", "native-memory-peaks",
+        "mkv-mpeg4-aac-replay", "bounded-native-lines", "mpeg2-original-gate", "mkv-protected-copy-contract",
+        "cancel-browser-conversion-before-cleanup", "persistent-chromium-memory", "birth-type-capture"]) {
+        const file = "scripts/lib/" + name + ".mjs";
+        report.sourcePins[file] = sha(await readFile(path.join(root, file)));
+      }
+      await requireMpeg4Recovery(report);
+    } else report.inputs = await (mediaBatch || mpeg4 ? prepareMediaBatch : prepareElementaryVideo)(root, runtime);
     if (m4a) for (const file of ["scripts/lib/mkv-mp4-timeline-boxes.mjs", "lib/m4a-aac-edits.ts", "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
   } else if (!runMov) {
@@ -124,6 +141,7 @@ try {
   identity = await queryReliableProcessIdentity(child.pid); assert.ok(identity); report.browserBirth = identity;
   await writeFile(path.join(runtime.directory, "browser-launch.json"), JSON.stringify({ identity, args: report.launch, windowsHide: true }) + "\n", { flag: "wx" });
   monitor = await startClassifiedChromiumMemoryMonitor(child.pid, runtime.directory, 100);
+  if (longVideo) journal = await originalJournal(child.pid, runtime.directory, report);
   let debugPort;
   for (let attempt = 0; attempt < 45 && !debugPort; attempt++) {
     if (spawnError) throw spawnError;
@@ -166,9 +184,11 @@ try {
       assert.equal(await page.evaluate(() => typeof window.__WITHIN_AUDIO_VALIDATION_CHUNK__), "function");
       assert.equal(await page.evaluate(() => crossOriginIsolated), true);
       if (mpeg4) {
-        await checkMpeg4({ runtime, page, profile, report, samples, drain, original, baseURL: server.baseURL, recovery: mpeg4Recovery });
+        if (longVideo) await checkOriginalMpeg4({ runtime, page, profile, report, samples, drain, original, journal });
+        else await checkMpeg4({ runtime, page, profile, report, samples, drain, original, baseURL: server.baseURL, recovery: mpeg4Recovery });
         for (const asset of report.served) assert.ok(report.engineRequests.includes("/" + asset.relative));
-        report.status = mpeg4Recovery ? "passed-private-mkv-mpeg4-aac-recovery" : "passed-private-mkv-mpeg4-aac-fixtures";
+        report.status = longVideo ? "passed-single-protected-mpeg4-not-release" :
+          mpeg4Recovery ? "passed-private-mkv-mpeg4-aac-recovery" : "passed-private-mkv-mpeg4-aac-fixtures";
       } else if (fullM4a) {
         await checkOriginalM4a({ root, runtime, page, profile, report, samples, drain, original, fresh, recovery, baseURL: server.baseURL });
         report.status = fresh ? "passed-m4a-original-clean" : recovery ? "passed-m4a-recovery" : "passed-m4a-original-three";
@@ -241,25 +261,32 @@ finally {
   catch (error) { report.failures.push("Final memory drain: " + error); process.exitCode = 1; }
   try {
     if (identity) {
-      const observedPids = [...new Set([identity.pid, ...samples.flatMap(s => (s.processes ?? []).map(p => p.pid))])];
+      const census = journal?.census() ?? samples;
+      const observedPids = [...new Set([identity.pid, ...census.flatMap(s => (s.processes ?? []).map(p => p.pid))])];
       report.browserCleanup = await cleanupOwnedChromium({ identity, observedPids, disconnect: async () => { await browser?.close(); } });
       const current = await queryObservedPidCensus(observedPids);
-      report.birthCleanup = reconcileChromiumBirths({ identity, observedPids, samples, current });
+      report.birthCleanup = reconcileChromiumBirths({ identity, observedPids, samples: census, current });
       assert.equal(report.birthCleanup.allObservedBirthsAbsent, true);
     }
-    report.memoryDiagnostic = { acceptanceMetric: false, reason: videoCheck || fullM4a ? "Whole session; active conversion window reported separately" : runMov ? "Whole session; active window is reported separately under mov" : "UI-only, no conversion and no stable blank qualification", samples: samples.length,
+    report.memoryDiagnostic = journal ? { acceptanceMetric: false, reason: "All phases; active window under fullJob", ...journal.all() } :
+      { acceptanceMetric: false, reason: videoCheck || fullM4a ? "Whole session; active conversion window reported separately" : runMov ? "Whole session; active window is reported separately under mov" : "UI-only, no conversion and no stable blank qualification", samples: samples.length,
       validSamples: samples.filter(s => Number.isFinite(s.privateBytes)).length, missingSamples: samples.filter(s => !Number.isFinite(s.privateBytes)).length,
       peakCompleteTreePrivateBytes: Math.max(...samples.filter(s => Number.isFinite(s.privateBytes)).map(s => s.privateBytes), 0) || null };
   } catch (error) { report.failures.push("Browser cleanup: " + error); process.exitCode = 1; }
   try {
     await finishOwnedCleanup([async () => monitor?.close(), async () => server?.close()]);
     if (mpeg4 && monitor) report.observer = monitor.ownershipSummary();
+  } catch (error) { report.failures.push("Observer/server cleanup: " + error); process.exitCode = 1; }
+  try {
+    if (journal) await journal.save(path.join(root, "evidence", stamp + suffix + "-native.ndjson.gz"));
+  } catch (error) { report.failures.push("Journal: " + error); process.exitCode = 1; }
+  try {
     assert.ok(!identity || report.birthCleanup?.allObservedBirthsAbsent, "Keep active profile for safe diagnosis");
     await runtime?.close(); report.ownedRuntimeRemoved = Boolean(runtime);
     for (const [file, hash] of Object.entries(report.sourcePins)) assert.equal(sha(await readFile(path.join(root, file))), hash, file);
   } catch (error) { report.failures.push("Owned cleanup/source pins: " + error); process.exitCode = 1; }
   try {
-    if ((runMov || videoCheck || fullM4a) && samples.length) {
+    if (!longVideo && (runMov || videoCheck || fullM4a) && samples.length) {
       const file = "evidence/" + stamp + suffix + "-native.json.gz";
       const packed = gzipSync(JSON.stringify(samples));
       await writeFile(path.join(root, file), packed, { flag: "wx" });

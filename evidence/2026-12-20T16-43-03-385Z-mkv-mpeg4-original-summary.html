@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Full-source MKV video test</title><style>
+body{max-width:56rem;margin:2rem auto;font:16px/1.55 system-ui;color:#152536;padding:0 1rem}
+table{width:100%;border-collapse:collapse}th,td{text-align:right;padding:.4rem;border-bottom:1px solid #d7dee5}
+th:first-child,td:first-child{text-align:left;overflow-wrap:anywhere}svg{width:100%}text{font-size:14px}small{color:#425567}
+</style><main><small>2026-12-20T16:43:03.385Z • Headless Chrome • private CPU build</small>
+<h1>HEVC → MPEG-4 Part 2 with AAC</h1>
+<p>Chrome exceeded the 250 MiB limit. The live check requested cancellation at 270.707 MiB.
+Memory kept rising until the worker stopped. No full MP4 was saved.</p>
+<p>116.875 seconds of media reported, 27,241,914 output bytes observed.
+Original intact; output and profile removed.</p>
+<h2>365.922 MiB above blank</h2>
+<p>670.723 MiB peak private − 304.801 MiB blank.
+Loaded idle: 349.578 MiB. Peak RSS: 971.254 MiB.
+1452 valid active samples, 0 missing.</p>
+<svg viewBox="0 0 900 275" role="img" aria-label="Peak incremental private memory per five-second interval">
+<path stroke="#90a0a8" fill="none" d="M50 15V245H850"/>
+<path stroke="#b42a31" stroke-dasharray="6 4" d="M50 111.46433840098067H850"/>
+<text x="6" y="116.46433840098067">250</text><text x="50" y="266">0 s</text>
+<text x="850" y="266" text-anchor="end">158.266 s</text>
+<polyline points="53.078,154.795 88.396,156.858 101.594,168.185 150.646,170.218 175.935,167.833 177.037,167.72 201.78,168.371 236.946,177.097 255.593,179.021 296.223,181.402 316.579,180.313 337.516,180.523 363.932,172.928 378.819,178.211 421.319,179.123 454.362,179.192 479.126,178.243 479.677,178.228 520.908,182.092 542.836,157.791 560.988,166.202 581.414,182.049 626.609,181.339 655.805,180.448 667.345,179.651 707.091,179.866 728.625,179.127 740.786,178.919 782.22,182.641 804.305,182.351 832.47,181.573 849.616,49.545" fill="none" stroke="#006c87" stroke-width="3"/>
+<circle fill="#102c46" cx="849.6158366294719" cy="49.54545454545459" r="5"/></svg>
+<small>Highest simultaneous tree increase per 5 s. Dashed line: 250 MiB limit. Dot: absolute peak.</small>
+<h2>Processes at the peak • 158.19 s</h2>
+<table><thead><tr><th>Role</th><th>PID</th><th>Private MiB</th><th>Change since selection</th></tr></thead><tbody>
+<tr><td>unknown</td><td>29632</td><td>236.758</td><td>236.758 (new)</td></tr><tr><td>renderer</td><td>548</td><td>143.645</td><td>94.723</td></tr><tr><td>gpu-process</td><td>2524</td><td>84.594</td><td>2.941</td></tr><tr><td>renderer</td><td>23008</td><td>21.34</td><td>0.004</td></tr><tr><td>renderer</td><td>9144</td><td>18.879</td><td>0</td></tr><tr><td>renderer</td><td>26108</td><td>22.992</td><td>0</td></tr><tr><td>renderer</td><td>36868</td><td>21.859</td><td>0</td></tr><tr><td>storage.mojom.StorageService</td><td>34020</td><td>7.699</td><td>-0.117</td></tr><tr><td>unknown</td><td>40372</td><td>2.629</td><td>-0.129</td></tr><tr><td>renderer</td><td>19144</td><td>13.957</td><td>-0.469</td></tr><tr><td>network.mojom.NetworkService</td><td>36496</td><td>13.336</td><td>-0.98</td></tr><tr><td>renderer</td><td>31888</td><td>23.996</td><td>-4.008</td></tr><tr><td>browser</td><td>20600</td><td>59.039</td><td>-4.598</td></tr>
+</tbody></table><p>All processes count, including unknown roles. Change compares matching process births with the last pre-start sample; it does not set the acceptance baseline.</p></main></html>

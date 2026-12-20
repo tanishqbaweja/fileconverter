@@ -1,5 +1,32 @@
 # Tested conversion ledger
 
+2026-12-20 UTC **Full test.mkv, HEVC → MPEG-4 Part 2 with copied AAC:
+failed memory; not a completed save.** Installed headless Chrome, same
+private one-worker 64 MiB engine as recovery, normal services, no Docker.
+[Graph and process table](evidence/2026-12-20T16-43-03-385Z-mkv-mpeg4-original-summary.html) ·
+[CSV](evidence/2026-12-20T16-43-03-385Z-mkv-mpeg4-original-summary.csv) ·
+[Summary](evidence/2026-12-20T16-43-03-385Z-mkv-mpeg4-original-summary.json) ·
+[Receipt](evidence/2026-12-20T16-43-03-385Z-mkv-mpeg4-original.json).
+
+- 158.266 s active, 116.875 s of video processed, 27,241,914 B observed.
+  No finished file or independent full quality result. The 2,958,573,265 B
+  original retained the same SHA-256 before and after.
+- 670.723 MiB peak tree minus 304.801 MiB stable blank = **365.922 MiB**.
+  Loaded idle 349.578 MiB; peak RSS 971.254 MiB. 1,452 active samples,
+  none missing. The live check saw 270.707 MiB before cancellation;
+  the final active peak includes late observations through termination.
+- PID 29632 began 180.723 s after browser birth. Just before it appeared,
+  the tree was 119.152 MiB above blank. The child held 236.758 MiB at
+  peak; the process census could not identify its role. Do not infer
+  causation or transfer labels from the separate remux failure.
+- Peak one 256 KiB write, one 256 KiB reusable input allocation. Four
+  reader releases, zero pending or queued at cancellation, worker closed,
+  cleanup 9.168 MiB below loaded idle. All 35 observed Chrome births
+  absent. No forbidden requests. Owned profile and partial file removed.
+- 299 checks and scoped lint passed. Offline replay verifies all 1,740
+  records via `node scripts/report-mkv-mpeg4-original.mjs --check`.
+  Keep unsupported; do not repeat unchanged or disable browser services.
+
 2026-12-20 UTC **64 MiB private MPEG-4 + AAC, installed headless Chrome**.
 [Shared writer](evidence/2026-12-20T16-25-42-049Z-mkv-mpeg4-aac-bframesrd.json):
 [recovery](evidence/2026-12-20T16-27-20-470Z-mkv-mpeg4-aac-recovery-bframesrd.json) lacked a required worker-close event.
