@@ -1,0 +1,231 @@
+// Synthetic Linux pilot. A platform-specific diagnostic only; never the
+// acceptance gate for the protected movie or the installed Windows browser.
+import assert from "node:assert/strict";
+import { spawn, execFile } from "node:child_process";
+import { createHash } from "node:crypto";
+import { once } from "node:events";
+import { createReadStream } from "node:fs";
+import { copyFile, lstat, readFile, readdir, statfs } from "node:fs/promises";
+import { createServer } from "node:net";
+import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { promisify } from "node:util";
+import { Worker } from "node:worker_threads";
+import { chromium } from "playwright";
+import { linuxIdentity } from "./lib/linux-chromium-memory.mjs";
+import { createOwnedRuntimeScratch } from "./lib/owned-runtime-scratch.mjs";
+import { startOwnedProductionTestServer } from "./lib/owned-production-test-server.mjs";
+import { stagePrivateMkvStaticPackage, verifyPrivateMkvStaticAssets } from "./lib/mkv-static-package.mjs";
+import { mkvHevcRegressionFixture as seed } from "./lib/mkv-exact-aac-staged-reference.mjs";
+import { settleTree } from "./lib/protected-mkv-mov.mjs";
+import { summarizeProtectedWindow } from "./lib/mkv-protected-repeat-contract.mjs";
+import { selectOwnedLocalBrowserFile } from "./lib/select-owned-local-browser-file.mjs";
+import { encodeBoundedValidationChunk } from "./lib/bounded-validation-chunk.mjs";
+import { bindScalingMkvOutputValidationBacking, assertOpfsOutputValidationBackingUnchanged } from "./lib/opfs-output-validation-backing.mjs";
+import { cancelBrowserConversionBeforeCleanup } from "./lib/cancel-browser-conversion-before-cleanup.mjs";
+
+assert.equal(process.platform, "linux");
+assert.equal(process.argv.length, 2);
+assert.notEqual(process.getuid(), 0);
+const root = path.resolve(import.meta.dirname, "..");
+const MiB = 1048576;
+const portal = "/?test=1&directory=1&mkv-direct=pipeline";
+const report = { platform: "linux", browser: "standard headless Google Chrome", privateResidentOnly: true,
+  windowsAcceptance: false, release: false, privateEngine: true, syntheticOnly: true, gpuRequested: false,
+  samples: 0, requests: 0, denied: 0, missing: 0, failures: [] };
+const samples = [];
+const runtime = await createOwnedRuntimeScratch("mkv-static-delivery-");
+const { directory, env } = runtime;
+const profile = path.join(directory, "profile"), source = path.join(directory, "within-test-scaled-hevc.mkv");
+let server, child, born, browser, page, sampler, error;
+async function sha(file) {
+  const hash = createHash("sha256");
+  for await (const chunk of createReadStream(file, { highWaterMark: 65536 })) hash.update(chunk);
+  return hash.digest("hex");
+}
+const run = async (program, args) => (await promisify(execFile)(program, args, {
+  cwd: directory, env, windowsHide: true, maxBuffer: 65536, timeout: 90000,
+})).stdout.trim();
+
+async function independent(file) {
+  const info = JSON.parse(await run("ffprobe", ["-v", "error", "-count_frames", "-show_entries",
+    "stream=index,codec_name,width,height,sample_rate,channels,nb_read_frames:format=format_name", "-of", "json", file]));
+  assert.deepEqual(info.streams.map(s => s.codec_name), ["hevc", "aac"]);
+  assert.equal(Number(info.streams[0].nb_read_frames), 288);
+  assert.ok(Number(info.streams[1].nb_read_frames) > 500);
+  const payloads = [];
+  for (const track of ["v", "a"]) {
+    const proof = await run("ffmpeg", ["-v", "error", "-nostdin", "-xerror", "-i", file,
+      "-map", "0:" + track + ":0", "-c", "copy", "-f", "hash", "-hash", "sha256", "-"]);
+    assert.match(proof, /^SHA256=[0-9a-f]{64}$/);
+    payloads.push(proof.slice(7));
+  }
+  return { format: info.format.format_name, streams: info.streams, payloads };
+}
+function live() {
+  if (error) throw error;
+  if (samples.length >= 5 && samples.slice(-5).every(s => s.sampleError))
+    throw new Error("Complete process tree unavailable: " + samples.at(-1).sampleError);
+  assert.equal(report.denied, 0);
+  assert.equal(child.exitCode, null);
+}
+function exited() {
+  if (child.exitCode !== null || child.signalCode !== null) return true;
+  try { return linuxIdentity(child.pid).startTicks !== born.startTicks; }
+  catch (e) { if (e.code !== "ENOENT") throw e; return true; }
+}
+async function closeOwned() {
+  if (!born) return;
+  if (browser?.isConnected()) {
+    const cdp = await browser.newBrowserCDPSession();
+    await cdp.send("Browser.close").catch(() => {});
+  }
+  for (let i = 0; i < 2; i++) {
+    if (exited()) break;
+    await Promise.race([once(child, "exit"), delay(3000)]);
+    if (!exited()) child.kill("SIGTERM");
+  }
+  assert.ok(exited());
+  report.ownedBrowserClosed = true;
+}
+
+async function pilot() {
+  const disk = await statfs(directory);
+  assert.ok(disk.bavail * disk.bsize > 2048 * MiB);
+  await copyFile(path.join(root, seed.file), source, 1);
+  assert.equal((await lstat(source)).size, seed.bytes);
+  assert.equal(await sha(source), seed.sha256);
+  report.input = await independent(source);
+  assert.ok(report.input.format.includes("matroska"));
+  const staged = await stagePrivateMkvStaticPackage({ root, directory });
+  const probe = createServer();
+  probe.listen(0, "127.0.0.1"); await once(probe, "listening");
+  const port = probe.address().port;
+  await new Promise(resolve => probe.close(resolve));
+  server = await startOwnedProductionTestServer({ root, directory, env, port, useOwnedMkvPackage: true });
+  const origin = server.baseURL;
+  report.served = await verifyPrivateMkvStaticAssets(origin, staged);
+  const assets = new Set((await readdir(path.join(directory, "site/client"), { recursive: true })).map(f => "/" + f));
+  const executable = "/opt/google/chrome/chrome";
+  report.version = await run(executable, ["--version"]);
+  child = spawn(executable, ["--headless=new", "--remote-debugging-port=0", "--user-data-dir=" + profile,
+    "--no-first-run", "--no-default-browser-check", "about:blank"],
+  { cwd: directory, env, stdio: "ignore", detached: true, windowsHide: true });
+  await once(child, "spawn");
+  born = linuxIdentity(child.pid);
+  assert.equal(born.session, born.pid);
+  report.birth = born;
+  sampler = new Worker(new URL("./lib/linux-chromium-sampler.mjs", import.meta.url), { workerData: born });
+  sampler.on("error", e => { error = e; });
+  sampler.on("message", sample => {
+    if (sample.failure || sample.sequence !== samples.length + 1) {
+      error = new Error(sample.failure ?? "Missing sequence"); return;
+    }
+    samples.push(sample);
+    sampler.postMessage(true);
+  });
+  let cdpPort;
+  for (let i = 0; i < 100 && !cdpPort; i++) {
+    live();
+    try { cdpPort = Number((await readFile(path.join(profile, "DevToolsActivePort"), "utf8")).split("\n")[0]); }
+    catch (e) { if (e.code !== "ENOENT") throw e; await delay(150); }
+  }
+  assert.ok(cdpPort > 0);
+  browser = await chromium.connectOverCDP("http://127.0.0.1:" + cdpPort);
+  const context = browser.contexts()[0];
+  page = context.pages()[0];
+  assert.equal(page.url(), "about:blank");
+  report.blank = await settleTree(live, samples);
+
+  const wanted = new Set(report.served.filter(a => /\.(?:mjs|wasm)$/.test(a.relative)).map(a => "/" + a.relative));
+  assert.equal(wanted.size, 2);
+  await context.route("**/*", async route => {
+    const req = route.request(), u = new URL(req.url());
+    if (++report.requests > 256 || u.origin !== origin || req.method() !== "GET" || req.postData() ||
+        !(u.href === origin + portal || (!u.search && assets.has(u.pathname)))) {
+      report.denied++;
+      await route.abort();
+    } else {
+      wanted.delete(u.pathname);
+      await route.continue();
+    }
+  });
+  await context.addInitScript("window.__WITHIN_AUDIO_VALIDATION_CHUNK__=(" + encodeBoundedValidationChunk.toString() + ");");
+  await page.goto(origin + portal);
+  await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
+  report.loaded = await settleTree(live, samples);
+  report.selection = await selectOwnedLocalBrowserFile(page, source, directory);
+  await page.getByTestId("media-inspection-status").getByText(/These stream facts came from bounded local header reads/)
+    .waitFor({ state: "attached", timeout: 10000 });
+  await page.getByTestId("format-select").selectOption("mkv-to-mp4");
+  const start = Date.now();
+  try {
+    await page.getByTestId("convert-button").click({ timeout: 10000 });
+    const final = await page.waitForFunction(() => {
+      const s = window.__WITHIN_TEST__.getState();
+      return ["complete", "error", "cancelled"].includes(s.jobState)
+        ? { state: s.jobState, metrics: s.metrics, names: s.batchOutputNames } : null;
+    }, undefined, { timeout: 60000 });
+    const end = Date.now();
+    const result = await final.jsonValue();
+    await final.dispose();
+    const m = report.metrics = result.metrics;
+    assert.equal(result.state, "complete");
+    assert.deepEqual(result.names, ["within-test-scaled-hevc.mp4"]);
+    assert.equal(wanted.size, 0);
+    assert.equal(m.inputBytes, seed.bytes);
+    assert.deepEqual([m.peakPendingOperations, m.pendingOperations, m.queuedBytes], [1, 0, 0]);
+    assert.ok(m.peakWasmMemoryBytes > 0 && m.peakWasmMemoryBytes <= 64 * MiB);
+    for (const n of [m.peakQueuedBytes, m.maxWriteChunkBytes, m.maxReadChunkBytes]) assert.ok(n > 0 && n <= MiB);
+    const transfer = m.mkvOutputTransfer;
+    assert.ok(transfer.pipeline.submitted > 1 && transfer.pipeline.completed === transfer.pipeline.submitted);
+    assert.equal(transfer.pipeline.completedBytes, transfer.copiedBytes);
+    const binding = await bindScalingMkvOutputValidationBacking(page, profile, result.names[0], m.outputBytes);
+    try {
+      report.output = await independent(binding.file);
+      assert.ok(report.output.format.split(",").includes("mp4"));
+      assert.deepEqual(report.output.streams, report.input.streams);
+      assert.deepEqual(report.output.payloads, report.input.payloads);
+      report.outputSha256 = await sha(binding.file);
+    } finally { await assertOpfsOutputValidationBackingUnchanged(binding); }
+    live();
+    assert.ok(samples.at(-1).elapsedMs > end);
+    const active = samples.filter(s => s.elapsedMs >= start && s.elapsedMs <= end);
+    report.activeSamples = active.length;
+    assert.ok(active.length && active.every(s => s.swapBytes === 0), "Missing or swapped reading");
+    report.memory = summarizeProtectedWindow(samples, { start, end }, report.blank.privateBytes);
+    assert.equal(report.memory.unavailableSamples, 0);
+  } finally {
+    await cancelBrowserConversionBeforeCleanup(page);
+    report.outputRemoved = await page.evaluate(async () => {
+      const store = await navigator.storage.getDirectory();
+      for await (const [name, handle] of store.entries()) {
+        if (name !== "within-test-scaled-hevc.mp4" || handle.kind !== "file") throw new Error("Unexpected entry");
+        await store.removeEntry(name);
+      }
+      return (await store.entries().next()).done;
+    });
+    assert.ok(report.outputRemoved);
+  }
+  report.after = await settleTree(live, samples);
+  report.cleanupAboveLoadedMiB = (report.after.privateBytes - report.loaded.privateBytes) / MiB;
+  assert.ok(report.cleanupAboveLoadedMiB <= 96);
+  assert.equal(await sha(source), seed.sha256);
+  live();
+}
+
+function fail(e) { report.failures.push(String(e.stack ?? e).slice(0, 1024)); process.exitCode = 1; }
+try { await pilot(); }
+catch (e) { fail(e); }
+finally {
+  try { await sampler?.terminate(); } catch (e) { fail(e); }
+  try { await closeOwned(); } catch (e) { fail(e); }
+  try { await browser?.close(); } catch (e) { fail(e); }
+  try { if (server) report.serverClosed = (await server.close()).ownedRootAbsent; } catch (e) { fail(e); }
+  try { await runtime.close(); report.ownedScratchRemoved = true; } catch (e) { fail(e); }
+  report.samples = samples.length;
+  report.missing = samples.filter(s => s.sampleError).length;
+  report.sampleErrors = [...new Set(samples.map(s => s.sampleError).filter(Boolean))].slice(0, 8);
+  report.pilotPassed = !report.failures.length;
+  console.log("LINUX_MKV_PILOT " + JSON.stringify(report));
+}

@@ -1,0 +1,98 @@
+// Linux diagnostics only. Private resident memory is not Windows Private Bytes.
+// https://docs.kernel.org/filesystems/proc.html (stat + smaps_rollup).
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+
+export function procStat(text) {
+  // comm can contain spaces, closing parentheses or newlines.
+  const start = text.indexOf(" ("), end = text.lastIndexOf(") ");
+  assert.ok(start > 0 && end > start);
+  const fields = text.slice(end + 2).trim().split(/\s+/);
+  const [pid, parentPid, group, session, startTicks] =
+    [text.slice(0, start), fields[1], fields[2], fields[3], fields[19]].map(Number);
+  for (const n of [pid, parentPid, group, session, startTicks]) assert.ok(Number.isSafeInteger(n) && n >= 0);
+  assert.ok(pid > 0);
+  return { pid, parentPid, group, session, startTicks, zombie: fields[0] === "Z" };
+}
+
+export function procMemory(text) {
+  const data = new Map();
+  for (const [, key, count] of text.matchAll(/^(Rss|Private_Clean|Private_Dirty|Private_Hugetlb|Shared_Hugetlb|Swap):\s+(\d+) kB$/gm)) {
+    const bytes = Number(count) * 1024;
+    assert.ok(!data.has(key) && Number.isSafeInteger(bytes));
+    data.set(key, bytes);
+  }
+  assert.equal(data.size, 6, "Incomplete smaps_rollup");
+  const privateBytes = data.get("Private_Clean") + data.get("Private_Dirty") + data.get("Private_Hugetlb");
+  const rssBytes = data.get("Rss") + data.get("Private_Hugetlb") + data.get("Shared_Hugetlb");
+  assert.ok(rssBytes > 0 && privateBytes <= rssBytes);
+  return { privateBytes, rssBytes, swapBytes: data.get("Swap") };
+}
+
+const birth = p => p.pid + ":" + p.startTicks;
+
+export function descendants(root, census, seen) {
+  const index = new Map(census.map(p => [p.pid, p]));
+  assert.equal(index.size, census.length);
+  const browser = index.get(root.pid);
+  assert.ok(browser && birth(browser) === birth(root) && !browser.zombie, "Browser root absent or replaced");
+  // Launch in an owned session. Count reparented processes too, regardless
+  // of executable, role or type. Match previously seen PIDs only by birth.
+  assert.ok(browser.session === root.pid && browser.group === root.pid && root.startTicks > 0);
+  const selected = new Map([[browser.pid, browser]]);
+  let count;
+  do {
+    count = selected.size;
+    for (const p of census) {
+      const parent = selected.get(p.parentPid);
+      if (p.session === browser.session || seen.has(birth(p)) || (parent && p.startTicks >= parent.startTicks))
+        selected.set(p.pid, p);
+    }
+  } while (selected.size !== count);
+  assert.ok(count <= 128 && seen.size <= 4096);
+  for (const p of selected.values()) seen.add(birth(p));
+  return [...selected.values()].filter(p => !p.zombie).sort((a,b) => a.pid - b.pid);
+}
+
+export function linuxIdentity(pid) {
+  assert.ok(Number.isSafeInteger(pid) && pid > 0);
+  const p = procStat(readFileSync("/proc/" + pid + "/stat", "utf8"));
+  assert.equal(p.pid, pid);
+  return p;
+}
+function census() {
+  const rows = [];
+  for (const name of readdirSync("/proc")) {
+    if (!/^\d+$/.test(name)) continue;
+    try { rows.push(linuxIdentity(Number(name))); }
+    catch (e) { if (!["ENOENT", "ESRCH"].includes(e.code)) throw e; }
+    assert.ok(rows.length < 16384);
+  }
+  return rows;
+}
+
+// Full census on each side of the reads. PID churn is an unavailable
+// sample, never a silently smaller total. Save no data on unrelated PIDs.
+export function linuxTreeSample(root, seen, sequence, sources = {}) {
+  const started = Date.now(), timestamp = new Date(started).toISOString();
+  const scan = sources.scan ?? census;
+  const memory = sources.memory ?? (pid => procMemory(readFileSync("/proc/" + pid + "/smaps_rollup", "utf8")));
+  let result;
+  try {
+    const before = descendants(root, scan(), seen);
+    const processes = before.map(p => {
+      const values = memory(p.pid);
+      if (values.swapBytes !== 0) throw new Error("Swapped pages outside resident measurement");
+      return { ...p, ...values };
+    });
+    const after = descendants(root, scan(), seen);
+    if (before.map(birth).join() !== after.map(birth).join()) throw new Error("Tree changed");
+    const total = name => processes.reduce((s,p) => s + p[name], 0);
+    result = { processes, privateBytes: total("privateBytes"), rssBytes: total("rssBytes"),
+      swapBytes: total("swapBytes"), sampleError: null };
+  } catch (e) {
+    result = { processes: null, privateBytes: null, rssBytes: null, swapBytes: null,
+      sampleError: String(e.code ?? e.message).slice(0, 160) };
+  }
+  return { sequence, timestamp, elapsedMs: started, nativeElapsedMs: Date.now() - started, ...result };
+}

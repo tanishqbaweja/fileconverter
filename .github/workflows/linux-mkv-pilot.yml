@@ -1,0 +1,36 @@
+name: Linux CPU MKV memory pilot
+on:
+  push:
+    branches: [media-options]
+    paths:
+      - ".github/workflows/linux-mkv-pilot.yml"
+      - "scripts/diagnose-linux-mkv.mjs"
+      - "scripts/lib/linux-chromium-*.mjs"
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    env:
+      WRANGLER_SEND_METRICS: "false"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.7.0
+      - run: node scripts/ci-owned-runtime.mjs prepare
+      - run: node --test tests/linux-chromium-memory.test.mjs
+      - run: npm ci
+      - run: sudo apt-get update
+      - run: sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: npm run build
+      - run: node scripts/diagnose-linux-mkv.mjs
+      - name: Remove owned runtime
+        if: always()
+        env:
+          NODE_DISABLE_COMPILE_CACHE: 1
+        run: node scripts/ci-owned-runtime.mjs cleanup

@@ -1,5 +1,15 @@
 # Remaining work audit
 
+2026-12-20 UTC T-03/A-09 — Linux diagnostic preflight added for the
+CPU-only synthetic scaling path. The former Linux trace did not capture
+full-tree private memory. Use /proc stat session/birth plus double census
+and smaps_rollup private resident, not a replacement for Windows commit
+accounting. Churn, denied reads and swap yield null rows. Three parser
+and ownership tests and focused lint passed. Start with one known HEVC
+plus AAC file (5,945,271 B), no personal media. No real Linux result yet;
+do not run the large generator until the pilot proves complete sampling,
+browser writes, independent validation and cleanup.
+
 2026-12-20 UTC T-09/T-10 — [CPU rebuild 50695932807](https://github.com/tanishqbaweja/fileconverter/actions/runs/50695932807)
 at `143996e3` succeeded. Fresh native build plus manifest matched all
 7 blobs, 3,864,401 B, tree SHA-256
