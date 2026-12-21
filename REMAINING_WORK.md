@@ -1,5 +1,24 @@
 # Remaining work audit
 
+2026-12-21 UTC M-04 — private WebM VP9/Opus → seekable MP4:
+fixed 32 MiB JSPI engine, 256 KiB AVIO, FFmpeg Opus duration parser,
+one preallocated 65,536-entry index per selected track and no
+interleaver queue. Replayed pinned FFmpeg 8.1.2 movenc.c source change
+(769cb679…), wrapper (42ceb6f5…), workflow syntax, seven specialist
+tests, lint and diff passed. Two CPU builds required; no native host
+conversion or public profile. Verify actual output before acceptance.
+
+2026-12-21 UTC M-03/M-04 — WebM → MP4 candidate with sound.
+Neither the 5.35 GB / 10 GB service spike nor the original MPEG-4
++ AAC failed transcode has a changed cause. Do not rerun, exclude a
+service or approve them. The current public engine copies the reverse
+direction but cannot mux VP9 and Opus to MP4 under its AVC/AAC policy.
+New private route: preserve VP9 and Opus compressed payload, exact
+startup, end trim and packet clocks. Existing WebM source: 312 skipped
+and 648 discarded audio samples. Require real browser MP4, matching
+decoded video/audio, sample tables and edits, memory, recovery and
+scale before publication. Keep the public registry unchanged.
+
 2026-12-21 UTC P-05/T-03/T-07 — [production headless UI](evidence/2026-12-21T18-20-53-957Z-mkv-publication-ui.json)
 shows current recovery limit and silent MPEG-4 fallback for inspected HEVC.
 Both private routes absent. Compatible H.264 still automatically selected.

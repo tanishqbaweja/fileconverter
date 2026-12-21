@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { copyFile, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
+import { fixedMp4Table,webmMp4Source,checkWebmMp4Components } from "./lib/webm-vp9-mp4-build.mjs";
 import { h264StartupHeaderSha256 } from "../media/ffmpeg/mkv-h264-startup-candidate.mjs";
 import { isoMuxer, isoSource, hevcMovRoles, checkBinary, checkComponents, heapBytes as h264HeapBytes, hevcHeapBytes } from "./lib/mkv-iso-clock-build.mjs";
 import { makeHevcKnownDtsParser } from "../media/ffmpeg/mkv-hevc-known-dts-candidate.mjs";
@@ -13,16 +14,17 @@ import { makeMkvExactAacMovSource } from "../media/ffmpeg/mkv-exact-aac-timeline
 import { avcMp4Source, avcProbeSource, checkAvcMp4Components, hevcMp4Source, checkHevcMp4Components } from "./lib/mkv-avc-mp4-build.mjs";
 
 const hevcMov = process.argv[2] === "--hevc-mov";
+const webmMp4 = process.argv[2] === "--webm-vp9-mp4";
 const nativeOutput = process.argv[2] === "--hevc-mp4-native";
 const hevcMp4 = nativeOutput || process.argv[2] === "--hevc-mp4";
 const hevc = hevcMov || hevcMp4;
 const avcProbe = process.argv[2] === "--avc-mp4-probe";
 const avcMp4 = avcProbe || ["--avc-mp4", "--local-avc-mp4"].includes(process.argv[2]);
 const local = ["--local", "--local-avc-mp4"].includes(process.argv[2]);
-assert.deepEqual(process.argv.slice(2), hevc ? [nativeOutput ? "--hevc-mp4-native" : hevcMp4 ? "--hevc-mp4" : "--hevc-mov"] : avcMp4 ?
+assert.deepEqual(process.argv.slice(2), webmMp4 ? ["--webm-vp9-mp4"] : hevc ? [nativeOutput ? "--hevc-mp4-native" : hevcMp4 ? "--hevc-mp4" : "--hevc-mov"] : avcMp4 ?
   [local ? "--local-avc-mp4" : avcProbe ? "--avc-mp4-probe" : "--avc-mp4"] : local ? ["--local"] : []);
 const heapBytes = hevc ? hevcHeapBytes : h264HeapBytes;
-const stem = hevcMp4 ? "within-mkv-hevc-mp4" : hevcMov ? "within-mkv-hevc-mov" : avcMp4 ? "within-mkv-avc-mp4" : "within-mkv-iso-clock";
+const stem = webmMp4 ? "within-webm-vp9-mp4" : hevcMp4 ? "within-mkv-hevc-mp4" : hevcMov ? "within-mkv-hevc-mov" : avcMp4 ? "within-mkv-avc-mp4" : "within-mkv-iso-clock";
 
 const root = path.resolve(import.meta.dirname, ".."), scratch = process.env.TMPDIR;
 assert.equal(process.platform, "linux");
@@ -53,7 +55,7 @@ const text = file => readFile(path.join(root, "media/ffmpeg", file), "utf8");
 const master = await text("within_remux.c");
 const file = path.join(ff, "libavformat/movenc.c");
 const original = await readFile(file), patch = await text("patches/mov-fragmented-aac-exact-priming.patch");
-const timedMuxer = avcMp4 || hevcMp4 ? makeMkvExactAacMovSource(original, patch).generated : isoMuxer(original, patch);
+const timedMuxer = webmMp4 ? fixedMp4Table(original) : avcMp4 || hevcMp4 ? makeMkvExactAacMovSource(original, patch).generated : isoMuxer(original, patch);
 const muxer = hevcMov ? hevcMovRoles(timedMuxer) : timedMuxer;
 await writeFile(file, muxer);
 const header = await text("h264-startup-dts.h");
@@ -70,7 +72,8 @@ if (hevc) {
   }
 }
 const prefix = await text("h264-startup-prefix.inc");
-const wrapper = hevcMp4 ? hevcMp4Source(master, prefix) : avcProbe ? avcProbeSource(master, prefix) :
+const wrapper = webmMp4 ? webmMp4Source(master,await text("webm-vp9-mp4.inc")) :
+  hevcMp4 ? hevcMp4Source(master, prefix) : avcProbe ? avcProbeSource(master, prefix) :
   avcMp4 ? avcMp4Source(master, prefix) : isoSource(master, prefix, hevc);
 await writeFile(path.join(ff, "specialist.c"), wrapper, { flag: "wx" });
 const config = [
@@ -79,8 +82,8 @@ const config = [
   "--disable-everything", "--disable-autodetect", "--disable-programs", "--disable-doc", "--disable-debug", "--disable-network",
   "--disable-devices", "--disable-avdevice", "--disable-avfilter", "--enable-avformat", "--enable-avcodec",
   "--enable-avutil", "--disable-swscale", "--enable-swresample", "--enable-demuxer=matroska",
-  ...(hevc ? ["--enable-parser=hevc,aac"] : ["--enable-decoder=h264", "--enable-parser=h264,aac"]),
-  "--enable-bsf=aac_adtstoasc", hevcMov ? "--enable-muxer=mov" : avcMp4 || hevcMp4 ? "--enable-muxer=mp4" : "--enable-muxer=mov,tgp",
+  ...(webmMp4 ? ["--enable-parser=vp9,opus"] : hevc ? ["--enable-parser=hevc,aac"] : ["--enable-decoder=h264", "--enable-parser=h264,aac"]),
+  "--enable-bsf=aac_adtstoasc", hevcMov ? "--enable-muxer=mov" : avcMp4 || hevcMp4 || webmMp4 ? "--enable-muxer=mp4" : "--enable-muxer=mov,tgp",
   "--disable-pthreads", "--disable-w32threads", "--disable-os2threads", "--disable-asm", "--disable-runtime-cpudetect",
   "--disable-iconv", "--disable-zlib", "--disable-bzlib", "--disable-lzma", "--extra-cflags=-O3 -fno-math-errno -msimd128", "--extra-ldflags=-O3",
 ];
@@ -112,10 +115,11 @@ const files = {}, read = async name => {
 checkBinary(await read(stem + ".wasm"), (await read(stem + ".mjs")).toString(), hevc);
 await read("LICENSE.LGPLv2.1");
 const components = (await read("config_components.h")).toString();
-if (hevcMp4) checkHevcMp4Components(components);
+if (webmMp4) checkWebmMp4Components(components);
+else if (hevcMp4) checkHevcMp4Components(components);
 else if (avcMp4) checkAvcMp4Components(components);
 else checkComponents(components, hevc);
-if (!hevc && !avcMp4) {
+if (!hevc && !avcMp4 && !webmMp4) {
   // Both 50666509528 and 50670220650 produced these exact bytes.
   assert.equal(files[stem + ".wasm"].sha256, "cc145fe7cea1619c7af9bc4bf46764e6fea1e862839699961f75498926430151");
   assert.equal(files[stem + ".mjs"].sha256, "32b042f6e4629a7ae178ac456a97fdf1a2cf365210957ea8098ae62a7000c127");

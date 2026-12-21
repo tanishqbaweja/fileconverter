@@ -1,0 +1,207 @@
+// Included after the pinned synchronous/JSPI AVIO callbacks. Only demux,
+// parse and mux: no decoder, encoder, filesystem or network protocols.
+#include <libavutil/intreadwrite.h>
+#include "libavcodec/opus/parse.h"
+
+#define MAX_PACKETS_PER_TRACK 65536
+#define MAX_WEBM_PACKET (4 * 1024 * 1024)
+
+static int compatible_webm_track(const AVCodecParameters *p) {
+  if (p->codec_type == AVMEDIA_TYPE_VIDEO)
+    return p->codec_id == AV_CODEC_ID_VP9 && p->width > 0 && p->width <= 4096 &&
+           p->height > 0 && p->height <= 4096 &&
+           (p->profile == AV_PROFILE_UNKNOWN || p->profile == AV_PROFILE_VP9_0) &&
+           (p->format == AV_PIX_FMT_NONE || p->format == AV_PIX_FMT_YUV420P);
+  if (p->codec_type != AVMEDIA_TYPE_AUDIO || p->codec_id != AV_CODEC_ID_OPUS ||
+      p->sample_rate != 48000 || p->extradata_size != 19 || !p->extradata)
+    return 0;
+  const uint8_t *h = p->extradata;
+  return !memcmp(h, "OpusHead", 8) && h[8] == 1 && h[18] == 0 &&
+         (h[9] == 1 || h[9] == 2) && h[9] == p->ch_layout.nb_channels &&
+         AV_RL16(h + 10) == p->initial_padding;
+}
+
+// The Opus TOC gives the exact PCM clock. WebM timestamps are often
+// rounded to whole milliseconds. Reject discontinuities rather than
+// smoothing real gaps; use the exact source trim for the first/last sample.
+static int opus_clock(AVPacket *pkt, const AVStream *src, int first,
+                      int64_t *next, int *trimmed) {
+  OpusPacket packet = {0};
+  if (*trimmed || ff_opus_parse_packet(&packet, pkt->data, pkt->size, 0) < 0)
+    return AVERROR_INVALIDDATA;
+  const int samples = packet.frame_duration * packet.frame_count;
+  if (samples < 120 || samples > 5760) return AVERROR_INVALIDDATA;
+  size_t len = 0;
+  const uint8_t *side = av_packet_get_side_data(pkt, AV_PKT_DATA_SKIP_SAMPLES, &len);
+  if (side && len < 10) return AVERROR_INVALIDDATA;
+  uint32_t skip = side ? AV_RL32(side) : 0;
+  uint32_t discard = side ? AV_RL32(side + 4) : 0;
+  if (skip && (!first || skip != src->codecpar->initial_padding)) return AVERROR_INVALIDDATA;
+  if (discard >= samples) return AVERROR_INVALIDDATA;
+  if (first) *next = -src->codecpar->initial_padding;
+  const int64_t pts = av_rescale_q(pkt->pts, src->time_base, (AVRational){1, 48000});
+  if (pts < *next - 48 || pts > *next + 48) return AVERROR_INVALIDDATA;
+  pkt->pts = pkt->dts = *next;
+  pkt->duration = samples - discard;
+  *next += pkt->duration;
+  *trimmed = discard > 0;
+  return 0;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int within_remux(int profile, int audio_bit_rate, int audio_sample_rate,
+                 int audio_channels, int audio_codec, int audio_compression,
+                 int audio_quality, int video_codec, int video_max_width,
+                 int video_bit_rate, int video_frame_rate, int video_quality) {
+  if (profile != 1 || audio_bit_rate || audio_sample_rate || audio_channels ||
+      audio_codec || audio_compression || audio_quality || video_codec || video_max_width ||
+      video_bit_rate || video_frame_rate || video_quality) return AVERROR(EINVAL);
+  WithinInput input = {.size = (int64_t)within_input_size()};
+  WithinOutput output = {0};
+  AVFormatContext *in = NULL, *out = NULL;
+  AVIOContext *reader = NULL, *writer = NULL;
+  uint8_t *ib = NULL, *ob = NULL;
+  AVPacket *pkt = NULL;
+  AVDictionary *options = NULL;
+  int result = AVERROR(ENOMEM), video = -1, audio = -1, trimmed = 0;
+  int count[2] = {0};
+  int64_t next = 0, previous_video = AV_NOPTS_VALUE, media_us = 0;
+  if (input.size < 1) return AVERROR_INVALIDDATA;
+
+  in = avformat_alloc_context();
+  ib = av_malloc(WITHIN_AVIO_BUFFER_SIZE);
+  if (!in || !ib) goto done;
+  reader = avio_alloc_context(ib, WITHIN_AVIO_BUFFER_SIZE, 0, &input, input_read, NULL, input_seek);
+  if (!reader) goto done;
+  ib = NULL;
+  in->pb = reader;
+  in->flags |= AVFMT_FLAG_CUSTOM_IO | AVFMT_FLAG_IGNIDX;
+  in->max_streams = 2;
+  in->probesize = 2 * 1024 * 1024;
+  in->max_analyze_duration = 2 * AV_TIME_BASE;
+  in->max_index_size = 256 * 1024;
+  result = avformat_open_input(&in, NULL, av_find_input_format("matroska"), NULL);
+  if (result < 0) goto done;
+  if (!in->nb_streams || in->nb_streams > 2 || in->nb_chapters) goto unsupported;
+  result = avformat_alloc_output_context2(&out, NULL, "mp4", NULL);
+  if (result < 0 || !out) goto done;
+  result = av_dict_copy(&out->metadata, in->metadata, 0);
+  if (result < 0) goto done;
+  for (unsigned i = 0; i < in->nb_streams; ++i) {
+    AVStream *src = in->streams[i];
+    if (!compatible_webm_track(src->codecpar) || (src->disposition & AV_DISPOSITION_ATTACHED_PIC))
+      goto unsupported;
+    AVStream *dst = avformat_new_stream(out, NULL);
+    if (!dst) { result = AVERROR(ENOMEM); goto done; }
+    result = avcodec_parameters_copy(dst->codecpar, src->codecpar);
+    if (result < 0) goto done;
+    dst->codecpar->codec_tag = 0;
+    dst->disposition = src->disposition;
+    result = av_dict_copy(&dst->metadata, src->metadata, 0);
+    if (result < 0) goto done;
+    if (src->codecpar->codec_type == AVMEDIA_TYPE_VIDEO) {
+      if (video >= 0) goto unsupported;
+      video = i;
+      dst->time_base = src->time_base;
+      dst->avg_frame_rate = src->avg_frame_rate;
+      dst->sample_aspect_ratio = src->sample_aspect_ratio;
+      dst->codecpar->profile = AV_PROFILE_VP9_0;
+      dst->codecpar->format = AV_PIX_FMT_YUV420P;
+    } else {
+      if (audio >= 0) goto unsupported;
+      audio = i;
+      dst->time_base = (AVRational){1,48000};
+    }
+  }
+  if (video < 0) goto unsupported;
+  result = AVERROR(ENOMEM);
+  ob = av_malloc(WITHIN_AVIO_OUTPUT_BUFFER_SIZE);
+  if (!ob) goto done;
+  writer = avio_alloc_context(ob, WITHIN_AVIO_OUTPUT_BUFFER_SIZE, 1, &output, NULL, output_write, output_seek);
+  if (!writer) goto done;
+  ob = NULL;
+  out->pb = writer;
+  out->flags |= AVFMT_FLAG_CUSTOM_IO;
+  out->flags &= ~AVFMT_FLAG_AUTO_BSF;
+  out->avoid_negative_ts = AVFMT_AVOID_NEG_TS_DISABLED;
+  if (av_dict_set(&options,"movie_timescale","48000",0) < 0 ||
+      av_dict_set(&options,"use_editlist","1",0) < 0) goto done;
+  result = avformat_write_header(out, &options);
+  if (result < 0) goto done;
+  if (av_dict_count(options) || (audio >= 0 && av_cmp_q(out->streams[audio]->time_base,(AVRational){1,48000})))
+    goto unsupported;
+
+  pkt = av_packet_alloc();
+  if (!pkt) { result = AVERROR(ENOMEM); goto done; }
+  while ((result = av_read_frame(in,pkt)) >= 0) {
+    if (within_is_cancelled()) { result = AVERROR_EXIT; goto done; }
+    const int i = pkt->stream_index;
+    if (i < 0 || i >= 2 || (i != video && i != audio) || in->nb_streams != out->nb_streams ||
+        pkt->size < 1 || pkt->size > MAX_WEBM_PACKET || (pkt->flags & AV_PKT_FLAG_CORRUPT) ||
+        pkt->pts == AV_NOPTS_VALUE || (pkt->dts != AV_NOPTS_VALUE && pkt->dts != pkt->pts))
+      goto unsupported;
+    if (count[i] >= MAX_PACKETS_PER_TRACK) {
+      within_message(2, "MP4 sample table limit reached (65,536 packets per track).");
+      result = AVERROR(ENOBUFS);
+      goto done;
+    }
+    AVStream *src = in->streams[i], *dst = out->streams[i];
+    if (i == video) {
+      // Profile 0, one displayed VP9 picture per sample. Do not change
+      // superframe boundaries or silently substitute another pixel format.
+      if ((pkt->data[0] & 0xfa) != 0x82 || pkt->pts <= previous_video ||
+          (!count[i] && (pkt->pts != 0 || !(pkt->flags & AV_PKT_FLAG_KEY))) ||
+          (pkt->side_data_elems && av_packet_get_side_data(pkt, AV_PKT_DATA_NEW_EXTRADATA, NULL)))
+        goto unsupported;
+      if ((pkt->flags & AV_PKT_FLAG_KEY) && (pkt->size < 4 || AV_RB24(pkt->data + 1) != 0x498342))
+        goto unsupported;
+      previous_video = pkt->pts;
+      media_us = av_rescale_q(pkt->pts,src->time_base,AV_TIME_BASE_Q);
+      pkt->dts = pkt->pts;
+      if (pkt->duration <= 0 && src->avg_frame_rate.num > 0)
+        pkt->duration = av_rescale_q(1,av_inv_q(src->avg_frame_rate),src->time_base);
+      if (pkt->duration <= 0) goto unsupported;
+      av_packet_rescale_ts(pkt,src->time_base,dst->time_base);
+    } else if (opus_clock(pkt,src,!count[i],&next,&trimmed) < 0) {
+      within_message(2,"Cannot preserve the Opus sample clock, startup skip or end trim.");
+      result = AVERROR_INVALIDDATA;
+      goto done;
+    }
+    pkt->pos = -1;
+    result = av_write_frame(out,pkt);
+    av_packet_unref(pkt);
+    if (result < 0) goto done;
+    count[i]++;
+    if (!(count[i] % 32))
+      within_progress(input.position,output.size,media_us,in->duration,emscripten_get_heap_size());
+  }
+  if (result != AVERROR_EOF) goto done;
+  if (!count[video] || (audio >= 0 && (!count[audio] || next <= 0))) goto unsupported;
+  if (within_is_cancelled()) { result = AVERROR_EXIT; goto done; }
+  result = av_write_trailer(out);
+  avio_flush(writer);
+  if (result < 0) goto done;
+  if (writer->error < 0 || !output.size) { result = AVERROR(EIO); goto done; }
+  result = within_output_truncate(output.size);
+  if (result >= 0) result = within_output_flush();
+  if (result >= 0)
+    within_progress(input.size,output.size,media_us,in->duration,emscripten_get_heap_size());
+  goto done;
+
+unsupported:
+  within_message(2,"This MP4 copy needs timed VP9 Profile 0 and optional mono or stereo Opus.");
+  result = AVERROR_INVALIDDATA;
+done:
+  av_dict_free(&options);
+  av_packet_free(&pkt);
+  if (out) { out->pb = NULL; avformat_free_context(out); }
+  if (in) { in->pb = NULL; avformat_close_input(&in); }
+  if (reader) av_freep(&reader->buffer);
+  if (writer) av_freep(&writer->buffer);
+  avio_context_free(&reader);
+  avio_context_free(&writer);
+  av_free(ib);
+  av_free(ob);
+  if (result < 0 && result != AVERROR_EXIT) report_av_error("WebM MP4 copy failed",result);
+  return result;
+}
