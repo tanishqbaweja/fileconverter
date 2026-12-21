@@ -1,5 +1,14 @@
 # Remaining work audit
 
+2026-12-21 UTC P-08 — [reader comparison](evidence/2026-12-21T15-01-21-729Z-mkv-hevc-mp4-packed-input-pair-summary.html).
+Restored all app, library and worker sources to 104f85b0 and rebuilt
+after preserving the rejected code at 5de89df6. Post-restoration TypeScript,
+lint, build and 155 focused tests including report replay passed.
+No 1 MiB input in the shipping graph. No larger tests on this reader:
+read waits increased in both completed trials despite fewer calls.
+Do not try more buffer-size variants against the independent Chrome model
+service. Preserve all limits and continue unblocked product work.
+
 2026-12-21 UTC P-08 — [1 MiB input rejected](evidence/2026-12-21T15-01-21-729Z-mkv-hevc-mp4-packed-input-pair.json).
 Headless stock Chrome, protected full MKV, 256/1024/1024/256 KiB.
 First three identical 2,962,295,958 B saves in 25.206 / 31.353 /

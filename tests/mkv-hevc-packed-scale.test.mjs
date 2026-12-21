@@ -6,6 +6,25 @@ import { scaleInputReference, checkHevcFixture } from "../scripts/lib/check-hevc
 import { checkScaleContent, verifyFirstScale } from "../scripts/lib/hevc-mp4-scale-evidence.mjs";
 import { scale5, sameScaleSession, verifyPackedInterruption, rejectPackedWrite } from "../scripts/lib/check-hevc-mp4-scale-series.mjs";
 import { analyzeScale, renderScale, prefix } from "../scripts/report-hevc-packed-scale.mjs";
+import { analyzeReaders, renderReaders, prefix as readerPrefix } from "../scripts/report-hevc-input-pair.mjs";
+
+test("a slower full-file reader and an interrupted reverse pair do not qualify as an optimization", async () => {
+  const {data,csv} = await analyzeReaders();
+  assert.equal(data.advance,false);
+  assert.equal(data.reversePairChangePercent,null);
+  assert.ok(data.firstPairChangePercent > 24);
+  assert.deepEqual(data.rows.map(r=>r.outcome),["saved","saved","saved","over limit"]);
+  const stop = data.trace.jobs[3];
+  assert.deepEqual([stop.valid,stop.unavailable,stop.overLimitSamples,stop.incrementalMiB],[186,0,7,314.8515625]);
+  const [child] = data.trace.children;
+  assert.equal(child.role,"on_device_model.mojom.OnDeviceModelService");
+  assert.equal(child.activePeak.sequence,stop.peakSequence);
+  assert.equal(child.activePeak.processMiB,stop.largestNewChildAtPeakMiB);
+  const read = ext=>readFile(new URL("../"+readerPrefix+"."+ext,import.meta.url),"utf8");
+  assert.deepEqual(JSON.parse(await read("json")),data);
+  assert.equal(await read("csv"),csv);
+  assert.equal(await read("html"),renderReaders(data));
+});
 
 test("the packed scale rejection counts model-service memory through cancellation and retains both valid outputs as evidence", async () => {
   const { data, csv } = await analyzeScale();

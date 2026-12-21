@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>HEVC input size comparison</title>
+<style>body{max-width:980px;margin:3rem auto;padding:0 1rem;color:#183041;font:16px/1.55 system-ui}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:9px;text-align:left;border-bottom:1px solid #acbdc6}
+h1{line-height:1.15}a{color:#076963}div{overflow:auto}</style><main>
+<h1>HEVC packet copy: keep 256 KiB reads</h1>
+<p>Same 2,958,573,265-byte original, 24 MiB Wasm, 1 MiB local output buffer and Chrome session.
+The first larger read trial took 24.4% longer. Reverse pair incomplete.
+Three complete MP4s matched the decoded reference by SHA-256. No public release.</p>
+<div><table><thead><tr><th>Reader / run</th><th>Outcome</th><th>Reads</th><th>Read wait s</th><th>Worker s</th>
+<th>Peak Δ MiB</th><th>Cleanup Δ MiB</th></tr></thead><tbody><tr><td>256KiB 1</td><td>saved</td><td>11290</td>
+<td>3.86</td><td>25.206</td>
+<td><meter value="78.543" min="0" max="350" high="250" optimum="100"></meter> 78.543</td>
+<td>40.078</td></tr><tr><td>1MiB 2</td><td>saved</td><td>2824</td>
+<td>7.94</td><td>31.353</td>
+<td><meter value="65.559" min="0" max="350" high="250" optimum="100"></meter> 65.559</td>
+<td>58.02</td></tr><tr><td>1MiB 3</td><td>saved</td><td>2824</td>
+<td>6.32</td><td>26.084</td>
+<td><meter value="82.953" min="0" max="350" high="250" optimum="100"></meter> 82.953</td>
+<td>50.883</td></tr><tr><td>256KiB 4</td><td>over limit</td><td>4279</td>
+<td>1.82</td><td>11.138</td>
+<td><meter value="314.852" min="0" max="350" high="250" optimum="100"></meter> 314.852</td>
+<td>61.934</td></tr></tbody></table></div>
+<p>Peak uses every private byte in the Chrome process tree relative to stable blank idle (limit 250 MiB).
+Cleanup uses loaded idle. Read wait may overlap writes. Run 4 shows last progress, not a completed output.
+A birth-matched on-device model process contributed 239.66 MiB to its peak.</p>
+<p>All output files and the browser profile were removed. <a href="2026-12-21T15-01-21-729Z-mkv-hevc-mp4-packed-input-pair.json">Original measurements</a> ·
+<a href="2026-12-21T15-01-21-729Z-mkv-hevc-mp4-packed-input-pair-summary.json">Run data</a> · <a href="2026-12-21T15-01-21-729Z-mkv-hevc-mp4-packed-input-pair-summary.csv">Timeline</a></p></main></html>

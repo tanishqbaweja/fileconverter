@@ -26,7 +26,6 @@ import { releaseMkvInputReader } from "./mkv-input-reader-lifecycle";
 import { isMkvAacCopy, MKV_AAC_BASE, needsMkvAacSpecialist } from "../lib/mkv-aac-timing";
 import { createMkvWindowedInput } from "./mkv-windowed-input";
 import { readMkvMinimum } from "./mkv-minimum-read";
-import { createMkvBlockInput } from "./mkv-block-input";
 import { createMkvOutputPipeline } from "./mkv-output-pipeline";
 import type { WebCodecsVp9Core } from "./webcodecs-vp9-core";
 
@@ -190,8 +189,7 @@ export async function runMediaRemux({
   const videoFlac = isVideoFlac(profileId);
   const hevcMov = privateIsoClock === "hevc-mov";
   const avcSlot = profileId === AVC_MP4_ID && privateIsoClock !== "avc-baseline";
-  const blockHevc = privateIsoClock === "hevc-mp4-block";
-  const packedHevc = privateIsoClock === "hevc-mp4-packed" || blockHevc;
+  const packedHevc = privateIsoClock === "hevc-mp4-packed";
   const hevcMp4 = privateIsoClock === "hevc-mp4" || packedHevc;
   if ((profileId === HEVC_MP4_ID) !== hevcMp4)
     throw new Error("Private HEVC MP4 cannot substitute for any other writer.");
@@ -398,11 +396,7 @@ export async function runMediaRemux({
     if (audioInputTransport) { audioInputTransport.explicitBufferAllocations++; audioInputTransport.explicitAllocatedBufferBytes += MAX_AVIO_CHUNK; }
     return new Uint8Array(MAX_AVIO_CHUNK);
   };
-  const blockInput = blockHevc && mkvInputLifecycle && audioInputTransport && metrics.mkvOutputTransfer
-    ? createMkvBlockInput(file, () => assertActive(), mkvInputLifecycle, audioInputTransport, metrics.mkvOutputTransfer)
-    : undefined;
-  if (blockHevc && (!blockInput || windowedInput)) throw new Error("Invalid HEVC block input route.");
-  let inputBuffer = windowedInput || blockInput ? undefined : allocateInputBuffer();
+  let inputBuffer = windowedInput ? undefined : allocateInputBuffer();
   const synchronousFileReader =
     typeof FileReaderSync === "function" ? new FileReaderSync() : null;
   // Large MKV remuxes use one persistent BYOB stream. Repeated synchronous
@@ -589,9 +583,8 @@ export async function runMediaRemux({
       }
       const end = Math.min(file.size, offset + destination.byteLength);
       if (end <= offset) return 0;
-      const boundedReader = blockInput ?? windowedInput;
-      if (boundedReader) {
-        const bytes = await boundedReader.read(offset, destination);
+      if (windowedInput) {
+        const bytes = await windowedInput.read(offset, destination);
         recordRead(bytes);
         return bytes;
       }
@@ -998,8 +991,7 @@ export async function runMediaRemux({
       // Stop browser-side source work before destination close/abort and
       // worker replacement, even if native exits early or the sink rejects.
       try {
-        if (blockInput) await blockInput.close();
-        else if (windowedInput) await windowedInput.close();
+        if (windowedInput) await windowedInput.close();
         else await finishMkvInputReader("MKV conversion finished");
         if (mkvInputLifecycle.releaseFailures !== 0) throw new Error("An earlier MKV source reader did not release");
       }

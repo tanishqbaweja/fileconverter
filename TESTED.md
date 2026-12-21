@@ -1,5 +1,18 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **1 MiB continuous BYOB input rejected for packed HEVC MP4.**
+[Comparison](evidence/2026-12-21T15-01-21-729Z-mkv-hevc-mp4-packed-input-pair-summary.html) · [JSON](evidence/2026-12-21T15-01-21-729Z-mkv-hevc-mp4-packed-input-pair-summary.json) ·
+[CSV](evidence/2026-12-21T15-01-21-729Z-mkv-hevc-mp4-packed-input-pair-summary.csv) · [candidate code](https://github.com/tanishqbaweja/fileconverter/commit/5de89df6c389aedcebc4104a14d31e630a198bce).
+Full original 256/1024/1024/256 KiB, one normal headless Chrome session,
+unchanged 24 MiB Wasm and local 1 MiB packed output. 25.206 / 31.353 /
+26.084 s, read wait 3.862 / 7.938 / 6.322 s. All three output hashes
+match the full decode. Physical calls fell 11,290 → 2,824, but the first
+candidate was 24.39% slower. Reverse pair incomplete: final baseline
+cancelled at +314.852 MiB including 239.656 MiB from the on-device model
+service. 2,923 whole-tree readings, none missing. All outputs removed,
+storage zero, original unchanged. Restored prior production sources.
+Replay with `node --test tests/mkv-hevc-packed-scale.test.mjs`.
+
 2026-12-21 UTC **5.35 GB packed HEVC/AAC MKV → MP4 · private repeat failed.**
 [Comparison](evidence/2026-12-21T14-46-03-363Z-mkv-hevc-mp4-packed-5gb-series-summary.html) · [JSON](evidence/2026-12-21T14-46-03-363Z-mkv-hevc-mp4-packed-5gb-series-summary.json) · [CSV](evidence/2026-12-21T14-46-03-363Z-mkv-hevc-mp4-packed-5gb-series-summary.csv) ·
 [full independent validation](evidence/2026-12-21T14-34-33-636Z-mkv-hevc-mp4-packed-5gb.json) · [repeat](evidence/2026-12-21T14-46-03-363Z-mkv-hevc-mp4-packed-5gb-series.json).
