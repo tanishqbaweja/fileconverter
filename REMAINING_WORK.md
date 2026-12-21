@@ -1,5 +1,31 @@
 # Remaining work audit
 
+2026-12-21 UTC T-07/A-09 — [single-tab Chrome 159 control](evidence/2026-12-21T01-33-53-745Z-mkv-transfer-lifetime.json)
+on the e0678fe3 production build completed 3/3 exact 11,894,121 B
+MP4s; peak +138.426, settled +22.590/+10.594/+51.805 MiB.
+All 3 inspectors and 3 nested file writers reported closure through
+both CDP and Playwright. Of the three *used conversion* workers, only
+the second had a close event by final cleanup. Both observers still
+listed conversion targets 1 and 7 plus the idle replacement 10.
+Heap replies for 1 and 7 were unavailable (not 0); target 10 used
+716,248 B. Two heap samples timed out during teardown. Debugger
+attachment perturbs lifecycle; no proof that a live heap, Wasm memory,
+or the prior Linux failure is explained by these targets. All owned
+files and processes removed, protected input hash unchanged, no
+forbidden requests. Next test cooperative retirement of just the
+private converter after it posts terminal state, retaining owner
+termination and normal service settings.
+
+2026-12-21 UTC T-07/A-09 — Preflight for the transfer writer's
+same-page worker diagnostic. Baseline e0678fe3, test.mkv size and
+SHA-256 matched. The original small recovery changes pages between
+jobs. A separate --mkv-transfer-lifetime-cache test reuses one real
+page, three selections and three original MP4 reference checks.
+Playwright worker events and browser-native CDP targets use independent
+IDs, with bounded CDP heap samples and nulls for missing observations.
+14/14 targeted tests and three-file lint passed. Does not establish
+scale, a leak, a fix or acceptance. No unchanged large job scheduled.
+
 2026-12-21 UTC T-03/T-07 — Offline replay now verifies the third
 save's complete active window, exact match and sole cleanup failure,
 and pins all three receipts via tests/mkv-transfer-evidence.test.mjs.

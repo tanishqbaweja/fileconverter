@@ -63,6 +63,7 @@ import { largeScalingReference, readLargeScalingReference } from "./lib/mkv-larg
 import { chooseMkvBudgetRoleCandidates, matchOwnedBurstRole } from "./lib/owned-burst-role.mjs";
 import { MKV_SCALE_NEAR10GB, createNear10GbScalingSource, assertNear10GbExtent, decodeNear10GbContent, near10GbExpectedPcmSamples } from "./lib/mkv-near10gb-scaling.mjs";
 import { verifyProductionWorkerBinding } from "./lib/production-worker-binding.mjs";
+import { observeMkvWorkerLifetimes } from "./lib/mkv-worker-lifetimes.mjs";
 import { loadQualifiedHeaderDirectAssets, loadQualifiedHeaderNativeCache, headerNativeCodeCache } from "./lib/mkv-header-native-cache.mjs";
 import { headerStagedReference, readHeaderStagedReference } from "./lib/mkv-header-staged-reference.mjs";
 import { assertMkvRecoveryPage, currentBraveMkvProductionRecovery, currentEdgeMkvProductionRecovery, currentMkvProductionRecovery, readCurrentBraveMkvProductionRecovery, readCurrentEdgeMkvProductionRecovery, readCurrentMkvProductionRecovery } from "./lib/mkv-current-production-recovery.mjs";
@@ -96,7 +97,8 @@ const alternativeBrowser = edgeQualification ? "edge" : braveQualification ? "br
 const qualificationBrowserName = edgeQualification ? "Edge" : braveQualification ? "Brave" : "Chrome";
 const headerH264Regression = headerParserH264Regression(process.argv.slice(2, alternativeBrowser ? 5 : undefined));
 const headerStagedOriginalRepeats = process.argv[2] === "--hevc-header-parser-production-staged-original-repeats-cache";
-const transferSmall = process.argv[2] === "--mkv-transfer-small-cache";
+const transferLifetime = process.argv[2] === "--mkv-transfer-lifetime-cache";
+const transferSmall = transferLifetime || process.argv[2] === "--mkv-transfer-small-cache";
 const pipelineSmall = transferSmall || process.argv[2] === "--mkv-pipeline-small-cache";
 const pipelineAb = /^--mkv-pipeline-original-(?:ab|repeats)=(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
 const pipelineRepeats = !!pipelineAb && process.argv[2].startsWith("--mkv-pipeline-original-repeats=");
@@ -320,6 +322,7 @@ if (borrowedSmall) report.scope = "Private headless Brave unshared-JSPI borrowed
 if (borrowWriteAb) report.scope = "Matched copy/borrow/borrow/copy on one exact 128–256 MiB input and the same unshared JSPI core, real production worker, writer and normal Brave measuring the whole tree. One app copy changes, not Chromium internal copies. No scaling, native picker or public acceptance.";
 if (pipelineSmall) report.scope = "One owned-slot MKV pipeline: actual static production assets, content, positive-payload cancellation, rejected write and recovery. Not a large-file result.";
 if (transferSmall) report.scope = "Private MKV transferred slot. One additional file worker. Three saves plus payload cancellation and rejected write; no release claim.";
+if (transferLifetime) report.scope = "Private transferred-slot lifecycle diagnostic. Three small saves without navigation, not an adverse, scale or release test.";
 if (pipelineAb) {
   report.scope = "Serial/pipelined/pipelined/serial writes on the entire original in four fresh normal Chrome sessions. Same core, page, source, one owned slot and one pending write. Not a same-session repeat or a publication gate.";
   report.pipelineOrder = pipelineOrder;
@@ -332,7 +335,8 @@ const hashFile = async file => {
 };
 const prefix = headerProductionStaticSuspensionAb ? `evidence/${stamp}-mkv-hevc-header-core-production-static-suspension-${traceSuspensionCleanup ? "cleanup" : inputWindowAb ? "input-window-ab" : "ab"}` : `evidence/${stamp}-mkv-${headerProductionStatic ? `hevc-header-core-production-static-${headerProductionStaticSmall ? "small" : headerProductionStaticRetention ? "scale-5gb-renderer-diagnostic" : "scale-5gb-repeats"}` : headerProductionDirect ? `hevc-header-core-production-direct-${headerProductionDirectOriginal ? "original-repeats" : headerProductionDirectScaling ? `scale-${near10GbScaling ? "near10gb" : "5gb"}${headerProductionDirectReadAb ? "-read-ab" : headerProductionDirectIoProfile ? "-io-profile" : ""}` : "small"}` : headerStagedOriginalRepeats ? "hevc-header-core-production-staged-original-repeats" : headerStagedIntegration ? "hevc-header-core-production-staged" : near10GbScaling ? "hevc-header-core-scale-near10gb" : largeScaling ? `hevc-header-core-scale-5gb${largeScalingRepeats ? "-repeats" : ""}` : headerProtected ? `hevc-header-core-protected${headerProtectedRetention ? "-retention-diagnostic" : headerProtectedRepeats ? "-repeats" : ""}` : headerH264Regression ? `hevc-header-core-${headerH264Regression}` : hevcHeaderParser ? "hevc-header-parser-loop-source-control" : hevcKnownDts ? "hevc-known-dts-loop-source-control" : scalingLoopControl ? "startup-core-loop-source-control" : startupProtectedRepeats ? "startup-core-protected-repeats" : startupProtected ? "startup-core-protected" : startupHevcControl ? "startup-core-hevc-control" : startupSimpleControl ? "startup-core-no-b-control" : fixedHevcBaseline ? "fixed-input-hevc-baseline" : probeHevcControl ? "probe-decoder-hevc-control" : positiveStartCandidate ? "startup-dts-positive" : startupCandidate ? "startup-dts-bframes" : bframeControl ? "probe-decoder-bframes" : complexTimeline ? "exact-aac-complex" : protectedFullDecode ? "exact-aac-protected-full-decode" : protectedRepeats ? "exact-aac-protected-repeats" : protectedMode ? "exact-aac-protected" : sustained ? "exact-aac-sustained" : compareDestinations ? "exact-aac-destination-control" : exactAacCandidate ? "edit-list-aac-candidate" : editListCandidate ? "edit-list-candidate" : stagedDiagnostic ? "staged-clock" : "direct-reuse"}`;
 if (pipelineNear) report.scope = "9.51 GB normal Chrome static pipeline. Three same-page remuxes and a fresh session with exact full-content hash and structural validation. No public or speed claim.";
-const experimentPrefix = transferSmall ? `evidence/${stamp}-mkv-transfer-small` :
+const experimentPrefix = transferLifetime ? `evidence/${stamp}-mkv-transfer-lifetime` :
+  transferSmall ? `evidence/${stamp}-mkv-transfer-small` :
   pipelineNear ? `evidence/${stamp}-mkv-pipeline-scale-near10gb-repeats` :
   pipelineAb || pipelineSmall ? `evidence/${stamp}-mkv-pipeline-${pipelineRepeats ? "original-repeats" : pipelineAb ? "original-ab" : "small"}` :
   borrowWriteAb ? `evidence/${stamp}-mkv-unshared-borrow-write-ab` :
@@ -687,7 +691,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
   const runtime = await createOwnedRuntimeScratch(headerProductionStatic ? "mkv-static-delivery-" : "mkv-direct-reuse-");
   const env = { ...runtime.env, WRANGLER_SEND_METRICS: "false", NEXT_TELEMETRY_DISABLED: "1" };
   const samples = []; let server, chrome, identity, monitor, browser, page, timer, pending, activeAt, until, rejectStop, errorSeen, retention, losslessJournal;
-  let burstRoleWitness, burstRoleSession;
+  let burstRoleWitness, burstRoleSession, lifetimes;
   const scalingView = largeScaling && !largeScalingRepeats && !headerProductionDirectScaling ? createScalingSampleView() : null;
   if (headerProductionDirectScaling) result.nativeJournalMode = "every-100ms-native-row-in-finite-scale-archive-no-thinning";
   let scalingValidation = false;
@@ -780,6 +784,13 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       page = context.pages()[0]; await page.goto("about:blank");
     }
     result.blank = await stable(drain, samples);
+    if (transferLifetime) {
+      const debugPath = (await readFile(path.join(profile, "DevToolsActivePort"), "utf8")).trim().split(/\r?\n/)[1];
+      assert.match(debugPath, /^\/devtools\/browser\/[a-f0-9-]+$/);
+      lifetimes = await observeMkvWorkerLifetimes({ browser, page, origin: server.baseURL,
+        socketUrl: `ws://127.0.0.1:${debugPort}${debugPath}` });
+      result.workerLifetimes = lifetimes.record;
+    }
     if (headerProductionStaticRepeats) {
       try {
         burstRoleSession = await browser.newBrowserCDPSession();
@@ -928,6 +939,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
     }, protectedMode);
     const remove = name => page.evaluate(async name => (await navigator.storage.getDirectory()).removeEntry(name), name);
     await open(); result.loaded = await stable(drain, samples);
+    if (lifetimes) await lifetimes.capture("loaded");
     if (headerProtectedRetention || headerProductionStaticRetention) {
       const debugPath = (await readFile(path.join(profile, "DevToolsActivePort"), "utf8")).trim().split(/\r?\n/)[1];
       assert.match(debugPath, /^\/devtools\/browser\/[a-f0-9-]+$/);
@@ -945,8 +957,15 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       if (headerProductionStaticSuspensionAb) assert.ok(!fault && !cancel && result.cases.length === 0,
         "Each matched suspension arm allows exactly one success-path job");
       const selected = headerProductionDirectSmall && cancel ? baseline.cancellationFixture.file : fixture;
-      if (pipelineScale && result.cases.length) await page.getByTestId("file-input").evaluate(input => { input.value = ""; });
+      if ((pipelineScale || transferLifetime) && result.cases.length) await page.getByTestId("file-input").evaluate(input => { input.value = ""; });
       const row = { fault, selection: await guard(protectedMode ? selectExactLocalOriginal(page, selected) : selectOwnedLocalBrowserFile(page, selected, fixtureRuntime.directory)) };
+      if (lifetimes) {
+        row.pageStart = await page.evaluate(() => performance.timeOrigin);
+        if (result.cases.length) {
+          assert.equal(row.pageStart, result.cases[0].pageStart);
+          await guard(page.waitForFunction(() => window.__WITHIN_TEST__?.getState().jobState === "idle"));
+        }
+      }
       if (inspectStaticMedia || pipelineCheck) {
         await guard(page.getByTestId("media-inspection-status").getByText(/These stream facts came from bounded local header reads/).waitFor({ state: "attached", timeout: 10000 }));
         row.mediaInspectionRendered = true;
@@ -992,12 +1011,22 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
           timeout.abort(); resume.resolve(); startupCancellation = null;
         }
       } else {
-        if (largeRun) {
+        if (largeRun || transferLifetime) {
           protectedStarted = Date.now(); protectedTerminal = undefined;
           row.conversionWindow = { start: protectedStarted };
           protectedWindows.push(row.conversionWindow);
         }
         await guard(page.locator('[data-testid="convert-button"]').click());
+      }
+      if (lifetimes) {
+        const trigger = await guard(page.waitForFunction(() => {
+          const state = window.__WITHIN_TEST__?.getState();
+          return (state?.jobState === "running" && state.metrics?.outputBytes > 0) ||
+            ["complete", "error", "cancelled"].includes(state?.jobState) ? state.jobState : false;
+        }, undefined, { timeout: 10000 }));
+        try { row.writerObservedState = await trigger.jsonValue(); }
+        finally { await trigger.dispose(); }
+        if (row.writerObservedState === "running") await lifetimes.capture(result.cases.length + "-writing");
       }
       if (headerProductionStaticRetention) {
         const observed = await guard(page.waitForFunction(() => {
@@ -1014,7 +1043,8 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
         }
       }
       await guard(page.waitForFunction(() => ["complete", "error", "cancelled"].includes(window.__WITHIN_TEST__?.getState().jobState), undefined, { timeout: largeRun || headerProductionStaticSuspensionAb ? 180000 : 45000 }));
-      if (largeRun) { protectedTerminal = Date.now(); row.conversionWindow.end = protectedTerminal; }
+      if (largeRun || transferLifetime) { protectedTerminal = Date.now(); row.conversionWindow.end = protectedTerminal; }
+      if (lifetimes) await lifetimes.capture(result.cases.length + "-terminal");
       if (traceInputLifecycle || headerProductionStaticSuspensionAb) row.inputLifecycleWindow.terminalObservedAt = Date.now();
       const state = await page.evaluate(() => window.__WITHIN_TEST__.getState()); row.state = state.jobState; row.metrics = state.metrics;
       if (traceInputLifecycle || headerProductionStaticSuspensionAb) {
@@ -1025,7 +1055,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       }
       if (headerProductionDirect) {
         const observed = await page.evaluate(() => window.__WITHIN_DIRECT_MKV_LAUNCHES__);
-        assert.equal(observed.length, repeatJobs ? result.cases.length : 1, "Exactly one production worker launch per job in this page");
+        assert.equal(observed.length, repeatJobs || transferLifetime ? result.cases.length : 1, "Exactly one production worker launch per job in this page");
         row.destination = observed.at(-1);
         assert.deepEqual(row.destination, { profileId, corrected: true, mode: "handle", realFileHandle: true, hasStagingName: false,
           fault: fault ? "write" : null, ...(windowed ? { inputWindow: true } : {}), ...(borrowing ? { borrowedWrites: true } : {}),
@@ -1273,10 +1303,11 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       }
       assert.deepEqual(await entries(), []); row.outputRemoved = true;
       if (traceInputLifecycle || headerProductionStaticSuspensionAb) row.inputLifecycleWindow.outputRemovedAt = Date.now();
-      if (repeatJobs) {
+      if (repeatJobs || transferLifetime) {
         await drain();
         row.memory = summarizeProtectedWindow(samples, row.conversionWindow, result.blank.privateBytes);
         row.cleanupStable = await guard(stable(drain, samples));
+        if (lifetimes) await lifetimes.capture(result.cases.length + "-cleanup");
         row.cleanupAboveIdleMiB = (row.cleanupStable.privateBytes - result.loaded.privateBytes) / mib;
         assert.ok(row.cleanupAboveIdleMiB <= 96, "Protected repeat cleanup exceeded unchanged 96 MiB gate");
         if (headerProductionDirectOriginal || headerProductionStaticRepeats) console.log(JSON.stringify({ status: "direct-job-validated-output-removed", session: report.arms.length,
@@ -1287,7 +1318,10 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       if (sustained && !fault && !cancel && !baseline.reference) baseline.reference = { outputSha256: row.validation.outputSha256, outputBytes: row.metrics.outputBytes };
     }
     await job();
-    if (repeatJobs) {
+    if (transferLifetime) {
+      await job();
+      await job();
+    } else if (repeatJobs) {
       for (let index = 1; index < protectedJobs; index++) await job();
     } else if (sustained) {
       await open(); await job(false, true);
@@ -1305,7 +1339,8 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       if (exactAacCandidate) { await open(); await job(false, true); }
       await open(true); await job(true); await open(); await job();
     }
-    result.cleanupStable = await guard(stable(drain, samples)); until = Date.now(); await drain();
+    result.cleanupStable = transferLifetime ? result.cases.at(-1).cleanupStable : await guard(stable(drain, samples));
+    until = Date.now(); await drain();
     if (headerProductionStaticSuspensionAb) {
       // Keep the broader stop/cleanup gate AND compare only the same click
       // to terminal window, excluding the first run's longer native validation.
@@ -1382,10 +1417,10 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       assert.deepEqual(result.engineResponses, result.directEngineRequests);
       if (headerProductionDirectOriginal) assert.deepEqual(result.engineResponses, { module: protectedJobs, wasm: protectedJobs });
       if (headerProductionDirectScaling || inspectStaticMedia) {
-        const runs = headerProductionStaticSmall ? 5 : headerProductionStaticRepeats ? protectedJobs : 1;
+        const runs = transferLifetime ? 3 : headerProductionStaticSmall ? 5 : headerProductionStaticRepeats ? protectedJobs : 1;
         assert.deepEqual(result.engineResponses, { module: runs, wasm: runs });
       }
-      assert.equal(result.cases.length, repeatJobs ? protectedJobs : largeRun || headerProductionStaticSuspensionAb ? 1 : sustained || headerProductionDirect ? 5 : exactAacCandidate && !compareDestinations ? 4 : 3, "Candidate failed initial timing/trim/PCM/edit-list gate; do not replay");
+      assert.equal(result.cases.length, transferLifetime ? 3 : repeatJobs ? protectedJobs : largeRun || headerProductionStaticSuspensionAb ? 1 : sustained || headerProductionDirect ? 5 : exactAacCandidate && !compareDestinations ? 4 : 3, "Candidate failed initial timing/trim/PCM/edit-list gate; do not replay");
       const successes = result.cases.filter(row => !row.fault && !row.cancel);
       assert.ok(successes.every(row => row.validation.candidateGate.passed));
       if (exactAacCandidate && !largeRun && !headerProductionStaticSuspensionAb) assert.equal(successes[0].validation.outputSha256, successes[1].validation.outputSha256, "Recovery changed a deterministic output");
@@ -1420,6 +1455,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
   }
   finally {
     startupCancellation?.release();
+    if (lifetimes) await lifetimes.close().catch(fail);
     if (retention) {
       try { result.retention = await retention.close(); }
       catch (error) { result.retention = retention.report(); result.retentionCleanupError = boundedErrorDetails(error); fail(error); }
@@ -1552,6 +1588,7 @@ try {
   if (pipelineCheck) {
     const styles = [...assets].filter(name => /^\/assets\/[\w-]+\.css$/.test(name));
     if (transferSmall) sourceFiles.push("workers/mkv-transfer.worker.ts");
+    if (transferLifetime) sourceFiles.push("scripts/lib/mkv-worker-lifetimes.mjs", "scripts/lib/cdp-realm-memory.mjs");
     assert.equal(styles.length, 1);
     sourceFiles.push("app/globals.css", "dist/client" + styles[0], "lib/conversion-protocol.ts", "workers/mkv-output-pipeline.ts",
       "scripts/lib/mkv-current-production-recovery.mjs", "scripts/lib/mkv-pipeline-original.mjs");
@@ -1954,8 +1991,10 @@ try {
       assert.equal(created.bytes, prior.fixture.bytes); assert.equal(report.fixture.sha256, prior.fixture.sha256);
       baseline.reference = { ...hevcHeaderLoopReference, outputBytes: priorCase.metrics.outputBytes, outputSha256: priorCase.validation.outputSha256 };
       report.currentCoreLoopReference = baseline.reference;
-      baseline.cancellationFixture = await createDirectPayloadCancellationFixture(fixtureRuntime);
-      report.cancellationFixture = baseline.cancellationFixture;
+      if (!transferLifetime) {
+        baseline.cancellationFixture = await createDirectPayloadCancellationFixture(fixtureRuntime);
+        report.cancellationFixture = baseline.cancellationFixture;
+      }
       if (jspiArtifact) { assert.ok(jspiExperiment); baseline.jspiExperiment = jspiExperiment; }
     }
     if (headerProductionDirect) await arm("production-direct", created.file, fixtureRuntime, baseline);
@@ -1963,7 +2002,8 @@ try {
     assert.equal(report.arms[0].status, "passed-loop-source-fidelity-control");
     assert.equal(await hashFile(created.file), report.fixture.sha256);
     assertQualificationBrowserPinsEqual(await inspectQualificationBrowser(), baseline.browser);
-    report.status = borrowedSmall ? "passed-private-brave-unshared-jspi-borrow-small" :
+    report.status = transferLifetime ? "completed-small-worker-diagnostic-not-acceptance" :
+      borrowedSmall ? "passed-private-brave-unshared-jspi-borrow-small" :
       unsharedJspi ? "passed-private-brave-unshared-jspi-small-unchanged-writer" : jspiArtifact ? "passed-private-brave-jspi-small-not-scale-or-public-acceptance" : traceInputLifecycle ? "passed-brave-input-lifecycle-diagnostic-not-scale-acceptance" : headerProductionStaticSmall ? "passed-production-static-small-not-public-or-scale-acceptance" : headerProductionDirect ? "passed-unmodified-production-direct-small-not-public-or-scale-acceptance" : headerStagedIntegration ? "passed-unmodified-production-staged-header-core-not-public-or-scale-acceptance" : "passed-loop-source-fidelity-control-not-large-file-or-public-acceptance";
   } else if (complexTimeline) {
     const fixture = path.join(fixtureRuntime.directory, `${syntheticName}.mkv`), originalFixture = path.join(root, selectedComplexFixture.file);
