@@ -1,0 +1,35 @@
+{
+  "startedAt": "2026-12-21T13:56:34.413Z",
+  "physicalFile": "work/mkv-static-delivery-8gggYs/profile/Default/File System/000/t/00/00000001",
+  "physicalIdentity": {
+    "dev": "1887170595",
+    "ino": "4785074612118272",
+    "size": "2962295958",
+    "birthtimeNs": "1797861195144746000",
+    "mtimeNs": "1797861231973930900"
+  },
+  "originalBefore": {
+    "bytes": 2958573265,
+    "sha256": "31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34"
+  },
+  "names": [
+    {
+      "index": 0,
+      "codec": "hevc",
+      "titlePreservedAsName": true
+    },
+    {
+      "index": 1,
+      "codec": "aac",
+      "titlePreservedAsName": true
+    }
+  ],
+  "websiteValueInContainerTags": false,
+  "outputSha256": "8ea3ec717b010684df6a1de9d4e0a6b0ad68364fd242c12d9424daa93b12bf6a",
+  "originalAfter": {
+    "bytes": 2958573265,
+    "sha256": "31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34"
+  },
+  "scriptSha256": "20680564cf3cdc1b22f3724b76e48d282f316cb82f1b4269445480f2e8584a5e",
+  "finishedAt": "2026-12-21T13:56:45.466Z"
+}

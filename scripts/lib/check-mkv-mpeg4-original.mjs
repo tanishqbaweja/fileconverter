@@ -180,14 +180,16 @@ export function checkOriginalMpeg4(context) {
 
 // Keep one observation/cleanup path for the original-file jobs. Only
 // the explicit destination contract and independent oracles differ.
-export async function checkOriginalVideo({ page, profile, runtime, report, samples, drain, original, journal }, policy) {
+export async function checkOriginalVideo({ page, profile, runtime, report, samples, drain, original, journal, slotMonitor }, policy) {
   const { name, profileId, quotaGiB, heapMiB, audioPlan, videoPlan, bind, validate } = policy;
   const hevcMov = name === "test.mov" && profileId === "mkv-to-mov" && quotaGiB === 4 && heapMiB === 24;
+  const hevcMp4 = name === "test.mp4" && profileId === "mkv-to-mp4-hevc" && quotaGiB === 4 && heapMiB === 24;
   assert.ok((name === "test.mp4" && profileId === "mkv-to-mp4-mpeg4" && quotaGiB === 4 && heapMiB === 64) ||
-    (name === "test-flac.mkv" && profileId === "mkv-to-mkv-flac" && quotaGiB === 12 && heapMiB === 32) || hevcMov);
+    (name === "test-flac.mkv" && profileId === "mkv-to-mkv-flac" && quotaGiB === 12 && heapMiB === 32) || hevcMov || hevcMp4);
   const source = await probe(original, runtime);
   assertMkvProtectedSource(source);
   report.loaded = await settleTree(drain, samples);
+  if (hevcMp4) await slotMonitor.capture("loaded");
   const job = report.fullJob = { sourceCodec: "hevc", profileId, workerClosedAt: null };
   job.selection = await selectExactLocalOriginal(page, original);
   await page.getByTestId("media-inspection-status").getByText(/These stream facts came from bounded local header reads/).waitFor({ state: "attached" });
@@ -227,7 +229,7 @@ export async function checkOriginalVideo({ page, profile, runtime, report, sampl
   workers[0].once("close", () => { job.workerClosedAt = Date.now(); });
   await drain();
   job.start = Date.now();
-  let nextProgress = hevcMov ? 3000 : 15000;
+  let nextProgress = hevcMov || hevcMp4 ? 3000 : 15000;
   try {
     await button.click({ timeout: 10000 });
     let state;
@@ -244,6 +246,10 @@ export async function checkOriginalVideo({ page, profile, runtime, report, sampl
       await drain();
       const memory = journal.active();
       assertMpeg4Memory(memory);
+      if (hevcMp4 && !job.end && !job.writing && job.metrics.outputBytes) {
+        job.writing = job.metrics.outputBytes;
+        await slotMonitor.capture("1-writing");
+      }
       assert.deepEqual(report.forbiddenRequests, []);
       const elapsed = Date.now() - job.start;
       assert.ok(elapsed < deadline, "Full video deadline");
@@ -255,10 +261,11 @@ export async function checkOriginalVideo({ page, profile, runtime, report, sampl
           storage: await storage(), peakPrivateMiB: memory.incrementalPrivateMiB });
         console.log(JSON.stringify({ elapsed: Math.round(elapsed / 1000), seconds, bytes: job.metrics.outputBytes,
           peakMiB: memory.incrementalPrivateMiB, remainingSeconds: seconds > 0 ? Math.round(elapsed / 1000 * (mkvProtectedCopy.seconds / seconds - 1)) : null }));
-        nextProgress = elapsed + (hevcMov ? 5000 : 60000);
+        nextProgress = elapsed + (hevcMov ? 5000 : hevcMp4 ? 15000 : 60000);
       }
     } while (!job.end);
     assert.equal(job.state, "complete", state.error ?? "Incomplete full video job");
+    if (hevcMp4) await slotMonitor.capture("1-terminal");
     report.conversions++;
     assert.deepEqual(state.batchOutputNames, [name]);
     assert.equal(state.opfsName, null);
@@ -269,6 +276,7 @@ export async function checkOriginalVideo({ page, profile, runtime, report, sampl
     assert.ok(m.maxReadChunkBytes > 0 && m.maxReadChunkBytes <= 262144);
     for (const k of ["maxWriteChunkBytes", "peakQueuedBytes"])
       assert.ok(m[k] > 0 && m[k] <= (hevcMov ? MiB : 262144));
+    if (hevcMp4) policy.checkSlot(m);
     if (hevcMov) {
       const { strategy, pipeline, copiedBytes, borrowedBytes } = m.mkvOutputTransfer;
       assert.equal(strategy, "copy");
@@ -311,6 +319,7 @@ export async function checkOriginalVideo({ page, profile, runtime, report, sampl
       assert.ok(job.outputRemoved);
       job.storageAfter = await storage();
       job.after = await settleTree(drain, samples);
+      if (hevcMp4) await slotMonitor.capture("1-cleanup");
       job.cleanupAboveIdleMiB = (job.after.privateBytes - report.loaded.privateBytes) / MiB;
       assert.ok(job.cleanupAboveIdleMiB <= 96, "Cleanup exceeded 96 MiB above loaded idle");
       assert.ok(job.workerClosedAt && job.workerClosedAt >= job.start, "Codec worker was not retired");

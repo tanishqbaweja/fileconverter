@@ -22,7 +22,7 @@ import { MPEG2_JOB_PROFILE, estimateMpeg2StageBytes } from "../lib/mpeg2-stage-p
 import { isTimedTextQualification, MKV_SUBRIP_ID, requirePrivateTimedTextSelection, requireSubripSelection } from "../lib/timed-text-qualification";
 import { requireCorrectedDirectMkvBorrowedWrites, requireCorrectedDirectMkvInputWindow, requireCorrectedDirectMkvQualification, requireMkvOutputPipeline } from "../lib/mkv-corrected-direct-qualification";
 import { qualifyVideoFlac } from "../lib/video-flac-qualification";
-import { AVC_MP4_ID, AVC_SLOT_BYTES, isMkvIsoCopy, mkvAvcSizeProblem, requireIsoClock } from "../lib/mkv-iso-clock-qualification";
+import { AVC_MP4_ID, AVC_SLOT_BYTES, HEVC_MP4_ID, isMkvIsoCopy, mkvAvcSizeProblem, requireIsoClock } from "../lib/mkv-iso-clock-qualification";
 import { needsMkvAacSpecialist } from "../lib/mkv-aac-timing";
 import { qualifyMkvMpeg4Aac } from "../lib/mkv-mpeg4-aac-qualification";
 import { isVpxDecoderProfile, validateVpxVideoOptions, assertVpxSource, estimateVpxStageBytes } from "../lib/vpx-decoder-policy";
@@ -3992,6 +3992,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
     const videoFlac = qualifyVideoFlac(workerScope.location.hostname, profileId, message.destination.mode);
     const privateIsoClock = requireIsoClock(message.privateIsoClock, workerScope.location.hostname, profileId, message.destination.mode);
     const hevcMov = privateIsoClock === "hevc-mov";
+    const hevcMp4 = privateIsoClock === "hevc-mp4";
     if (isAvcWebm(profileId)) {
       const problem = avcWebmSizeProblem([file]);
       if (problem) throw new Error(problem);
@@ -4030,6 +4031,12 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
     if (profileId === "mkv-to-hevc") {
       const { mkvHevcSizeProblem } = await import("../lib/mkv-hevc-limit");
       const problem = mkvHevcSizeProblem([file]);
+      if (problem) throw new Error(problem);
+    }
+    if (hevcMp4) {
+      const { inspectMediaSource } = await import("../lib/media-source-inspection");
+      const { privateHevcSourceProblem } = await import("../lib/media-conversion-plan");
+      const problem = privateHevcSourceProblem(await inspectMediaSource(file,"mkv"),"MP4");
       if (problem) throw new Error(problem);
     }
     if (profileId === AVC_MP4_ID) {
@@ -4103,12 +4110,13 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
     );
     emitProgress(jobId, "Worker started", metrics, startedAt, true);
     const avcSlot = profileId === AVC_MP4_ID && privateIsoClock !== "avc-baseline";
-    const singleSlotWriter = correctedDirectMkv || hevcMov || avcSlot;
+    const mp4Slot = avcSlot || hevcMp4;
+    const singleSlotWriter = correctedDirectMkv || hevcMov || mp4Slot;
     if (singleSlotWriter && message.destination.mode === "handle") {
       const { openCorrectedDirectMkvOutput, openTransferredMkvOutput } = await import("./mkv-corrected-direct-output");
       const transfer = metrics.mkvOutputTransfer = { strategy: borrowedMkvWrites ? "borrow" : "copy", copiedBytes: 0, borrowedBytes: 0,
-        ...(avcSlot ? { avcSlot: { capacityBytes: AVC_SLOT_BYTES, allocations: 0, released: false } } : {}),
-        ...(pipelineMkv || hevcMov || avcSlot ? { pipeline: { submitted: 0, completed: 0, completedBytes: 0, readsDuringWrite: 0, blockedHandoffs: 0 } } : {}) };
+        ...(mp4Slot ? { avcSlot: { capacityBytes: AVC_SLOT_BYTES, allocations: 0, released: false } } : {}),
+        ...(pipelineMkv || hevcMov || mp4Slot ? { pipeline: { submitted: 0, completed: 0, completedBytes: 0, readsDuringWrite: 0, blockedHandoffs: 0 } } : {}) };
       if (message.correctedDirectMkvTransfer)
         destination = { writable: await openTransferredMkvOutput(message.destination.handle, transfer) };
       else destination = { writable: await openCorrectedDirectMkvOutput(message.destination.handle, transfer) };
@@ -4953,6 +4961,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
       });
     } else if (
       profileId === AVC_MP4_ID ||
+      profileId === HEVC_MP4_ID ||
       profileId === "mkv-to-mp4" ||
       profileId === "mov-to-mp4" ||
       profileId === "3gp-to-mp4" ||

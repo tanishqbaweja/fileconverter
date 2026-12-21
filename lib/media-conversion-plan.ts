@@ -1,6 +1,6 @@
 import { isAvcWebm } from "./avc-webm.ts";
 import { isVideoFlac } from "./video-flac-qualification.ts";
-import { AVC_MP4_ID, isMkvIsoCopy, isPrivateHevcMov } from "./mkv-iso-clock-qualification.ts";
+import { AVC_MP4_ID, HEVC_MP4_ID, isMkvIsoCopy, isPrivateHevcMov } from "./mkv-iso-clock-qualification.ts";
 import { MAX_M4A_EDIT_TRACKS, mkvAacTiming } from "./mkv-aac-timing.ts";
 import type { ConversionProfile } from "./capability-registry";
 import { assertMpeg2Options, MPEG2_JOB_PROFILE } from "./mpeg2-stage-policy.ts";
@@ -218,7 +218,7 @@ function withPresentationNotes(
     const notes: string[] = [];
     if (source.codecDelayNs) {
       const ms = (source.codecDelayNs / 1e6).toFixed(3);
-      notes.push(correctedPicker || isPrivateHevcMov(profile)
+      notes.push(correctedPicker || isPrivateHevcMov(profile) || profile.id === HEVC_MP4_ID
         ? `Private timing test: preserve the ${ms} ms AAC startup skip in this track’s edit list.`
         : `Preserve the ${ms} ms AAC startup skip in the ${profile.output.toUpperCase()} track edit list. Players must honor edit lists for synchronized playback.`);
     }
@@ -300,8 +300,8 @@ function containerCodecCompatible(
   const codec = normalizedCodec(stream.codec);
   if (profile.output === "mkv") return mkvCompatible(stream);
   if (stream.mediaType === "subtitle") return false;
-  if (profile.id === "mkv-to-mov" || profile.id === AVC_MP4_ID)
-    return stream.mediaType === "video" ? codec === (isPrivateHevcMov(profile) ? "HEVC" : "H.264") : codec === "AAC";
+  if (profile.id === "mkv-to-mov" || profile.id === AVC_MP4_ID || profile.id === HEVC_MP4_ID)
+    return stream.mediaType === "video" ? codec === (isPrivateHevcMov(profile) || profile.id === HEVC_MP4_ID ? "HEVC" : "H.264") : codec === "AAC";
   if (
     profile.input === "avi" &&
     ["3gp", "mov", "mpeg-ts"].includes(profile.output)
@@ -902,15 +902,18 @@ export function mkvAvcMp4SourceProblem(inspection: MediaSourceInspection | null)
   return null;
 }
 
-export function mkvMovSourceProblem(inspection: MediaSourceInspection | null, privateHevc = false): string | null {
+export function privateHevcSourceProblem(inspection: MediaSourceInspection | null, container: "MP4" | "MOV"): string | null {
   const streams = inspection?.streams;
-  if (privateHevc) {
-    if (!streams?.some(s => s.mediaType === "video") ||
-        streams.some(s => (s.mediaType === "video" && normalizedCodec(s.codec) !== "HEVC") ||
-          (s.mediaType === "audio" && normalizedCodec(s.codec) !== "AAC")))
-      return "The private HEVC MOV writer requires HEVC video and accepts only AAC audio.";
-    return null;
-  }
+  if (!streams?.some(s => s.mediaType === "video") ||
+      streams.some(s => (s.mediaType === "video" && normalizedCodec(s.codec) !== "HEVC") ||
+        (s.mediaType === "audio" && normalizedCodec(s.codec) !== "AAC")))
+    return `The private HEVC ${container} writer requires HEVC video and accepts only AAC audio.`;
+  return null;
+}
+
+export function mkvMovSourceProblem(inspection: MediaSourceInspection | null, privateHevc = false): string | null {
+  if (privateHevc) return privateHevcSourceProblem(inspection, "MOV");
+  const streams = inspection?.streams;
   if (!streams?.some(s => s.mediaType === "video"))
     return "MOV requires an inspected H.264 video track in this MKV.";
   if (streams.some(s => s.mediaType === "video" && normalizedCodec(s.codec) === "HEVC"))
@@ -972,6 +975,10 @@ export function planMediaConversion(
     );
   if (profile.id === AVC_MP4_ID) {
     const reason = mkvAvcMp4SourceProblem(inspection);
+    if (reason) blockingReasons.push(reason);
+  }
+  if (profile.id === HEVC_MP4_ID) {
+    const reason = privateHevcSourceProblem(inspection, "MP4");
     if (reason) blockingReasons.push(reason);
   }
   if (profile.id === "mkv-to-mov") {

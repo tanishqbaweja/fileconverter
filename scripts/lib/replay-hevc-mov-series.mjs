@@ -5,6 +5,7 @@ import { gunzipSync } from "node:zlib";
 import { summarizeProtectedWindow } from "./mkv-protected-repeat-contract.mjs";
 import { matchMovControl } from "./check-hevc-mov-repeats.mjs";
 import { verifyOriginalMov } from "./hevc-mov-original-evidence.mjs";
+import { replayChromiumBurstRoles, sameChromiumBirth } from "./replay-chromium-burst-role.mjs";
 
 const read = file => readFile(new URL("../../" + file, import.meta.url));
 const sha = data => createHash("sha256").update(data).digest("hex");
@@ -72,12 +73,35 @@ export async function replayRejectedMovRepeats() {
   const r = JSON.parse(raw);
   assert.equal(r.status, "failed-private-hevc-mov");
   assert.match(r.failures[0], /cleanupAboveIdleMiB <= 96/);
+  return replayRejectedSeries(r, false);
+}
+
+export async function replayRejectedMp4Repeats() {
+  const file = "evidence/2026-12-21T14-09-13-706Z-mkv-hevc-mp4-repeats.json";
+  const raw = await read(file);
+  assert.equal(sha(raw), "fbd7b37bcdca785c445e5f156222d705cbdbc559654a65032a8f365a0e709364");
+  const r = JSON.parse(raw);
+  assert.equal(r.status, "failed-private-hevc-mp4-repeats");
+  assert.match(r.failures[0], /exceeded unchanged 250 MiB gate/);
+  assert.equal(r.archive.file, file.replace(".json", "-native.json.gz"));
+  assert.ok(r.headless && r.windowsHide && !r.publicEngineReplacement);
+  assert.deepEqual(r.pageErrors, []);
+  return replayRejectedSeries(r, true);
+}
+
+async function replayRejectedSeries(r, mp4) {
   assert.deepEqual([r.conversions, r.jobs.length], [2, 3]);
   assert.deepEqual(r.originalBefore, r.originalAfter);
   assert.deepEqual(r.forbiddenRequests, []);
   assert.ok(r.ownedRuntimeRemoved && r.birthCleanup.allObservedBirthsAbsent && r.blank.stable && r.loaded.stable);
-  const control = await verifyOriginalMov(r.decodeReference.file, r.decodeReference.pin);
-  const reference = matchMovControl(control.report, r);
+  const { verifyHevcMp4Original, matchMp4Control, mp4Original } = await import("./hevc-mp4-original-evidence.mjs");
+  const { checkHevcSlot } = await import("./check-hevc-mp4.mjs");
+  if (mp4) {
+    assert.equal(r.decodeReference.file, mp4Original.file);
+    assert.equal(r.decodeReference.pin, mp4Original.pin);
+  }
+  const control = await (mp4 ? verifyHevcMp4Original : verifyOriginalMov)(r.decodeReference.file, r.decodeReference.pin);
+  const reference = (mp4 ? matchMp4Control : matchMovControl)(control.report, r);
   const archive = await read(r.archive.file);
   assert.equal(sha(archive), r.archive.sha256);
   const samples = JSON.parse(gunzipSync(archive, { maxOutputLength: 64 * 1048576 }));
@@ -85,6 +109,7 @@ export async function replayRejectedMovRepeats() {
     assert.ok(j.outputRemoved && j.storageAfter.usage === 0 && j.workerClosedAt >= j.start);
     assert.equal(j.cleanupAboveIdleMiB, (j.after.privateBytes - r.loaded.privateBytes) / 1048576);
     if (i === 2) break;
+    if (mp4) checkHevcSlot(j.metrics);
     assert.equal(j.state, "complete");
     assert.equal(j.sha256, reference.validation.sha256);
     assert.equal(j.metrics.outputBytes, reference.metrics.outputBytes);
@@ -96,7 +121,8 @@ export async function replayRejectedMovRepeats() {
   assert.equal(j.state, "running");
   assert.ok(j.cleanup.cancellationRequested && j.cleanup.terminalState === "cancelled");
   assert.equal(j.sha256, undefined);
-  assert.ok(j.cleanupAboveIdleMiB > 96);
+  if (mp4) assert.ok(j.cleanupAboveIdleMiB <= 96);
+  else assert.ok(j.cleanupAboveIdleMiB > 96);
   const delta = s => (s.privateBytes - r.blank.privateBytes) / 1048576;
   const active = samples.filter(s => Date.parse(s.timestamp) >= j.start && Date.parse(s.timestamp) <= j.end);
   for (const s of active) {
@@ -106,6 +132,22 @@ export async function replayRejectedMovRepeats() {
   const over = active.filter(s => delta(s) > 250);
   const peak = active.reduce((a, b) => a.privateBytes >= b.privateBytes ? a : b);
   assert.ok(over.length && delta(peak) > 250);
+  if (mp4) {
+    assert.equal(r.observer.sequence, samples.length);
+    assert.equal(r.observer.memoryFormulaChanged, false);
+    assert.equal(r.observer.processNameOrSandboxExclusions, false);
+    assert.equal(j.firstOverLimit.sequence, over[0].sequence);
+    assert.equal(j.firstOverLimit.incrementalMiB, delta(over[0]));
+    const roles = replayChromiumBurstRoles(r.burstRoleWitness, samples);
+    const model = roles.find(p => p.role === "on_device_model.mojom.OnDeviceModelService");
+    assert.ok(model && model.parentPid === r.browserBirth.pid && Date.parse(model.createdAt) > j.start);
+    const child = peak.processes.find(p => sameChromiumBirth(p, model));
+    assert.ok(child && child.privateBytes > 250 * 1048576);
+    const before = active.filter(s => Date.parse(s.timestamp) < Date.parse(model.createdAt));
+    const rejected = { samples: active.length, over: over.length, peakMiB: delta(peak),
+      beforeMiB: Math.max(...before.map(delta)), modelMiB: child.privateBytes / 1048576 };
+    return { report: r, samples, rejected, control };
+  }
   const after = samples.find(s => s.timestamp === j.after.lastTimestamp);
   const child = after.processes.find(p => p.pid === 22260);
   assert.equal(child.parentPid, r.browserBirth.pid);

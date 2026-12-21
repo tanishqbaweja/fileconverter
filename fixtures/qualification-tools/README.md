@@ -20,3 +20,15 @@ by one-day hosted-artifact expiry. Remove this exact pair when superseded or no
 longer needed for qualification; do not accumulate obsolete engine copies here.
 The original artifact's exact LGPL license bytes are also authenticated against
 the complete source-built proof and checked before cached code is used.
+
+## HEVC MP4 fixed-memory qualification engine
+
+The private `within-mkv-hevc-mp4` JS and Wasm pair (779,860 bytes combined)
+is reusable test code for the single-worker 24 MiB copy path. It is not
+part of the public build. Both CPU builds from commit
+`c6723a5fd2b2e8271bb2e9d910890633075c08c6` produced identical bytes;
+see [build provenance](../../evidence/2026-12-21-hevc-mp4-core.json),
+[the non-Docker recipe](../../.github/workflows/mkv-iso-clock.yml)
+with `--hevc-mp4`, and [the identical LGPL license](../../public/engines/mkv-iso/LICENSE.LGPLv2.1).
+Keep this exact pair while qualifying the engine across runs. It avoids
+depending on expiring CI downloads and contains no input, output or profile.

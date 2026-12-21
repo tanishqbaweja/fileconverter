@@ -27,22 +27,31 @@ export function matchMovControl(control, report) {
   return control.fullJob;
 }
 
-export async function checkHevcMovRepeats({ page, profile, report, samples, drain, original, baseURL }, recovery) {
+export async function checkHevcMovRepeats(context, recovery) {
   const file = "evidence/2026-12-20T19-48-53-248Z-mkv-hevc-mov.json", pin = "83160b21e6567ae1f2a810d63545347dca94b6d860a4c300996a2eabc2800bd5";
   const { report: control } = await verifyOriginalMov(file, pin);
-  const prior = matchMovControl(control, report);
+  const prior = matchMovControl(control, context.report);
+  return checkHevcIsoSeries(context, recovery, { file, pin, prior, query: hevcMovQuery,
+    name: "test.mov", profileId: "mkv-to-mov", bind: bindProtectedMovOutputValidationBacking });
+}
+
+export async function checkHevcIsoSeries({ page, profile, report, samples, drain, original, baseURL }, recovery,
+  { file, pin, prior, query, name, profileId, bind, checkSlot }) {
+  const mp4 = profileId === "mkv-to-mp4-hevc" && name === "test.mp4";
+  assert.ok(mp4 || (profileId === "mkv-to-mov" && name === "test.mov"));
+  assert.equal(prior.profileId, profileId);
   report.decodeReference = { file, pin, bytes: prior.metrics.outputBytes, sha256: prior.validation.sha256 };
   report.loaded = await settleTree(drain, samples);
   report.jobs = [];
   const plan = recovery ? ["cancel", "save", "reject", "save"] : ["save", "save", "save"];
   for (const [index, action] of plan.entries()) {
     if (recovery && index >= 2)
-      await page.goto(baseURL + hevcMovQuery + (action === "reject" ? "&fault=write" : ""));
+      await page.goto(baseURL + query + (action === "reject" ? "&fault=write" : ""));
     await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
     const job = { action, selection: await selectExactLocalOriginal(page, original) };
     report.jobs.push(job);
     await page.getByTestId("media-inspection-status").getByText(/These stream facts came from bounded local header reads/).waitFor({ state: "attached" });
-    await page.getByTestId("format-select").selectOption("mkv-to-mov");
+    await page.getByTestId("format-select").selectOption(profileId);
     await page.getByTestId("media-plan-stream-1").filter({ hasText: /105\.375 ms/ }).waitFor();
     const button = page.getByTestId("convert-button");
     assert.ok(await button.isEnabled());
@@ -98,16 +107,17 @@ export async function checkHevcMovRepeats({ page, profile, report, samples, drai
           assert.equal(job.state, "error");
           assert.match(job.error, /destination rejected a bounded write/i);
         }
-        job.emptyOrAbsent = await page.evaluate(async () => {
+        job.emptyOrAbsent = await page.evaluate(async expected => {
           for await (const [name, handle] of (await navigator.storage.getDirectory()).entries())
-            if (name !== "test.mov" || handle.kind !== "file" || (await handle.getFile()).size !== 0) return false;
+            if (name !== expected || handle.kind !== "file" || (await handle.getFile()).size !== 0) return false;
           return true;
-        });
+        }, name);
         assert.ok(job.emptyOrAbsent);
         continue;
       }
-      assert.equal(job.state, "complete", job.error ?? "Incomplete MOV");
-      assert.deepEqual(state.batchOutputNames, ["test.mov"]);
+      assert.equal(job.state, "complete", job.error ?? "Incomplete HEVC stream copy");
+      assert.deepEqual(state.batchOutputNames, [name]);
+      if (mp4) checkSlot(m);
       assert.equal(state.opfsName, null);
       report.conversions++;
       assert.deepEqual([m.activeWorkerCount, m.sharedArrayBufferBytes, m.peakWasmMemoryBytes], [1, 4, 24 * MiB]);
@@ -118,7 +128,7 @@ export async function checkHevcMovRepeats({ page, profile, report, samples, drai
       assert.ok(p.readsDuringWrite > 0 && p.completed === p.submitted && p.completedBytes >= m.outputBytes);
       assert.equal(m.outputBytes, report.decodeReference.bytes);
       assert.deepEqual(state.warnings, prior.warnings);
-      const binding = await bindProtectedMovOutputValidationBacking(page, profile, "test.mov", m.outputBytes);
+      const binding = await bind(page, profile, name, m.outputBytes);
       job.binding = binding.proof;
       try {
         const hash = createHash("sha256");
@@ -139,14 +149,14 @@ export async function checkHevcMovRepeats({ page, profile, report, samples, drai
     } finally {
       job.cleanup = await cancelBrowserConversionBeforeCleanup(page);
       job.end ??= Date.now();
-      job.outputRemoved = await page.evaluate(async () => {
+      job.outputRemoved = await page.evaluate(async expected => {
         const dir = await navigator.storage.getDirectory();
         for await (const [name, handle] of dir.entries()) {
-          if (name !== "test.mov" || handle.kind !== "file") throw new Error("Unexpected output");
+          if (name !== expected || handle.kind !== "file") throw new Error("Unexpected output");
           await dir.removeEntry(name);
         }
         return (await dir.entries().next()).done;
-      });
+      }, name);
       assert.ok(job.outputRemoved);
       job.storageAfter = await storage();
       job.after = await settleTree(drain, samples);

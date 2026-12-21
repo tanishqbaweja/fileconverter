@@ -68,7 +68,16 @@ export async function replayOriginalVideoJournal(r, archivePath) {
   const delta = bytes => (bytes - blank.privateBytes) / MiB;
   assert.equal(job.memory.incrementalPrivateMiB, delta(peak.privateBytes));
   const birth = p => p.pid + ":" + p.creationFileTime;
-  const labels = new Map(r.observer.birthTypeCapture.records.map(p => [birth(p), p]));
+  // The system census captures births but does not assign optional CDP
+  // role labels. Preserve the recorded type (including unknown) and every
+  // process in the totals. Never substitute inferred process roles.
+  const census = r.observer.backend === "SystemProcessInformation-x64";
+  if (census) {
+    assert.equal(r.observer.memoryFormulaChanged, false);
+    assert.equal(r.observer.processNameOrSandboxExclusions, false);
+    assert.equal(r.observer.sequence, seq);
+  }
+  const labels = new Map((census ? [] : r.observer.birthTypeCapture.records).map(p => [birth(p), p]));
   const pre = new Map(before.processes.map(p => [birth(p), p.privateBytes]));
   const processes = peak.processes.map(p => {
     const match = labels.get(birth(p));

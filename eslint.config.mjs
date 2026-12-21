@@ -18,6 +18,7 @@ const eslintConfig = defineConfig([
     "public/engines/**",
     // Exact byte-authenticated generated Emscripten fixture, not authored code.
     "fixtures/qualification-tools/within-test-mkv-header-core.mjs",
+    "fixtures/qualification-tools/within-mkv-hevc-mp4.mjs",
     "next-env.d.ts",
   ]),
 ]);

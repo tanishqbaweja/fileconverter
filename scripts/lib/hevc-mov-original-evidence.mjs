@@ -33,8 +33,17 @@ export async function verifiedMovNames(report) {
 }
 
 export function checkMovFidelity(proof) {
-  const { video: v, audio: a, completeVideo: d, structure, tags } = proof;
   assert.equal(proof.brand, "qt  ");
+  checkHevcIsoFidelity(proof);
+}
+
+export function checkMp4Fidelity(proof) {
+  assert.equal(proof.brand, "iso5");
+  checkHevcIsoFidelity(proof);
+}
+
+function checkHevcIsoFidelity(proof) {
+  const { video: v, audio: a, completeVideo: d, structure, tags } = proof;
   assert.deepEqual(proof.failures, []);
   assert.deepEqual(proof.streams.map(s => s.codec), ["hevc", "aac"]);
   assert.equal(proof.streams[1].language, "hin");

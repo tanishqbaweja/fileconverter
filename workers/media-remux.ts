@@ -20,7 +20,7 @@ import { requiresPersistentVorbisInput } from "../lib/audio-input-policy";
 import { createMediaTimelineObserver } from "../lib/media-progress";
 import { CORRECTED_DIRECT_MKV_CORE, CORRECTED_DIRECT_MKV_PROFILE, CORRECTED_DIRECT_MKV_WRITE_BYTES } from "../lib/mkv-corrected-direct-qualification";
 import { VIDEO_FLAC_BASE, isVideoFlac } from "../lib/video-flac-qualification";
-import { AVC_MP4_BASE, AVC_MP4_ID, HEVC_MOV_BASE, ISO_CLOCK_BASE, isMkvIsoCopy, type PrivateIsoClock } from "../lib/mkv-iso-clock-qualification";
+import { AVC_MP4_BASE, AVC_MP4_ID, HEVC_MP4_BASE, HEVC_MP4_ID, HEVC_MOV_BASE, ISO_CLOCK_BASE, isMkvIsoCopy, type PrivateIsoClock } from "../lib/mkv-iso-clock-qualification";
 import { MKV_MPEG4_AAC_BASE, MKV_MPEG4_AAC_PROFILE } from "../lib/mkv-mpeg4-aac-qualification";
 import { releaseMkvInputReader } from "./mkv-input-reader-lifecycle";
 import { isMkvAacCopy, MKV_AAC_BASE, needsMkvAacSpecialist } from "../lib/mkv-aac-timing";
@@ -189,16 +189,20 @@ export async function runMediaRemux({
   const videoFlac = isVideoFlac(profileId);
   const hevcMov = privateIsoClock === "hevc-mov";
   const avcSlot = profileId === AVC_MP4_ID && privateIsoClock !== "avc-baseline";
-  if (avcSlot && (!metrics.mkvOutputTransfer?.pipeline ||
+  const hevcMp4 = privateIsoClock === "hevc-mp4";
+  if ((profileId === HEVC_MP4_ID) !== hevcMp4)
+    throw new Error("Private HEVC MP4 cannot substitute for any other writer.");
+  const mp4Slot = avcSlot || hevcMp4;
+  if (mp4Slot && (!metrics.mkvOutputTransfer?.pipeline ||
       metrics.mkvOutputTransfer.avcSlot?.capacityBytes !== MAX_AVIO_CHUNK ||
       writable.maximumWriteBytes !== MAX_AVIO_CHUNK || writable.requiresOwnedWriteBuffer || writable.additionalWorkerCount))
-    throw new Error("H.264 MP4 requires its own 256 KiB output slot.");
+    throw new Error("MP4 stream copy requires its own 256 KiB output slot.");
   const isoClock = isMkvIsoCopy(profileId);
   const avcWebmInput = isAvcWebm(profileId);
   if (hevcMov && (profileId !== "mkv-to-mov" || !metrics.mkvOutputTransfer?.pipeline ||
       writable.maximumWriteBytes !== CORRECTED_DIRECT_MKV_WRITE_BYTES || writable.requiresOwnedWriteBuffer))
     throw new Error("HEVC MOV requires the direct single-slot writer.");
-  if (isoClock && (remuxProfile !== (profileId === AVC_MP4_ID ? 1 : profileId === "mkv-to-mov" ? 26 : 25) ||
+  if (isoClock && (remuxProfile !== (profileId === AVC_MP4_ID || hevcMp4 ? 1 : profileId === "mkv-to-mov" ? 26 : 25) ||
       writable.writeSync || correctedDirectMkv || correctedDirectMkvInputWindow || privateMkvMpeg4Aac ||
       webCodecsVp9Core || vpxDecoderCore || mpeg2SplitCore || aiffSpecialistCore || singleThreadVideoCore || lowMemoryVideoCore))
     throw new Error("The ISO timing engine requires a matching asynchronous MKV job.");
@@ -378,7 +382,7 @@ export async function runMediaRemux({
     explicitBufferAllocations: 0, explicitAllocatedBufferBytes: 0, maximumReadBytes: 0, inFlight: 0, peakInFlight: 0,
   } : undefined;
   if (audioInputTransport) metrics.audioInputTransport = audioInputTransport;
-  const minimumReads = correctedDirectMkv && writable.mkvSlot && metrics.mkvOutputTransfer?.slotWorker
+  const minimumReads = metrics.mkvOutputTransfer && (hevcMp4 || (correctedDirectMkv && writable.mkvSlot && metrics.mkvOutputTransfer.slotWorker))
     ? metrics.mkvOutputTransfer.minimumReads = { calls: 0, bytes: 0, maxBytes: 0, short: 0, allocations: 0, waitMs: 0 }
     : undefined;
   const allocateInputBuffer = (): Uint8Array<ArrayBuffer> => {
@@ -540,7 +544,7 @@ export async function runMediaRemux({
     coalescedOutputLength = 0;
   };
 
-  const pipeline = (correctedDirectMkv || hevcMov || avcSlot) && metrics.mkvOutputTransfer?.pipeline
+  const pipeline = (correctedDirectMkv || hevcMov || mp4Slot) && metrics.mkvOutputTransfer?.pipeline
     ? createMkvOutputPipeline(writable, metrics, assertActive) : undefined;
   const bridge: RemuxBridge = {
     inputSize: file.size,
@@ -828,6 +832,7 @@ export async function runMediaRemux({
     smallCore ? MKV_AAC_BASE + ".mjs" :
     avcWebm ? avcWebm + ".mjs" :
     hevcMov ? HEVC_MOV_BASE + ".mjs" :
+    hevcMp4 ? HEVC_MP4_BASE + ".mjs" :
     profileId === AVC_MP4_ID ? AVC_MP4_BASE + ".mjs" :
     isoClock ? ISO_CLOCK_BASE + ".mjs" :
     videoFlac ? VIDEO_FLAC_BASE + ".mjs" :
@@ -855,6 +860,7 @@ export async function runMediaRemux({
     smallCore ? MKV_AAC_BASE + ".wasm" :
     avcWebm ? avcWebm + ".wasm" :
     hevcMov ? HEVC_MOV_BASE + ".wasm" :
+    hevcMp4 ? HEVC_MP4_BASE + ".wasm" :
     profileId === AVC_MP4_ID ? AVC_MP4_BASE + ".wasm" :
     isoClock ? ISO_CLOCK_BASE + ".wasm" :
     videoFlac ? VIDEO_FLAC_BASE + ".wasm" :

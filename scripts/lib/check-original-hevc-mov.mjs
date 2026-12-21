@@ -1,8 +1,9 @@
-// Independent finished-output checks. The browser is the only MOV writer.
+// Independent finished-output checks. Only the browser writes media.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { promisify } from "node:util";
 import { checkOriginalVideo } from "./check-mkv-mpeg4-original.mjs";
 import { bindProtectedMovOutputValidationBacking } from "./opfs-output-validation-backing.mjs";
@@ -12,13 +13,15 @@ import { compareMkvGapAwareVideoPackets } from "./mkv-gap-aware-video-fidelity.m
 import { probeMkvVideoPackets } from "./mkv-streaming-video-fidelity.mjs";
 import { compareMkvSustainedAac, probeMkvSustainedAac } from "./mkv-sustained-aac-fidelity.mjs";
 import { decodeFreshProtectedVideo } from "./mkv-full-video-decode.mjs";
+import { protectedCompleteVideoReference } from "./mkv-startup-core-reference.mjs";
+import { readPriorCompleteProtectedVideo, canInheritCompleteProtectedVideo } from "./mkv-header-protected-reference.mjs";
 
 export function checkOriginalHevcMov(context) {
   assert.ok(context.report.staged.hevc);
   return checkOriginalVideo(context, {
     name: "test.mov", profileId: "mkv-to-mov", quotaGiB: 4, heapMiB: 24,
     audioPlan: /Copy.*AAC|AAC.*copied/is, videoPlan: /HEVC.*copied without decoding/is,
-    bind: bindProtectedMovOutputValidationBacking, validate,
+    bind: bindProtectedMovOutputValidationBacking, validate: validateOriginalIso,
   });
 }
 
@@ -40,7 +43,8 @@ export function compareMovTags(source, out) {
   };
 }
 
-async function validate(runtime, original, source, file, job) {
+export async function validateOriginalIso(runtime, original, source, file, job) {
+  const mp4 = job.profileId === "mkv-to-mp4-hevc";
   const options = { cwd: runtime.directory, env: runtime.env, windowsHide: true,
     timeout: 600000, timeoutMs: 600000, maxBuffer: 1048576 };
   const run = async (app, args) => {
@@ -56,7 +60,7 @@ async function validate(runtime, original, source, file, job) {
     streams: out.streams.map(s => ({ codec: s.codec_name, start: s.start_time, duration: s.duration,
       language: s.tags?.language ?? null, configuration: s.extradata_hash, frameRate: s.r_frame_rate })),
   };
-  assert.equal(proof.brand, "qt  ");
+  assert.equal(proof.brand, mp4 ? "iso5" : "qt  ");
   proof.timeline = await readMkvMp4TimelineBoxes(file, { protectedPrefix: true });
   const bytes = job.metrics.outputBytes;
   const failures = proof.failures = [];
@@ -90,7 +94,7 @@ async function validate(runtime, original, source, file, job) {
     assert.equal(proof.audio.initialSkipSamples, mkvProtectedCopy.primingSamples);
     assert.equal(proof.timeline.tracks[1].edits[0].mediaTimeTicks, "5058");
   });
-  console.log(JSON.stringify({ fullMovBytes: bytes, videoPackets: proof.video?.packets,
+  console.log(JSON.stringify({ fullIsoBytes: bytes, videoPackets: proof.video?.packets,
     audioPackets: proof.audio?.packets, firstSkip: proof.audio?.initialSkipSamples, tags: proof.tags, failures }));
   assert.deepEqual(failures, []);
   const hash = createHash("sha256");
@@ -99,7 +103,16 @@ async function validate(runtime, original, source, file, job) {
   proof.pcm = await run("ffmpeg", ["-nostdin", "-xerror", "-threads", "1", "-i", file,
     "-map", "0:a:0", "-c:a", "pcm_s16le", "-f", "hash", "-hash", "sha256", "-"]);
   assert.equal(proof.pcm, "SHA256=fb471aa05453872ec23aa688a15c4bc79657826a08edb26b7f42aea311286f43");
-  console.log("MOV audio PCM matches. Starting complete independent HEVC decode.");
+  if (mp4) {
+    const prior = readPriorCompleteProtectedVideo(await readFile(new URL("../../" + protectedCompleteVideoReference.file, import.meta.url)));
+    if (canInheritCompleteProtectedVideo(prior, bytes, proof.sha256)) {
+      proof.inheritedVideo = prior;
+      proof.passed = true;
+      console.log("PCM matches. Entire MP4 matches previously decoded file byte for byte.");
+      return;
+    }
+  }
+  console.log("Audio PCM matches. Starting complete independent HEVC decode.");
   try {
     proof.completeVideo = await decodeFreshProtectedVideo(file, {
       cwd: process.cwd(), env: runtime.env, expectedOutputBytes: bytes,

@@ -23,10 +23,21 @@ export function mkvAvcSizeProblem(
   return null;
 }
 export const HEVC_MOV_BASE = "/engines/remux-qualification/within-mkv-hevc-mov";
-export type PrivateIsoClock = "hevc-mov" | "avc-baseline";
+export const HEVC_MP4_BASE = "/engines/remux-qualification/within-mkv-hevc-mp4";
+export const HEVC_MP4_ID = "mkv-to-mp4-hevc";
+export type PrivateIsoClock = "hevc-mov" | "hevc-mp4" | "avc-baseline";
 
 export function isMkvIsoCopy(id: string) {
-  return id === "mkv-to-mov" || id === "mkv-to-3gp" || id === AVC_MP4_ID;
+  return id === "mkv-to-mov" || id === "mkv-to-3gp" || id === AVC_MP4_ID || id === HEVC_MP4_ID;
+}
+
+export function privateHevcMp4Preview(profile: ConversionProfile): ConversionProfile {
+  if (profile.id !== AVC_MP4_ID) return profile;
+  return {
+    ...profile, id: HEVC_MP4_ID, public: false, maxTestedBytes: null, automatedTestStatus: "pending",
+    metadataLimitations: ["Private HEVC and AAC packet copy. Subtitles, chapters, attachments and unsupported tags are excluded."],
+    fidelityLimitations: ["Private fragmented MP4 test. Playback requires HEVC support and track edit lists to preserve AAC startup trim."],
+  };
 }
 
 export function privateHevcMovPreview(profile: ConversionProfile): ConversionProfile {
@@ -47,6 +58,12 @@ export function isPrivateHevcMov(profile: ConversionProfile) {
 }
 
 export function requireIsoClock(requested: unknown, hostname: string, id: string, destination: string): PrivateIsoClock | false {
+  if (id === HEVC_MP4_ID || requested === "hevc-mp4") {
+    if (id !== HEVC_MP4_ID || requested !== "hevc-mp4" || destination !== "handle" ||
+        !["127.0.0.1","localhost","[::1]"].includes(hostname))
+      throw new Error("Private HEVC MP4 requires a local HEVC test and a selected file.");
+    return requested;
+  }
   if (requested === "avc-baseline" && id === AVC_MP4_ID && destination === "handle" &&
       ["127.0.0.1", "localhost", "[::1]"].includes(hostname)) return requested;
   if (id === AVC_MP4_ID && (requested !== undefined || destination !== "handle"))

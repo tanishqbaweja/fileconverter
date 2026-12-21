@@ -1,5 +1,74 @@
 # Remaining work audit
 
+2026-12-21 UTC M-03/P-08 — [HEVC MP4 original repeats](evidence/2026-12-21T14-09-13-706Z-mkv-hevc-mp4-repeats.json)
+**failed; stop unchanged attempts**. Same full original, one Chrome
+session and engine. First two SHA-identical saves: 33.400 / 30.809 s,
++139.000 / 136.719 MiB. Third interrupted at 2,689,927,340 B observed.
+915/915 active readings available, ten over cap. Peak +401.508 MiB;
+the Chrome on-device model process alone was 286.055 MiB, identified
+by the same PID and birth on both sides of the browser role probe.
+Prior to its birth the third job peaked at +142.793 MiB. Do not subtract
+it, disable it, time around it, or count the two successes as a release.
+All three outputs removed, zero storage usage, third cleanup +39.043
+MiB over idle, observed births absent and runtime removed; unchanged
+2,958,573,265 B original SHA-256 verified again. No data sent to Colab.
+No claim of faster conversion, 5+ GB qualification or public HEVC MP4.
+No further expensive recovery or scaling runs on this rejected build.
+Final focused suite 136/136, no skips, including replay of both
+independent censuses, exact model process birth and cleanup. Affected
+lint, TypeScript, production build and diff checks passed. The passing
+replay verifies that the failure was correctly retained, not release.
+
+2026-12-21 UTC M-03/P-08 — [single full HEVC to MP4](evidence/2026-12-21T13-52-20-176Z-mkv-hevc-mp4-original.json)
+**passed privately**. Chrome 159 headless normal services, 2,958,573,265 →
+2,962,295,958 B by browser packet copy, 36.849 s engine / 37.271 s
+observed, +138.266 MiB whole tree vs stable blank (599 valid / zero
+missing or over), +26.832 MiB after cleanup vs loaded. Independent
+journal replay and fresh decode 728.254 s: all 296,160 frames, zero
+drops or duplicates. All HEVC and AAC packets match, 5.1 PCM equal;
+see supplemental name comparison below. Subtitle and attached picture
+excluded with warnings. Original SHA-256 unchanged, working directory
+absent, all observed births absent. One result is not a speedup vs the
+30.707 s median of four prior distinct-engine saves. Use full SHA-256
+8ea3ec71…12bf6a for repeat and recovery, never repeat the long decode
+for identical bytes. No public approval, scale or native picker claim.
+
+2026-12-21 UTC T-09 — reusable HEVC MP4 qualification code: authenticated
+22,848 B JS and 757,012 B Wasm from the staged, verified CPU build.
+No user media or extra browser state. Recheck LGPL bytes, compressed
+component header, ABI and both executable hashes against both builds
+before reuse; ten cache/HEVC tests passed including corrupt input rejection.
+This prevents repeated rebuilds after one-day archive expiry.
+
+2026-12-21 UTC M-03/P-08 — full HEVC MP4 qualification in progress.
+[Supplemental metadata](evidence/2026-12-21T13-56-34-413Z-hevc-mp4-names.json):
+source titles represented as MP4 name tags; website value absent.
+SHA-256 8ea3ec71…12bf6a, 2,962,295,958 B, both roles kept,
+296,160 video and 289,221 audio packets, 5,058 initial skip and PCM
+checks passed. Not identical to the earlier MP4: no prior full decode
+credit. No duplicate conversion required to check these tags. 133 focused
+passes, zero skipped, related lint clean. No public promotion.
+
+2026-12-21 UTC M-03/T-07 — [HEVC to MP4 control](evidence/2026-12-21T13-48-17-097Z-mkv-hevc-mp4-dual.json).
+Chrome 159.0.8154.110 Windows, headless production build, synthetic
+6,047,127 → 6,052,223 B, 181.56 ms engine. All three packet hashes
+and decoded hashes match, 288 HEVC / 564 + 518 AAC, 0 µs video drift,
+two exact 1,024-sample edits at 48 and 44.1 kHz. 24 MiB fixed Wasm,
+one 256 KiB read and write slot each, +94.621 MiB (5 valid / 0 lost).
+Output removed, owned births absent, scratch removed. Control only;
+not large-file, native picker, repeat or release evidence. Rechecked
+all 18 Colab profiles: none active; no new cloud jobs. Windows memory
+and protected local-file gates cannot be delegated to Linux.
+
+2026-12-21 UTC M-03/T-09 — [HEVC packet-copy CPU builds](evidence/2026-12-21-hevc-mp4-core.json)
+at c6723a5f produced byte-identical Wasm (757,012 B), JS, config,
+license and build proof. Pinned unshared 384/384 pages, HEVC parser
+without codec or encoder, MP4-specific AAC edit-list fix. Build,
+TypeScript, affected lint and 122 targeted tests passed for localhost
+wiring. No original or user media sent to CI. New control uses
+two independent AAC sample rates on the actual browser pipeline.
+Original 2,958,573,265 B SHA-256 rechecked before work.
+
 2026-12-21 UTC M-03/T-03 — distinct HEVC → MP4 parser-only engine
 candidate. Edge 158 already hit +303.039 MiB on 5.35 GB with its model
 service; do not just repeat on another brand. Unlike the generic

@@ -10,7 +10,7 @@ import { acquireOpfsActivity, batchUsesOpfs, describeOpfsSweep, sweepOpfsTempora
 import { isTimedTextPickerQualification, isTimedTextQualification, MKV_SUBRIP_ID, MKV_SUBRIP_LIMIT, timedTextTrackChoices, TIMED_TEXT_QUALIFICATION_INPUTS } from "../../lib/timed-text-qualification";
 import { CORRECTED_DIRECT_MKV_BORROW_QUERY_VALUE, CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE, CORRECTED_DIRECT_MKV_PROFILE, CORRECTED_DIRECT_MKV_QUERY, CORRECTED_DIRECT_MKV_WINDOW_QUERY_VALUE } from "../../lib/mkv-corrected-direct-qualification";
 import { isVideoFlac } from "../../lib/video-flac-qualification";
-import { AVC_MP4_ID, AVC_MP4_LARGE_THRESHOLD, isMkvIsoCopy, mkvAvcSizeProblem, privateHevcMovPreview, type PrivateIsoClock } from "../../lib/mkv-iso-clock-qualification";
+import { AVC_MP4_ID, AVC_MP4_LARGE_THRESHOLD, HEVC_MP4_ID, isMkvIsoCopy, mkvAvcSizeProblem, privateHevcMovPreview, privateHevcMp4Preview, type PrivateIsoClock } from "../../lib/mkv-iso-clock-qualification";
 import { MKV_MPEG4_AAC_PROFILE, privateMkvMpeg4Preview } from "../../lib/mkv-mpeg4-aac-qualification";
 import { MKV_HEVC_ID, mkvHevcSizeProblem } from "../../lib/mkv-hevc-limit";
 import { addMkvPickerCandidate, localMkvPicker } from "../../lib/mkv-picker-qualification";
@@ -539,6 +539,7 @@ export function ConverterApp() {
   const testMkvPipeline = requestedDirectMkv === CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE || testMkvTransfer;
   const testMkvMpeg4Aac = testDirectoryMode && requestedDirectMkv === "mpeg4-aac";
   const testHevcMov = testDirectoryMode && requestedDirectMkv === "hevc-mov";
+  const testHevcMp4 = testDirectoryMode && requestedDirectMkv === "hevc-mp4";
   const testCorrectedDirectMkv = testDirectoryMode && (requestedDirectMkv === "1" || testWindowedDirectMkv || testBorrowedDirectMkv || testMkvPipeline);
   const testCleanupMode =
     testMode &&
@@ -578,6 +579,7 @@ export function ConverterApp() {
   const profiles = useMemo(() => {
     const base = availableProfiles(inputFormat);
     const available = testHevcMov ? base.map(privateHevcMovPreview) :
+      testHevcMp4 ? base.map(privateHevcMp4Preview) :
       testMkvMpeg4Aac ? base.map(privateMkvMpeg4Preview) : base;
     return available.filter(profile =>
       (profile.id !== AVC_MP4_ID || avcMp4Eligible) &&
@@ -587,7 +589,7 @@ export function ConverterApp() {
       !(transportSizeProblem && profile.id === MKV_TRANSPORT_ID) &&
       !(avcSizeProblem && isAvcWebm(profile.id)) &&
       !(hevcSizeProblem && profile.id === MKV_HEVC_ID));
-  }, [availableProfiles, inputFormat, movProblem, hevcSizeProblem, transportSizeProblem, avcSizeProblem, webmCopyProblem, subripTooLarge, testMkvMpeg4Aac, testHevcMov, avcMp4Eligible]);
+  }, [availableProfiles, inputFormat, movProblem, hevcSizeProblem, transportSizeProblem, avcSizeProblem, webmCopyProblem, subripTooLarge, testMkvMpeg4Aac, testHevcMov, testHevcMp4, avcMp4Eligible]);
   const requestedProfile = useMemo(() => {
     if (requestedRoute.id === null && inputFormat === "mkv" && mediaBatch && inspections)
       return initialMkvBatchProfile(profiles, inspections, batchFiles);
@@ -1444,6 +1446,7 @@ export function ConverterApp() {
       ...((mkvPicker || testMkvTransfer) && selectedProfile.id === CORRECTED_DIRECT_MKV_PROFILE ? { correctedDirectMkvTransfer: true } : {}),
       ...(testMkvMpeg4Aac && selectedProfile.id === MKV_MPEG4_AAC_PROFILE ? { privateMkvMpeg4Aac: true } : {}),
       ...(testHevcMov && selectedProfile.id === "mkv-to-mov" ? { privateIsoClock: "hevc-mov" as const } : {}),
+      ...(testHevcMp4 && selectedProfile.id === HEVC_MP4_ID ? { privateIsoClock: "hevc-mp4" as const } : {}),
       ...(requestedDirectMkv === "avc-baseline" && selectedProfile.id === AVC_MP4_ID ? { privateIsoClock: "avc-baseline" as const } : {}),
       outputNames: batchOutputNames(files, selectedProfile),
       destinationHandle,
@@ -2167,6 +2170,7 @@ export function ConverterApp() {
                         {timedTextPicker && isTimedTextQualification(profile.id) ? " (local qualification)" : ""}
                         {mkvPicker && profile.id === CORRECTED_DIRECT_MKV_PROFILE ? " (private corrected writer)" : ""}
                         {profile.id === AVC_MP4_ID ? " (H.264 + AAC stream copy)" : ""}
+                        {profile.id === HEVC_MP4_ID ? " (private HEVC + AAC stream copy)" : ""}
                       </option>
                     ))}
                   </select>
