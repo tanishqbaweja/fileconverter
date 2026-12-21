@@ -12,6 +12,9 @@ fixtures. Six MKVs preserved the titles and times. Three MPEG-TS saves
 worked offline with an explicit exclusion. Static Wasm delivery no longer
 queues an unread cloned response while caching. The largest observed
 increment was 202.551 MiB. No route or size ceiling changed.
+The [hosted checks](evidence/2026-12-21-media-chapters-ci.json) recorded 3,457
+portable passes, four skips and 25/25 browser passes after correcting
+four stale expected header sizes. Only the test and ledger changed.
 
 ## Large MKV → MP4 • new output worker, still private
 

@@ -1,5 +1,14 @@
 # Remaining work audit
 
+2026-12-21 UTC T-10/U-08/M-03 — [Hosted recovery](https://github.com/tanishqbaweja/fileconverter/actions/runs/50718372754)
+on a34145b4: 25/25 browser tests passed; no skips or flaky cases.
+[Both CI records](evidence/2026-12-21-media-chapters-ci.json) include verified
+archive digests, stages and scope. No app change from 36eaf7d6
+(3,457 portable passes, four skips, 165 separate qualification files
+not run). Production rebuild, Wasm audit, public evidence, SVG package
+exclusion and cleanup passed. Do not repeat the chapter sessions or
+the 18-job CPU matrix. The large-video memory hold remains unchanged.
+
 2026-12-21 UTC T-10/U-08 — [Hosted 36eaf7d6](https://github.com/tanishqbaweja/fileconverter/actions/runs/50717618745)
 passed build, lint, types, public evidence, Wasm audit and 3,457
 portable tests (4 skips). 24/25 browser cases passed. The first

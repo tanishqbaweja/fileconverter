@@ -34,6 +34,15 @@ requests or page errors. Generated inputs, saves and profiles removed.
 Recompute from pinned receipts with `node --test tests/media-chapter-evidence.test.mjs`.
 Live check: `node scripts/check-mkv-publication-hold.mjs --media-chapters`.
 
+[Hosted evidence](evidence/2026-12-21-media-chapters-ci.json): the
+[original run](https://github.com/tanishqbaweja/fileconverter/actions/runs/50717618745)
+passed 3,457 portable tests, skipped four and failed one of 25 browser
+checks on a stale M4A inspection byte count. The extra 8 bytes are
+one child header. After correcting all four exact fixture expectations,
+the [rebuild](https://github.com/tanishqbaweja/fileconverter/actions/runs/50718372754)
+passed all 22 privacy/offline, one host-policy and two SVG package tests
+with no retries or skips. No product change between runs.
+
 ## Earlier conversion checks
 
 2026-12-21 UTC **H.264 High vs Constrained Baseline: both rejected**.
