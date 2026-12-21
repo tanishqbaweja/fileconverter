@@ -1,5 +1,20 @@
 # Remaining work audit
 
+2026-12-21 UTC P-08/M-03 — **6/6** native recipe and clock
+tests, syntax, lint and diff checks passed. One non-Docker CPU
+build compiles both JSPI variants from the same FFmpeg 8.1.2 libraries
+and checks for fixed 24 MiB unshared memory, permitted components,
+and distinct Wasm binaries. No release engine or app file touched.
+
+2026-12-21 UTC P-08/M-03 — New optimization target after
+813fa12f: the earlier 3.134 GB MPEG-TS save required 585,452
+native→JS writes for 12,804 physical writes. Do not retry unchanged.
+Generated two private HEVC/AAC profile-24 sources using the reviewed
+decoder-free header parser and clock path. Output AVIO remains
+256 KiB. Digests 74907472… (default) and 5fb9efd2… (disable early
+flush markers), exactly one 36-byte difference. Native build, byte
+comparison, recovery and measurement still required. No public change.
+
 2026-12-21 UTC T-03/T-07 — [Replay and graph](evidence/2026-12-21T05-09-53-140Z-mpeg-ts-census.html)
 · [CSV](evidence/2026-12-21T05-09-53-140Z-mpeg-ts-census.csv). 200/200 focused tests, scoped lint,
 diff check, historical comparison and new report replay passed. Final
