@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>H.264 MP4 writer comparison</title>
+<style>body{max-width:60rem;margin:3rem auto;padding:0 1rem;color:#16334a;font:16px/1.55 system-ui}
+section{overflow:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:.6rem;text-align:left;border-bottom:1px solid #cbd5e1}
+meter{width:9rem}a{color:#076460}</style>
+<main><p>Within · Windows Chrome 159.0.8154.110 · Headless</p>
+<h1>H.264 MKV to MP4: per-write copy vs reusable slot</h1>
+<p>163,327,853 bytes in · 163,338,156 bytes out. Same shipped Wasm, one browser session.
+Each save loaded the same app build. A direct handle replaced the native picker. Eight identical
+outputs with independent packet and decoded-content verification. Only one write at a time.</p>
+<p>The slot won 3/4 pairs. Median paired reduction: 8.02%.
+Positive means faster. Screen requires three wins and a median of at least 5%.
+Engine times exclude validation. No cache control, large-file extrapolation or release approval.</p>
+<section><table><thead><tr><th>Run</th><th>Writer</th><th>Seconds</th><th>Time (0–5 s)</th><th>Peak MiB</th>
+<th>Cleanup MiB</th><th>Samples</th></tr></thead><tbody>
+<tr><td>1</td><td>current</td><td>2.599</td>
+<td><meter min="0" max="5000" value="2598.5799999833107"></meter></td><td>159.590</td>
+<td>5.898</td><td>46</td></tr>
+<tr><td>2</td><td>slot</td><td>2.271</td>
+<td><meter min="0" max="5000" value="2270.925000011921"></meter></td><td>138.715</td>
+<td>-0.813</td><td>41</td></tr>
+<tr><td>3</td><td>slot</td><td>2.317</td>
+<td><meter min="0" max="5000" value="2316.800000011921"></meter></td><td>134.117</td>
+<td>1.914</td><td>40</td></tr>
+<tr><td>4</td><td>current</td><td>2.399</td>
+<td><meter min="0" max="5000" value="2399.2450000047684"></meter></td><td>151.617</td>
+<td>12.988</td><td>40</td></tr>
+<tr><td>5</td><td>current</td><td>3.401</td>
+<td><meter min="0" max="5000" value="3401.5"></meter></td><td>159.855</td>
+<td>16.141</td><td>55</td></tr>
+<tr><td>6</td><td>slot</td><td>2.817</td>
+<td><meter min="0" max="5000" value="2816.735000014305"></meter></td><td>140.438</td>
+<td>17.219</td><td>51</td></tr>
+<tr><td>7</td><td>slot</td><td>4.055</td>
+<td><meter min="0" max="5000" value="4055.304999947548"></meter></td><td>154.625</td>
+<td>18.008</td><td>71</td></tr>
+<tr><td>8</td><td>current</td><td>3.277</td>
+<td><meter min="0" max="5000" value="3277.3050000071526"></meter></td><td>172.410</td>
+<td>14.371</td><td>55</td></tr></tbody></table></section>
+<p>Peak is the entire process tree above blank Chrome during conversion (250 MiB limit).
+Cleanup is relative to loaded idle (96 MiB limit). <a href="2026-12-21T11-27-01-533Z-mkv-avc-mp4.json">Evidence</a></p></main></html>

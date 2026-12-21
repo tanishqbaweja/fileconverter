@@ -1444,6 +1444,7 @@ export function ConverterApp() {
       ...((mkvPicker || testMkvTransfer) && selectedProfile.id === CORRECTED_DIRECT_MKV_PROFILE ? { correctedDirectMkvTransfer: true } : {}),
       ...(testMkvMpeg4Aac && selectedProfile.id === MKV_MPEG4_AAC_PROFILE ? { privateMkvMpeg4Aac: true } : {}),
       ...(testHevcMov && selectedProfile.id === "mkv-to-mov" ? { privateIsoClock: "hevc-mov" as const } : {}),
+      ...(requestedDirectMkv === "avc-slot" && selectedProfile.id === AVC_MP4_ID ? { privateIsoClock: "avc-slot" as const } : {}),
       outputNames: batchOutputNames(files, selectedProfile),
       destinationHandle,
       destinationDirectoryHandle: testDirectoryMode || (testMode && selectedProfile.id === MPEG2_JOB_PROFILE)

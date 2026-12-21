@@ -1,5 +1,27 @@
 # Remaining work audit
 
+2026-12-21 UTC P-08/M-03 — [matched 8 saves](evidence/2026-12-21T11-27-01-533Z-mkv-avc-mp4.json).
+Four current/slot pairs in alternating order. Same H.264 input and
+same 163,338,156 B fully validated output, all 399 active observations
+available. Candidate won 3/4 pairs, ~8% median paired improvement but
+lost the last. Worst +154.625 vs +172.410 MiB. One 256 KiB buffer,
+649/649 writes acknowledged, 616 overlapping input reads. Four
+additional slot tests passed. Proceed with production verification;
+no 5.39 GB claim or size change. No paired rerun needed.
+
+2026-12-21 UTC M-03/P-08 — new H.264 MP4 write comparison.
+The current JSPI glue uses view.slice() on every output call. A private
+loopback-only arm reuses one 256 KiB copy slot in the existing converter
+worker and can read while a single write is pending. No larger buffers,
+additional workers or different Wasm, source, destination or read path.
+Same Chrome session, current/slot/slot/current twice. Require 3 of 4
+pair wins and at least 5% median paired engine time improvement, intact
+packet/decoded validation and 250 MiB full tree / 96 MiB cleanup.
+Two earlier replay tests initially saw the new policy, now authenticate
+the original policy from d1a71bf5 by SHA. 88 focused tests, production
+build, TypeScript, changed lint and prior 5.39 GB replay passed. No scale
+retest or release change. `--avc-mp4-write-ab` running.
+
 2026-12-21 UTC M-02/M-03 — [Public high-rate picker](evidence/2026-12-21T11-20-10-253Z-mkv-avc-mp4.json)
 passed on the actual failure source, with normal automatic selection
 recovered on a compatible input. Browser picker post-error selection,

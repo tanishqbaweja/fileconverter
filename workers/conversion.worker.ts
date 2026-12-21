@@ -22,7 +22,7 @@ import { MPEG2_JOB_PROFILE, estimateMpeg2StageBytes } from "../lib/mpeg2-stage-p
 import { isTimedTextQualification, MKV_SUBRIP_ID, requirePrivateTimedTextSelection, requireSubripSelection } from "../lib/timed-text-qualification";
 import { requireCorrectedDirectMkvBorrowedWrites, requireCorrectedDirectMkvInputWindow, requireCorrectedDirectMkvQualification, requireMkvOutputPipeline } from "../lib/mkv-corrected-direct-qualification";
 import { qualifyVideoFlac } from "../lib/video-flac-qualification";
-import { AVC_MP4_ID, isMkvIsoCopy, mkvAvcSizeProblem, requireIsoClock } from "../lib/mkv-iso-clock-qualification";
+import { AVC_MP4_ID, AVC_SLOT_BYTES, isMkvIsoCopy, mkvAvcSizeProblem, requireIsoClock } from "../lib/mkv-iso-clock-qualification";
 import { needsMkvAacSpecialist } from "../lib/mkv-aac-timing";
 import { qualifyMkvMpeg4Aac } from "../lib/mkv-mpeg4-aac-qualification";
 import { isVpxDecoderProfile, validateVpxVideoOptions, assertVpxSource, estimateVpxStageBytes } from "../lib/vpx-decoder-policy";
@@ -4101,11 +4101,13 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
       message.videoOptions,
     );
     emitProgress(jobId, "Worker started", metrics, startedAt, true);
-    const singleSlotWriter = correctedDirectMkv || hevcMov;
+    const avcSlot = privateIsoClock === "avc-slot";
+    const singleSlotWriter = correctedDirectMkv || hevcMov || avcSlot;
     if (singleSlotWriter && message.destination.mode === "handle") {
       const { openCorrectedDirectMkvOutput, openTransferredMkvOutput } = await import("./mkv-corrected-direct-output");
       const transfer = metrics.mkvOutputTransfer = { strategy: borrowedMkvWrites ? "borrow" : "copy", copiedBytes: 0, borrowedBytes: 0,
-        ...(pipelineMkv || hevcMov ? { pipeline: { submitted: 0, completed: 0, completedBytes: 0, readsDuringWrite: 0, blockedHandoffs: 0 } } : {}) };
+        ...(avcSlot ? { avcSlot: { capacityBytes: AVC_SLOT_BYTES, allocations: 0, released: false } } : {}),
+        ...(pipelineMkv || hevcMov || avcSlot ? { pipeline: { submitted: 0, completed: 0, completedBytes: 0, readsDuringWrite: 0, blockedHandoffs: 0 } } : {}) };
       if (message.correctedDirectMkvTransfer)
         destination = { writable: await openTransferredMkvOutput(message.destination.handle, transfer) };
       else destination = { writable: await openCorrectedDirectMkvOutput(message.destination.handle, transfer) };

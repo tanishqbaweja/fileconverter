@@ -95,13 +95,14 @@ const journaled = longVideo || originalFlac || (hevcMov && !hevcSeries);
 const videoFlac = originalFlac || flacRecovery || mp4FlacOnly || process.argv[2] === "--video-flac";
 const avcProbe = /^--avc-mp4-probe-(control|candidate|5gb|picker)$/.exec(process.argv[2] ?? "")?.[1];
 const avcPicker = avcProbe === "picker";
+const avcWritePair = process.argv[2] === "--avc-mp4-write-ab";
 const avcScale = avcProbe === "5gb";
 const probeBuild = avcProbe === "candidate" || avcScale;
-const avcMp4 = !!avcProbe || /^--avc-mp4-(?:quality|stress|recovery=\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z:[a-f0-9]{64})$/.test(process.argv[2] ?? "");
+const avcMp4 = avcWritePair || !!avcProbe || /^--avc-mp4-(?:quality|stress|recovery=\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z:[a-f0-9]{64})$/.test(process.argv[2] ?? "");
 const isoVariable = process.argv[2] === "--iso-clock-vfr" || process.argv[2] === "--avc-mp4-quality";
 const isoOffline = process.argv[2] === "--iso-clock-offline";
 const isoReference = /^--(?:iso-clock|avc-mp4)-recovery=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
-const isoStress = isoReference ? "recovery" : /^--(?:iso-clock|avc-mp4)-(stress|fresh)$/.exec(process.argv[2] ?? "")?.[1];
+const isoStress = avcWritePair ? "write-ab" : isoReference ? "recovery" : /^--(?:iso-clock|avc-mp4)-(stress|fresh)$/.exec(process.argv[2] ?? "")?.[1];
 const isoClock = !!avcProbe || isoOffline || !!isoStress || isoVariable || process.argv[2] === "--iso-clock";
 const avcHigh = process.argv[2] === "--software-avc-high-quality-4m";
 const avc = avcHigh ? "quality" : /^--software-avc-(quality|realtime)(?:-4m)?$/.exec(process.argv[2] ?? "")?.[1];
@@ -353,6 +354,13 @@ try {
         "Private H.264 MKV + AAC to MP4, 5.39 GB synthetic input. Exact-size admission and candidate probe. Not HEVC or public qualification." :
         "H.264 high-rate startup regression. Two synthetic GOPs only, not scale or release proof: " + avcProbe;
       if (avcPicker) report.scope = "Public high-rate timing warning, explicit choice, actual rejection and recovery of normal selection. No successful conversion or scale claim.";
+      if (avcWritePair) {
+        report.scope = "H.264 MP4 alternating one-slot vs current async copy. Same page build, input, browser session, one outstanding 256 KiB write. Not scale or release evidence.";
+        report.writePair = { order: ["current","slot","slot","current","current","slot","slot","current"],
+          minimumWins: 3, minimumMedianPercent: 5 };
+        for (const file of ["workers/mkv-output-pipeline.ts","workers/mkv-corrected-direct-output.ts"])
+          report.sourcePins[file] = sha(await readFile(path.join(root, file)));
+      }
     }
   } else if (transport) {
     for (const file of ["scripts/lib/check-original-mpeg-ts.mjs", "scripts/lib/mpeg2-original-gate.mjs",
@@ -518,6 +526,7 @@ try {
       hevcMov && (request.url() === server.baseURL + hevcMovQuery ||
       hevcSeries === "recovery" && request.url() === server.baseURL + hevcMovQuery + "&fault=write") ||
       isoClock && (request.url() === server.baseURL + isoQuery ||
+      avcWritePair && request.url() === server.baseURL + isoQuery + "&mkv-direct=avc-slot" ||
       report.isoRecovery && request.url() === server.baseURL + isoQuery + "&fault=write") || mpeg4 && (request.url() === server.baseURL + specialistQuery ||
       mpeg4Recovery && request.url() === server.baseURL + specialistQuery + "&fault=write");
     if ((privateSite || isoClock || avcWebm || nativeArm || aacTrial) && report.served.some(f => request.url() === server.baseURL + "/" + f.relative))
@@ -922,6 +931,7 @@ finally {
   if (pickerDual) report.status = report.failures.length ? "failed-private-mp4-picker-dual" : "passed-private-mp4-picker-dual";
   if (avcMp4) report.status = (report.failures.length ? "failed" : "passed") + "-release-mkv-avc-mp4-" + (isoStress || "quality");
   if (avcProbe) report.status = (report.failures.length ? "failed" : "passed") + "-mkv-avc-probe-" + avcProbe;
+  if (avcWritePair) report.status = (report.failures.length ? "failed" : "completed") + "-mkv-avc-slot-comparison";
   report.finishedAt = new Date().toISOString();
   const file = path.join(root, "evidence", stamp + suffix + ".json"); await writeFile(file, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
   console.log(JSON.stringify({ path: path.relative(root, file), status: report.status, failures: report.failures }));

@@ -5,6 +5,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { trialPolicy } from "./lib/mkv-avc-scale.mjs";
+import { readArchivedGitSource } from "../tests/helpers/archived-git-source.mjs";
 import { summarizeProtectedWindow } from "./lib/mkv-protected-repeat-contract.mjs";
 
 const root = new URL("../", import.meta.url);
@@ -110,7 +111,10 @@ export async function scaleProof(file, pin) {
   assert.ok(r.avcMp4 && r.staged.privateOnly && !r.staged.publicLimitChanged);
   const input = r.inputs[0], bytes = Number(input.facts.format.size);
   assert.ok(input.scaled && input.stress && bytes === r.staged.trialBytes);
-  const policy = (await read("lib/mkv-iso-clock-qualification.ts")).toString();
+  // Replay the exact byte-limit policy used in both December 21 trials.
+  const policyPath = "lib/mkv-iso-clock-qualification.ts";
+  const policy = readArchivedGitSource("d1a71bf5a73338f599debff4b5443a0ad686358f", policyPath,
+    r.sourcePins[policyPath]).toString();
   assert.equal(sha(trialPolicy(policy, bytes)), r.staged.trialPolicySha256);
   const trial = r.probeTrial === "5gb";
   const release = await read("public/engines/mkv-avc-mp4/build-manifest.json");

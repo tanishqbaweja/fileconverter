@@ -288,7 +288,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
   report.jobs = [];
   const rounds = report.isoRounds ?? 1;
   assert.ok(rounds === 1 || rounds === 3);
-  const sequence = offline ? ["online", "offline"] :
+  const sequence = report.writePair ? report.writePair.order.map(() => "save") : offline ? ["online", "offline"] :
     reference ? ["fresh", "cancel", "save", "reject", "save"] : Array(rounds).fill("save");
   const extensions = report.avcMp4 ? ["mp4"] : ["mov", "3gp"];
   for (const [index, action] of sequence.entries()) for (const input of report.inputs) for (const extension of extensions) {
@@ -299,6 +299,11 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
     const source = path.join(runtime.directory, input.name);
     const name = input.name.replace(/mkv$/, extension);
     const job = { round, action, fixture: input.fixture, extension, id: report.avcMp4 ? "mkv-to-mp4-avc" : "mkv-to-" + extension };
+    if (report.writePair) {
+      job.writer = report.writePair.order[index];
+      assert.ok(report.avcMp4 && input.stress && !input.scaled && ["slot","current"].includes(job.writer));
+      await page.goto(baseURL + isoQuery + (job.writer === "slot" ? "&mkv-direct=avc-slot" : ""));
+    }
     report.jobs.push(job);
     await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
     if ((input.stress || offline) && report.jobs.length > 1) {
@@ -375,6 +380,17 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
       assert.equal(state.opfsName, null);
       report.conversions++;
       const m = job.metrics;
+      if (report.writePair) {
+        if (job.writer === "slot") {
+          const transfer = m.mkvOutputTransfer, pipe = transfer.pipeline;
+          assert.deepEqual(transfer.avcSlot, {capacityBytes:262144, allocations:1, released:true});
+          assert.equal(transfer.copiedBytes, m.outputBytes);
+          assert.equal(pipe.completedBytes, m.outputBytes);
+          assert.equal(pipe.submitted, pipe.completed);
+          assert.ok(pipe.completed > 0 && !transfer.slotWorker && !transfer.borrowedBytes);
+        } else assert.equal(m.mkvOutputTransfer, undefined);
+        console.log(JSON.stringify({round, writer:job.writer, elapsedMs:m.elapsedMs, bytes:m.outputBytes}));
+      }
       if (report.staged) {
         assert.deepEqual([m.peakWasmMemoryBytes, m.activeWorkerCount, m.sharedArrayBufferBytes], [32 * 1048576, 1, 4]);
         const life = m.mkvInputLifecycle;

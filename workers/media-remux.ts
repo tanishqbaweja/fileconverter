@@ -188,6 +188,11 @@ export async function runMediaRemux({
   }
   const videoFlac = isVideoFlac(profileId);
   const hevcMov = privateIsoClock === "hevc-mov";
+  const avcSlot = privateIsoClock === "avc-slot";
+  if (avcSlot && (profileId !== AVC_MP4_ID || !metrics.mkvOutputTransfer?.pipeline ||
+      metrics.mkvOutputTransfer.avcSlot?.capacityBytes !== MAX_AVIO_CHUNK ||
+      writable.maximumWriteBytes !== MAX_AVIO_CHUNK || writable.requiresOwnedWriteBuffer || writable.additionalWorkerCount))
+    throw new Error("H.264 MP4 requires its own 256 KiB output slot.");
   const isoClock = isMkvIsoCopy(profileId);
   const avcWebmInput = isAvcWebm(profileId);
   if (hevcMov && (profileId !== "mkv-to-mov" || !metrics.mkvOutputTransfer?.pipeline ||
@@ -535,7 +540,7 @@ export async function runMediaRemux({
     coalescedOutputLength = 0;
   };
 
-  const pipeline = (correctedDirectMkv || hevcMov) && metrics.mkvOutputTransfer?.pipeline
+  const pipeline = (correctedDirectMkv || hevcMov || avcSlot) && metrics.mkvOutputTransfer?.pipeline
     ? createMkvOutputPipeline(writable, metrics, assertActive) : undefined;
   const bridge: RemuxBridge = {
     inputSize: file.size,

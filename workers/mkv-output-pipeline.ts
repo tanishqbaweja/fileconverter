@@ -1,5 +1,6 @@
 import type { ConversionMetrics } from "../lib/conversion-protocol";
 import { CORRECTED_DIRECT_MKV_WRITE_BYTES } from "../lib/mkv-corrected-direct-qualification";
+import { AVC_SLOT_BYTES } from "../lib/mkv-iso-clock-qualification";
 import type { RandomAccessDestination } from "./random-access-destination";
 
 // The AVIO view is valid only within the suspended native write callback.
@@ -12,13 +13,15 @@ export function createMkvOutputPipeline(
 ) {
   const transfer = metrics.mkvOutputTransfer;
   const stats = transfer?.pipeline;
+  const capacity = transfer?.avcSlot ? AVC_SLOT_BYTES : CORRECTED_DIRECT_MKV_WRITE_BYTES;
+  if (transfer?.avcSlot && (writer.mkvSlot || transfer.slotWorker || transfer.avcSlot.capacityBytes !== capacity))
+    throw new Error("The AVC output slot must stay inside the converter worker.");
   if (!stats || transfer.strategy !== "copy" || writer.writeSync || writer.requiresOwnedWriteBuffer ||
-      writer.maximumWriteBytes !== CORRECTED_DIRECT_MKV_WRITE_BYTES)
-    throw new Error("The MKV pipeline requires a single owned 1 MiB slot.");
+      writer.maximumWriteBytes !== capacity)
+    throw new Error("The MKV pipeline requires a single owned " + (transfer?.avcSlot ? "256 KiB" : "1 MiB") + " slot.");
   let pending: Promise<void> | undefined;
   let failure: { reason: unknown } | undefined;
   let handingOff = false;
-  const capacity = CORRECTED_DIRECT_MKV_WRITE_BYTES;
   const packing = writer.mkvSlot && transfer.slotWorker
     ? transfer.packing = { callbacks: 0, split: 0, seeks: 0, full: 0, tails: 0, discardedBytes: 0 }
     : undefined;
@@ -84,7 +87,7 @@ export function createMkvOutputPipeline(
     async write(position: number, source: Uint8Array<ArrayBuffer>): Promise<number> {
       const bytes = source.byteLength;
       if (handingOff) throw new Error("Overlapping native MKV callbacks are not allowed.");
-      if (bytes === 0 || bytes > CORRECTED_DIRECT_MKV_WRITE_BYTES || !Number.isSafeInteger(position) ||
+      if (bytes === 0 || bytes > capacity || !Number.isSafeInteger(position) ||
           position < 0 || !Number.isSafeInteger(position + bytes)) throw new RangeError("Invalid MKV output extent.");
       handingOff = true;
       try {

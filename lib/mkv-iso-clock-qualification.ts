@@ -4,6 +4,7 @@ export const ISO_CLOCK_BASE = "/engines/mkv-iso/within-mkv-iso-clock";
 export const AVC_MP4_ID = "mkv-to-mp4-avc";
 export const AVC_MP4_BASE = "/engines/mkv-avc-mp4/within-mkv-avc-mp4";
 export const AVC_MP4_LIMIT = 163_327_853;
+export const AVC_SLOT_BYTES = 256 * 1024;
 
 export function mkvAvcSizeProblem(files: readonly Pick<Blob, "size">[]): string | null {
   const index = files.findIndex(f => !Number.isSafeInteger(f.size) || f.size <= 0 || f.size > AVC_MP4_LIMIT);
@@ -11,7 +12,7 @@ export function mkvAvcSizeProblem(files: readonly Pick<Blob, "size">[]): string 
     "H.264 MKV to MP4 stream copy is verified up to " + AVC_MP4_LIMIT.toLocaleString("en-US") + " bytes per file.";
 }
 export const HEVC_MOV_BASE = "/engines/remux-qualification/within-mkv-hevc-mov";
-export type PrivateIsoClock = "hevc-mov";
+export type PrivateIsoClock = "hevc-mov" | "avc-slot";
 
 export function isMkvIsoCopy(id: string) {
   return id === "mkv-to-mov" || id === "mkv-to-3gp" || id === AVC_MP4_ID;
@@ -35,6 +36,8 @@ export function isPrivateHevcMov(profile: ConversionProfile) {
 }
 
 export function requireIsoClock(requested: unknown, hostname: string, id: string, destination: string): PrivateIsoClock | false {
+  if (requested === "avc-slot" && id === AVC_MP4_ID && destination === "handle" &&
+      ["127.0.0.1", "localhost", "[::1]"].includes(hostname)) return requested;
   if (id === AVC_MP4_ID && (requested !== undefined || destination !== "handle"))
     throw new Error("H.264 MP4 copy requires a selected file and its own timing engine.");
   if (requested === undefined) return false;
