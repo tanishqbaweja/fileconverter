@@ -52,7 +52,8 @@ export function serviceTrace(r, samples, job, activePeak) {
   assert.ok(job.cleanup.cancellationRequested && job.cleanup.terminalState === "cancelled");
   return { role, identity: candidate.identity, serviceBornAfterBrowserMs: start - Date.parse(witness.root.createdAt),
     firstOverLimit: sample(crossing), throughStop: sample(peak), wholeSessionAfterStop: sample(session),
-    postStopOutsideActiveWindow: true, processesExcluded: false };
+    postStopOutsideActiveWindow: !job.stopComplete || Date.parse(session.timestamp)>job.stopComplete,
+    processesExcluded: false };
 }
 
 // Observe the complete idle-to-cleanup trace, not just the periods when
@@ -62,7 +63,7 @@ export function slotTrace(r,samples) {
   assert.ok(workers?.stopped && !workers.overflow && !workers.forcedGc);
   assert.ok(Number.isFinite(r.tabOrigin));
   assert.ok(samples.every((p,i) => p.sequence === i + 1));
-  const active = t => r.jobs.find(j => j.start <= t && t <= (j.end ?? j.stoppedAt));
+  const active = t => r.jobs.find(j => j.start <= t && t <= (j.end ?? j.stopComplete ?? j.stoppedAt));
   const intervals = new Map();
   let peak, missing = 0;
   const start = Date.parse(r.browserBirth.createdAt);
@@ -154,6 +155,22 @@ async function compareSlotScale(r,rows) {
   if (completed.length) points.push(point(Number(r.inputs[0].facts.format.size),
     completed.map(s=>({...s,incrementalPrivateMiB:s.peakMiB,peakQueuedBytes:s.peakQueued}))));
   return points;
+}
+
+function rateChart(points) {
+  const maxima = ["inputBytes","outputBytes","medianSeconds","throughputMiBps","worstActiveMiB"];
+  const labels = ["Input GB","Output GB","Median engine s","Input MiB/s","Peak MiB"];
+  const maximum = maxima.map(k=>k.endsWith("Bytes") ? 10.3e9 : k==="worstActiveMiB" ? 250 :
+    Math.max(1,...points.map(p=>p[k])));
+  const fmt = (k,n) => k.endsWith("Bytes") ? (n/1e9).toFixed(3) : n.toFixed(2);
+  return `<h3>Verified output by source size</h3>
+<p>Each column starts at zero and uses the same scale down the column. Memory is above blank Chrome.
+The 5.42 and 10.06 GB sources share the same video pattern and encoding settings.
+An attempt without a verified output is omitted from this chart, not from the run table.</p>
+<section><table><thead><tr>${labels.map(s=>"<th>"+s+"</th>").join("")}</tr></thead>
+<tbody>${points.map(p=>`<tr>${maxima.map((k,i)=>`<td>${fmt(k,p[k])}<br>
+<meter aria-label="${labels[i]}" min="0" max="${maximum[i]}" value="${p[k]}"></meter></td>`).join("")}</tr>`).join("")}</tbody>
+</table></section>`;
 }
 
 function scaleChart(trace,points) {
@@ -283,7 +300,7 @@ export function slotJobFacts(r,job) {
     workerHeap:heap("conversion"), pageHeap:heap("page"),
     storageAfter:after?.storage?.usage ?? null,
     cancelLatencyMs:job.cancelAt && job.end ? job.end-job.cancelAt : null,
-    acknowledgedBytes:job.metrics.mkvOutputTransfer?.pipeline.completedBytes ?? null };
+    acknowledgedBytes:(job.terminalMetrics ?? job.metrics).mkvOutputTransfer?.pipeline.completedBytes ?? null };
 }
 
 export async function scaleProof(file, pin) {
@@ -387,20 +404,28 @@ export async function scaleProof(file, pin) {
     assert.equal(j.selection.selectedFileBytes, bytes);
     assert.equal(j.id, "mkv-to-mp4-avc");
     assert.equal(j.round, index + 1);
-    const end = j.end ?? j.stoppedAt;
+    // In the extended trial count time spent aborting the transaction,
+    // not just the interval up to the monitor's stop decision.
+    const end = j.end ?? (nearTen ? j.stopComplete : null) ?? j.stoppedAt;
     assert.ok(end >= j.start);
     const active = samples.filter(s => Date.parse(s.timestamp) >= j.start && Date.parse(s.timestamp) <= end);
     const valid = active.filter(s => s.privateBytes !== null && Array.isArray(s.processes));
     assert.ok(valid.length);
     for (const s of valid) assert.equal(s.processes.reduce((sum,p) => sum + p.privateBytes, 0), s.privateBytes);
     const peak = valid.reduce((a,b) => a.privateBytes >= b.privateBytes ? a : b);
+    const rss = valid.map(s=>s.rssBytes).filter(Number.isFinite);
     const increment = (peak.privateBytes - blank) / MiB;
     const cleanup = (j.after.privateBytes - idle) / MiB;
     const verified = j.state === "complete" && Array.isArray(j.validation?.errors) && !j.validation.errors.length;
     if (verified) checkCompleted(r, j);
     if (j.memory) assert.deepEqual(j.memory, summarizeProtectedWindow(samples, { start: j.start, end }, blank));
-    const m = j.metrics;
+    const m = nearTen && j.terminalMetrics ? j.terminalMetrics : j.metrics;
     return { round: j.round, state: j.cleanup.terminalState ?? j.state, verified, outputBytes: m.outputBytes, elapsedMs: m.elapsedMs,
+      ...(nearTen ? { stopDecisionMs:j.stoppedAt ? j.stoppedAt-j.start : null,
+        bytesAtDecision:j.stoppedAt ? j.metrics.outputBytes : null,
+        stoppedAfterMs:j.stopComplete ? j.stopComplete-j.start : null,
+        peakThroughDecisionMiB:j.liveIncrementMiB ?? null,
+        peakRssMiB:rss.length ? Math.max(...rss)/MiB : null } : {}),
       ...(recovery || nearTen ? slotJobFacts(r,j) : {}),
       ...(slot ? {reads:m.audioInputTransport?.readCalls, acknowledged:m.mkvOutputTransfer?.pipeline.completed,
         overlap:m.mkvOutputTransfer?.pipeline.readsDuringWrite, slotBytes:m.mkvOutputTransfer?.avcSlot.capacityBytes,
@@ -430,10 +455,27 @@ export async function scaleProof(file, pin) {
     trial ? "-mkv-avc-probe-5gb" : "-private-mkv-avc-mp4-5gb"));
   const last = r.jobs.at(-1);
   const burst = trial && last.stoppedAt ? serviceTrace(r, samples, last, rows.at(-1).peakSequence) : null;
+  let abort;
+  if (nearTen && last.stoppedAt) {
+    const m = last.terminalMetrics, p = m.mkvOutputTransfer.pipeline;
+    assert.equal(last.cleanup.terminalState,"cancelled");
+    assert.ok(last.cleanup.cancellationRequested && last.stopComplete>=last.stoppedAt);
+    assert.ok(m.outputBytes>=last.metrics.outputBytes && last.liveIncrementMiB>250);
+    assert.deepEqual([m.pendingOperations,m.queuedBytes,m.peakPendingOperations,m.peakWasmMemoryBytes],[0,0,1,32*MiB]);
+    assert.ok(m.mkvInputLifecycle.opened===m.mkvInputLifecycle.released && !m.mkvInputLifecycle.releaseFailures);
+    assert.deepEqual(m.mkvOutputTransfer.avcSlot,{capacityBytes:262144,allocations:1,released:true});
+    assert.deepEqual([p.completedBytes,p.completed],[m.outputBytes,p.submitted]);
+    assert.equal(rows.at(-1).storageAfter,0);
+    assert.equal(rows.at(-1).stopped,true);
+    abort = { lastProgressBytes:last.metrics.outputBytes, finalAcknowledgedBytes:m.outputBytes,
+      finalAcknowledgements:p.completed-last.metrics.mkvOutputTransfer.pipeline.completed,
+      elapsedMs:last.stopComplete-last.stoppedAt, decisionMiB:last.liveIncrementMiB,
+      witness:serviceTrace(r,samples,last,last.livePeak.sequence) };
+  }
   return { file, pin, passed, publicAcceptance: false, ...(trial ? { probeBytes: 5000000 } : {}), ...(burst ? { burst } : {}),
     ...(recovered ? {recovered} : {}),
     ...(recovery ? {recovery:slotContent} : {}),
-    ...(nearTen ? {nearTen:true,storage:r.trialStorage,reference:r.scaleReference} : {}),
+    ...(nearTen ? {nearTen:true,storage:r.trialStorage,reference:r.scaleReference,abort} : {}),
     ...(slot ? {slotBytes:262144, session:slotTrace(r,samples), comparison:await compareSlotScale(r,rows)} : {}),
     browser: r.browser.version, bytes, seconds: input.seconds,
     sha256: input.sha256, blankMiB: blank / MiB, idleMiB: idle / MiB, rows, failures: r.failures,
@@ -446,7 +488,14 @@ export function renderScale(report) {
   const csv = [keys.join(","), ...rows.map(j => keys.map(k => j[k] ?? "").join(","))].join("\n") + "\n";
   const fmt = n => n.toFixed(2);
   const memory = n => Number.isFinite(n) ? fmt(n/MiB) : "Unavailable";
-  const recoveryDetails = report.recovery || report.nearTen ? `<h2>Recovery and worker cleanup</h2>
+  const abort = report.abort;
+  const stop = abort ? `<h2>Memory limit exceeded</h2>
+<p>The monitor triggered at +${fmt(abort.decisionMiB)} MiB. The peak in the table includes
+the following ${abort.elapsedMs} ms through terminal cancellation. Last reported: ${abort.lastProgressBytes} bytes.
+Another ${abort.finalAcknowledgements} writes settled; all ${abort.finalAcknowledgedBytes} bytes were discarded.
+${abort.witness ? "The on-device model service was identified by process birth and CDP. It accounted for "+
+fmt(abort.witness.wholeSessionAfterStop.serviceMiB)+" MiB at the session peak." : "No confirmed service attribution."}</p>` : "";
+  const recoveryDetails = report.recovery || report.nearTen ? stop+`<h2>Recovery and worker cleanup</h2>
 <p>Sampled JavaScript heap while writing, not the process-tree peak. Storage after removing
 the browser destination is in bytes. A missing reading is not zero.</p>
 <section><table><thead><tr><th>Attempt</th><th>State</th><th>Writes acknowledged</th>
@@ -475,7 +524,7 @@ Cleanup allowance: 96 MiB above loaded. Timing excludes validation.</p>
 <td>${fmt(j.wallMs / 1000)}</td><td>${fmt(j.outputBytes / MiB / (j.wallMs / 1000))}</td><td>${fmt(j.peakMiB)}</td>
 <td><meter min="0" max="500" high="250" optimum="100" value="${j.peakMiB}"></meter></td>
 <td>${fmt(j.cleanupMiB)}</td><td>${j.valid} / ${j.missing}</td></tr>`).join("\n")}</tbody></table></section>
-${recoveryDetails}${report.session ? scaleChart(report.session,report.comparison) : ""}${report.burst ? `<h2>Why the second save stopped</h2>
+${recoveryDetails}${report.nearTen ? rateChart(report.comparison) : ""}${report.session ? scaleChart(report.session,report.comparison) : ""}${report.burst ? `<h2>Why the second save stopped</h2>
 <p>Chrome started its on-device model service ${fmt(report.burst.serviceBornAfterBrowserMs / 1000)} seconds after launch.
 The process was identified by CDP between two native observations of the same process birth. No process was excluded.
 The cancelled row gives the last reported byte count, not a playable file. Wall time ends at the stop decision.</p>

@@ -27,7 +27,11 @@ after Chrome started its model service. The private probe change fixes
 startup timestamps, not the service peak. Neither the private engine
 nor a larger public size limit is approved.
 
-- **B06: large video.** The [corrected MP4 repeat](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-comparison.html)
+- **B06: large video.** The [10.055 GB H.264 trial](evidence/2026-12-21T12-36-57-240Z-mkv-avc-mp4-scale.html)
+  stopped at +253.863 MiB on its first save. Through cancellation
+  the full tree peaked at +416.512 MiB, including 270.656 MiB from
+  Chrome's model service. No MP4 retained or validated.
+  The [corrected MP4 repeat](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-comparison.html)
   failed at 9.51 GB (382.535 MiB). The [full HEVC MOV repeat](evidence/2026-12-20T20-02-25-088Z-mkv-hevc-mov-repeats-summary.html)
   also failed (329.309 MiB). A [blank control](evidence/2026-12-20T20-14-52-961Z-normal-blank-large-child-comparison.html)
   exceeded the entire 250 MiB budget without loading the site. Service

@@ -4,6 +4,19 @@ Updated 2026-12-21 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## 10.055 GB H.264 trial · stopped at the 250 MiB limit
+
+[Graph and failure](evidence/2026-12-21T12-36-57-240Z-mkv-avc-mp4-scale.html) · [raw receipt](evidence/2026-12-21T12-36-57-240Z-mkv-avc-mp4.json).
+Same settings as 5.42 GB, longer input. First conversion crossed
++253.863 MiB; peak +416.512 MiB through safe cancellation including
+270.656 MiB for Chrome's model service. No completed MP4. All
+8,170,373,801 B discarded and all scratch removed. No missing
+readings. Do not rerun unchanged, time jobs around Chrome, omit a
+process, or raise the limit. Replay `tests/mkv-avc-slot-scale.test.mjs`.
+For the 5.42 GB result, qualify actual production admission and
+disclosures before changing the published limit. The 10 GB, HEVC and
+high-rate failures stand separately.
+
 ## 5.42 GB clean browser and both late recoveries passed
 
 [Graph and attempts](evidence/2026-12-21T12-11-01-710Z-mkv-avc-mp4-scale.html) · [trace summary](evidence/2026-12-21T12-11-01-710Z-mkv-avc-mp4-scale.json).
@@ -15,7 +28,7 @@ absent at cleanup. Separate +337.934 MiB whole-session peak between
 jobs. Earlier failed receipt below stands. Replay with
 `node --test tests/mkv-avc-slot-recovery.test.mjs`. Keep the public
 limit until qualification with the actual release admission policy.
-Next distinct test: near 10 GB with the same GOP and bitrate.
+The larger test is recorded above.
 
 ## H.264 MKV → MP4 · three 5.42 GB saves; size increase on hold
 

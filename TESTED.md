@@ -1,5 +1,29 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **10.055 GB AVC MKV → MP4 · failed in first conversion.**
+[Graph](evidence/2026-12-21T12-36-57-240Z-mkv-avc-mp4-scale.html) · [JSON](evidence/2026-12-21T12-36-57-240Z-mkv-avc-mp4-scale.json) ·
+[CSV](evidence/2026-12-21T12-36-57-240Z-mkv-avc-mp4-scale.csv) · [original](evidence/2026-12-21T12-36-57-240Z-mkv-avc-mp4.json).
+Headless local Chrome 159.0.8154.110, normal service configuration.
+Same QP31 720p25 pattern and continuous 48 kHz AAC as the 5.42 GB
+trial. Full 2,048 s source, 10,055,276,357 B. Exact-size private
+admission. The first job stopped at +253.863 MiB after 157.416 s.
+Last progress 8,169,396,430 B, terminal 8,170,373,801 B (31,617
+acknowledged writes, four additional acknowledgements during stop).
+All discarded. No saved or independently validated MP4.
+
+The complete Chrome tree reached +416.512 MiB through cancellation,
+728 ms after the stop decision. Chrome's model service was identified
+by a bracketed CDP lookup and matching OS process identity. It started
+180.429 seconds after launch, reached 270.656 MiB by itself and was
+not excluded. 2,553 active samples including cancellation, 3,079 total,
+none missing. 32 MiB Wasm, 256 KiB read/write/queue, one pending write
+maximum, slot released. Cleanup +11 MiB over loaded, browser storage
+zero, 42 observed browser process identities absent. Scratch and media
+removed, original size and SHA-256 unchanged. 419 regression passes,
+lint, 405-profile audit and report replay passed. Do not rerun unchanged.
+Replay both the failure and archived cleanups without media via
+`node --test tests/mkv-avc-slot-scale.test.mjs tests/mkv-avc-slot-recovery.test.mjs`.
+
 2026-12-21 UTC **5.42 GB H.264 MKV → MP4 · fresh and two late recoveries passed.**
 [Graph](evidence/2026-12-21T12-11-01-710Z-mkv-avc-mp4-scale.html) · [JSON](evidence/2026-12-21T12-11-01-710Z-mkv-avc-mp4-scale.json) ·
 [CSV](evidence/2026-12-21T12-11-01-710Z-mkv-avc-mp4-scale.csv) · [original](evidence/2026-12-21T12-11-01-710Z-mkv-avc-mp4.json).

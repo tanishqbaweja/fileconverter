@@ -31,6 +31,31 @@ test("5.42 GB remux: three identical outputs, failed cleanup recorded, later del
   }
 });
 
+test("10.06 GB: automatic stop counts the entire cancellation interval and never promotes a partial MP4", async () => {
+  const base = "evidence/2026-12-21T12-36-57-240Z-mkv-avc-mp4";
+  const p = await scaleProof(base+".json","285957afcbc1a79d51e2bb9556ae3488c80f09a36754a69fd2a0eb84fb56e4f3");
+  assert.ok(p.nearTen && !p.passed && !p.publicAcceptance && !p.outputSha256);
+  assert.equal(p.bytes,10055276357);
+  assert.equal(p.sha256,"60cfb8092e3f03d5f618fb1f01353abc20391311af405dc12a6c761385fe1825");
+  assert.deepEqual(p.comparison.map(j=>j.inputBytes),[163327853,5420421371]);
+  assert.equal(p.rows.length,1);
+  const [row] = p.rows;
+  assert.equal(row.state,"cancelled");
+  assert.ok(!row.verified && row.stopped && row.slotReleased && row.storageAfter===0);
+  assert.deepEqual([row.bytesAtDecision,row.acknowledgedBytes,row.acknowledged],[8169396430,8170373801,31617]);
+  assert.deepEqual([row.peakThroughDecisionMiB,row.peakMiB,row.cleanupMiB],[253.86328125,416.51171875,11]);
+  assert.equal(row.peakMiB,p.session.peak.incrementMiB);
+  assert.deepEqual([row.valid,p.session.sampleCount,p.session.missing],[2553,3079,0]);
+  const {witness} = p.abort;
+  assert.equal(p.abort.finalAcknowledgements,4);
+  assert.equal(p.abort.elapsedMs,1712);
+  assert.equal(witness.serviceBornAfterBrowserMs,180429);
+  assert.equal(witness.wholeSessionAfterStop.serviceMiB,270.65625);
+  assert.ok(!witness.postStopOutsideActiveWindow && !witness.processesExcluded);
+  for (const [ext,contents] of Object.entries(renderScale(p)))
+    assert.equal(await readFile(new URL("../"+base+"-scale."+ext,import.meta.url),"utf8"),contents);
+});
+
 test("the released probe requires a reproducible 12-picture opening, not the private high-rate fixture", () => {
   const packets = Array.from({length:12}, (_,i)=>({pts:40*i,dts:40*i,duration:40,size:"190123"}));
   assert.equal(checkSlotStart(packets), 8 * 190123);
@@ -62,6 +87,9 @@ test("a peak outside the active job remains visible, never replaces the active p
   assert.equal(proof.timeline[0].peakMiB,370);
   assert.equal(proof.timeline[1].peakMiB,null);
   assert.equal(proof.missing,1);
+  const duringStop = slotTrace({...data,jobs:[{round:1,start:epoch+600,stoppedAt:epoch+900,stopComplete:epoch+970}]},native);
+  assert.equal(duringStop.peak.activeRound,1);
+  assert.equal(duringStop.timeline[0].activeMiB,370);
   assert.throws(()=>slotTrace(data,native.slice(1)));
   native[0].processes[0].privateBytes = 0;
   assert.throws(()=>slotTrace(data,native));

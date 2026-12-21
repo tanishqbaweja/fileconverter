@@ -678,6 +678,10 @@ This is not a higher supported size or a re-encoding benchmark.
 In a [fresh browser](evidence/2026-12-21T12-11-01-710Z-mkv-avc-mp4-scale.html), cancellation and a
 rejected write after 4 GiB each left no partial file. Both subsequent
 saves matched the decoded MP4 exactly. Automatic cleanup passed.
+The [10.055 GB attempt](evidence/2026-12-21T12-36-57-240Z-mkv-avc-mp4-scale.html) exceeded the
+memory limit while writing. Chrome's on-device model process reached
+270.66 MiB by itself. The complete browser peaked at +416.51 MiB
+through cancellation. The partial output was discarded.
 
 **H.264 MKV → MOV and 3GP.** These two routes load the separate
 `mkv-iso` engine lazily. They need WebAssembly JSPI, SIMD and BYOB
