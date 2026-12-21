@@ -1,5 +1,16 @@
 # Remaining work audit
 
+2026-12-21 UTC M-03/M-04 — H.264/AAC MKV → MP4, new private
+single-worker 32 MiB unshared JSPI build. Existing MKV ISO component
+inventory has MP4 disabled, so MOV/3GP results are not MP4 evidence.
+Use true FFmpeg MP4 output with bounded H.264 prefix, delayed movie
+header and per-track AAC sample edits. Reject non-H.264 video and
+non-AAC audio. No HEVC release inference. 15 focused tests, scoped
+lint and workflow parse passed (js-yaml; yaml package not installed).
+Wrapper SHA-256 49150996b6f415d4490929e9915102ba33574d4ab8725e18d50d98eee6770d7b.
+Fresh CPU builds must agree before browser tests. Preserve the
+existing large-file, recovery, UI and publication gates.
+
 2026-12-21 UTC M-03/P-05 — [updated preview and pickup](evidence/2026-12-21T10-11-26-415Z-mp4-picker-dual.json).
 Public MKV → MOV and 3GP preview rows now give each AAC track's
 source language, sample rate and declared startup trim. Private MP4

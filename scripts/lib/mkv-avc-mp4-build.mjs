@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { isoSource } from "./mkv-iso-clock-build.mjs";
+
+// The same bounded H.264 probe and DTS prefix as the published MOV/3GP
+// specialist, but profile 1 writes the actual FFmpeg MP4 muxer. Never
+// accept the HEVC branch of the generic profile, even after probing.
+export function avcMp4Source(master, prefix) {
+  let source = isoSource(master, prefix);
+  const replace = (before, after) => {
+    assert.equal(source.split(before).length, 2, before);
+    source = source.replace(before, () => after);
+  };
+  replace("if ((profile != 25 && profile != 26) ||", "if (profile != 1 ||");
+  replace("if (profile == 25 || profile == 26) {", "if (profile == 1) {");
+  replace("if (container_threegp_output || container_mov_output || inspect_stream_info) {",
+    "if (profile == 1 || inspect_stream_info) {");
+  replace("if (profile != 2 &&\n      stream->codecpar->codec_type == AVMEDIA_TYPE_VIDEO) {\n" +
+    "    return stream->codecpar->codec_id == AV_CODEC_ID_H264 ||\n" +
+    "           stream->codecpar->codec_id == AV_CODEC_ID_HEVC;",
+    "if (profile == 1 && stream->codecpar->codec_type == AVMEDIA_TYPE_VIDEO) {\n" +
+    "    return stream->codecpar->codec_id == AV_CODEC_ID_H264;");
+  replace("if (av1_webm_output || matroska_output || container_mpegts_output ||\n      container_threegp_output || container_mov_output ||\n      container_flv_output ||\n      audio_extraction_output) {",
+    "if (profile == 1) {");
+  return source;
+}
+
+export function checkAvcMp4Components(config) {
+  const enabled = [...config.matchAll(/^#define CONFIG_(\w+_(?:DECODER|ENCODER|DEMUXER|MUXER|PROTOCOL|PARSER|BSF)) 1$/gm)]
+    .map(m => m[1]).sort();
+  // MP4 selects its MOV backend; no QuickTime profile is accepted by C.
+  // FFmpeg selects the AC-3 parser and VP9 superframe filter internally;
+  // neither is an allowed packet-copy codec or an enabled decoder.
+  assert.deepEqual(enabled, ["AAC_ADTSTOASC_BSF", "AAC_PARSER", "AC3_PARSER", "H264_DECODER", "H264_PARSER",
+    "MATROSKA_DEMUXER", "MOV_MUXER", "MP4_MUXER", "VP9_SUPERFRAME_BSF"]);
+}

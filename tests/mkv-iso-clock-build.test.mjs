@@ -3,8 +3,23 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { isoSource, checkBinary, checkComponents, heapBytes, hevcHeapBytes } from "../scripts/lib/mkv-iso-clock-build.mjs";
 import { createHash } from "node:crypto";
+import { avcMp4Source, checkAvcMp4Components } from "../scripts/lib/mkv-avc-mp4-build.mjs";
 
 const read = file => readFile(new URL("../media/ffmpeg/" + file, import.meta.url), "utf8");
+test("H.264-only MP4 specialist retains timing, rejects HEVC and has no encoder or protocol", async () => {
+  const source = avcMp4Source(await read("within_remux.c"), await read("h264-startup-prefix.inc"));
+  assert.equal(createHash("sha256").update(source).digest("hex"),
+    "49150996b6f415d4490929e9915102ba33574d4ab8725e18d50d98eee6770d7b");
+  for (const literal of ["if (profile != 1 || audio_bit_rate", "if (profile == 1) {",
+    "if (s->codecpar->codec_id != AV_CODEC_ID_H264)", "output_stream->codecpar->initial_padding = (int)skip;",
+    "if (output_io->error < 0)", "frag_keyframe+delay_moov+default_base_moof", "AVFMT_AVOID_NEG_TS_DISABLED"])
+    assert.ok(source.includes(literal), literal);
+  const config = ["H264_DECODER", "MATROSKA_DEMUXER", "MOV_MUXER", "MP4_MUXER", "AAC_ADTSTOASC_BSF",
+    "AC3_PARSER", "AAC_PARSER", "H264_PARSER", "VP9_SUPERFRAME_BSF"].map(k => "#define CONFIG_" + k + " 1\n").join("");
+  checkAvcMp4Components(config);
+  for (const key of ["TGP_MUXER", "HEVC_PARSER", "AAC_ENCODER", "FILE_PROTOCOL", "HTTP_PROTOCOL", "MOV_DEMUXER"])
+    assert.throws(() => checkAvcMp4Components(config + "#define CONFIG_" + key + " 1\n"));
+});
 test("shipped MKV ISO writer matches the complete tested H.264 build, with neither HEVC nor a mutable run ID", async () => {
   const asset = n => readFile(new URL("../public/engines/mkv-iso/" + n, import.meta.url));
   const manifest = JSON.parse(await asset("build-manifest.json"));
