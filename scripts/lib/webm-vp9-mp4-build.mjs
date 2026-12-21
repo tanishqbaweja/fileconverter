@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
+import {audioHelpers} from "./video-flac-build.mjs";
 
 const sha=data=>createHash("sha256").update(data).digest("hex");
 export const movParent="d7aa80a99efecf757100dbd6d9d7adb84d263cbeed0603873206975405907068";
@@ -21,16 +22,13 @@ export function fixedMp4Table(bytes) {
 
 export function webmMp4Source(master,specialist) {
   assert.equal(sha(master),"ae501a2e7b435b246a1056959ae93b7e573f1548b1729171eec5b215e0683068");
-  const end="static int supported_audio_artwork_codec(";
-  const at=master.indexOf(end);
-  assert.ok(at>master.indexOf("static int64_t output_seek(") && at>0);
   assert.match(specialist,new RegExp("#define MAX_PACKETS_PER_TRACK "+maxSamples+"\\n"));
-  return master.slice(0,at)+specialist;
+  return audioHelpers(master)+specialist;
 }
 
 export function checkWebmMp4Components(config) {
   const enabled=[...config.matchAll(/^#define CONFIG_(\w+_(?:DECODER|ENCODER|DEMUXER|MUXER|PROTOCOL|PARSER|BSF)) 1$/gm)]
     .map(m=>m[1]).sort();
-  assert.deepEqual(enabled,["AAC_ADTSTOASC_BSF","AC3_PARSER","MATROSKA_DEMUXER","MOV_MUXER",
-    "MP4_MUXER","OPUS_PARSER","VP9_PARSER","VP9_SUPERFRAME_BSF"]);
+  assert.deepEqual(enabled,["AAC_ADTSTOASC_BSF","AC3_PARSER","ALAC_ENCODER","MATROSKA_DEMUXER","MOV_MUXER",
+    "MP4_MUXER","OPUS_DECODER","OPUS_PARSER","VP9_PARSER","VP9_SUPERFRAME_BSF"]);
 }

@@ -6,7 +6,7 @@ import path from "node:path";
 import { createOwnedRuntimeScratch } from "./lib/owned-runtime-scratch.mjs";
 
 const src=await readFile(new URL("../media/ffmpeg/webm-vp9-mp4.inc",import.meta.url),"utf8");
-const start=src.indexOf("static int vp9_sample("),end=src.indexOf("EMSCRIPTEN_KEEPALIVE",start);
+const start=src.indexOf("static int vp9_sample("),end=src.indexOf("static int setup_alac(",start);
 assert.ok(start>0 && end>start);
 const input=`#include <stdint.h>
 #include <assert.h>

@@ -82,7 +82,8 @@ const config = [
   "--disable-everything", "--disable-autodetect", "--disable-programs", "--disable-doc", "--disable-debug", "--disable-network",
   "--disable-devices", "--disable-avdevice", "--disable-avfilter", "--enable-avformat", "--enable-avcodec",
   "--enable-avutil", "--disable-swscale", "--enable-swresample", "--enable-demuxer=matroska",
-  ...(webmMp4 ? ["--enable-parser=vp9,opus"] : hevc ? ["--enable-parser=hevc,aac"] : ["--enable-decoder=h264", "--enable-parser=h264,aac"]),
+  ...(webmMp4 ? ["--enable-parser=vp9,opus","--enable-decoder=opus","--enable-encoder=alac"] :
+    hevc ? ["--enable-parser=hevc,aac"] : ["--enable-decoder=h264", "--enable-parser=h264,aac"]),
   "--enable-bsf=aac_adtstoasc", hevcMov ? "--enable-muxer=mov" : avcMp4 || hevcMp4 || webmMp4 ? "--enable-muxer=mp4" : "--enable-muxer=mov,tgp",
   "--disable-pthreads", "--disable-w32threads", "--disable-os2threads", "--disable-asm", "--disable-runtime-cpudetect",
   "--disable-iconv", "--disable-zlib", "--disable-bzlib", "--disable-lzma", "--extra-cflags=-O3 -fno-math-errno -msimd128", "--extra-ldflags=-O3",

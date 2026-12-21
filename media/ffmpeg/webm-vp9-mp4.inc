@@ -1,5 +1,4 @@
-// Included after the pinned synchronous/JSPI AVIO callbacks. Only demux,
-// parse and mux: no decoder, encoder, filesystem or network protocols.
+// Pinned AVIO and bounded audio FIFO. No video decoding or encoding.
 #include <libavutil/intreadwrite.h>
 #include "libavcodec/opus/parse.h"
 
@@ -42,8 +41,8 @@ static int opus_clock(AVPacket *pkt, const AVStream *src, int first,
   const int64_t pts = av_rescale_q(pkt->pts, src->time_base, (AVRational){1, 48000});
   if (pts < *next - 48 || pts > *next + 48) return AVERROR_INVALIDDATA;
   pkt->pts = pkt->dts = *next;
-  pkt->duration = samples - discard;
-  *next += pkt->duration;
+  pkt->duration = samples;
+  *next += samples - discard;
   *trimmed = discard > 0;
   return 0;
 }
@@ -80,6 +79,45 @@ static int vp9_sample(const uint8_t *data, unsigned size, int key) {
   return offset == limit;
 }
 
+// Use the decoder's packet skip and discard data, not a shortened
+// container duration. ALAC encodes the resulting signed 16-bit samples.
+static int setup_alac(WithinAudioPipeline *a, AVStream *src, AVStream *dst, AVFormatContext *out) {
+  const AVCodec *dec = avcodec_find_decoder(AV_CODEC_ID_OPUS);
+  const AVCodec *enc = avcodec_find_encoder(AV_CODEC_ID_ALAC);
+  if (!dec || !enc) return AVERROR(ENOSYS);
+  a->decoder = avcodec_alloc_context3(dec);
+  a->encoder = avcodec_alloc_context3(enc);
+  if (!a->decoder || !a->encoder) return AVERROR(ENOMEM);
+  int ret = avcodec_parameters_to_context(a->decoder, src->codecpar);
+  if (ret < 0) return ret;
+  a->decoder->pkt_timebase = (AVRational){1,48000};
+  a->decoder->thread_count = 1;
+  if ((ret = avcodec_open2(a->decoder,dec,NULL)) < 0) return ret;
+  if (a->decoder->sample_rate != 48000 || a->decoder->ch_layout.nb_channels != src->codecpar->ch_layout.nb_channels)
+    return AVERROR_INVALIDDATA;
+  if ((ret = av_channel_layout_copy(&a->encoder->ch_layout,&a->decoder->ch_layout)) < 0) return ret;
+  a->encoder->time_base = (AVRational){1,48000};
+  a->encoder->sample_rate = 48000;
+  a->encoder->sample_fmt = AV_SAMPLE_FMT_S16P;
+  a->encoder->bits_per_raw_sample = 16;
+  a->encoder->flags |= AV_CODEC_FLAG_GLOBAL_HEADER | AV_CODEC_FLAG_BITEXACT;
+  a->encoder->thread_count = 1;
+  if ((ret = avcodec_open2(a->encoder,enc,NULL)) < 0) return ret;
+  a->output_frame_samples = a->encoder->frame_size;
+  if (a->output_frame_samples <= 0 || a->output_frame_samples > 8192) return AVERROR_INVALIDDATA;
+  a->output_stream = dst;
+  a->output_format = out;
+  if ((ret = avcodec_parameters_from_context(dst->codecpar,a->encoder)) < 0) return ret;
+  if ((ret = swr_alloc_set_opts2(&a->resampler,&a->encoder->ch_layout,a->encoder->sample_fmt,48000,
+       &a->decoder->ch_layout,a->decoder->sample_fmt,48000,0,NULL)) < 0) return ret;
+  if ((ret = swr_init(a->resampler)) < 0) return ret;
+  a->fifo = av_audio_fifo_alloc(a->encoder->sample_fmt,a->encoder->ch_layout.nb_channels,WITHIN_AUDIO_FIFO_MAX_SAMPLES);
+  a->decoded_frame = av_frame_alloc();
+  a->converted_frame = av_frame_alloc();
+  a->encoded_packet = av_packet_alloc();
+  return a->fifo && a->decoded_frame && a->converted_frame && a->encoded_packet ? 0 : AVERROR(ENOMEM);
+}
+
 EMSCRIPTEN_KEEPALIVE
 int within_remux(int profile, int audio_bit_rate, int audio_sample_rate,
                  int audio_channels, int audio_codec, int audio_compression,
@@ -94,6 +132,7 @@ int within_remux(int profile, int audio_bit_rate, int audio_sample_rate,
   AVIOContext *reader = NULL, *writer = NULL;
   uint8_t *ib = NULL, *ob = NULL;
   AVPacket *pkt = NULL;
+  WithinAudioPipeline a = {0};
   AVDictionary *options = NULL;
   int result = AVERROR(ENOMEM), video = -1, audio = -1, trimmed = 0;
   int count[2] = {0};
@@ -143,6 +182,8 @@ int within_remux(int profile, int audio_bit_rate, int audio_sample_rate,
       if (audio >= 0) goto unsupported;
       audio = i;
       dst->time_base = (AVRational){1,48000};
+      result = setup_alac(&a,src,dst,out);
+      if (result < 0) goto done;
     }
   }
   if (video < 0) goto unsupported;
@@ -198,7 +239,12 @@ int within_remux(int profile, int audio_bit_rate, int audio_sample_rate,
       goto done;
     }
     pkt->pos = -1;
-    result = av_write_frame(out,pkt);
+    if (i == audio) {
+      // The decoder removes padding via AV_PKT_DATA_SKIP_SAMPLES.
+      // Its input duration still describes the complete coded block.
+      pkt->time_base = a.decoder->pkt_timebase;
+      result = drain_audio_decoder(&a,pkt);
+    } else result = av_write_frame(out,pkt);
     av_packet_unref(pkt);
     if (result < 0) goto done;
     count[i]++;
@@ -208,6 +254,17 @@ int within_remux(int profile, int audio_bit_rate, int audio_sample_rate,
   if (result != AVERROR_EOF) goto done;
   if (!count[video] || (audio >= 0 && (!count[audio] || next <= 0))) goto unsupported;
   if (within_is_cancelled()) { result = AVERROR_EXIT; goto done; }
+  if (audio >= 0) {
+    if ((result=drain_audio_decoder(&a,NULL)) < 0 ||
+        (result=flush_audio_resampler(&a)) < 0 ||
+        (result=drain_audio_fifo(&a,1)) < 0 ||
+        (result=write_audio_packets(&a,NULL)) < 0) goto done;
+    if (a.decoded_samples != next || a.next_pts != next) {
+      within_message(2,"Decoded Opus length does not match the trimmed sample clock.");
+      result = AVERROR_INVALIDDATA;
+      goto done;
+    }
+  }
   result = av_write_trailer(out);
   avio_flush(writer);
   if (result < 0) goto done;
@@ -222,6 +279,13 @@ unsupported:
   within_message(2,"This MP4 copy needs timed VP9 Profile 0 and optional mono or stereo Opus.");
   result = AVERROR_INVALIDDATA;
 done:
+  av_packet_free(&a.encoded_packet);
+  av_frame_free(&a.decoded_frame);
+  av_frame_free(&a.converted_frame);
+  if (a.fifo) av_audio_fifo_free(a.fifo);
+  swr_free(&a.resampler);
+  avcodec_free_context(&a.decoder);
+  avcodec_free_context(&a.encoder);
   av_dict_free(&options);
   av_packet_free(&pkt);
   if (out) { out->pb = NULL; avformat_free_context(out); }

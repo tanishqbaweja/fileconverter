@@ -1,5 +1,11 @@
 # Remaining work audit
 
+2026-12-21 UTC M-03/M-04 — ALAC fallback retains VP9 superframes,
+changes audio only. Fixed 16,384 sample FIFO, one decoder, one ALAC
+encoder; sample count after decoder and encoder drain must match the
+Opus packet clock minus both trims. 28 layout checks, wrapper generation,
+lint and diff passed. No conversion claims before independent decode.
+
 2026-12-21 UTC M-04 — [revised VP9+Opus control](evidence/2026-12-21T18-47-11-309Z-webm-vp9-mp4.json)
 **rejected**, 96,088 B MP4, +115.570 MiB peak, +3.266 cleanup.
 All 149 packets and decoded video match. Edit is exactly 312/96000
