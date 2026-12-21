@@ -1,5 +1,15 @@
 # Remaining work audit
 
+2026-12-21 UTC T-03/A-09 — Linux 9.51 GB standby gate previously
+stopped on a 102 ms churn reading, not valid coverage. Test a bounded
+8 KiB /proc stat reader against the old reader on the same blank
+Chrome in both orders. Same scheduled smaps_rollup and 100 ms deadline,
+same full scans including reparenting and births. Keep only with ≥5%
+better median total cost in each order and no worse pooled p95, no
+unresolved after warmup. 17 tests, lint, diff, workflow parse passed
+(js-yaml used because yaml was not installed). Real Linux kernel
+checks pending. No input or output files for the preflight.
+
 2026-12-21 UTC — [Public hold UI](evidence/2026-12-21T07-16-26-916Z-mkv-publication-ui.json)
 passed after correcting stale 2.96 GB and 5.35 GB language. The
 initial regression referenced two superseded phrases; now requires

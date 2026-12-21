@@ -1,7 +1,7 @@
 // Linux diagnostics only. Private resident memory is not Windows Private Bytes.
 // https://docs.kernel.org/filesystems/proc.html (stat + smaps_rollup).
 import assert from "node:assert/strict";
-import { closeSync, openSync, read, readFileSync, readdirSync } from "node:fs";
+import { closeSync, openSync, read, readFileSync, readSync, readdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 
 export function procStat(text) {
@@ -76,7 +76,7 @@ export function linuxIdentity(pid) {
   assert.equal(p.pid, pid);
   return p;
 }
-function census() {
+export function census() {
   const rows = [];
   for (const name of readdirSync("/proc")) {
     if (!/^\d+$/.test(name)) continue;
@@ -85,6 +85,78 @@ function census() {
     assert.ok(rows.length < 16384);
   }
   return rows;
+}
+
+// Parse only the five integer identity fields and state. A command may
+// itself contain a newline or ') '; the final closing parenthesis delimits it.
+export function statIdentity(bytes) {
+  const start = bytes.indexOf(32), end = bytes.lastIndexOf(41);
+  assert.ok(start > 0 && bytes[start + 1] === 40 && end > start + 1 &&
+    bytes[end + 1] === 32 && bytes[end + 2] > 32 && bytes[end + 3] === 32);
+  const integer = (at, until) => {
+    assert.ok(until > at);
+    let n = 0;
+    for (; at < until; at++) {
+      const digit = bytes[at] - 48;
+      if (digit < 0 || digit > 9) throw new Error("Malformed proc identity");
+      n = n * 10 + digit;
+    }
+    assert.ok(Number.isSafeInteger(n));
+    return n;
+  };
+  const pid = integer(0, start);
+  assert.ok(pid > 0);
+  let pos = end + 4;
+  const next = () => {
+    const from = pos;
+    while (pos < bytes.length && bytes[pos] > 32) pos++;
+    assert.ok(pos > from && pos < bytes.length);
+    const value = integer(from, pos);
+    pos++;
+    return value;
+  };
+  const parentPid = next(), group = next(), session = next();
+  for (let field = 7; field < 22; field++) {
+    const from = pos;
+    while (pos < bytes.length && bytes[pos] > 32) pos++;
+    assert.ok(pos > from && bytes[pos] === 32);
+    pos++;
+  }
+  return { pid, parentPid, group, session, startTicks: next(), zombie: bytes[end + 2] === 90 };
+}
+
+// Scan all numeric entries twice as before. Retain no paths, process
+// names or samples in the reusable scratch. No descriptor survives a read.
+export function createLinuxCensus(io = { readdirSync, openSync, readSync, closeSync }) {
+  const buffer = Buffer.alloc(8192);
+  return () => {
+    const rows = [];
+    for (const name of io.readdirSync("/proc")) {
+      if (!/^\d+$/.test(name)) continue;
+      const pid = Number(name);
+      assert.ok(Number.isSafeInteger(pid) && pid > 0);
+      let fd, length = 0;
+      try {
+        fd = io.openSync("/proc/" + pid + "/stat", "r");
+        for (;;) {
+          assert.ok(length < buffer.length, "Oversized proc stat");
+          const n = io.readSync(fd, buffer, length, buffer.length - length, null);
+          if (n === 0) break;
+          length += n;
+        }
+        const p = statIdentity(buffer.subarray(0, length));
+        assert.equal(p.pid, pid);
+        rows.push(p);
+        assert.ok(rows.length < 16384);
+      } catch (e) {
+        if (e.code !== "ENOENT" && e.code !== "ESRCH") throw e;
+      } finally {
+        buffer.fill(0, 0, length);
+        if (fd !== undefined) io.closeSync(fd);
+      }
+    }
+    return rows;
+  };
 }
 
 // A procfs rollup reports no file size. Issue the expensive first reads

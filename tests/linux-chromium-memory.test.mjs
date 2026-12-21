@@ -1,6 +1,47 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { descendants, linuxTreeSample, linuxTreeTick, linuxBurstTick, procStat, procMemory, scheduledRollups } from "../scripts/lib/linux-chromium-memory.mjs";
+import { descendants, linuxTreeSample, linuxTreeTick, linuxBurstTick, procStat, procMemory, scheduledRollups, census, createLinuxCensus } from "../scripts/lib/linux-chromium-memory.mjs";
+
+test("fixed census reads full records including names with embedded delimiters; rejects stale tails", () => {
+  const text = (id, state, ticks) => id + " (x ) é\n ) test) " + state + " 32 35 34 " +
+    [...Array(15).fill(-2), ticks, 123, 0].join(" ") + "\n";
+  let content = text(301, "Z", 1234567890), opens = 0, closes = 0;
+  const buffers = new Set();
+  const scan = createLinuxCensus({
+    readdirSync: () => ["other", "300", "301"],
+    openSync(name) {
+      if (name === "/proc/300/stat") throw Object.assign(new Error(), { code: "ENOENT" });
+      assert.equal(name, "/proc/301/stat");
+      return ++opens;
+    },
+    readSync(fd, buf, offset, max) {
+      buffers.add(buf);
+      const src = Buffer.from(content);
+      return src.copy(buf, offset, offset, Math.min(src.length, offset + Math.min(7, max)));
+    },
+    closeSync(fd) { assert.equal(fd, ++closes); },
+  });
+  assert.deepEqual(scan(), [procStat(content)]);
+  content = text(301, "S", 789);
+  assert.deepEqual(scan(), [procStat(content)]);
+  for (content of ["", "301 (a) R 3 3 1 ", text(302, "Z", 2), text(301, "R", -1),
+    text(301, "R", 9007199254740992), text(301, "R", 1).padEnd(8192, " ")]) assert.throws(scan);
+  assert.equal(opens, closes);
+  assert.equal(buffers.size, 1);
+  for (const b of buffers) assert.ok(b.every(x => x === 0));
+});
+
+test("census refuses inaccessible processes and compares simultaneous identities on Linux", () => {
+  const denied = createLinuxCensus({ readdirSync: () => ["2"],
+    openSync() { throw Object.assign(new Error(), { code: "EACCES" }); } });
+  assert.throws(denied, { code: "EACCES" });
+  if (process.platform !== "linux") return;
+  const before = census(), actual = createLinuxCensus()(), after = census();
+  const own = rows => rows.find(r => r.pid === process.pid);
+  assert.ok(own(actual));
+  assert.deepEqual(own(actual), own(before));
+  assert.deepEqual(own(actual), own(after));
+});
 
 const stat = (pid, parentPid, startTicks, session = 12) =>
   procStat(pid + " (test ) xyz) S " + [parentPid, session, session, ...Array(15).fill(0), startTicks, 3].join(" "));

@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { createOwnedRuntimeScratch } from "./lib/owned-runtime-scratch.mjs";
-import { linuxIdentity, linuxTreeSample, linuxBurstTick, scheduledRollups } from "./lib/linux-chromium-memory.mjs";
+import { linuxIdentity, linuxTreeSample, linuxBurstTick, scheduledRollups, census, createLinuxCensus } from "./lib/linux-chromium-memory.mjs";
 
 assert.equal(process.platform, "linux");
 assert.notEqual(process.getuid(), 0);
@@ -71,6 +71,12 @@ try {
     const counts = report.census = { samples: 0, firstNull: 0, secondNull: 0, unresolved: 0,
       afterWarmup: 0, missedAfterWarmup: 0, additionalValid: 0, peakProcesses: 0, examples: [] };
     const reader = scheduledRollups();
+    const compareCensus = process.env.WITHIN_SCAN_PAIR === "1";
+    const scan = compareCensus ? createLinuxCensus() : null;
+    if (compareCensus) {
+      assert.deepEqual(scan().find(p => p.pid === identity.pid), identity);
+      report.censusPair = { sameRollupReader: true, scanIncludesBothMembershipChecks: true };
+    }
     const comparison = report.comparison = { order: "ABBA", controlFirst: [], candidateFirst: [],
       changedOrRetriedPairs: 0, controlMissing: 0, candidateMissing: 0 };
     let prior;
@@ -78,8 +84,16 @@ try {
       const at = performance.now();
       assert.ok(stillOwned());
       const scheduled = [1, 2].includes(counts.samples % 4);
-      const row = await linuxBurstTick(identity, seen, ++counts.samples, scheduled ? reader : undefined);
+      let scanMs = 0;
+      const measure = () => {
+        const t = performance.now();
+        try { return scheduled ? scan() : census(); }
+        finally { scanMs += performance.now() - t; }
+      };
+      const sources = compareCensus ? { ...reader, scan: measure } : scheduled ? reader : undefined;
+      const row = await linuxBurstTick(identity, seen, ++counts.samples, sources);
       const micros = Math.round(1000 * (performance.now() - at));
+      const scanMicros = Math.round(1000 * scanMs);
       const fromStartMs = Math.round(at - start);
       if (row.failedAttempt || row.sampleError) counts.firstNull++;
       if (row.failedAttempt?.failedRetry || row.failedRetry?.sampleError) counts.secondNull++;
@@ -98,11 +112,11 @@ try {
         // For cost only, compare adjacent first-attempt reads of exactly
         // the same births. Count all errors in the gate above regardless.
         const ids = row.processes?.map(p => p.pid + ":" + p.startTicks).join();
-        if (row.sequence % 2) prior = { ids, micros, retried: !!row.failedAttempt };
+        if (row.sequence % 2) prior = { ids, micros, scanMicros, retried: !!row.failedAttempt };
         else if (prior) {
           if (ids && ids === prior.ids && !prior.retried && !row.failedAttempt) {
-            if (scheduled) comparison.controlFirst.push([prior.micros, micros]);
-            else comparison.candidateFirst.push([micros, prior.micros]);
+            if (scheduled) comparison.controlFirst.push([prior.micros, micros, ...(compareCensus ? [prior.scanMicros, scanMicros] : [])]);
+            else comparison.candidateFirst.push([micros, prior.micros, ...(compareCensus ? [scanMicros, prior.scanMicros] : [])]);
           } else comparison.changedOrRetriedPairs++;
           prior = undefined;
         }
