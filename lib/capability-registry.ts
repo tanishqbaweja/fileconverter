@@ -1,7 +1,7 @@
 import { AVC_WEBM_LIMIT } from "./avc-webm.ts";
 import { MP4_IVF_LIMITS } from "./mp4-ivf.ts";
 import { VIDEO_FLAC_INPUTS } from "./video-flac-qualification.ts";
-import { AVC_MP4_ID, AVC_MP4_LIMIT } from "./mkv-iso-clock-qualification.ts";
+import { AVC_MP4_ID, AVC_MP4_LIMIT, AVC_WIDE_LIMIT } from "./mkv-iso-clock-qualification.ts";
 import { isTimedTextQualification, MKV_SUBRIP_ID, MKV_SUBRIP_LIMIT, TIMED_TEXT_QUALIFICATION_INPUTS } from "./timed-text-qualification.ts";
 
 export type EngineId =
@@ -4416,7 +4416,7 @@ export const conversionProfiles: readonly ConversionProfile[] = (
       ],
       fidelityLimitations: [
         mkvIsoTimingLimit,
-        "Large files with detected opening H.264 blocks that fill the timing window are excluded. Long saves can exceed the tested memory budget when Chrome starts background services.",
+        `High-rate H.264 openings require one video track, up to ${AVC_WIDE_LIMIT.toLocaleString("en-US")} input bytes and a 5 MB timing check. Ambiguous timestamps stop the copy. Long saves can exceed the tested memory budget when Chrome starts background services.`,
       ],
       maxTestedBytes: AVC_MP4_LIMIT,
       automatedTestStatus: "passed",

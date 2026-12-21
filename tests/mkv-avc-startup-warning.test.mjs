@@ -63,8 +63,12 @@ test("large opening H.264 blocks warn before ISO copy; payload total excludes au
   const ordinary = (await inspect([block(4096)])).result;
   assert.equal(mkvStartupNotice([ordinary]), null);
   assert.equal(initialMkvCopyProfile(publicMKV, ordinary, 34000000).id, "mkv-to-mp4-avc");
-  assert.equal(initialMkvCopyProfile(publicMKV, result, 34000000), null);
-  assert.equal(initialMkvBatchProfile(publicMKV, [ordinary,result], [{size:10000},{size:34000000}]), null);
+  assert.equal(initialMkvCopyProfile(publicMKV, result, 34000000).id,"mkv-to-mp4-avc");
+  assert.equal(initialMkvBatchProfile(publicMKV, [ordinary,result], [{size:10000},{size:34000000}]).id,"mkv-to-mp4-avc");
+  assert.equal(initialMkvBatchProfile(publicMKV,[ordinary,result],[{size:10000},{size:5388722602}]),null);
+  assert.equal(initialMkvCopyProfile(publicMKV.filter(p=>p.id!=="mkv-to-mp4-avc"),result,34000000),null);
+  assert.match(mkvStartupNotice([ordinary,result],"mkv-to-mp4-avc"),/^File 2:.*5 MB.*without re-encoding/);
+  assert.doesNotMatch(mkvStartupNotice([result],"mkv-to-mov"),/5 MB/);
   assert.match(mkvStartupNotice([ordinary,result]), /^File 2: The first 3/);
   for (const id of ["mkv-to-mp4-avc","mkv-to-mov","mkv-to-3gp"]) {
     const plan = planMediaConversion(publicMKV.find(p => p.id===id), result);

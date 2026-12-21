@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { checkWideJob, inspectWide, wideFiles, prefix } from "../scripts/report-avc-wide.mjs";
 import { AVC_MP4_ID, AVC_MP4_LIMIT, AVC_WIDE_BASE, AVC_MP4_BASE,
-  requireIsoClock, wideAvcProblem, mkvAvcSizeProblem } from "../lib/mkv-iso-clock-qualification.ts";
+  requireIsoClock, needsWideAvcProbe, mkvAvcSizeProblem } from "../lib/mkv-iso-clock-qualification.ts";
 
 test("three high-rate saves match the reference and the 250 MiB whole-tree rule, not a release",async()=>{
   const data=await inspectWide();
@@ -28,22 +28,24 @@ test("three high-rate saves match the reference and the 250 MiB whole-tree rule,
   }
 });
 
-test("the high-rate probe has its own private path and cannot change public admission", () => {
+test("only source inspection selects the wide engine; callers cannot request it", () => {
   assert.notEqual(AVC_WIDE_BASE,AVC_MP4_BASE);
-  assert.match(AVC_WIDE_BASE,/^\/engines\/remux-qualification\//);
+  assert.equal(AVC_WIDE_BASE,"/engines/mkv-avc-mp4/within-mkv-avc-mp4-wide");
   const allowed=["avc-wide","localhost",AVC_MP4_ID,"handle"];
-  assert.equal(requireIsoClock(...allowed),"avc-wide");
+  assert.throws(()=>requireIsoClock(...allowed));
   for(const [i,value] of [[0,"wide"],[1,"example.com"],[2,"mkv-to-mov"],[2,"mkv-to-mp4-hevc"],[3,"opfs-test"]])
     assert.throws(()=>requireIsoClock(...allowed.with(i,value)));
   const video={mediaType:"video",codec:"H.264/AVC",avcStartup:{blocks:3,payloadBytes:2122945}};
   const source={streams:[video,{mediaType:"audio",codec:"AAC"}]};
   const files=[{size:5388722601}];
-  assert.match(mkvAvcSizeProblem(files,[source]),/2 MiB timing window/);
-  assert.equal(wideAvcProblem(files,[source]),null);
-  assert.ok(wideAvcProblem([{size:AVC_MP4_LIMIT+1}],[source]));
-  assert.ok(wideAvcProblem([...files,...files],[source,source]));
-  for (const bad of [null,{streams:[]},{streams:[video,video]}, {streams:[{...video,codec:"HEVC"}]}])
-    assert.ok(wideAvcProblem(files,[bad]));
+  assert.equal(needsWideAvcProbe(source),true);
+  assert.equal(needsWideAvcProbe(null),false);
+  assert.equal(needsWideAvcProbe({streams:[{...video,avcStartup:undefined}]}),false);
+  assert.equal(mkvAvcSizeProblem(files,[source]),null);
+  assert.ok(mkvAvcSizeProblem([{size:AVC_MP4_LIMIT+1}],[source]));
+  assert.equal(mkvAvcSizeProblem([...files,...files],[source,source]),null);
+  for (const bad of [{streams:[video,video]}, {streams:[{...video,codec:"HEVC"}]}])
+    assert.ok(mkvAvcSizeProblem(files,[bad]));
   for (const [blocks,payloadBytes] of [[0,2122945],[8,2122945],[1,2097151],[3,5000000],[3,NaN]])
-    assert.ok(wideAvcProblem(files,[{streams:[{...video,avcStartup:{blocks,payloadBytes}}]}]));
+    assert.ok(mkvAvcSizeProblem(files,[{streams:[{...video,avcStartup:{blocks,payloadBytes}}]}]));
 });

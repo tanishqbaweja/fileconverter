@@ -124,6 +124,7 @@ export interface MediaRemuxOptions {
   correctedDirectMkvInputWindow?: boolean;
   privateMkvMpeg4Aac?: boolean;
   privateIsoClock?: PrivateIsoClock | false;
+  wideAvc?: boolean;
   jobId: string;
   metrics: ConversionMetrics;
   startedAt: number;
@@ -169,6 +170,7 @@ export async function runMediaRemux({
   correctedDirectMkvInputWindow = false,
   privateMkvMpeg4Aac = false,
   privateIsoClock = false,
+  wideAvc = false,
   jobId,
   metrics,
   startedAt,
@@ -189,8 +191,7 @@ export async function runMediaRemux({
   const videoFlac = isVideoFlac(profileId);
   const hevcMov = privateIsoClock === "hevc-mov";
   const avcSlot = profileId === AVC_MP4_ID && privateIsoClock !== "avc-baseline";
-  if (privateIsoClock === "avc-wide" && !avcSlot) throw new Error("Invalid H.264 probe route.");
-  const avcMp4Base = privateIsoClock === "avc-wide" ? AVC_WIDE_BASE : AVC_MP4_BASE;
+  if (wideAvc && !avcSlot) throw new Error("Invalid H.264 probe route.");
   const packedHevc = privateIsoClock === "hevc-mp4-packed";
   const hevcMp4 = privateIsoClock === "hevc-mp4" || packedHevc;
   if ((profileId === HEVC_MP4_ID) !== hevcMp4)
@@ -842,7 +843,7 @@ export async function runMediaRemux({
     avcWebm ? avcWebm + ".mjs" :
     hevcMov ? HEVC_MOV_BASE + ".mjs" :
     hevcMp4 ? HEVC_MP4_BASE + ".mjs" :
-    profileId === AVC_MP4_ID ? avcMp4Base + ".mjs" :
+    profileId === AVC_MP4_ID ? AVC_MP4_BASE + ".mjs" :
     isoClock ? ISO_CLOCK_BASE + ".mjs" :
     videoFlac ? VIDEO_FLAC_BASE + ".mjs" :
     privateMkvMpeg4Aac ? MKV_MPEG4_AAC_BASE + ".mjs" :
@@ -870,7 +871,7 @@ export async function runMediaRemux({
     avcWebm ? avcWebm + ".wasm" :
     hevcMov ? HEVC_MOV_BASE + ".wasm" :
     hevcMp4 ? HEVC_MP4_BASE + ".wasm" :
-    profileId === AVC_MP4_ID ? avcMp4Base + ".wasm" :
+    profileId === AVC_MP4_ID ? (wideAvc ? AVC_WIDE_BASE : AVC_MP4_BASE) + ".wasm" :
     isoClock ? ISO_CLOCK_BASE + ".wasm" :
     videoFlac ? VIDEO_FLAC_BASE + ".wasm" :
     privateMkvMpeg4Aac ? MKV_MPEG4_AAC_BASE + ".wasm" :

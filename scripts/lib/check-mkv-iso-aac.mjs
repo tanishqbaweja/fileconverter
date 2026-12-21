@@ -301,14 +301,12 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
       assert.deepEqual(report.slotRecovery,slotContent);
       await checkSlotReference(report);
     }
-    if (report.staged.wideAvc) {
-      assert.ok(report.staged.privateOnly && !report.staged.directReleaseAssets && !report.inputs[0].slotControl);
-      assert.equal(report.staged.pin,"59eb3882337aa85428532de71fcb743703be3caa9e7c14c108a067ba230e9955");
-      assert.equal(report.inputs[0].sha256, report.inputs[0].scaled
-        ? "91893be1bef895ec3e6023a2b0fcd1fa1a0d229e04d80481ab41b03f6baa790b"
-        : "bcba402731ed9bf2cc311df3ab311adcc3c35a300c81da2578bb579ceb063f52");
+    if (report.wideReference) {
+      assert.ok(report.staged.directReleaseAssets && !report.inputs[0].slotControl);
+      assert.equal(report.inputs[0].sha256,report.wideReference.source);
+      assert.equal(report.probeTrial,"wide-release");
     } else assert.ok(report.inputs[0].slotControl && report.staged.directReleaseAssets);
-    if (report.releaseAdmission) {
+    if (report.releaseAdmission || report.wideReference) {
       assert.ok(report.serverLaunch.arguments.includes("dist/server/wrangler.json"));
       assert.ok(!report.staged.privateOnly && !report.staged.trialPolicySha256);
     } else assert.ok(report.staged.privateOnly);
@@ -316,7 +314,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
   }
   report.jobs = [];
   const rounds = report.isoRounds ?? 1;
-  const lateRecovery = Boolean(report.slotRecovery || report.wideRecovery);
+  const lateRecovery = Boolean(report.slotRecovery || report.wideReference);
   assert.ok(rounds === 1 || rounds === 3);
   const sequence = report.writePair ? report.writePair.order.map(() => "save") : offline ? ["online", "offline"] :
     reference || lateRecovery ? ["fresh", "cancel", "save", "reject", "save"] : Array(rounds).fill("save");
@@ -337,7 +335,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
       report.tabOrigin ??= origin;
       assert.equal(origin, report.tabOrigin);
     }
-    if (action === "offline" && extension === "mov") await offline.disconnect();
+    if (action === "offline" && extension === extensions[0] && input === report.inputs[0]) await offline.disconnect();
     if (reference && index >= 3 && extension === extensions[0])
       await page.goto(baseURL + isoQuery + (action === "reject" ? "&fault=write" : ""));
     const source = path.join(runtime.directory, input.name);
@@ -356,15 +354,22 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
     job.selection = await selectOwnedLocalBrowserFile(page, source, runtime.directory, offline?.picker);
     if (action === "offline") await offline.checkPhase(extension + " selected");
     await page.getByTestId("media-inspection-status").getByText(/These stream facts came from bounded local header reads/).waitFor({ state: "attached" });
-    if (report.releaseAdmission && index===0) {
+    if ((report.releaseAdmission || report.wideReference) && index===0) {
       await page.waitForFunction(id => document.querySelector('[data-testid="format-select"]')?.value===id,job.id);
       job.automatic = true;
     } else await page.getByTestId("format-select").selectOption(job.id);
     assert.equal(await page.getByTestId("format-select").inputValue(), job.id);
-    if (report.staged?.wideAvc) {
+    if (report.probeTrial==="wide-picker" || report.probeTrial==="wide-release") {
+      const notice=page.getByTestId("mkv-startup-timing");
+      if (input.probes || input.scaled) {
+        job.startupNotice=await notice.innerText({timeout:8000});
+        assert.match(job.startupNotice,/5 MB.*without re-encoding/);
+      } else assert.equal(await notice.count(),0);
+    }
+    if (report.wideReference) {
       job.startupNotice = await page.getByTestId("mkv-startup-timing").innerText({timeout:8000});
       assert.match(job.startupNotice,/first 3 H.264 blocks fill the 2 MiB timing window/i);
-      assert.match(await page.getByTestId("format-select").locator("option:checked").innerText(),/private 5 MB probe/);
+      assert.doesNotMatch(await page.getByTestId("format-select").locator("option:checked").innerText(),/private/i);
       const free = await page.evaluate(async () => {
         const {usage,quota}=await navigator.storage.estimate();
         return {usage,quota};
@@ -372,7 +377,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
       assert.ok(free.usage===0 && free.quota-free.usage>Number(input.facts.format.size)*1.1);
       job.storageBefore=free;
     }
-    if (report.releaseAdmission) {
+    if (report.releaseAdmission || report.wideReference) {
       job.disclosure = await page.getByTestId("mkv-avc-large-copy").innerText();
       assert.match(job.disclosure,/without re-encoding.*background services/is);
     }
@@ -380,7 +385,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
     assert.match(job.plan, /copy.*AAC/is);
     const button = page.getByTestId("convert-button");
     assert.ok(await button.isEnabled());
-    if (lateRecovery && action === "reject") job.rejectAt = await armLateWrite(page,baseURL,Boolean(report.wideRecovery));
+    if (lateRecovery && action === "reject") job.rejectAt = await armLateWrite(page,baseURL);
     if (action === "offline") await offline.checkPhase(extension + " ready");
     await drain();
     let seen = samples.length;
@@ -448,7 +453,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
         }, name);
         assert.ok(job.emptyOrAbsent);
         if (lateRecovery) checkLateStop(job);
-        if (report.wideRecovery) assert.ok(job.metrics.outputBytes<5389027555);
+        if (report.wideReference) assert.ok(job.metrics.outputBytes<5389027555);
         continue;
       }
       assert.equal(job.state, "complete", job.error ?? "Conversion incomplete");
@@ -495,8 +500,10 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
         } else await validate(job, runtime, input, source, binding.file);
         if (offline) {
           job.validation.sha256 = await hashFile(binding.file);
-          const first = report.jobs.find(j => j.extension === extension);
+          const first = report.jobs.find(j => j.extension === extension && j.fixture===job.fixture);
           assert.equal(job.validation.sha256, first.validation.sha256);
+          if (report.probeTrial==="wide-picker" && input.probes)
+            assert.equal(job.validation.sha256,"c148c721fc16a2945edd0f1f39914110544f472496c67fbe4d93c04c7583d312");
         }
         if (reference) assert.equal(job.validation.sha256, control.validation.sha256);
         if (report.wideReference) {
@@ -508,7 +515,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
       finally { await assertOpfsOutputValidationBackingUnchanged(binding); }
       if (input.stress) {
         assert.deepEqual(job.validation.errors, []);
-        assert.equal(job.validation.sha256, report.jobs.find(item => item.extension === extension).validation.sha256);
+        assert.equal(job.validation.sha256, report.jobs.find(item => item.extension === extension && item.fixture===job.fixture).validation.sha256);
       }
     } finally {
       job.cleanup = await cancelBrowserConversionBeforeCleanup(page);

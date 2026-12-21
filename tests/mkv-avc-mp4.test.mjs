@@ -95,10 +95,12 @@ test("the new profile never enables the held HEVC writer, staged flow or unknown
   assert.equal(mkvAvcSizeProblem([{ size: AVC_MP4_LIMIT }]), null);
   for (const size of [AVC_MP4_LIMIT + 1, 0, -1, Infinity, NaN, 1.5])
     assert.match(mkvAvcSizeProblem([{ size: 1024 }, { size }]), /^File 2:.*5,420,421,371.*250 MiB/);
-  const opening = {streams:[{mediaType:"video",codec:"H.264",avcStartup:{blocks:3,payloadBytes:2122945}}]};
+  const opening = {streams:[{mediaType:"video",codec:"H.264/AVC",avcStartup:{blocks:3,payloadBytes:2122945}}]};
   assert.equal(mkvAvcSizeProblem([{size:163327853}],[opening]),null);
-  for (const size of [163327854,5388722601,AVC_MP4_LIMIT])
-    assert.match(mkvAvcSizeProblem([{size:1000},{size}],[null,opening]),/^File 2:.*2 MiB timing window/);
+  for (const size of [163327854,5388722601])
+    assert.equal(mkvAvcSizeProblem([{size:1000},{size}],[null,opening]),null);
+  for (const size of [5388722602,AVC_MP4_LIMIT])
+    assert.match(mkvAvcSizeProblem([{size:1000},{size}],[null,opening]),/^File 2:.*5,388,722,601/);
   assert.match(mkvAvcSizeProblem([{size:10055276357}]), /250 MiB/);
   assert.ok(conversionProfiles.find(p => p.id === "mkv-to-mp4").publicationHold);
   assert.equal(requireIsoClock(undefined, "localhost", route.id, "handle"), false);

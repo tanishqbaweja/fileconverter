@@ -1,6 +1,6 @@
 import { isAvcWebm } from "./avc-webm.ts";
 import { isVideoFlac } from "./video-flac-qualification.ts";
-import { AVC_MP4_ID, HEVC_MP4_ID, isMkvIsoCopy, isPrivateHevcMov } from "./mkv-iso-clock-qualification.ts";
+import { AVC_MP4_ID, HEVC_MP4_ID, isMkvIsoCopy, isPrivateHevcMov, mkvAvcSizeProblem } from "./mkv-iso-clock-qualification.ts";
 import { MAX_M4A_EDIT_TRACKS, mkvAacTiming } from "./mkv-aac-timing.ts";
 import type { ConversionProfile } from "./capability-registry";
 import { assertMpeg2Options, MPEG2_JOB_PROFILE } from "./mpeg2-stage-policy.ts";
@@ -1136,14 +1136,16 @@ function avcOpening(source: MediaSourceInspection) {
     normalizedCodec(s.codec) === "H.264" && s.avcStartup)?.avcStartup;
 }
 
-export function mkvStartupNotice(inspections: readonly MediaSourceInspection[]): string | null {
+export function mkvStartupNotice(inspections: readonly MediaSourceInspection[], profileId?: string | null): string | null {
   for (const [index, source] of inspections.entries()) {
     const sample = avcOpening(source);
     if (!sample) continue;
     const prefix = inspections.length > 1 ? `File ${index + 1}: ` : "";
     const subject = sample.blocks === 1 ? "The first H.264 block fills" :
       `The first ${sample.blocks} H.264 blocks fill`;
-    return prefix + subject + " the 2 MiB timing window. MP4, MOV and 3GP stream copy may stop if the original frame times can’t be verified.";
+    return prefix + subject + " the 2 MiB timing window. " + (profileId === AVC_MP4_ID
+      ? "MP4 will check up to 5 MB for frame timing without re-encoding. Copy stops if the original timestamps can’t be verified."
+      : "MOV and 3GP keep the 2 MiB limit. Copy may stop if the original frame times can’t be verified.");
   }
   return null;
 }
@@ -1158,15 +1160,16 @@ export function initialMkvCopyProfile(
 ): ConversionProfile | null {
   if (!Number.isSafeInteger(sourceBytes) || sourceBytes <= 0 ||
       !inspection.streams?.some(stream => stream.mediaType === "video")) return null;
-  // The opening block sizes are only a risk indicator. Ask the user to
-  // choose explicitly rather than jumping to TS or a lossy video encoder.
-  if (avcOpening(inspection)) return null;
+  // Only the AVC MP4 writer has the wider probe. Never fall through to a
+  // different container on a high-rate opening that we cannot validate.
+  const highRate = avcOpening(inspection);
+  if (highRate && mkvAvcSizeProblem([{size:sourceBytes}],[inspection])) return null;
   for (const output of ["mp4", "mov", "webm-av1", "ogv", "mpeg-ts"]) {
     const profile = candidates.find(candidate =>
       candidate.input === "mkv" && candidate.output === output && candidate.route === "stream-copy" &&
       candidate.public && !candidate.publicationHold && candidate.automatedTestStatus === "passed" &&
       coversSource(candidate, sourceBytes));
-    if (!profile) continue;
+    if (!profile || (highRate && profile.id !== AVC_MP4_ID)) continue;
     const plan = planMediaConversion(profile, inspection);
     if (plan && !plan.blockingReasons.length && plan.streams.every(stream =>
       stream.mediaType === "subtitle" || (stream.action === "copy" && !stream.dropsAudioTrim))) return profile;

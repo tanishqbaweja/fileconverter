@@ -1,5 +1,23 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **Production H.264 MKV → MP4: wide timing probe.**
+[Release graph](evidence/2026-12-21T16-51-32-452Z-avc-wide-release.html) · [JSON](evidence/2026-12-21T16-51-32-452Z-avc-wide-release.json) · [CSV](evidence/2026-12-21T16-51-32-452Z-avc-wide-release.csv) ·
+[raw](evidence/2026-12-21T16-51-32-452Z-mkv-avc-mp4.json) · [offline](evidence/2026-12-21T16-47-15-921Z-mkv-avc-mp4.json) · [non-Docker build](evidence/2026-12-21-avc-wide-ci.json).
+The same 5,388,722,601-byte QP17 fixture now loads only the shared
+JS and wide Wasm through per-file inspection. No special URL, private
+engine mount or exact-size exception for the high-rate probe. Three
+5,389,027,555-byte outputs match the independently decoded reference.
+First save confirmed 7,950 pictures, 14,908 AAC packets and 1,024-sample
+trim. Every save passed hash, timeline and 1,590-entry index checks
+per track, including 323 above 4 GiB. Cancellation after 4,316,254,386
+acknowledged bytes and rejected write at 4,295,003,341 B both recovered.
+Engine 83.924/110.629/116.883 s, maximum +173.781 MiB active, +50.516
+cleanup, +344.516 between jobs, 7,964/7,964 active samples. All scratch
+removed. Separate normal and high-rate online/offline saves matched.
+Mixed batch selection exercised, not a batch save. Headless directory
+adapter; no manual native picker or 10 GB claim. Earlier private results
+below are historical.
+
 2026-12-21 UTC **Private H.264 MKV → MP4 high-rate timing and repeat gate.**
 [Three repeats](evidence/2026-12-21T16-08-46-352Z-avc-wide.html) · [JSON](evidence/2026-12-21T16-08-46-352Z-avc-wide.json) · [CSV](evidence/2026-12-21T16-08-46-352Z-avc-wide.csv) ·
 [Recovery](evidence/2026-12-21T16-22-50-243Z-avc-wide-recovery.html) · [JSON](evidence/2026-12-21T16-22-50-243Z-avc-wide-recovery.json) · [CSV](evidence/2026-12-21T16-22-50-243Z-avc-wide-recovery.csv).

@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "scope": "Scoped non-Docker source rebuild and tree comparison for the two MKV H.264 MP4 Wasm variants, not browser qualification.",
+  "workflow": "ci.yml",
+  "run": 50848965414,
+  "url": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50848965414",
+  "job": {
+    "completed_at": "2026-12-21T16:46:00Z",
+    "conclusion": "success",
+    "head_sha": "59ba6a95b0b66e1f8c6eb9149f6649c35f08e11a",
+    "id": 156940986538,
+    "name": "Reproduce non-Docker mkv-avc-mp4",
+    "started_at": "2026-12-21T16:42:34Z",
+    "steps": [
+      {
+        "conclusion": "success",
+        "name": "Set up job"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/setup-node@v4"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Install Node dependencies for the engine builder"
+      },
+      {
+        "conclusion": "success",
+        "name": "Install native FFmpeg build prerequisites"
+      },
+      {
+        "conclusion": "success",
+        "name": "Install pinned Emscripten SDK without Docker"
+      },
+      {
+        "conclusion": "success",
+        "name": "Rebuild pinned engine"
+      },
+      {
+        "conclusion": "success",
+        "name": "Compare fresh native output and published tree to committed blobs"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Verify isolated pinned SVG package copy (not source compilation)"
+      },
+      {
+        "conclusion": "success",
+        "name": "Confirm published tracked artifacts were not changed"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Upload bounded engine mismatch evidence"
+      },
+      {
+        "conclusion": "success",
+        "name": "Remove repository-local engine build data"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/setup-node@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Complete job"
+      }
+    ]
+  },
+  "comparison": {
+    "engine": "mkv-avc-mp4",
+    "expectedCommit": "59ba6a95b0b66e1f8c6eb9149f6649c35f08e11a",
+    "reproductionKind": "native-source",
+    "publishedDirectory": "public/engines/mkv-avc-mp4",
+    "rebuiltDirectory": "work/mkv-avc-mp4-nondocker-output",
+    "files": 7,
+    "wasmFiles": 2,
+    "bytes": 3756538,
+    "treeSha256": "fbc22635fe37a8c696ffe17de44e8ec43d848d105b5d5d23c931a123b5cc6154",
+    "publishedTreeMatchesCommit": true,
+    "rebuiltTreeMatchesCommit": true,
+    "sourceCompilationProvenByComparator": false,
+    "dockerUsed": false,
+    "mode": "rebuilt"
+  }
+}

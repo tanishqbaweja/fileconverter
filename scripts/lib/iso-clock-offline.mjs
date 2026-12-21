@@ -33,7 +33,7 @@ async function staticKeys(page, assets, origin, expected) {
 
 async function verifyCacheBody(page, asset, origin) {
   const avc = /^engines\/avc-webm\/within-avc-webm-solo\.(mjs|wasm)$/.test(asset.relative);
-  if (!avc) assert.match(asset.relative, /^engines\/(mkv-iso\/within-mkv-iso-clock|mkv-aac\/within-mkv-aac)\.(mjs|wasm)$/);
+  if (!avc) assert.match(asset.relative, /^engines\/(?:(?:mkv-iso\/within-mkv-iso-clock|mkv-aac\/within-mkv-aac|mkv-avc-mp4\/within-mkv-avc-mp4)\.(?:mjs|wasm)|mkv-avc-mp4\/within-mkv-avc-mp4-wide\.wasm)$/);
   assert.ok(asset.bytes > 0 && asset.bytes <= (avc ? 4 : 2) * 1048576);
   const reader = await page.evaluateHandle(async url => {
     const response = await caches.match(url);

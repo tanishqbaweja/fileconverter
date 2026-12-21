@@ -22,7 +22,7 @@ import { MPEG2_JOB_PROFILE, estimateMpeg2StageBytes } from "../lib/mpeg2-stage-p
 import { isTimedTextQualification, MKV_SUBRIP_ID, requirePrivateTimedTextSelection, requireSubripSelection } from "../lib/timed-text-qualification";
 import { CORRECTED_DIRECT_MKV_WRITE_BYTES, requireCorrectedDirectMkvBorrowedWrites, requireCorrectedDirectMkvInputWindow, requireCorrectedDirectMkvQualification, requireMkvOutputPipeline } from "../lib/mkv-corrected-direct-qualification";
 import { qualifyVideoFlac } from "../lib/video-flac-qualification";
-import { AVC_MP4_ID, AVC_SLOT_BYTES, HEVC_MP4_ID, isMkvIsoCopy, mkvAvcSizeProblem, requireIsoClock, wideAvcProblem } from "../lib/mkv-iso-clock-qualification";
+import { AVC_MP4_ID, AVC_SLOT_BYTES, HEVC_MP4_ID, isMkvIsoCopy, mkvAvcSizeProblem, requireIsoClock, needsWideAvcProbe } from "../lib/mkv-iso-clock-qualification";
 import { mp4IvfProblem } from "../lib/mp4-ivf";
 import { needsMkvAacSpecialist } from "../lib/mkv-aac-timing";
 import { qualifyMkvMpeg4Aac } from "../lib/mkv-mpeg4-aac-qualification";
@@ -4047,15 +4047,17 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
       const problem = privateHevcSourceProblem(await inspectMediaSource(file,"mkv"),"MP4");
       if (problem) throw new Error(problem);
     }
+    let wideAvc = false;
     if (profileId === AVC_MP4_ID) {
       const limit = mkvAvcSizeProblem([file]);
       if (limit) throw new Error(limit);
       const { inspectMediaSource } = await import("../lib/media-source-inspection");
       const { mkvAvcMp4SourceProblem } = await import("../lib/media-conversion-plan");
       const inspected = await inspectMediaSource(file, "mkv");
-      const check = privateIsoClock === "avc-wide" ? wideAvcProblem : mkvAvcSizeProblem;
-      const reason = mkvAvcMp4SourceProblem(inspected) ?? check([file], [inspected]);
+      const reason = mkvAvcMp4SourceProblem(inspected) ?? mkvAvcSizeProblem([file], [inspected]);
       if (reason) throw new Error(reason);
+      wideAvc = needsWideAvcProbe(inspected);
+      if (wideAvc && privateIsoClock) throw new Error("High-rate AVC requires the reusable MP4 slot.");
     }
     if (profileId === "mkv-to-mov") {
       const { inspectMediaSource } = await import("../lib/media-source-inspection");
@@ -5157,6 +5159,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
         correctedDirectMkvInputWindow,
         privateMkvMpeg4Aac,
         privateIsoClock,
+        wideAvc,
         lowMemoryVideoCore:
           profileId === "hevc-to-webm",
         singleThreadVideoCore: profileId === "hevc-to-webm-vp9",

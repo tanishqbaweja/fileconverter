@@ -55,12 +55,18 @@ export async function inspectRecovery() {
   const r=JSON.parse(bytes),ref=await wideReference();
   assert.deepEqual(checkWideSource(r,ref),r.wideReference);
   await requireWideSeries(r);
-  assert.ok(r.ownedRuntimeRemoved && r.birthCleanup.allObservedBirthsAbsent && r.windowsHide && r.headless);
   assert.ok(!r.publicEngineReplacement && r.staged.privateOnly && !r.staged.trialPolicySha256);
+  assert.deepEqual(r.served,JSON.parse(await read(series.receipt)).served);
+  return checkRecoveryWindows(r,ref,file,pin,series.receipt,false);
+}
+
+// Replay both the original isolated experiment and production without
+// changing either build's admission, duration, memory or cleanup rules.
+export async function checkRecoveryWindows(r,ref,file,pin,seriesReceipt,packaged) {
+  assert.ok(r.ownedRuntimeRemoved && r.birthCleanup.allObservedBirthsAbsent && r.windowsHide && r.headless);
   assert.ok(r.preLaunch.safeToStart && r.host.safeToStart && r.availableBytes>=24*1024**3);
   assert.ok(r.blank.stable && r.loaded.stable);
   assert.deepEqual([r.pageErrors,r.forbiddenRequests],[[],[]]);
-  assert.deepEqual(r.served,JSON.parse(await read(series.receipt)).served);
   assert.deepEqual([...new Set(r.engineRequests)].sort(),r.served.map(a=>"/"+a.relative).sort());
   assert.equal(r.archive.file,file.replace(".json","-native.json.gz"));
   const archived=await read(r.archive.file);
@@ -102,8 +108,8 @@ export async function inspectRecovery() {
   assert.equal(rows.filter(row=>row.verified).length,r.conversions);
   const passed=rows.length===5 && r.conversions===3 && rows.every(row=>row.peakMiB<=250 && row.cleanupMiB<=96 &&
     row.valid>0 && row.unavailable===0 && row.outcome!=="budget stop") && !r.failures.length;
-  assert.equal(r.status,(passed?"passed":"failed")+"-mkv-avc-probe-wide-recovery");
-  return {receipt:file,receiptSha256:pin,series:series.receipt,passed,publicApproval:false,browser:r.browser.version,
+  assert.equal(r.status,(passed?"passed":"failed")+"-mkv-avc-probe-wide-"+(packaged?"release":"recovery"));
+  return {receipt:file,receiptSha256:pin,series:seriesReceipt,passed,publicApproval:false,browser:r.browser.version,
     inputBytes:5388722601,seconds:318,inputSha256:r.wideReference.source,
     verifiedOutputSha256:r.conversions?r.wideReference.output:null,blankMiB:blank/MiB,
     loadedMiB:idle/MiB,rows,session,failures:r.failures};
