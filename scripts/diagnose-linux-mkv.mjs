@@ -15,7 +15,7 @@ import { promisify } from "node:util";
 import { Worker } from "node:worker_threads";
 import { chromium } from "playwright";
 import { linuxIdentity } from "./lib/linux-chromium-memory.mjs";
-import { readSnapshotRecovery, assertSnapshotMetrics, snapshotRecovery } from "./lib/mkv-current-production-recovery.mjs";
+import { readSnapshotRecovery, assertSnapshotMetrics, snapshotRecovery, snapshotSourcePins } from "./lib/mkv-current-production-recovery.mjs";
 import { loadQualifiedHeaderNativeCache } from "./lib/mkv-header-native-cache.mjs";
 import { linuxRoleWitness, medianObservation } from "./lib/linux-mkv-roles.mjs";
 import { normalizeHeapUsage } from "./lib/cdp-realm-memory.mjs";
@@ -159,11 +159,7 @@ async function pilot() {
     assert.equal(digest, matched ? snapshotRecovery.sha256 : "86192a8052bb871eed9942699bb5299c551bd5948c76c21e40b4dd28df346163");
     const recovery = JSON.parse(recoveryBytes);
     if (matched) {
-      const pins = {};
-      for (const key of Object.keys(recovery.sourcePins).filter(k => /^(workers|lib|app)\//.test(k))) {
-        assert.match(key, /^[\w/-]+\.(?:ts|tsx|css)$/);
-        pins[key] = await sha(path.join(root, key));
-      }
+      const pins = await snapshotSourcePins(recovery, key => sha(path.join(root, key)));
       const { proof } = await loadQualifiedHeaderNativeCache(root);
       readSnapshotRecovery(recoveryBytes, proof, pins);
       report.productionPins = pins;

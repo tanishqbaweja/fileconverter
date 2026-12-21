@@ -139,6 +139,17 @@ export const snapshotRecovery = Object.freeze({
   sha256: "ab2827e7620cb2d264cde5f23b386fa7a2b5e653200dd23314a6e6583265aa80",
 });
 
+export async function snapshotSourcePins(report, hashSource) {
+  const pins = {};
+  for (const key of Object.keys(report.sourcePins)) {
+    if (!/^(workers|lib|app)\//.test(key)) continue;
+    assert.match(key, /^(workers|lib|app)\/(?:[\w-]+\/)*[\w-]+(?:\.worker)?\.(?:ts|tsx|css)$/);
+    pins[key] = await hashSource(key);
+    assert.equal(pins[key], report.sourcePins[key], key);
+  }
+  return pins;
+}
+
 export function readSnapshotRecovery(bytes, tools, pins) {
   const proof = readServedMkvProductionRecovery(bytes, tools, pins, snapshotRecovery);
   const report = JSON.parse(bytes), [arm] = report.arms;

@@ -1,5 +1,21 @@
 # Remaining work audit
 
+2026-12-21 UTC T-03/P-08 — [First CPU setup](evidence/2026-12-21T03-31-38Z-mkv-snapshot-preflight.json)
+stopped before generation. The new source filename rule rejected
+workers/conversion.worker.ts. No media, zero readings or conversion
+credit. Both runtimes removed. Accept only the explicit .worker
+suffix, forbid traversal, and check the digest of every one of the 14
+files. Exact preflight now passed locally; 60 tests, lint and diff
+passed. No change to the browser or budgets.
+
+2026-12-21 UTC A-09/P-08/T-07 — [CPU pair](https://github.com/tanishqbaweja/fileconverter/actions/runs/50721767978)
+and [portable regression](https://github.com/tanishqbaweja/fileconverter/actions/runs/50721947479)
+on 05bc15b3. Independent replay updated to compare fresh first
+saves separately from same-session jobs, both underlying profiles,
+native rollup costs, copy replies vs completed writes and largest
+consecutive renderer rise per matched birth. 59 checks including
+old reports and targeted lint passed. Results still pending.
+
 2026-12-21 UTC P-08/T-03/T-07 — 59/59 tests, scoped ESLint,
 workflow parse and diff checks passed. The five-job proof matched
 the committed worker, app and Wasm source pins and archived tree.

@@ -3,13 +3,25 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import test from "node:test";
-import { assertSnapshotMetrics, readSnapshotRecovery, snapshotRecovery } from "../scripts/lib/mkv-current-production-recovery.mjs";
+import { assertSnapshotMetrics, readSnapshotRecovery, snapshotRecovery, snapshotSourcePins } from "../scripts/lib/mkv-current-production-recovery.mjs";
 import { summarizeProtectedWindow } from "../scripts/lib/mkv-protected-repeat-contract.mjs";
 import { loadQualifiedHeaderNativeCache } from "../scripts/lib/mkv-header-native-cache.mjs";
 
 const sha = data => createHash("sha256").update(data).digest("hex");
 const bytes = await readFile(snapshotRecovery.file);
 const r = JSON.parse(bytes), [a] = r.arms;
+
+test("allow pinned worker suffixes without admitting traversal or changed source files", async () => {
+  const pins = await snapshotSourcePins(r, name => r.sourcePins[name]);
+  assert.equal(Object.keys(pins).length, 14);
+  assert.equal(pins["workers/conversion.worker.ts"], r.sourcePins["workers/conversion.worker.ts"]);
+  await assert.rejects(snapshotSourcePins(r, () => "0".repeat(64)));
+  for (const invalid of ["workers/../other.ts", "workers/file.arbitrary.ts", "lib//config.ts", "app/C:/test.ts"]) {
+    let opened = false;
+    await assert.rejects(snapshotSourcePins({ sourcePins: { [invalid]: "bad" } }, () => { opened = true; }));
+    assert.equal(opened, false);
+  }
+});
 
 test("Windows snapshot reached real delivery, two interruption recoveries, and stayed under both budgets", async () => {
   const { proof } = await loadQualifiedHeaderNativeCache(process.cwd());

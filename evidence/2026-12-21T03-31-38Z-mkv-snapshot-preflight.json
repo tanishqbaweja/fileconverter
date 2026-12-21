@@ -1,0 +1,155 @@
+{
+  "id": 17405430089,
+  "digest": "sha256:a7b2dda37403e42742873f17ded44950a33e2c759986f99bb5cd7de31bd18d95",
+  "head": "05bc15b3d0a0a878f6818922e433994d4a601c23",
+  "report": {
+    "platform": "linux",
+    "browser": "standard headless Google Chrome",
+    "privateResidentOnly": true,
+    "windowsAcceptance": false,
+    "release": false,
+    "privateEngine": true,
+    "syntheticOnly": true,
+    "gpuRequested": false,
+    "samples": 0,
+    "requests": 0,
+    "denied": 0,
+    "missing": 0,
+    "failures": [
+      "AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^[\\w/-]+\\.(?:ts|tsx|css)$/. Input:\n\n'workers/conversion.worker.ts'\n\n    at pilot (file:///home/runner/work/fileconverter/fileconverter/scripts/diagnose-linux-mkv.mjs:164:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async file:///home/runner/work/fileconverter/fileconverter/scripts/diagnose-linux-mkv.mjs:437:7"
+    ],
+    "scale": {
+      "size": "near10gb",
+      "pilot": "evidence/2026-12-21-linux-mkv-pilot.json",
+      "pilotPin": "8cf76bc5410cc05e425c95d6995512c0d75b591f655e96d29103bfcc962a0abd",
+      "file": "evidence/2026-11-16T01-26-25-831Z-mkv-hevc-header-core-scale-near10gb.json",
+      "sha256": "1bbc256752f4bd3806fc1d9ff5a978f0b426b55ef4bf165e07478379212ecf4a",
+      "sourceBytes": 9507509956,
+      "sourceSha256": "d137ddebdac4307f00c80e6887e7ae052fe74d8aecd29e074b23f50c8919a2b1",
+      "outputBytes": 9512261399,
+      "outputSha256": "c63e89c25c3122adbe31f8362c7da3e56c2514bd84105ade918a0ac2e766b3f4",
+      "decodedFrames": 460800,
+      "sameExactNativeBuildRequired": true,
+      "noValidationReplay": true,
+      "repeatsAcceptance": false,
+      "publicAcceptance": false,
+      "loops": 1600,
+      "expectedVideoPackets": 460800,
+      "expectedAudioPackets": 902400,
+      "minimumBytes": 9000000000,
+      "maximumBytes": 10200000000,
+      "requiredDiskBytes": 30064771072
+    },
+    "writer": "snapshot-control",
+    "phases": {},
+    "reference": {
+      "file": "evidence/2026-12-21T00-48-22Z-mkv-writer-pair.json",
+      "hash": "89da822b68ad7d532883ff0a22b2faab291e9ce28395dcf50fb5435c8d8091e7",
+      "head": "93fde998bb3879c5e30f1ac728982cc30917a0f5"
+    },
+    "ownedScratchRemoved": true,
+    "recoveredReads": 0,
+    "sampleErrors": [],
+    "firstBad": null,
+    "lastGood": null,
+    "nativeSha256": "21947b02ead137acb20e602e9448c7c453b2836d1a755aadd5e1c61ecd2eb034",
+    "pilotPassed": false
+  },
+  "job": {
+    "run": 50721767978,
+    "id": 156515427232,
+    "head": "05bc15b3d0a0a878f6818922e433994d4a601c23",
+    "start": "2026-12-21T03:31:40Z",
+    "end": "2026-12-21T03:33:24Z",
+    "status": "completed",
+    "conclusion": "failure",
+    "others": [
+      [
+        "blank-census",
+        "skipped"
+      ]
+    ],
+    "steps": [
+      [
+        "Set up job",
+        "success"
+      ],
+      [
+        "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+        "success"
+      ],
+      [
+        "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+        "success"
+      ],
+      [
+        "Run node scripts/ci-owned-runtime.mjs prepare",
+        "success"
+      ],
+      [
+        "Run node --test tests/linux-chromium-memory.test.mjs",
+        "success"
+      ],
+      [
+        "Check sandboxed Chrome launch and tree visibility before installing dependencies",
+        "success"
+      ],
+      [
+        "Run npm ci",
+        "success"
+      ],
+      [
+        "Require the small headless transfer and release checks",
+        "skipped"
+      ],
+      [
+        "Authenticate the earlier A/B evidence before a same-session test",
+        "skipped"
+      ],
+      [
+        "Verify the file-worker snapshot protocol and independent small recovery",
+        "success"
+      ],
+      [
+        "Build independent validators at the Windows and CPU fixture reference revision",
+        "success"
+      ],
+      [
+        "Run npm run build",
+        "success"
+      ],
+      [
+        "Run the requested production pipeline",
+        "failure"
+      ],
+      [
+        "Compare transferred ownership on the same runner with a fresh browser",
+        "skipped"
+      ],
+      [
+        "Compare file-worker snapshots in a fresh Chrome on this runner",
+        "skipped"
+      ],
+      [
+        "Retain only compressed process measurements for synthetic scale checks",
+        "success"
+      ],
+      [
+        "Remove owned runtime",
+        "success"
+      ],
+      [
+        "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+        "skipped"
+      ],
+      [
+        "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+        "success"
+      ],
+      [
+        "Complete job",
+        "success"
+      ]
+    ]
+  }
+}
