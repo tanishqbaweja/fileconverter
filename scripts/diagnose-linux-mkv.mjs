@@ -13,6 +13,8 @@ import { promisify } from "node:util";
 import { Worker } from "node:worker_threads";
 import { chromium } from "playwright";
 import { linuxIdentity } from "./lib/linux-chromium-memory.mjs";
+import { compareMkvVideoPackets, probeMkvVideoPackets } from "./lib/mkv-streaming-video-fidelity.mjs";
+import { compareMkvSustainedAac, probeMkvSustainedAac } from "./lib/mkv-sustained-aac-fidelity.mjs";
 import { createOwnedRuntimeScratch } from "./lib/owned-runtime-scratch.mjs";
 import { startOwnedProductionTestServer } from "./lib/owned-production-test-server.mjs";
 import { stagePrivateMkvStaticPackage, verifyPrivateMkvStaticAssets } from "./lib/mkv-static-package.mjs";
@@ -49,11 +51,12 @@ const run = async (program, args) => (await promisify(execFile)(program, args, {
 })).stdout.trim();
 
 async function independent(file) {
-  const info = JSON.parse(await run("ffprobe", ["-v", "error", "-count_frames", "-show_entries",
-    "stream=index,codec_name,width,height,sample_rate,channels,nb_read_frames:format=format_name", "-of", "json", file]));
+  const info = JSON.parse(await run("ffprobe", ["-v", "error", "-count_packets", "-count_frames", "-show_entries",
+    "stream=index,codec_name,width,height,sample_rate,channels,nb_read_frames,nb_read_packets:format=format_name", "-of", "json", file]));
   assert.deepEqual(info.streams.map(s => s.codec_name), ["hevc", "aac"]);
   assert.equal(Number(info.streams[0].nb_read_frames), 288);
-  assert.ok(Number(info.streams[1].nb_read_frames) > 500);
+  assert.equal(Number(info.streams[1].nb_read_packets), 564);
+  assert.equal(Number(info.streams[1].nb_read_frames), 563);
   const payloads = [];
   for (const track of ["v", "a"]) {
     const proof = await run("ffmpeg", ["-v", "error", "-nostdin", "-xerror", "-i", file,
@@ -61,7 +64,10 @@ async function independent(file) {
     assert.match(proof, /^SHA256=[0-9a-f]{64}$/);
     payloads.push(proof.slice(7));
   }
-  return { format: info.format.format_name, streams: info.streams, payloads };
+  const pcm = await run("ffmpeg", ["-v", "error", "-nostdin", "-xerror", "-i", file,
+    "-map", "0:a:0", "-c:a", "pcm_s16le", "-f", "hash", "-hash", "sha256", "-"]);
+  assert.match(pcm, /^SHA256=[a-f0-9]{64}$/);
+  return { format: info.format.format_name, streams: info.streams, payloads, pcm: pcm.slice(7) };
 }
 function live() {
   if (error) throw error;
@@ -101,6 +107,14 @@ async function pilot() {
   await copyFile(path.join(root, seed.file), source, 1);
   assert.equal((await lstat(source)).size, seed.bytes);
   assert.equal(await sha(source), seed.sha256);
+  const validatorPath = path.join(process.env.TMPDIR, "validator");
+  assert.equal(await realpath(validatorPath), validatorPath);
+  report.validatorHead = await run("git", ["-C", validatorPath, "rev-parse", "HEAD"]);
+  assert.equal(report.validatorHead, "7e3781e3ca8a9f5cc6ba14e05cc5fd12498bbaa9");
+  for (const binary of ["ffmpeg", "ffprobe"]) {
+    assert.equal(await run("which", [binary]), path.join(validatorPath, binary));
+    report[binary] = (await run(binary, ["-version"])).split("\n")[0];
+  }
   report.input = await independent(source);
   assert.ok(report.input.format.includes("matroska"));
   const staged = await stagePrivateMkvStaticPackage({ root, directory });
@@ -214,6 +228,14 @@ async function pilot() {
       assert.ok(report.output.format.split(",").includes("mp4"));
       assert.deepEqual(report.output.streams, report.input.streams);
       assert.deepEqual(report.output.payloads, report.input.payloads);
+      assert.equal(report.output.pcm, report.input.pcm);
+      const options = { cwd: directory, env };
+      report.audio = await compareMkvSustainedAac(probeMkvSustainedAac(source, options),
+        probeMkvSustainedAac(binding.file, options));
+      assert.deepEqual([report.audio.packets, report.audio.initialSkipSamples], [564, 1024]);
+      report.video = await compareMkvVideoPackets(probeMkvVideoPackets(source, 0, options),
+        probeMkvVideoPackets(binding.file, 0, options), { sourceIndex: 0, outputIndex: 0 });
+      assert.equal(report.video.packets, 288);
       report.outputSha256 = await sha(binding.file);
     } finally { await assertOpfsOutputValidationBackingUnchanged(binding); }
     live();

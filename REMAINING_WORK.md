@@ -1,5 +1,18 @@
 # Remaining work audit
 
+2026-12-21 UTC A-09/T-03/T-04 — [short-scratch pilot 50697999611](https://github.com/tanishqbaweja/fileconverter/actions/runs/50697999611)
+connected to Chrome 158, read the 13-process startup tree, converted
+the 5,945,271 B synthetic MKV into a 5,948,960 B MP4. Video 288 frames
+and both compressed hashes match. Rejected: system FFprobe counted 564
+decoded AAC frames on MKV and 563 on MP4. No memory acceptance. Browser
+output, both scratch directories and server removed. Before another save,
+local 7e3781e3ca counted 564 AAC packets, exactly 1,024 explicitly skipped
+samples on the first packet, 563 decoded frames, 288 video pictures.
+Build the same pinned reference in the CPU runner and additionally compare
+full decoded PCM, all packet timings, payloads, durations and skip metadata.
+10 focused Linux and native validator tests passed; lint and YAML passed.
+The 5 GB/near-10 GB cases stay unlaunched.
+
 2026-12-21 UTC T-03/A-09 — [preflight 50697783557](https://github.com/tanishqbaweja/fileconverter/actions/runs/50697783557)
 caught SIGABRT and Chrome FATAL before a debugging endpoint; no app
 build or media. Removed startup profile. Likely cause: projected 119–120

@@ -28,8 +28,25 @@ jobs:
       - name: Check sandboxed Chrome launch and tree visibility before installing dependencies
         run: node scripts/linux-chromium-startup.mjs
       - run: npm ci
-      - run: sudo apt-get update
-      - run: sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Build independent validators at the Windows and CPU fixture reference revision
+        shell: bash
+        run: |
+          rev=7e3781e3ca8a9f5cc6ba14e05cc5fd12498bbaa9
+          validator="$TMPDIR/validator"
+          mkdir "$validator"
+          cd "$validator"
+          git init -q
+          git fetch -q --depth=1 --no-tags https://github.com/FFmpeg/FFmpeg.git "$rev"
+          test "$(git rev-parse FETCH_HEAD)" = "$rev"
+          git checkout -q --detach "$rev"
+          ./configure --disable-doc --disable-debug --disable-asm --disable-network \
+            --disable-autodetect --disable-optimizations --disable-programs --disable-everything \
+            --enable-ffmpeg --enable-ffprobe --enable-protocol=file,pipe \
+            --enable-demuxer=matroska,mov --enable-muxer=hash,matroska \
+            --enable-parser=hevc,aac --enable-decoder=hevc,aac --enable-encoder=pcm_s16le \
+            --enable-filter=aresample,aformat,anull --extra-cflags=-w
+          make -s -j3 ffmpeg ffprobe
+          echo "$validator" >> "$GITHUB_PATH"
       - run: npm run build
       - run: node scripts/diagnose-linux-mkv.mjs
       - name: Remove owned runtime
