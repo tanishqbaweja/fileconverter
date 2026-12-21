@@ -1,5 +1,16 @@
 # Remaining work audit
 
+2026-12-21 UTC T-03/T-10 — [Post-rejection Linux pilot](https://github.com/tanishqbaweja/fileconverter/actions/runs/50723792102)
+on 06e007da passed. Default same-thread control, not the nested writer
+or another scaling attempt. Google Chrome 158.0.8127.88 headless,
+5,945,271 → 5,948,960 B. 288 video and 564 audio packets matched,
+decoded PCM exact. Output SHA-256 5da24424197c9635e3babdd1cc5fc3f9a125a9ad2e91e410c29766e51d3e8f53.
+3/3 active, +77.887 MiB over blank; cleanup +7.012 MiB. No forbidden
+requests. Output, profile, owned browser, server and scratch removed.
+No release. Reject worker-owned snapshots; the 51.027 MiB renderer
+rise remained without per-write buffer transfers. Next investigate
+a different allocation source before any further large test.
+
 2026-12-21 UTC P-08/P-06/T-03/T-07 — **Reject file-worker snapshots**.
 [Matched results](evidence/2026-12-21T03-36-43Z-mkv-snapshot-pair.html) on a0527833,
 Chrome 158 Linux CPU. Same worker and exact input/output digests,
