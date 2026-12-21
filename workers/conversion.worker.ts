@@ -23,6 +23,7 @@ import { isTimedTextQualification, MKV_SUBRIP_ID, requirePrivateTimedTextSelecti
 import { CORRECTED_DIRECT_MKV_WRITE_BYTES, requireCorrectedDirectMkvBorrowedWrites, requireCorrectedDirectMkvInputWindow, requireCorrectedDirectMkvQualification, requireMkvOutputPipeline } from "../lib/mkv-corrected-direct-qualification";
 import { qualifyVideoFlac } from "../lib/video-flac-qualification";
 import { AVC_MP4_ID, AVC_SLOT_BYTES, HEVC_MP4_ID, isMkvIsoCopy, mkvAvcSizeProblem, requireIsoClock, needsWideAvcProbe } from "../lib/mkv-iso-clock-qualification";
+import { VP9_MP4_ID, requireVp9Mp4, vp9Mp4Problem } from "../lib/webm-vp9-mp4";
 import { mp4IvfProblem } from "../lib/mp4-ivf";
 import { needsMkvAacSpecialist } from "../lib/mkv-aac-timing";
 import { qualifyMkvMpeg4Aac } from "../lib/mkv-mpeg4-aac-qualification";
@@ -4002,7 +4003,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
           typeof Reflect.get(WebAssembly, "promising") !== "function")
         throw new Error("Raw H.264 to WebM requires WebAssembly JSPI. Update your browser before saving.");
     }
-    const isoClock = isMkvIsoCopy(profileId);
+    const isoClock = isMkvIsoCopy(profileId) || profileId === VP9_MP4_ID;
     if (needsMkvAacSpecialist(profileId, file.size) && (typeof WebAssembly !== "object" ||
         typeof Reflect.get(WebAssembly, "Suspending") !== "function" ||
         typeof Reflect.get(WebAssembly, "promising") !== "function"))
@@ -4011,6 +4012,13 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
         typeof Reflect.get(WebAssembly, "promising") !== "function"))
       throw new Error("The MKV timing engine requires WebAssembly JSPI. Update your browser before saving.");
     singleUseWorker = privateMkvMpeg4Aac;
+    if (profileId === VP9_MP4_ID) {
+      requireVp9Mp4(workerScope.location.hostname, message.destination.mode);
+      const { inspectMediaSource } = await import("../lib/media-source-inspection");
+      const reason = vp9Mp4Problem(await inspectMediaSource(file, "webm"));
+      if (reason) throw new Error(reason);
+      singleUseWorker = true;
+    }
     if (profileId === "mp4-to-ivf") {
       const { inspectMediaSource } = await import("../lib/media-source-inspection");
       const problem = mp4IvfProblem(file, await inspectMediaSource(file, "mp4"));
@@ -4974,6 +4982,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
       });
     } else if (
       profileId === AVC_MP4_ID ||
+      profileId === VP9_MP4_ID ||
       profileId === HEVC_MP4_ID ||
       profileId === "mkv-to-mp4" ||
       profileId === "mov-to-mp4" ||

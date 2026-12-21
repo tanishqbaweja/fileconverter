@@ -1,4 +1,5 @@
 "use client";
+import { vp9Mp4Preview, vp9Mp4Problem } from "../../lib/webm-vp9-mp4";
 
 import { PublishedFormatsCatalogue } from "./PublishedFormatsCatalogue";
 import { ConversionError } from "./ConversionError";
@@ -544,6 +545,7 @@ export function ConverterApp() {
   const testMkvPipeline = requestedDirectMkv === CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE || testMkvTransfer;
   const testMkvMpeg4Aac = testDirectoryMode && requestedDirectMkv === "mpeg4-aac";
   const testHevcMov = testDirectoryMode && requestedDirectMkv === "hevc-mov";
+  const testVp9Mp4 = testDirectoryMode && requestedDirectMkv === "vp9-mp4";
   const testHevcMp4 = testDirectoryMode && (requestedDirectMkv === "hevc-mp4" || requestedDirectMkv === "hevc-mp4-packed");
   const testCorrectedDirectMkv = testDirectoryMode && (requestedDirectMkv === "1" || testWindowedDirectMkv || testBorrowedDirectMkv || testMkvPipeline);
   const testCleanupMode =
@@ -593,7 +595,9 @@ export function ConverterApp() {
   }, [batchFiles, inspections, ivfCompatible, mediaBatch]);
   const profiles = useMemo(() => {
     const base = availableProfiles(inputFormat);
-    const available = testHevcMov ? base.map(privateHevcMovPreview) :
+    const available = testVp9Mp4 && inputFormat === "webm" && batchFiles.length === 1 &&
+      inspections?.length === 1 && !vp9Mp4Problem(inspections[0]) ? [...base, vp9Mp4Preview] :
+      testHevcMov ? base.map(privateHevcMovPreview) :
       testHevcMp4 ? base.map(privateHevcMp4Preview) :
       hevcPicker && inputFormat === "mkv" ? withHevcPicker(base, batchFiles, inspections) :
       testMkvMpeg4Aac ? base.map(privateMkvMpeg4Preview) : base;
@@ -606,7 +610,7 @@ export function ConverterApp() {
       !(transportSizeProblem && profile.id === MKV_TRANSPORT_ID) &&
       !(avcSizeProblem && isAvcWebm(profile.id)) &&
       !(hevcSizeProblem && profile.id === MKV_HEVC_ID));
-  }, [availableProfiles, inputFormat, movProblem, hevcSizeProblem, transportSizeProblem, avcSizeProblem, webmCopyProblem, subripTooLarge, testMkvMpeg4Aac, testHevcMov, testHevcMp4, avcMp4Eligible, ivfCompatible, ivfLimit, testMode, hevcPicker, batchFiles, inspections]);
+  }, [availableProfiles, inputFormat, movProblem, hevcSizeProblem, transportSizeProblem, avcSizeProblem, webmCopyProblem, subripTooLarge, testMkvMpeg4Aac, testHevcMov, testHevcMp4, testVp9Mp4, avcMp4Eligible, ivfCompatible, ivfLimit, testMode, hevcPicker, batchFiles, inspections]);
   const requestedProfile = useMemo(() => {
     if (requestedRoute.id === null && inputFormat === "mkv" && mediaBatch && inspections)
       return initialMkvBatchProfile(profiles, inspections, batchFiles);

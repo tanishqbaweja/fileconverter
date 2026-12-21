@@ -20,6 +20,7 @@ import { requiresPersistentVorbisInput } from "../lib/audio-input-policy";
 import { createMediaTimelineObserver } from "../lib/media-progress";
 import { CORRECTED_DIRECT_MKV_CORE, CORRECTED_DIRECT_MKV_PROFILE, CORRECTED_DIRECT_MKV_WRITE_BYTES } from "../lib/mkv-corrected-direct-qualification";
 import { VIDEO_FLAC_BASE, isVideoFlac } from "../lib/video-flac-qualification";
+import { VP9_MP4_BASE, VP9_MP4_ID } from "../lib/webm-vp9-mp4";
 import { AVC_MP4_BASE, AVC_MP4_ID, AVC_WIDE_BASE, HEVC_MP4_BASE, HEVC_MP4_ID, HEVC_MOV_BASE, ISO_CLOCK_BASE, isMkvIsoCopy, type PrivateIsoClock } from "../lib/mkv-iso-clock-qualification";
 import { MKV_MPEG4_AAC_BASE, MKV_MPEG4_AAC_PROFILE } from "../lib/mkv-mpeg4-aac-qualification";
 import { releaseMkvInputReader } from "./mkv-input-reader-lifecycle";
@@ -206,12 +207,15 @@ export async function runMediaRemux({
       metrics.mkvOutputTransfer.avcSlot?.capacityBytes !== MAX_AVIO_CHUNK ||
       writable.maximumWriteBytes !== MAX_AVIO_CHUNK || writable.requiresOwnedWriteBuffer || writable.additionalWorkerCount))
     throw new Error("MP4 stream copy requires its own 256 KiB output slot.");
-  const isoClock = isMkvIsoCopy(profileId);
+  const vp9Mp4 = profileId === VP9_MP4_ID;
+  const isoClock = isMkvIsoCopy(profileId) || vp9Mp4;
+  if (vp9Mp4 && (privateIsoClock || writable.maximumWriteBytes !== MAX_AVIO_CHUNK || writable.additionalWorkerCount))
+    throw new Error("WebM MP4 requires the bounded asynchronous writer.");
   const avcWebmInput = isAvcWebm(profileId);
   if (hevcMov && (profileId !== "mkv-to-mov" || !metrics.mkvOutputTransfer?.pipeline ||
       writable.maximumWriteBytes !== CORRECTED_DIRECT_MKV_WRITE_BYTES || writable.requiresOwnedWriteBuffer))
     throw new Error("HEVC MOV requires the direct single-slot writer.");
-  if (isoClock && (remuxProfile !== (profileId === AVC_MP4_ID || hevcMp4 ? 1 : profileId === "mkv-to-mov" ? 26 : 25) ||
+  if (isoClock && (remuxProfile !== (profileId === AVC_MP4_ID || hevcMp4 || vp9Mp4 ? 1 : profileId === "mkv-to-mov" ? 26 : 25) ||
       writable.writeSync || correctedDirectMkv || correctedDirectMkvInputWindow || privateMkvMpeg4Aac ||
       webCodecsVp9Core || vpxDecoderCore || mpeg2SplitCore || aiffSpecialistCore || singleThreadVideoCore || lowMemoryVideoCore))
     throw new Error("The ISO timing engine requires a matching asynchronous MKV job.");
@@ -839,6 +843,7 @@ export async function runMediaRemux({
   const avcClock = avcWebm ? await (await import("../lib/elementary-video-inspection")).avcEncoderClock(file) : null;
   assertActive();
   const moduleUrl =
+    vp9Mp4 ? VP9_MP4_BASE + ".mjs" :
     smallCore ? MKV_AAC_BASE + ".mjs" :
     avcWebm ? avcWebm + ".mjs" :
     hevcMov ? HEVC_MOV_BASE + ".mjs" :
@@ -867,6 +872,7 @@ export async function runMediaRemux({
         ? VP9_MODULE_URL
         : REMUX_MODULE_URL;
   const wasmUrl =
+    vp9Mp4 ? VP9_MP4_BASE + ".wasm" :
     smallCore ? MKV_AAC_BASE + ".wasm" :
     avcWebm ? avcWebm + ".wasm" :
     hevcMov ? HEVC_MOV_BASE + ".wasm" :

@@ -48,6 +48,38 @@ static int opus_clock(AVPacket *pkt, const AVStream *src, int first,
   return 0;
 }
 
+// VP9 in MP4: one visible picture, possibly preceded by non-displayed
+// reference frames in the same indexed superframe. No payload repacking.
+static int vp9_sample(const uint8_t *data, unsigned size, int key) {
+  const unsigned marker = data[size - 1];
+  unsigned frames = 1, width = 0, limit = size;
+  if ((marker & 0xe0) == 0xc0) {
+    frames = (marker & 7) + 1;
+    width = ((marker >> 3) & 3) + 1;
+    const unsigned index_size = 2 + frames * width;
+    if (size <= index_size || data[size - index_size] != marker) return 0;
+    limit -= index_size;
+  }
+  unsigned offset = 0;
+  for (unsigned i = 0; i < frames; ++i) {
+    unsigned bytes = size;
+    if (width) {
+      bytes = 0;
+      for (unsigned j = 0; j < width; ++j)
+        bytes |= (unsigned)data[limit + 1 + i * width + j] << (8 * j);
+    }
+    if (!bytes || bytes > limit - offset) return 0;
+    const uint8_t *frame = data + offset;
+    const int visible = i + 1 == frames;
+    if ((frame[0] & 0xfa) != (visible ? 0x82 : 0x80)) return 0;
+    const int intra = !(frame[0] & 4);
+    if (intra != (key && i == 0)) return 0;
+    if (intra && (bytes < 4 || AV_RB24(frame + 1) != 0x498342)) return 0;
+    offset += bytes;
+  }
+  return offset == limit;
+}
+
 EMSCRIPTEN_KEEPALIVE
 int within_remux(int profile, int audio_bit_rate, int audio_sample_rate,
                  int audio_channels, int audio_codec, int audio_compression,
@@ -149,11 +181,9 @@ int within_remux(int profile, int audio_bit_rate, int audio_sample_rate,
     if (i == video) {
       // Profile 0, one displayed VP9 picture per sample. Do not change
       // superframe boundaries or silently substitute another pixel format.
-      if ((pkt->data[0] & 0xfa) != 0x82 || pkt->pts <= previous_video ||
+      if (!vp9_sample(pkt->data,pkt->size,!!(pkt->flags & AV_PKT_FLAG_KEY)) || pkt->pts <= previous_video ||
           (!count[i] && (pkt->pts != 0 || !(pkt->flags & AV_PKT_FLAG_KEY))) ||
           (pkt->side_data_elems && av_packet_get_side_data(pkt, AV_PKT_DATA_NEW_EXTRADATA, NULL)))
-        goto unsupported;
-      if ((pkt->flags & AV_PKT_FLAG_KEY) && (pkt->size < 4 || AV_RB24(pkt->data + 1) != 0x498342))
         goto unsupported;
       previous_video = pkt->pts;
       media_us = av_rescale_q(pkt->pts,src->time_base,AV_TIME_BASE_Q);

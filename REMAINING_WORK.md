@@ -1,5 +1,26 @@
 # Remaining work audit
 
+2026-12-21 UTC M-04 — [first control](evidence/2026-12-21T18-40-40-140Z-webm-vp9-mp4.json)
+failed safely at 27,665 output bytes, +110.398 MiB active. Real file
+contains three VP9 superframes starting at 458, 875 and 1,292 ms;
+first header 0x84 is invisible, second 0x86 displayed. Add bounded
+index checks (1–8 sizes, no zero/overflow/trailing data), not a
+relaxation of profile or clock checks. Original trial output discarded.
+
+2026-12-21 UTC M-04 — private VP9/Opus test directory profile.
+Worker re-inspects WebM and restricts to a loopback handle. Production
+build, TypeScript, scoped lint and 71 checks passed. Run the genuine
+browser control on 95,150-byte webm-source.webm, compare complete
+packet hashes and clocks, decoded 48 frames and mono PCM. Keep the
+2.000 s audio condition and startup/end trim requirements.
+
+2026-12-21 UTC M-04 — [two CPU builds](https://github.com/tanishqbaweja/fileconverter/actions/runs/50869959889)
+at de7d8638 passed. [Build evidence](evidence/2026-12-21-webm-vp9-mp4-build.json):
+downloaded both authenticated archives; all five files identical,
+630,494-byte Wasm 0dd7a8d0…, 512 fixed pages, JSPI, exact component
+list. No release. Next compare actual WebM/MP4 packets and PCM in
+the loopback-only Chrome directory flow.
+
 2026-12-21 UTC M-04 — private WebM VP9/Opus → seekable MP4:
 fixed 32 MiB JSPI engine, 256 KiB AVIO, FFmpeg Opus duration parser,
 one preallocated 65,536-entry index per selected track and no

@@ -1,4 +1,5 @@
 import { isAvcWebm } from "./avc-webm.ts";
+import { VP9_MP4_ID, vp9Mp4Problem } from "./webm-vp9-mp4.ts";
 import { isVideoFlac } from "./video-flac-qualification.ts";
 import { AVC_MP4_ID, HEVC_MP4_ID, isMkvIsoCopy, isPrivateHevcMov, mkvAvcSizeProblem } from "./mkv-iso-clock-qualification.ts";
 import { MAX_M4A_EDIT_TRACKS, mkvAacTiming } from "./mkv-aac-timing.ts";
@@ -299,6 +300,8 @@ function containerCodecCompatible(
 ): boolean {
   const codec = normalizedCodec(stream.codec);
   if (profile.output === "mkv") return mkvCompatible(stream);
+  if (profile.id === VP9_MP4_ID)
+    return stream.mediaType === "video" ? codec === "VP9" : stream.mediaType === "audio" && codec === "Opus";
   if (stream.mediaType === "subtitle") return false;
   if (profile.id === "mkv-to-mov" || profile.id === AVC_MP4_ID || profile.id === HEVC_MP4_ID)
     return stream.mediaType === "video" ? codec === (isPrivateHevcMov(profile) || profile.id === HEVC_MP4_ID ? "HEVC" : "H.264") : codec === "AAC";
@@ -980,6 +983,10 @@ export function planMediaConversion(
         ? stream.detail
         : `Stream ${stream.streamIndex + 1} (${stream.codec}) is incompatible with this fixed profile.`,
     );
+  if (profile.id === VP9_MP4_ID) {
+    const reason = vp9Mp4Problem(inspection);
+    if (reason) blockingReasons.push(reason);
+  }
   if (profile.id === AVC_MP4_ID) {
     const reason = mkvAvcMp4SourceProblem(inspection);
     if (reason) blockingReasons.push(reason);
