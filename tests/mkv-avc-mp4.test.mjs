@@ -21,7 +21,9 @@ test("ordinary selector picked MP4 for H.264 and refused the unchanged full HEVC
   assert.ok(r.publicOptionIds.includes(AVC_MP4_ID) && !r.originalOptions.includes(AVC_MP4_ID));
   assert.equal(r.fullDefault, "");
   assert.deepEqual(r.originalBefore, r.originalAfter);
-  assert.equal(r.avcWorkerRefusal.message, mkvAvcSizeProblem([{ size: r.originalBefore.bytes }]));
+  // The previous release refused this HEVC original by size. The new
+  // release checks the codec; never change the older browser receipt.
+  assert.match(r.avcWorkerRefusal.message,/163,327,853 bytes/);
   assert.equal(r.avcWorkerRefusal.metrics.outputBytes, 0);
   assert.ok(r.ownedRuntimeRemoved && r.birthCleanup.allObservedBirthsAbsent && !r.conversions);
 });
@@ -52,7 +54,7 @@ test("all H.264 timing cases use the byte-identical MP4 engine and preserve AAC 
 test("static release and private 3+1 plus both interruption recoveries reproduce from full process samples", async () => {
   const a = await checkedSeries(privateRefs, false), b = await checkedSeries(refs, true);
   assert.deepEqual(a.source, b.source);
-  assert.equal(a.source.bytes, AVC_MP4_LIMIT);
+  assert.equal(a.source.bytes, 163327853);
   assert.equal(b.incrementalPrivateMiB, 155.6484375);
   for (const [ext, contents] of Object.entries(render(b)))
     assert.equal((await read("evidence/" + stem + "." + ext)).toString(), contents);
@@ -89,10 +91,15 @@ test("the new profile never enables the held HEVC writer, staged flow or unknown
   assert.equal(route.id, AVC_MP4_ID);
   assert.deepEqual(others, []);
   assert.equal(route.maxTestedBytes, AVC_MP4_LIMIT);
-  assert.equal(AVC_MP4_LIMIT, 163327853);
+  assert.equal(AVC_MP4_LIMIT, 5420421371);
   assert.equal(mkvAvcSizeProblem([{ size: AVC_MP4_LIMIT }]), null);
   for (const size of [AVC_MP4_LIMIT + 1, 0, -1, Infinity, NaN, 1.5])
-    assert.match(mkvAvcSizeProblem([{ size: 1024 }, { size }]), /^File 2:.*163,327,853/);
+    assert.match(mkvAvcSizeProblem([{ size: 1024 }, { size }]), /^File 2:.*5,420,421,371.*250 MiB/);
+  const opening = {streams:[{mediaType:"video",codec:"H.264",avcStartup:{blocks:3,payloadBytes:2122945}}]};
+  assert.equal(mkvAvcSizeProblem([{size:163327853}],[opening]),null);
+  for (const size of [163327854,5388722601,AVC_MP4_LIMIT])
+    assert.match(mkvAvcSizeProblem([{size:1000},{size}],[null,opening]),/^File 2:.*2 MiB timing window/);
+  assert.match(mkvAvcSizeProblem([{size:10055276357}]), /250 MiB/);
   assert.ok(conversionProfiles.find(p => p.id === "mkv-to-mp4").publicationHold);
   assert.equal(requireIsoClock(undefined, "localhost", route.id, "handle"), false);
   assert.equal(requireIsoClock(undefined, "example.org", route.id, "handle"), false);

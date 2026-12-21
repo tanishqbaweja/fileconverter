@@ -8,6 +8,10 @@ import { avcProbeSource } from "../scripts/lib/mkv-avc-mp4-build.mjs";
 import test from "node:test";
 import { inspectScaleIndex, nearTenPreflight, trialPolicy } from "../scripts/lib/mkv-avc-scale.mjs";
 import { AVC_MP4_LIMIT, mkvAvcSizeProblem } from "../lib/mkv-iso-clock-qualification.ts";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
+
+const trialSource = () => readArchivedGitSource("74ed93fa37b28eba09819b8b9ef643ef5d9a0b1d",
+  "lib/mkv-iso-clock-qualification.ts").toString();
 
 const read = name => readFile(new URL("../" + name, import.meta.url), "utf8");
 const sha = text => createHash("sha256").update(text).digest("hex");
@@ -115,19 +119,21 @@ test("both high-rate AVC packages match, only the private wrapper and Wasm diffe
   }
 });
 
-test("scaled AVC trial is one exact exception in a separate build; no public threshold change", async () => {
-  const source = await readFile(new URL("../lib/mkv-iso-clock-qualification.ts", import.meta.url), "utf8");
+test("older exact-size exceptions cannot be applied to the production range", async () => {
+  const source = trialSource();
   const trial = trialPolicy(source, 5350000000);
   assert.equal(trial.replace("(f.size > AVC_MP4_LIMIT && f.size !== 5350000000)", "f.size > AVC_MP4_LIMIT"), source);
-  assert.equal(AVC_MP4_LIMIT, 163327853);
-  assert.ok(mkvAvcSizeProblem([{ size: 5350000000 }]));
+  const current = await read("lib/mkv-iso-clock-qualification.ts");
+  assert.throws(()=>trialPolicy(current,5350000000));
+  assert.equal(AVC_MP4_LIMIT, 5420421371);
+  assert.equal(mkvAvcSizeProblem([{ size: 5350000000 }]),null);
   for (const bytes of [NaN, 5350000000.1, 2958573265, 5349999999, 5550000000])
     assert.throws(() => trialPolicy(source, bytes));
   assert.throws(() => trialPolicy(source + source, 5350000000));
 });
 
 test("near-10 GB trial needs independent disk quota and cannot widen other trial sizes", async () => {
-  const source = await read("lib/mkv-iso-clock-qualification.ts");
+  const source = trialSource();
   const size = 10055000000, quota = 10*1024**3;
   assert.ok(nearTenPreflight({usage:0,quota},size).minimum>size);
   for (const estimate of [{quota},{usage:0},{usage:1,quota},{usage:0,quota:size}])

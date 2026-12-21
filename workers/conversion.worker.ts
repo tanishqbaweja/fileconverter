@@ -4037,7 +4037,8 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
       if (limit) throw new Error(limit);
       const { inspectMediaSource } = await import("../lib/media-source-inspection");
       const { mkvAvcMp4SourceProblem } = await import("../lib/media-conversion-plan");
-      const reason = mkvAvcMp4SourceProblem(await inspectMediaSource(file, "mkv"));
+      const inspected = await inspectMediaSource(file, "mkv");
+      const reason = mkvAvcMp4SourceProblem(inspected) ?? mkvAvcSizeProblem([file], [inspected]);
       if (reason) throw new Error(reason);
     }
     if (profileId === "mkv-to-mov") {

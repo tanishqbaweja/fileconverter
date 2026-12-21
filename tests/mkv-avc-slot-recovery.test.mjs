@@ -3,11 +3,37 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { armLateWrite, checkLateStop, rejectLateWrite, slotContent } from "../scripts/lib/mkv-avc-slot-recovery.mjs";
 import { readFile } from "node:fs/promises";
-import { renderScale, scaleProof, slotJobFacts } from "../scripts/report-mkv-avc-scale.mjs";
+import { checkReleasePicker, releaseStress, renderScale, scaleProof, slotJobFacts } from "../scripts/report-mkv-avc-scale.mjs";
 
 const origin = "http://127.0.0.1:4893";
 const threshold = 2 ** 32;
 const pageUrl = origin+"/?test=1&directory=1";
+
+test("the range needs actual production stress, not just the private 5.42 GB exception or the public picker", async()=>{
+  const picker = await checkReleasePicker();
+  assert.equal(picker.compatibleDefault,"mkv-to-mp4-avc");
+  await assert.rejects(releaseStress("evidence/2026-12-21T12-11-01-710Z-mkv-avc-mp4.json","b6e2bcb778dcbc8e0bd1d4ef0e6fcc9bf4aae5029e9e3f80d156c14f2fda23f5"),/proof\.production/);
+});
+
+test("normal production range validates all three saves, both interruptions and the entire session",async()=>{
+  const base = "evidence/2026-12-21T12-57-38-565Z-mkv-avc-mp4";
+  const pin = "3417f4a51802b8ca7f5081c618398629ad80fd29a583758c3ea406dba1551eff";
+  const proof = await scaleProof(base+".json",pin);
+  assert.ok(proof.passed && proof.publicAcceptance && proof.production);
+  assert.equal(proof.session.peak.incrementMiB,348.94921875);
+  assert.equal(proof.session.peak.activeRound,null);
+  assert.equal(proof.session.sampleCount,13609);
+  assert.equal(proof.session.missing,0);
+  assert.equal(proof.rows.reduce((n,j)=>n+j.valid,0),8605);
+  const stress = await releaseStress(base+".json",pin);
+  assert.equal(stress.incrementalPrivateMiB,177.1640625);
+  assert.equal(stress.source.bytes,5420421371);
+  assert.ok(stress.runs.every(j=>j.sha256===slotContent.output && j.outputBytes===5420812642 && j.storageAfter===0));
+  assert.deepEqual(stress.additional.map(j=>j.acknowledgedBytes),[4301230315,4295080088]);
+  assert.deepEqual(JSON.parse(await readFile(new URL("../evidence/2026-12-21T12-57-38-565Z-mkv-to-mp4-avc-stress.json",import.meta.url))),stress);
+  for(const [ext,data] of Object.entries(renderScale(proof)))
+    assert.equal(await readFile(new URL("../"+base+"-scale."+ext,import.meta.url),"utf8"),data);
+});
 
 test("a clean 5.42 GB browser session recovered twice and closed all five writers",async()=>{
   const base = "evidence/2026-12-21T12-11-01-710Z-mkv-avc-mp4";

@@ -301,7 +301,11 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
       assert.deepEqual(report.slotRecovery,slotContent);
       await checkSlotReference(report);
     }
-    assert.ok(report.inputs[0].slotControl && report.staged.directReleaseAssets && report.staged.privateOnly);
+    assert.ok(report.inputs[0].slotControl && report.staged.directReleaseAssets);
+    if (report.releaseAdmission) {
+      assert.ok(report.serverLaunch.arguments.includes("dist/server/wrangler.json"));
+      assert.ok(!report.staged.privateOnly && !report.staged.trialPolicySha256);
+    } else assert.ok(report.staged.privateOnly);
     await capture("loaded");
   }
   report.jobs = [];
@@ -345,8 +349,15 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
     job.selection = await selectOwnedLocalBrowserFile(page, source, runtime.directory, offline?.picker);
     if (action === "offline") await offline.checkPhase(extension + " selected");
     await page.getByTestId("media-inspection-status").getByText(/These stream facts came from bounded local header reads/).waitFor({ state: "attached" });
-    await page.getByTestId("format-select").selectOption(job.id);
+    if (report.releaseAdmission && index===0) {
+      await page.waitForFunction(id => document.querySelector('[data-testid="format-select"]')?.value===id,job.id);
+      job.automatic = true;
+    } else await page.getByTestId("format-select").selectOption(job.id);
     assert.equal(await page.getByTestId("format-select").inputValue(), job.id);
+    if (report.releaseAdmission) {
+      job.disclosure = await page.getByTestId("mkv-avc-large-copy").innerText();
+      assert.match(job.disclosure,/without re-encoding.*background services/is);
+    }
     job.plan = await page.getByTestId("media-conversion-plan").innerText();
     assert.match(job.plan, /copy.*AAC/is);
     const button = page.getByTestId("convert-button");

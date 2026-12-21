@@ -4,6 +4,18 @@ Updated 2026-12-21 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## H.264 MKV → MP4 · 5.42 GB public production range passed
+
+[Graph](evidence/2026-12-21T12-57-38-565Z-mkv-avc-mp4-scale.html) · [public evidence](evidence/2026-12-21T12-57-38-565Z-mkv-to-mp4-avc-stress.json)
+· [picker](evidence/2026-12-21T12-55-05-693Z-mkv-publication-ui.json). No exact-size exception.
+5,420,421,371 B per file, excluding high-rate openings detected above
+the previous limit. Three identical saves, cancel and write rejection
+after 4 GiB, automatic cleanup. +177.164 MiB worst active, +348.949
+MiB between jobs. No HEVC, 10 GB, native dialog or transcoding claim.
+The unchanged 10 GB run must not be retried. For another memory
+experiment require a concrete change to the writer or the browser.
+Replay `node --test tests/mkv-avc-slot-recovery.test.mjs`.
+
 ## 10.055 GB H.264 trial · stopped at the 250 MiB limit
 
 [Graph and failure](evidence/2026-12-21T12-36-57-240Z-mkv-avc-mp4-scale.html) · [raw receipt](evidence/2026-12-21T12-36-57-240Z-mkv-avc-mp4.json).
@@ -13,8 +25,7 @@ Same settings as 5.42 GB, longer input. First conversion crossed
 8,170,373,801 B discarded and all scratch removed. No missing
 readings. Do not rerun unchanged, time jobs around Chrome, omit a
 process, or raise the limit. Replay `tests/mkv-avc-slot-scale.test.mjs`.
-For the 5.42 GB result, qualify actual production admission and
-disclosures before changing the published limit. The 10 GB, HEVC and
+The smaller production range subsequently passed. The 10 GB, HEVC and
 high-rate failures stand separately.
 
 ## 5.42 GB clean browser and both late recoveries passed
@@ -26,8 +37,7 @@ matched the earlier decoded MP4. No leftover data. All five workers
 exited, 9,129 active samples, +168.047 MiB peak, all 28 process births
 absent at cleanup. Separate +337.934 MiB whole-session peak between
 jobs. Earlier failed receipt below stands. Replay with
-`node --test tests/mkv-avc-slot-recovery.test.mjs`. Keep the public
-limit until qualification with the actual release admission policy.
+`node --test tests/mkv-avc-slot-recovery.test.mjs`.
 The larger test is recorded above.
 
 ## H.264 MKV → MP4 · three 5.42 GB saves; size increase on hold

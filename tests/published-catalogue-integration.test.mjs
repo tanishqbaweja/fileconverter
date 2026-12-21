@@ -163,8 +163,8 @@ test("all 405 cards retain registry order and content except the four MKV input 
   const expected = articleHtml(renderToStaticMarkup(createElement(Reference)));
   const limitedIndex = published.findIndex(p => p.id === "mkv-to-hevc");
   const avcIndex = published.findIndex(p => p.id === "mkv-to-mp4-avc");
-  assert.match(expected[avcIndex], /tested to 156 MiB/);
-  expected[avcIndex] = expected[avcIndex].replace("tested to 156 MiB", "input limit 156 MiB");
+  assert.match(expected[avcIndex], /tested to 5\.0 GiB/);
+  expected[avcIndex] = expected[avcIndex].replace("tested to 5.0 GiB", "input limit 5.0 GiB");
   assert.ok(limitedIndex >= 0);
   assert.match(expected[limitedIndex], /tested to 142 MiB/);
   expected[limitedIndex] = expected[limitedIndex].replace("tested to 142 MiB", "input limit 142 MiB");

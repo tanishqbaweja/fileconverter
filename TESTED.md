@@ -1,5 +1,25 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **Public H.264/AAC MKV → MP4 · 5,420,421,371-byte cap.**
+[Normal picker](evidence/2026-12-21T12-55-05-693Z-mkv-publication-ui.json) · [graph](evidence/2026-12-21T12-57-38-565Z-mkv-avc-mp4-scale.html) ·
+[JSON](evidence/2026-12-21T12-57-38-565Z-mkv-avc-mp4-scale.json) · [CSV](evidence/2026-12-21T12-57-38-565Z-mkv-avc-mp4-scale.csv) ·
+[receipt](evidence/2026-12-21T12-57-38-565Z-mkv-avc-mp4.json) · [public record](evidence/2026-12-21T12-57-38-565Z-mkv-to-mp4-avc-stress.json).
+Headless production Chrome 159.0.8154.110. Automatic default, large-file
+notice, no exact-size exception. Test-only destination picker adapter.
+All three 5,420,812,642-byte MP4s matched the independently decoded
+control, including AAC edits and 459 index entries per track beyond
+4 GiB. Engine 114.156 / 68.388 / 95.311 s. Cancel at 4,301,230,315 B
+and failed write at 4,295,080,088 B; both partials discarded.
+8,605 active readings, +177.164 MiB peak. Cleanup at most +65.277 MiB
+above loaded. 13,609 total readings, zero missing. +348.949 MiB
+between jobs, model service 282.406 MiB. All 47 process identities
+gone, five writers retired, storage zero after each job. Scratch
+removed, original size and SHA-256 unchanged. 446 focused checks,
+build, TypeScript, affected lint and 405-profile audit passed.
+Fixed a test regex unsupported by the TS target and a missing Wasm
+audit entry after independently verifying the 512-page fixed memory
+declaration and binary SHA. All 23 staged modules passed. No Docker.
+
 2026-12-21 UTC **10.055 GB AVC MKV → MP4 · failed in first conversion.**
 [Graph](evidence/2026-12-21T12-36-57-240Z-mkv-avc-mp4-scale.html) · [JSON](evidence/2026-12-21T12-36-57-240Z-mkv-avc-mp4-scale.json) ·
 [CSV](evidence/2026-12-21T12-36-57-240Z-mkv-avc-mp4-scale.csv) · [original](evidence/2026-12-21T12-36-57-240Z-mkv-avc-mp4.json).

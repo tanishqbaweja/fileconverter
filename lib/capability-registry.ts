@@ -4410,7 +4410,10 @@ export const conversionProfiles: readonly ConversionProfile[] = (
         "Subtitles, attachments and chapters are excluded. Compatible language tags are copied; unsupported container metadata may be omitted.",
         "Writes fragmented MP4 directly to the selected destination. Players must support fragments and track edit lists for synchronized playback.",
       ],
-      fidelityLimitations: [mkvIsoTimingLimit],
+      fidelityLimitations: [
+        mkvIsoTimingLimit,
+        "Large files with detected opening H.264 blocks that fill the timing window are excluded. Long saves can exceed the tested memory budget when Chrome starts background services.",
+      ],
       maxTestedBytes: AVC_MP4_LIMIT,
       automatedTestStatus: "passed",
       public: true,

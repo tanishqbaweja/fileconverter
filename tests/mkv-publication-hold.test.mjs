@@ -180,10 +180,10 @@ test("active evidence withholds general MP4 but adds the independent AVC writer,
   assert.equal(hash, "6cdd7706c23cac128b4cee5870c3ab7b156a0c87cba176f11e1ca479ee62ec31");
   const extraction = { report: mobile, reportSha256: hash, runs: 3, sourceBytes: 173294378, incrementalPrivateMiB: 186.52734375 };
   profiles.push({ profileId: "3gp-to-m4v", maxTestedBytes: 173294378, repeatableEvidence: extraction, maximumSizeEvidence: extraction });
-  const avcName = "2026-12-21T11-35-50-987Z-mkv-to-mp4-avc-stress.json";
+  const avcName = "2026-12-21T12-57-38-565Z-mkv-to-mp4-avc-stress.json";
   const avcHash = sha(await readFile("evidence/" + avcName));
-  assert.equal(avcHash, "f0a67d59fc49c966c2aa1d43f400aace8b3cca8bf9c1ea755a4bec7facfbd02f");
-  const avcMp4 = { report: avcName, reportSha256: avcHash, runs: 3, sourceBytes: 163327853, incrementalPrivateMiB: 141.375 };
+  assert.equal(avcHash, "7919d93d5e7bbb372f716d738e2945f60c52b060b5f77e75946f0a1cbefdf19c");
+  const avcMp4 = { report: avcName, reportSha256: avcHash, runs: 3, sourceBytes: 5420421371, incrementalPrivateMiB: 177.1640625 };
   profiles.push({ profileId: "mkv-to-mp4-avc", maxTestedBytes: avcMp4.sourceBytes, repeatableEvidence: avcMp4, maximumSizeEvidence: avcMp4 });
   profiles.sort((a,b) => a.profileId.localeCompare(b.profileId));
   assert.deepEqual(current, { ...before, profiles });

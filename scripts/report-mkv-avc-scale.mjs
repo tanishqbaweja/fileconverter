@@ -8,7 +8,8 @@ import { trialPolicy, slotSeed, checkSlotStart, nearTenName, nearTenSeconds, nea
 import { readArchivedGitSource } from "../tests/helpers/archived-git-source.mjs";
 import { summarizeProtectedWindow } from "./lib/mkv-protected-repeat-contract.mjs";
 import { reconcileChromiumBirths } from "./lib/reconcile-chromium-births.mjs";
-import { checkLateStop, checkSlotReference, slotContent } from "./lib/mkv-avc-slot-recovery.mjs";
+import { checkLateStop, checkSlotReference, slotContent, releaseAdmission } from "./lib/mkv-avc-slot-recovery.mjs";
+import { formula } from "./lib/public-stress-measurements.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = name => readFile(new URL(name, root));
@@ -128,7 +129,8 @@ async function compareSlotScale(r,rows) {
   assert.deepEqual(atLimit.staged.build,r.staged.build);
   assert.deepEqual(atLimit.browser,r.browser);
   for (const [name,hash] of Object.entries(atLimit.sourcePins)) {
-    if (/^(app|lib|workers|public)\//.test(name)) assert.equal(r.sourcePins[name],hash,name);
+    if (/^(app|lib|workers|public)\//.test(name))
+      assert.equal(r.sourcePins[name],r.releaseAdmission?.changes[name] ?? hash,name);
   }
   const point = (bytes,saves) => {
     assert.ok(saves.length > 0);
@@ -222,7 +224,7 @@ function checkCompleted(r, job) {
   for (const key of ["maxReadChunkBytes","maxWriteChunkBytes","peakQueuedBytes"]) assert.ok(m[key] > 0 && m[key] <= 262144);
   const lifecycle = m.mkvInputLifecycle;
   assert.ok(lifecycle.opened && lifecycle.opened === lifecycle.released && !lifecycle.releaseFailures);
-  if (["slot5gb","slot5gb-recovery","slot10gb"].includes(r.probeTrial)) {
+  if (["slot5gb","slot5gb-recovery","slot10gb","release5gb"].includes(r.probeTrial)) {
     const transfer = m.mkvOutputTransfer;
     assert.deepEqual(transfer.avcSlot, {capacityBytes:262144, allocations:1, released:true});
     assert.ok(!transfer.slotWorker && !transfer.borrowedBytes && transfer.pipeline.readsDuringWrite > 0);
@@ -280,6 +282,29 @@ async function replayCleanup(r, samples, file, pin) {
 
 const actions = ["fresh","cancel","save","reject","save"];
 
+export async function checkReleasePicker() {
+  const raw = await read(releaseAdmission.picker);
+  assert.equal(sha(raw),releaseAdmission.pickerHash);
+  const p = JSON.parse(raw);
+  assert.equal(p.status,"passed-headless-selector-only-not-conversion-acceptance");
+  assert.ok(p.publicWorkerReady && p.headless && p.windowsHide && p.ownedRuntimeRemoved &&
+    p.birthCleanup.allObservedBirthsAbsent && !p.publicEngineReplacement && !p.conversions);
+  assert.deepEqual([p.failures,p.pageErrors,p.forbiddenRequests],[[],[],[]]);
+  assert.equal(p.compatibleDefault,"mkv-to-mp4-avc");
+  assert.match(p.avcCatalogue,/input limit 5\.0 GiB/);
+  assert.match(p.avcPlan,/copy.*H\.264.*copy.*AAC.*edit list/is);
+  assert.deepEqual(p.originalBefore,p.originalAfter);
+  assert.equal(p.originalBefore.sha256,"31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34");
+  assert.equal(p.originalBefore.bytes,2958573265);
+  assert.ok(!p.originalOptions.includes(p.compatibleDefault) && !p.originalOptions.includes("mkv-to-mp4"));
+  assert.match(p.avcWorkerRefusal.message,/requires H\.264 video.*HEVC is not supported/);
+  for (const k of ["inputBytes","outputBytes","peakWasmMemoryBytes","peakPendingOperations"])
+    assert.equal(p.avcWorkerRefusal.metrics[k],0);
+  for (const name of ["app/converter/ConverterApp.tsx","workers/conversion.worker.ts","lib/capability-registry.ts"])
+    assert.equal(p.sourcePins[name],releaseAdmission.changes[name]);
+  return p;
+}
+
 // The same worker must not survive into the next attempt. Compare Playwright
 // identities separately from the native process census and CDP targets.
 export function slotJobFacts(r,job) {
@@ -322,12 +347,30 @@ export async function scaleProof(file, pin) {
   assert.ok(r.blank.stable && r.loaded.stable && r.headless && r.windowsHide);
   assert.deepEqual(r.forbiddenRequests, []);
   assert.deepEqual(r.pageErrors, []);
-  assert.ok(r.avcMp4 && r.staged.privateOnly && !r.staged.publicLimitChanged);
+  const production = r.probeTrial==="release5gb";
+  assert.ok(r.avcMp4 && !r.staged.publicLimitChanged);
   const input = r.inputs[0], bytes = Number(input.facts.format.size);
-  assert.ok(input.scaled && input.stress && bytes === r.staged.trialBytes);
+  assert.ok(input.scaled && input.stress);
+  if (production) {
+    assert.deepEqual(r.releaseAdmission,releaseAdmission);
+    assert.equal(bytes,releaseAdmission.limit);
+    assert.equal(r.staged.privateOnly,undefined);
+    assert.ok(!r.publicEngineReplacement && r.serverLaunch.arguments.includes("dist/server/wrangler.json"));
+    const picker = await checkReleasePicker();
+    assert.deepEqual(r.browser,picker.browser);
+    assert.notEqual(r.browserBirth.createdAt,picker.browserBirth.createdAt);
+    assert.deepEqual(r.scaleReference,await verifiedSlotRecovery());
+    if (!r.failures.length) {
+      assert.equal(r.jobs[0].automatic,true);
+      for (const j of r.jobs) assert.match(j.disclosure,/without re-encoding.*background services/is);
+    }
+  } else {
+    assert.equal(r.releaseAdmission,undefined);
+    assert.ok(r.staged.privateOnly && bytes === r.staged.trialBytes);
+  }
   // Replay the exact byte-limit policy used in each of the separate trials.
   const policyPath = "lib/mkv-iso-clock-qualification.ts";
-  const recovery = r.probeTrial === "slot5gb-recovery";
+  const recovery = production || r.probeTrial === "slot5gb-recovery";
   const nearTen = r.probeTrial === "slot10gb";
   const slot = recovery || nearTen || r.probeTrial === "slot5gb";
   if (recovery) {
@@ -343,9 +386,12 @@ export async function scaleProof(file, pin) {
       r.browserCleanup.observedPids);
   }
   const revision = slot ? "d32042a8557b6b2c2011830868e47da471590f5e" : "d1a71bf5a73338f599debff4b5443a0ad686358f";
-  const policy = readArchivedGitSource(revision, policyPath,
-    r.sourcePins[policyPath]).toString();
-  assert.equal(sha(trialPolicy(policy, bytes, nearTen)), r.staged.trialPolicySha256);
+  if (production) {
+    for (const [name,hash] of Object.entries(releaseAdmission.changes)) assert.equal(r.sourcePins[name],hash,name);
+  } else {
+    const policy = readArchivedGitSource(revision, policyPath,r.sourcePins[policyPath]).toString();
+    assert.equal(sha(trialPolicy(policy, bytes, nearTen)), r.staged.trialPolicySha256);
+  }
   if (slot) {
     const control = input.slotControl;
     if (nearTen) {
@@ -371,7 +417,7 @@ export async function scaleProof(file, pin) {
     for (const file of ["workers/conversion.worker.ts","workers/media-remux.ts","workers/mkv-output-pipeline.ts",
       "workers/mkv-corrected-direct-output.ts","app/converter/ConverterApp.tsx"]) {
       assert.match(r.sourcePins[file],/^[a-f0-9]{64}$/);
-      readArchivedGitSource(revision,file,r.sourcePins[file]);
+      if (!production || !releaseAdmission.changes[file]) readArchivedGitSource(revision,file,r.sourcePins[file]);
     }
   }
   const trial = r.probeTrial === "5gb";
@@ -406,7 +452,7 @@ export async function scaleProof(file, pin) {
     assert.equal(j.round, index + 1);
     // In the extended trial count time spent aborting the transaction,
     // not just the interval up to the monitor's stop decision.
-    const end = j.end ?? (nearTen ? j.stopComplete : null) ?? j.stoppedAt;
+    const end = j.end ?? (nearTen || production ? j.stopComplete : null) ?? j.stoppedAt;
     assert.ok(end >= j.start);
     const active = samples.filter(s => Date.parse(s.timestamp) >= j.start && Date.parse(s.timestamp) <= end);
     const valid = active.filter(s => s.privateBytes !== null && Array.isArray(s.processes));
@@ -419,9 +465,9 @@ export async function scaleProof(file, pin) {
     const verified = j.state === "complete" && Array.isArray(j.validation?.errors) && !j.validation.errors.length;
     if (verified) checkCompleted(r, j);
     if (j.memory) assert.deepEqual(j.memory, summarizeProtectedWindow(samples, { start: j.start, end }, blank));
-    const m = nearTen && j.terminalMetrics ? j.terminalMetrics : j.metrics;
+    const m = (nearTen || production) && j.terminalMetrics ? j.terminalMetrics : j.metrics;
     return { round: j.round, state: j.cleanup.terminalState ?? j.state, verified, outputBytes: m.outputBytes, elapsedMs: m.elapsedMs,
-      ...(nearTen ? { stopDecisionMs:j.stoppedAt ? j.stoppedAt-j.start : null,
+      ...(nearTen || production ? { stopDecisionMs:j.stoppedAt ? j.stoppedAt-j.start : null,
         bytesAtDecision:j.stoppedAt ? j.metrics.outputBytes : null,
         stoppedAfterMs:j.stopComplete ? j.stopComplete-j.start : null,
         peakThroughDecisionMiB:j.liveIncrementMiB ?? null,
@@ -445,18 +491,24 @@ export async function scaleProof(file, pin) {
       assert.equal(row.storageAfter,0);
       assert.equal(j.cleanupAboveIdleMiB,row.cleanupMiB);
       assert.equal(row.state,j.state);
+      if (production) {
+        assert.ok(j.outputRemoved && j.memory.validSamples===row.valid && !j.memory.unavailableSamples);
+        assert.equal(j.memory.incrementalPrivateMiB,row.peakMiB);
+        assert.ok(row.valid>0 && row.peakRssMiB>0 && row.workerHeap>0 && row.pageHeap>0);
+        assert.equal(row.acknowledgedBytes,row.outputBytes);
+      }
       if (row.interruption) checkLateStop(j);
       else if (recovery) assert.equal(j.validation.sha256,slotContent.output);
     }
   }
   const passed = rows.length === (recovery ? 5 : 3) && rows.every(j => (j.verified || j.interruption) && j.peakMiB <= 250 && j.cleanupMiB <= 96 && !j.missing)
     && !r.failures.length && r.jobs.every(j => j.memory);
-  assert.equal(r.status, (passed ? "passed" : "failed") + (slot ? "-mkv-avc-probe-"+r.probeTrial :
+  assert.equal(r.status, (passed ? "passed" : "failed") + (production ? "-release-mkv-avc-mp4-scale" : slot ? "-mkv-avc-probe-"+r.probeTrial :
     trial ? "-mkv-avc-probe-5gb" : "-private-mkv-avc-mp4-5gb"));
   const last = r.jobs.at(-1);
   const burst = trial && last.stoppedAt ? serviceTrace(r, samples, last, rows.at(-1).peakSequence) : null;
   let abort;
-  if (nearTen && last.stoppedAt) {
+  if ((nearTen || production) && last.stoppedAt) {
     const m = last.terminalMetrics, p = m.mkvOutputTransfer.pipeline;
     assert.equal(last.cleanup.terminalState,"cancelled");
     assert.ok(last.cleanup.cancellationRequested && last.stopComplete>=last.stoppedAt);
@@ -472,7 +524,14 @@ export async function scaleProof(file, pin) {
       elapsedMs:last.stopComplete-last.stoppedAt, decisionMiB:last.liveIncrementMiB,
       witness:serviceTrace(r,samples,last,last.livePeak.sequence) };
   }
-  return { file, pin, passed, publicAcceptance: false, ...(trial ? { probeBytes: 5000000 } : {}), ...(burst ? { burst } : {}),
+  if (production && passed) {
+    assert.equal(r.memoryDiagnostic.missingSamples,0);
+    assert.equal(r.memoryDiagnostic.validSamples,samples.length);
+    assert.equal(rows.filter(row=>row.verified).length,3);
+  }
+  return { file, pin, passed, publicAcceptance: production && passed,
+    ...(production ? {production:releaseAdmission,abort} : {}),
+    ...(trial ? { probeBytes: 5000000 } : {}), ...(burst ? { burst } : {}),
     ...(recovered ? {recovered} : {}),
     ...(recovery ? {recovery:slotContent} : {}),
     ...(nearTen ? {nearTen:true,storage:r.trialStorage,reference:r.scaleReference,abort} : {}),
@@ -480,6 +539,55 @@ export async function scaleProof(file, pin) {
     browser: r.browser.version, bytes, seconds: input.seconds,
     sha256: input.sha256, blankMiB: blank / MiB, idleMiB: idle / MiB, rows, failures: r.failures,
     outputSha256: r.jobs[0]?.validation?.sha256, index: r.jobs[0]?.validation?.index };
+}
+
+// Only the normal production build can supply a public registry entry.
+// Keep interruptions in the peak, but never include them as completed runs.
+export async function releaseStress(file,pin) {
+  const proof = await scaleProof(file,pin);
+  assert.ok(proof.production && proof.publicAcceptance && proof.passed && !proof.recovered);
+  const raw = await read(file);
+  assert.equal(sha(raw),pin);
+  const r = JSON.parse(raw);
+  const runs = [], additional = [];
+  for (const [i,row] of proof.rows.entries()) {
+    const j = r.jobs[i], m = j.metrics;
+    const result = { round:j.round, action:j.action, state:j.state, removed:j.outputRemoved,
+      sourceBytes:m.inputBytes, outputBytes:m.outputBytes, elapsedMs:m.elapsedMs, wallMs:row.wallMs,
+      incrementalPrivateMiB:row.peakMiB, cleanupAboveIdleMiB:row.cleanupMiB,
+      peakPrivateBytes:j.memory.peak.privateBytes, peakRssBytes:row.peakRssMiB*MiB,
+      conversionOnlyPrivateMiB:row.activeOnlyMiB, cleanupPrivateBytes:j.after.privateBytes,
+      cleanupDeltaFromLoadedMiB:row.cleanupMiB, validSamples:row.valid,
+      peakWasmMemoryBytes:m.peakWasmMemoryBytes, sharedArrayBufferBytes:m.sharedArrayBufferBytes,
+      activeWorkerCount:m.activeWorkerCount, peakPendingOperations:m.peakPendingOperations,
+      peakQueuedBytes:m.peakQueuedBytes, maxReadChunkBytes:m.maxReadChunkBytes, maxWriteChunkBytes:m.maxWriteChunkBytes,
+      acknowledgedBytes:row.acknowledgedBytes, slotReleased:row.slotReleased,
+      workerExited:row.stopped, storageAfter:row.storageAfter };
+    if (row.interruption) {
+      checkLateStop(j);
+      additional.push({...result, partialDiscarded:j.emptyOrAbsent});
+    } else {
+      assert.ok(row.verified && j.validation.sha256===slotContent.output);
+      runs.push({...result, validationBytes:j.binding.logicalBytes, sha256:j.validation.sha256,
+        validatedBy:i===0 ? "full decode and all packets" : "whole file SHA-256, edits and fragment indexes"});
+    }
+  }
+  assert.deepEqual(runs.map(j=>j.round),[1,3,5]);
+  assert.deepEqual(additional.map(j=>j.round),[2,4]);
+  return {
+    profileId:"mkv-to-mp4-avc", source:{bytes:proof.bytes,sha256:proof.sha256}, formula,
+    limitMiB:250, passed:true, runs, additional, browser:proof.browser, headless:true,
+    blankBaseline:{stable:true,privateBytes:r.blank.privateBytes},
+    loadedIdle:{stable:true,privateBytes:r.loaded.privateBytes}, cleanupRecoveryLimitMiB:96,
+    peakPrivateBytes:Math.max(...r.jobs.map(j=>j.memory.peak.privateBytes)),
+    incrementalPrivateMiB:Math.max(...proof.rows.map(row=>row.peakMiB)),
+    sessionPeak:proof.session.peak, processTreeSamples:proof.session.sampleCount,
+    checks:{processTreePrivateMemory:true,repeatableOutputHash:true,pendingOperations:true,queuedBytes:true,
+      readChunkBytes:true,writeChunkBytes:true,wasmMemoryBytes:true,cleanupRecovery:true},
+    publishedAssets:true,directDirectoryAdapter:true,
+    references:[[file,pin],[releaseAdmission.picker,releaseAdmission.pickerHash]],
+    scope:"Production H.264/AAC MKV to fragmented MP4 remux. No re-encoding, HEVC, 10 GB or native picker claim.",
+  };
 }
 
 export function renderScale(report) {
@@ -509,12 +617,12 @@ the browser destination is in bytes. A missing reading is not zero.</p>
 <style>body{margin:3rem auto;padding:0 1rem;max-width:64rem;color:#16334a;font:16px/1.55 system-ui}
 table{border-collapse:collapse;min-width:100%;font-variant-numeric:tabular-nums}section{overflow:auto}
 th,td{padding:.6rem;text-align:left;border-bottom:1px solid #cee}meter{width:10rem}a{color:#056550}</style>
-<main><p>Within · Headless Windows Chrome ${report.browser} · Private trial</p>
+<main><p>Within · Headless Windows Chrome ${report.browser} · ${report.production ? "Production package" : "Private trial"}</p>
 <h1>H.264 MKV → MP4 · ${report.recovered ? "three verified saves, original cleanup gate failed" : report.passed ? "three verified saves" : "repeat gate failed"}</h1>
 ${report.nearTen ? `<p>Same video pattern and audio settings as the <a href="${report.reference.file.slice(9)}">5.42 GB comparison</a>. A partial write is not a saved output.
 ${report.index ? "Seek entries beyond 8 GiB by track: "+report.index.tracks.map(t=>t.above8GiB).join(", ")+ "." : "No verified 8 GiB index."}</p>` : ""}${report.recovery ? `<p>Fresh browser, same tab throughout. Cancel safely and a one-shot rejection by the browser file stream after 4 GiB, each followed by a full save. Interruption rows show acknowledged bytes only, not playable outputs. <a href="${report.recovery.file.slice(9)}">Earlier decoded control</a>.</p>` : ""}<p>${report.bytes.toLocaleString("en-US")} bytes · ${report.seconds} seconds · H.264 at 25 fps and stereo AAC.
-The loopback build admitted this exact input size. It used the ${report.probeBytes ? "private 5,000,000-byte probe" : "shipped MP4 engine"} and a browser file handle.
-No HEVC, re-encoding, public limit change or native picker claim.</p>
+${report.production ? "The production build used its normal per-file limit and automatic MP4 choice." : "The loopback build admitted this exact input size."} It used the ${report.probeBytes ? "private 5,000,000-byte probe" : "shipped MP4 engine"} and a browser file handle.
+${report.production ? "No HEVC, re-encoding, 10 GB or native picker claim." : "No HEVC, re-encoding, public limit change or native picker claim."}</p>
 ${report.recovered ? `<p>The original cleanup check could handle only 10,000 samples. Both the original and later process inventories confirm all ${report.recovered.observedPids} observed browser identities exited. <a href="${report.recovered.file.slice(9)}">Post-run deletion receipt</a>. The failed status stands.</p>` : ""}<p>Stable blank: ${fmt(report.blankMiB)} MiB. Loaded: ${fmt(report.idleMiB)} MiB.
 Peak above blank includes the entire Chrome process tree. Meter scale: 0–500 MiB, budget 250 MiB.
 Cleanup allowance: 96 MiB above loaded. Timing excludes validation.</p>
@@ -541,12 +649,21 @@ Media and temporary profiles removed. <a href="${report.file.slice(9)}">Browser 
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [mode, file, pin] = process.argv.slice(2);
-  assert.ok(mode === "--write" || mode === "--check");
-  const proof = await scaleProof(file, pin);
-  for (const [ext, data] of Object.entries(renderScale(proof))) {
-    const target = new URL(file.replace(".json", "-scale." + ext), root);
-    if (mode === "--write") await writeFile(target, data, { flag: "wx" });
-    else assert.equal((await readFile(target)).toString(), data);
+  if (mode === "--write-release" || mode === "--check-release") {
+    const report = await releaseStress(file,pin);
+    const target = new URL(file.replace(/-mkv-avc-mp4\.json$/, "-mkv-to-mp4-avc-stress.json"),root);
+    const data = JSON.stringify(report,null,2)+"\n";
+    if (mode === "--write-release") await writeFile(target,data,{flag:"wx"});
+    else assert.equal(await readFile(target,"utf8"),data);
+    console.log(JSON.stringify({file:target.pathname.split("/").at(-1),sha256:sha(data),peak:report.incrementalPrivateMiB}));
+  } else {
+    assert.ok(mode === "--write" || mode === "--check");
+    const proof = await scaleProof(file, pin);
+    for (const [ext, data] of Object.entries(renderScale(proof))) {
+      const target = new URL(file.replace(".json", "-scale." + ext), root);
+      if (mode === "--write") await writeFile(target, data, { flag: "wx" });
+      else assert.equal((await readFile(target)).toString(), data);
+    }
+    console.log(proof.rows);
   }
-  console.log(proof.rows);
 }

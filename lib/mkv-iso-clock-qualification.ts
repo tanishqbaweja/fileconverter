@@ -1,15 +1,26 @@
 import type { ConversionProfile } from "./capability-registry";
+import type { MediaSourceInspection } from "./media-source-inspection";
 
 export const ISO_CLOCK_BASE = "/engines/mkv-iso/within-mkv-iso-clock";
 export const AVC_MP4_ID = "mkv-to-mp4-avc";
 export const AVC_MP4_BASE = "/engines/mkv-avc-mp4/within-mkv-avc-mp4";
-export const AVC_MP4_LIMIT = 163_327_853;
+export const AVC_MP4_LIMIT = 5_420_421_371;
+export const AVC_MP4_LARGE_THRESHOLD = 163_327_853;
 export const AVC_SLOT_BYTES = 256 * 1024;
 
-export function mkvAvcSizeProblem(files: readonly Pick<Blob, "size">[]): string | null {
-  const index = files.findIndex(f => !Number.isSafeInteger(f.size) || f.size <= 0 || f.size > AVC_MP4_LIMIT);
-  return index < 0 ? null : (files.length > 1 ? "File " + (index + 1) + ": " : "") +
-    "H.264 MKV to MP4 stream copy is verified up to " + AVC_MP4_LIMIT.toLocaleString("en-US") + " bytes per file.";
+export function mkvAvcSizeProblem(
+  files: readonly Pick<Blob, "size">[],
+  inspections?: readonly (MediaSourceInspection | null)[] | null,
+): string | null {
+  for (const [i, file] of files.entries()) {
+    const prefix = files.length > 1 ? "File " + (i + 1) + ": " : "";
+    if (!Number.isSafeInteger(file.size) || file.size <= 0 || file.size > AVC_MP4_LIMIT)
+      return prefix + "H.264 MKV to MP4 stream copy is verified up to " + AVC_MP4_LIMIT.toLocaleString("en-US") +
+        " bytes per file. A 10 GB test exceeded the 250 MiB browser memory limit.";
+    if (file.size > AVC_MP4_LARGE_THRESHOLD && inspections?.[i]?.streams?.some(s => s.avcStartup))
+      return prefix + "MP4 copy is unavailable for this large MKV. The opening H.264 blocks fill the 2 MiB timing window, so the video start time may be unreliable.";
+  }
+  return null;
 }
 export const HEVC_MOV_BASE = "/engines/remux-qualification/within-mkv-hevc-mov";
 export type PrivateIsoClock = "hevc-mov" | "avc-baseline";

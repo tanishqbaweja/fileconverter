@@ -70,6 +70,23 @@ for (const chooseFirst of [true, false]) {
   });
 }
 
+test("the public H.264 copy requires inspection and a real destination, with the release limit in the catalogue", async ({ page }) => {
+  await holdInspection(page, "remux-source.mkv", false);
+  const format = page.getByTestId("format-select");
+  const copy = format.locator('option[value="mkv-to-mp4-avc"]');
+  await expect(copy).toHaveCount(0);
+  await releaseInspection(page);
+  await expect(format).toHaveValue("mkv-to-mp4-avc");
+  await expect(copy).toHaveCount(1);
+  await expect(format.locator('option[value="mkv-to-mp4"]')).toHaveCount(0);
+  await expect(page.getByTestId("media-conversion-plan")).toContainText(/copy[\s\S]*H\.264[\s\S]*copy[\s\S]*AAC/i);
+  await expect(page.getByTestId("convert-button")).toBeDisabled();
+  await expect(page.getByTestId("mkv-avc-large-copy")).toHaveCount(0);
+  await page.getByRole("searchbox", { name: "Search supported formats" }).fill("mkv-to-mp4-avc");
+  await expect(page.locator('#catalogue-results article[data-profile-id="mkv-to-mp4-avc"]'))
+    .toContainText("input limit 5.0 GiB");
+});
+
 test("a pending public WebM copy choice resolves without enabling a withheld MP4 profile", async ({ page }) => {
   await holdInspection(page, "remux-source.mkv", false);
   const format = page.getByTestId("format-select");

@@ -13,6 +13,20 @@ export const slotContent = Object.freeze({
   threshold: 2 ** 32,
 });
 
+// Pinned release range and user disclosures. The native core, output
+// pipeline, input reader, timing and media handling have not changed.
+export const releaseAdmission = Object.freeze({
+  limit: 5420421371,
+  picker: "evidence/2026-12-21T12-55-05-693Z-mkv-publication-ui.json",
+  pickerHash: "10e3305154b808a2a0e44617b656fc1b1394d36fd755d00c1b3ffbc1808cda64",
+  changes: Object.freeze({
+    "lib/mkv-iso-clock-qualification.ts": "c57b9953706644691ce240fe408ce830ac17692a391d4898c40bfed42a10c5dd",
+    "app/converter/ConverterApp.tsx": "55433a4b4f4be5b37fb027a06e1f8f6c094a663283fbce0262631a0df146fd1d",
+    "workers/conversion.worker.ts": "5512c10bde283c8ec7955d583de01fc3bf52baf38ad4572e9504b27141014dc7",
+    "lib/capability-registry.ts": "510a37baf3ceded434a9210a5f76de68ca1ab30f87e0f43d48c7982c3c28aaac"
+  }),
+});
+
 export async function checkSlotReference(r) {
   const bytes = await readFile(new URL("../../"+slotContent.file, import.meta.url));
   assert.equal(createHash("sha256").update(bytes).digest("hex"),slotContent.digest);
@@ -23,13 +37,19 @@ export async function checkSlotReference(r) {
   assert.ok(prior.jobs.every(j=>j.state==="complete" && !j.validation.errors.length &&
     j.validation.sha256===slotContent.output && j.outputRemoved));
   assert.deepEqual(r.inputs,prior.inputs);
-  assert.deepEqual(r.staged,prior.staged);
+  if (r.releaseAdmission) {
+    assert.deepEqual(r.releaseAdmission,releaseAdmission);
+    assert.equal(r.probeTrial,"release5gb");
+    assert.equal(Number(r.inputs[0].facts.format.size),releaseAdmission.limit);
+    const {directReleaseAssets,build,pin,avcMp4} = prior.staged;
+    assert.deepEqual(r.staged,{directReleaseAssets,build,pin,avcMp4});
+  } else assert.deepEqual(r.staged,prior.staged);
   assert.deepEqual(r.browser,prior.browser);
   assert.deepEqual(r.releaseProof,prior.releaseProof);
   assert.notEqual(r.runtime,prior.runtime);
   if (r.browserBirth) assert.notEqual(r.browserBirth.createdAt,prior.browserBirth.createdAt);
   for (const [name,hash] of Object.entries(prior.sourcePins))
-    if (!name.startsWith("scripts/")) assert.equal(r.sourcePins[name],hash,name);
+    if (!name.startsWith("scripts/")) assert.equal(r.sourcePins[name],r.releaseAdmission?.changes[name] ?? hash,name);
 }
 
 // Self-contained: installed by Playwright in the one disposable converter

@@ -10,7 +10,7 @@ import { acquireOpfsActivity, batchUsesOpfs, describeOpfsSweep, sweepOpfsTempora
 import { isTimedTextPickerQualification, isTimedTextQualification, MKV_SUBRIP_ID, MKV_SUBRIP_LIMIT, timedTextTrackChoices, TIMED_TEXT_QUALIFICATION_INPUTS } from "../../lib/timed-text-qualification";
 import { CORRECTED_DIRECT_MKV_BORROW_QUERY_VALUE, CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE, CORRECTED_DIRECT_MKV_PROFILE, CORRECTED_DIRECT_MKV_QUERY, CORRECTED_DIRECT_MKV_WINDOW_QUERY_VALUE } from "../../lib/mkv-corrected-direct-qualification";
 import { isVideoFlac } from "../../lib/video-flac-qualification";
-import { AVC_MP4_ID, isMkvIsoCopy, mkvAvcSizeProblem, privateHevcMovPreview, type PrivateIsoClock } from "../../lib/mkv-iso-clock-qualification";
+import { AVC_MP4_ID, AVC_MP4_LARGE_THRESHOLD, isMkvIsoCopy, mkvAvcSizeProblem, privateHevcMovPreview, type PrivateIsoClock } from "../../lib/mkv-iso-clock-qualification";
 import { MKV_MPEG4_AAC_PROFILE, privateMkvMpeg4Preview } from "../../lib/mkv-mpeg4-aac-qualification";
 import { MKV_HEVC_ID, mkvHevcSizeProblem } from "../../lib/mkv-hevc-limit";
 import { addMkvPickerCandidate, localMkvPicker } from "../../lib/mkv-picker-qualification";
@@ -562,8 +562,8 @@ export function ConverterApp() {
     }
     return null;
   }, [inputFormat, testMode, inspections, mediaBatch]);
-  const avcMp4Limit = useMemo(() => inputFormat === "mkv" ? mkvAvcSizeProblem(batchFiles) : null,
-    [inputFormat, batchFiles]);
+  const avcMp4Limit = useMemo(() => inputFormat === "mkv" ? mkvAvcSizeProblem(batchFiles, inspections) : null,
+    [inputFormat, batchFiles, inspections]);
   const avcMp4Eligible = inputFormat === "mkv" && !avcMp4Limit &&
     !!inspections?.length && inspections.length === batchFiles.length && inspections.every(s => !mkvAvcMp4SourceProblem(s));
   const hevcSizeProblem = useMemo(() => inputFormat === "mkv"
@@ -2101,6 +2101,12 @@ export function ConverterApp() {
           )) : null}
           {file && avcMp4Limit && !movProblem ? (
             <p className="warning" role="status" data-testid="mkv-avc-mp4-limit">{avcMp4Limit}</p>
+          ) : null}
+          {profileId === AVC_MP4_ID && batchFiles.some(f => f.size > AVC_MP4_LARGE_THRESHOLD) ? (
+            <p role="status" data-testid="mkv-avc-large-copy">
+              Large MP4 copy keeps H.264 video and AAC audio without re-encoding. Allow space for an output about the size of the input.
+              Chrome background services can push longer saves over the tested memory budget.
+            </p>
           ) : null}
           {file && movProblem ? (
             <p className="warning" role="status" data-testid="mkv-mov-unavailable">{movProblem}</p>

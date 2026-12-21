@@ -64,7 +64,9 @@ test("a clean checkout needs no hidden reports; an existing corrupted original c
     const result = await verifyStressEvidence(rootCopy, manifest);
     assert.deepEqual(result, {
       projectedReports: 383, projectedRuns: 1152, localOriginalsRechecked: 0,
-      trackedReports: 10, trackedCompletedRuns: 57, retainedSummaryReports: 17, retainedSummaryProfiles: 15,
+      // The new AVC MP4 receipt has three maximum-size production saves.
+      // Its two interruption rows and the old smaller runs are not stress saves.
+      trackedReports: 10, trackedCompletedRuns: 54, retainedSummaryReports: 17, retainedSummaryProfiles: 15,
     });
     const ref = manifest.profiles[0].repeatableEvidence;
     await mkdir(path.join(rootCopy, reports), { recursive: true });

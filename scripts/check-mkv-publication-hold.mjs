@@ -93,10 +93,11 @@ const hevcSeries = /^--hevc-mov-(repeats|recovery)$/.exec(process.argv[2] ?? "")
 const hevcMov = !!hevcSeries || process.argv[2] === "--hevc-mov";
 const journaled = longVideo || originalFlac || (hevcMov && !hevcSeries);
 const videoFlac = originalFlac || flacRecovery || mp4FlacOnly || process.argv[2] === "--video-flac";
-const avcProbe = /^--avc-mp4-probe-(control|candidate|5gb|picker|slot5gb|slot5gb-recovery|slot10gb)$/.exec(process.argv[2] ?? "")?.[1];
+const releaseScale = process.argv[2] === "--avc-mp4-release-scale";
+const avcProbe = releaseScale ? "release5gb" : /^--avc-mp4-probe-(control|candidate|5gb|picker|slot5gb|slot5gb-recovery|slot10gb)$/.exec(process.argv[2] ?? "")?.[1];
 const avcPicker = avcProbe === "picker";
 const avcWritePair = process.argv[2] === "--avc-mp4-write-ab";
-const slotRecovery = avcProbe === "slot5gb-recovery";
+const slotRecovery = releaseScale || avcProbe === "slot5gb-recovery";
 const nearTen = avcProbe === "slot10gb";
 const slotScale = nearTen || slotRecovery || avcProbe === "slot5gb";
 const avcScale = slotScale || avcProbe === "5gb";
@@ -112,7 +113,7 @@ const avc = avcHigh ? "quality" : /^--software-avc-(quality|realtime)(?:-4m)?$/.
 const pickerDual = process.argv[2] === "--mp4-picker-dual";
 const pickerPrivacy = pickerDual || process.argv[2] === "--mp4-picker-privacy";
 const mkvPicker = pickerPrivacy || process.argv[2] === "--mp4-picker";
-const privateSite = slotScale || probeBuild || mkvPicker || mpeg4 || videoFlac || hevcMov || avc;
+const privateSite = (slotScale && !releaseScale) || probeBuild || mkvPicker || mpeg4 || videoFlac || hevcMov || avc;
 const isoAac = isoClock || process.argv[2] === "--iso-aac";
 const webmScale = /^--webm-scale-(control|5gb)$/.exec(process.argv[2] ?? "")?.[1];
 if (webmScale && (conversionProfiles.find(p => p.id === "mkv-to-webm-av1" && isPublishedProfile(p))?.maxTestedBytes ?? 0)
@@ -306,12 +307,22 @@ try {
       if (slotRecovery) {
         for (const file of ["scripts/lib/mkv-avc-slot-recovery.mjs", "scripts/lib/reconcile-chromium-births.mjs"])
           report.sourcePins[file] = sha(await readFile(path.join(root,file)));
-        const { slotContent } = await import("./lib/mkv-avc-slot-recovery.mjs");
+        const { slotContent,releaseAdmission } = await import("./lib/mkv-avc-slot-recovery.mjs");
         report.slotRecovery = slotContent;
+        if (releaseScale) {
+          assert.ok(!privateSite && !probeBuild);
+          const route = conversionProfiles.find(p=>p.id==="mkv-to-mp4-avc");
+          assert.ok(route && isPublishedProfile(route) && route.maxTestedBytes===releaseAdmission.limit);
+          assert.equal(sha(await readFile(path.join(root,releaseAdmission.picker))),releaseAdmission.pickerHash);
+          report.releaseAdmission = releaseAdmission;
+          const {verifiedSlotRecovery} = await import("./report-mkv-avc-scale.mjs");
+          report.scaleReference = await verifiedSlotRecovery();
+        }
       }
       const qualified = JSON.parse(await readFile(path.join(root,slotRefs[0][0])));
       for (const [file,digest] of Object.entries(qualified.sourcePins))
-        if (/^(app|lib|workers|public)\//.test(file)) assert.equal(sha(await readFile(path.join(root,file))),digest,file);
+        if (/^(app|lib|workers|public)\//.test(file))
+          assert.equal(sha(await readFile(path.join(root,file))),report.releaseAdmission?.changes[file] ?? digest,file);
       for (const file of ["scripts/lib/mkv-worker-lifetimes.mjs","scripts/lib/cdp-realm-memory.mjs"])
         report.sourcePins[file] = sha(await readFile(path.join(root,file)));
     }
@@ -351,7 +362,7 @@ try {
             "scripts/lib/mkv-protected-repeat-contract.mjs", "scripts/lib/bounded-native-lines.mjs"])
             report.sourcePins[file] = sha(await readFile(path.join(root, file)));
           const { buildAvcTrial } = await import("./lib/mkv-avc-scale.mjs");
-          report.staged = avcScale ? await buildAvcTrial(root, runtime, Number(report.inputs[0].facts.format.size),nearTen) :
+          report.staged = avcScale && !releaseScale ? await buildAvcTrial(root, runtime, Number(report.inputs[0].facts.format.size),nearTen) :
             await stageAvcMp4(root);
           if (probeBuild) {
             const loader = "scripts/lib/stage-avc-probe.mjs";
@@ -387,6 +398,7 @@ try {
       if (avcPicker) report.scope = "Public high-rate timing warning, explicit choice, actual rejection and recovery of normal selection. No successful conversion or scale claim.";
       if (slotScale) report.scope = "Shipped 2 MiB probe, 256 KiB slot, synthetic 5.42 GB H.264 + AAC. Private exact-size admission. No HEVC, high-rate or release approval.";
       if (nearTen) report.scope = "Private near-10 GB H.264/AAC synthetic. Released 256 KiB output slot. Exact-size admission; no HEVC or release approval.";
+      if (releaseScale) report.scope = "Production dist H.264 and AAC MKV to MP4, public per-file limit, automatic plan. Headless directory adapter; no exact-size exception.";
       if (slotRecovery) report.scope += " Fresh save, cancellation and destination rejection beyond 4 GiB, each followed by a full recovery save in the same tab.";
       if (avcWritePair) {
         report.scope = "H.264 MP4 alternating one-slot vs current async copy. Same page build, input, browser session, one outstanding 256 KiB write. Not scale or release evidence.";
@@ -525,7 +537,7 @@ try {
   }
   assert.ok(debugPort); browser = await chromium.connectOverCDP(`http://127.0.0.1:${debugPort}`);
   const context = browser.contexts()[0], page = context.pages()[0], assets = new Set();
-  const client = censusTrial || aacTrial || mkvPicker || probeBuild || slotScale ? path.join(runtime.directory, "site/client") : path.join(root, "dist/client");
+  const client = censusTrial || aacTrial || mkvPicker || probeBuild || (slotScale && !releaseScale) ? path.join(runtime.directory, "site/client") : path.join(root, "dist/client");
   for (const dir of ["assets", "engines"]) for (const name of await readdir(path.join(client, dir), { recursive: true }))
     if (!name.includes("..")) assets.add(`/${dir}/${name.replaceAll("\\", "/")}`);
   for (const name of await readdir(client)) assets.add("/" + name);
@@ -796,7 +808,7 @@ try {
   assert.equal(await page.locator('#catalogue-results article[data-profile-id="mkv-to-mp4"]').count(), 0);
   const avcCard = page.locator('#catalogue-results article[data-profile-id="mkv-to-mp4-avc"]');
   report.avcCatalogue = await avcCard.innerText();
-  assert.match(report.avcCatalogue, /input limit 156 MiB/);
+  assert.match(report.avcCatalogue, /input limit 5\.0 GiB/);
   report.publishedRoutes = conversionProfiles.filter(isPublishedProfile).length; assert.equal(report.publishedRoutes, 405);
   const screenshots = path.join(root, "output/playwright", stamp + "-mkv-publication-hold"); await mkdir(screenshots, { recursive: true });
   await avcCard.scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(screenshots, "avc-copy.png") });
@@ -829,8 +841,7 @@ try {
   await restriction.scrollIntoViewIfNeeded();
   await page.screenshot({ path: path.join(screenshots, "hevc-limit.png") });
   report.hevcScreenshot = path.relative(root, path.join(screenshots, "hevc-limit.png"));
-  // Negative control only. No destination capability is granted to this
-  // worker: the source limit must fire before resolving any writer.
+  // No destination capability: size or codec preflight must fire before a writer.
   const worker = page.workers().find(w => w.url().includes("/assets/conversion.worker-"));
   assert.ok(worker);
   const refuseBeforeSave = profileId => page.evaluate(async ({ url, id }) => {
@@ -852,7 +863,7 @@ try {
   }, { url: worker.url(), id: profileId });
   report.webmWorkerRefusal = await refuseBeforeSave("mkv-to-webm-av1");
   report.avcWorkerRefusal = await refuseBeforeSave("mkv-to-mp4-avc");
-  assert.match(report.avcWorkerRefusal.message, /163,327,853 bytes/);
+  assert.match(report.avcWorkerRefusal.message, /requires H\.264 video.*HEVC is not supported/);
   for (const key of ["inputBytes", "outputBytes", "peakWasmMemoryBytes", "peakPendingOperations"])
     assert.equal(report.avcWorkerRefusal.metrics[key], 0);
   assert.equal(report.webmWorkerRefusal.message, report.webmRestriction);
@@ -973,6 +984,7 @@ finally {
   if (pickerDual) report.status = report.failures.length ? "failed-private-mp4-picker-dual" : "passed-private-mp4-picker-dual";
   if (avcMp4) report.status = (report.failures.length ? "failed" : "passed") + "-release-mkv-avc-mp4-" + (isoStress || "quality");
   if (avcProbe) report.status = (report.failures.length ? "failed" : "passed") + "-mkv-avc-probe-" + avcProbe;
+  if (releaseScale) report.status = (report.failures.length ? "failed" : "passed") + "-release-mkv-avc-mp4-scale";
   if (avcWritePair) report.status = (report.failures.length ? "failed" : "completed") + "-mkv-avc-slot-comparison";
   report.finishedAt = new Date().toISOString();
   const file = path.join(root, "evidence", stamp + suffix + ".json"); await writeFile(file, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });

@@ -5,8 +5,10 @@
 Use [the current checkpoint](CURRENT_STATUS.md) and the
 [requirement audit](REMAINING_WORK.md) before reopening any historical gate.
 
-The [H.264/AAC-only MP4 route](evidence/2026-12-21T11-35-50-987Z-mkv-to-mp4-avc-stress.html)
-is now public through 163,327,853 bytes per file. The 405-profile
+The [H.264/AAC-only MP4 route](evidence/2026-12-21T12-57-38-565Z-mkv-avc-mp4-scale.html)
+is now public through 5,420,421,371 bytes per file. The normal package
+passed all three saves and both late interruptions at +177.164 MiB worst
+active; +348.949 MiB between jobs. The 405-profile
 catalogue still excludes the general MKV → MP4 writer. This separate
 engine does not resolve the full-size HEVC failures in B06.
 
@@ -18,14 +20,14 @@ The original automatic cleanup check failed after Chrome exited;
 The [clean session](evidence/2026-12-21T12-11-01-710Z-mkv-avc-mp4-scale.html) then passed both
 interruptions after 4 GiB, recovery saves and automatic cleanup.
 Worst active +168.047 MiB; between saves +337.934 MiB. The exact-size
-private admission exception is not a new public limit. This input
+private admission exception was not used in the production run. This input
 has a different startup bitrate.
 
 The [5.39 GB AVC candidate](evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4-scale.html)
 now has one fully verified output. Its second save exceeded the limit
 after Chrome started its model service. The private probe change fixes
-startup timestamps, not the service peak. Neither the private engine
-nor a larger public size limit is approved.
+startup timestamps, not the service peak. That engine remains private.
+Large MKVs with a detected opening timing warning are excluded.
 
 - **B06: large video.** The [10.055 GB H.264 trial](evidence/2026-12-21T12-36-57-240Z-mkv-avc-mp4-scale.html)
   stopped at +253.863 MiB on its first save. Through cancellation

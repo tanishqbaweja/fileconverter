@@ -538,7 +538,7 @@ current release gaps are tracked in [RELEASE_BLOCKERS.md](RELEASE_BLOCKERS.md).
 | Presentations    | PPTX/ODP -> slide/page-ordered TXT                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |         135,296,355 B |
 | Structured data  | CSV <-> TSV; CSV/TSV <-> JSON/NDJSON; NDJSON <-> JSON; XML -> NDJSON                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |         293,633,883 B |
 | Images           | PNG/APNG/JPEG/WebP/GIF/AVIF/BMP to implemented PNG/JPEG/WebP/BMP/ICO/JPEG XL destinations; PNG/APNG/JPEG/WebP/GIF/BMP to AVIF; animated GIF or WebP to APNG; animated PNG/APNG or WebP to GIF; animated PNG/APNG or GIF to WebP; animated PNG/APNG, GIF, WebP, AVIF, or JPEG XL to all-frame PNG ZIP; JPEG XL to PNG; TIFF to PNG or multipage PNG ZIP                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |          50,374,456 B |
-| Video/container  | MP4/MOV/3GP/MPEG-TS/FLV/AVI/WebM/OGV -> lossless-copy MKV for certified codec sets; MKV/MP4/MOV/MPEG-TS -> raw HEVC for certified HEVC video; MKV/MP4/MOV/AVI/MPEG-TS -> raw MPEG-2 M2V for certified MPEG-2 video; raw M2V -> MPEG-TS; MKV/MP4/MOV/AVI/3GP -> raw MPEG-4 Part 2 M4V; raw M4V -> MP4; AV1/VP8/VP9 MKV or WebM -> IVF elementary video; Theora/Vorbis MKV -> lossless-copy OGV; AV1/VP8/VP9 plus Opus/Vorbis MKV/MP4 -> lossless-copy WebM; MKV/MP4/MOV/AVI/MPEG-TS/FLV -> lossless-copy MP3 when the source contains MP3 audio; MKV/MP4/MOV/3GP/MPEG-TS/FLV -> raw AAC when the source contains AAC audio; MKV/WebM/OGV -> Ogg Vorbis when the source contains Vorbis audio; MKV/WebM -> Ogg Opus when the source contains Opus audio; 3GP/AMR-NB -> lossless-copy raw AMR-NB; MKV/MP4/MOV/3GP/MPEG-TS/FLV with AAC, AVI with MP3, OGV with Vorbis, and WebM with Opus -> WMA2 or signed 16-bit AIFF; certified MKV/MP4/MOV/MPEG-TS/FLV with AAC and AVI with MP3 -> AMR-NB; certified AVI/MP3, OGV/Vorbis, and WebM/Opus -> fragmented AAC-LC M4A; certified WebM/Opus also -> signed 16-bit WAV, FLAC, AMR-NB, MP3, or raw AAC-LC; H.264 MKV -> MP4 with AAC (163,327,853 B limit); MKV -> video-only MPEG-4 MP4/M4A/WAV/FLAC/H.264/VP8 or VP9 WebM; MP4/MOV -> M4A/WAV/FLAC/H.264/VP8 or VP9 WebM (MOV also to MP4); 3GP/MPEG-TS/FLV -> MP4/M4A/WAV/FLAC/H.264; AVI -> MP4/OGV/WAV/FLAC; OGV -> VP8 or VP9 WebM/WAV/FLAC; raw H.264 -> MP4/VP8 or VP9 WebM; raw HEVC -> VP8 WebM; MPEG-2 M2V -> MPEG-4 MP4/VP8 or VP9 WebM/OGV Theora |      2,964,855,971 B |
+| Video/container  | MP4/MOV/3GP/MPEG-TS/FLV/AVI/WebM/OGV -> lossless-copy MKV for certified codec sets; MKV/MP4/MOV/MPEG-TS -> raw HEVC for certified HEVC video; MKV/MP4/MOV/AVI/MPEG-TS -> raw MPEG-2 M2V for certified MPEG-2 video; raw M2V -> MPEG-TS; MKV/MP4/MOV/AVI/3GP -> raw MPEG-4 Part 2 M4V; raw M4V -> MP4; AV1/VP8/VP9 MKV or WebM -> IVF elementary video; Theora/Vorbis MKV -> lossless-copy OGV; AV1/VP8/VP9 plus Opus/Vorbis MKV/MP4 -> lossless-copy WebM; MKV/MP4/MOV/AVI/MPEG-TS/FLV -> lossless-copy MP3 when the source contains MP3 audio; MKV/MP4/MOV/3GP/MPEG-TS/FLV -> raw AAC when the source contains AAC audio; MKV/WebM/OGV -> Ogg Vorbis when the source contains Vorbis audio; MKV/WebM -> Ogg Opus when the source contains Opus audio; 3GP/AMR-NB -> lossless-copy raw AMR-NB; MKV/MP4/MOV/3GP/MPEG-TS/FLV with AAC, AVI with MP3, OGV with Vorbis, and WebM with Opus -> WMA2 or signed 16-bit AIFF; certified MKV/MP4/MOV/MPEG-TS/FLV with AAC and AVI with MP3 -> AMR-NB; certified AVI/MP3, OGV/Vorbis, and WebM/Opus -> fragmented AAC-LC M4A; certified WebM/Opus also -> signed 16-bit WAV, FLAC, AMR-NB, MP3, or raw AAC-LC; H.264 MKV -> MP4 with AAC (5,420,421,371 B limit; high-rate opening restriction); MKV -> video-only MPEG-4 MP4/M4A/WAV/FLAC/H.264/VP8 or VP9 WebM; MP4/MOV -> M4A/WAV/FLAC/H.264/VP8 or VP9 WebM (MOV also to MP4); 3GP/MPEG-TS/FLV -> MP4/M4A/WAV/FLAC/H.264; AVI -> MP4/OGV/WAV/FLAC; OGV -> VP8 or VP9 WebM/WAV/FLAC; raw H.264 -> MP4/VP8 or VP9 WebM; raw HEVC -> VP8 WebM; MPEG-2 M2V -> MPEG-4 MP4/VP8 or VP9 WebM/OGV Theora |      2,964,855,971 B |
 | Standalone audio | AAC -> M4A/WAV/FLAC/AIFF/AMR-NB/MP3/Opus/Ogg Vorbis/WMA2; raw AMR-NB -> WAV/FLAC/AIFF/MP3/AAC/Opus/Ogg Vorbis; AMR-WB in `.awb` -> WAV/FLAC/AIFF/MP3/AAC/Opus/Ogg Vorbis/WMA2; 3GP with AMR-NB -> WAV/FLAC/AIFF/MP3/Opus/Ogg Vorbis; M4A (AAC/ALAC), MP3, FLAC, WMA, OGG, or Opus -> WAV/FLAC/AIFF/AMR-NB/MP3/AAC where applicable; M4A (AAC/ALAC), AAC, AMR-WB, MP3, AIFF, Ogg Vorbis, or Ogg Opus -> WMA2; M4A (AAC/ALAC), AAC, AMR-NB, MP3, FLAC, WAV, WMA, or AIFF -> Ogg Vorbis; M4A (AAC/ALAC), MP3, FLAC, WMA, OGG Vorbis -> Opus; WAV -> FLAC/AIFF/AMR-NB/MP3/AAC/Opus/ALAC M4A/WMA2; FLAC -> WAV/AIFF/AMR-NB/MP3/AAC/Opus/ALAC M4A/WMA2; AIFF -> WAV/FLAC/AMR-NB/MP3/AAC/Opus/WMA2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |         220,800,108 B |
 
 Opus-to-Ogg Vorbis is currently private/pending requalification: its previous
@@ -621,7 +621,7 @@ conversion speed or media fidelity. Reproduce the recorded graph and
 checks with `node scripts/report-transport-census.mjs --check --buffered`.
 
 **H.264 MKV → MP4.** For an inspected H.264 source with AAC audio, the initial selection now prefers packet copy. Every file
-in a batch must qualify and be at most **163,327,853 bytes**. This is
+in a batch must qualify and be at most **5,420,421,371 bytes** (5.42 GB). This is
 not an HEVC route. Audio is retained, including per-track AAC startup
 trim and language tags; subtitles, chapters, attachments and unsupported
 metadata are excluded. Players must support fragmented MP4 and edit lists.
@@ -636,8 +636,9 @@ is still a private experiment.
 
 The [public picker](evidence/2026-12-21T11-20-10-253Z-mkv-avc-mp4.json) now asks you to choose
 the destination when it detects unusually large opening H.264 blocks.
-This is a warning, not a verdict on timestamps. Explicit MP4, MOV and
-3GP selections still go through the normal timing checks. The scan
+For files over 163,327,853 bytes with that warning, the picker hides MP4
+copy and the worker rejects it before opening a destination. Smaller
+inputs retain the explicit timing check. MOV and 3GP limits are unchanged. The scan
 examines one known-size Matroska cluster, starting only if the first
 video SimpleBlock is visible in the header scan and its payload is at
 least 256 KiB. It warns if up to seven unlaced video blocks already
@@ -659,22 +660,34 @@ output is materialized or staged for a second save.
 The [matched comparison](evidence/2026-12-21T11-27-01-533Z-mkv-avc-mp4-write-pair.html)
 on 163,327,853 bytes recorded an 8.02% median reduction in paired
 engine time. The new writer won three pairs and lost one by 23.74%.
-This is not a general speed guarantee. The [release runs](evidence/2026-12-21T11-35-50-987Z-mkv-to-mp4-avc-stress.html)
+This is not a general speed guarantee. The [earlier release runs](evidence/2026-12-21T11-35-50-987Z-mkv-to-mp4-avc-stress.html)
 included six identical MP4s, cancellation and a rejected write. Peak
-incremental Chrome private memory was 141.375 MiB, with the same
-per-file limit. No change to the separate HEVC or multi-GB holds.
+incremental Chrome private memory was 141.375 MiB at the former limit.
 See the [original release](evidence/2026-12-21T10-37-40-091Z-mkv-to-mp4-avc-stress.html)
 and [two independent builds](evidence/2026-12-21-mkv-avc-mp4-build.json).
 To rebuild with the pinned Emscripten toolchain use
 `npm run build:mkv-avc-mp4` on Linux. This requires no Docker.
 
-A [private large-file test](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-scale.html) used the same
+At the [current production limit](evidence/2026-12-21T12-57-38-565Z-mkv-avc-mp4-scale.html), three saves
+produced the same 5,420,812,642-byte fragmented MP4. Engine time:
+114.16, 68.39 and 95.31 seconds (median input 54.24 MiB/s). These are
+packet copies, not video encodes. The second and third saves followed
+cancellation and a rejected write past 4 GiB. Both partial files were
+discarded. Peak private memory above blank Chrome was 177.16 MiB
+during the jobs. Between jobs Chrome's model service raised the full
+tree to +348.95 MiB. The 250 MiB target includes all processes while
+converting; a longer job can overlap that service and fail. Testing
+used a headless browser directory adapter, not a manual native dialog.
+See [the picker checks](evidence/2026-12-21T12-55-05-693Z-mkv-publication-ui.json) and
+[release measurements](evidence/2026-12-21T12-57-38-565Z-mkv-to-mp4-avc-stress.json).
+
+An earlier [private large-file test](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-scale.html) used the same
 engine on a 5.42 GB synthetic H.264/AAC MKV. Three browser remuxes
 produced identical MP4 files in 102–142 seconds of engine time.
 Memory peaked at +168.844 MiB during conversion and +359.996 MiB
 between saves. The test failed its automatic cleanup check; the
 [later cleanup](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-cleanup.json) was verified separately.
-This is not a higher supported size or a re-encoding benchmark.
+These private tests alone did not establish the public limit.
 In a [fresh browser](evidence/2026-12-21T12-11-01-710Z-mkv-avc-mp4-scale.html), cancellation and a
 rejected write after 4 GiB each left no partial file. Both subsequent
 saves matched the decoded MP4 exactly. Automatic cleanup passed.

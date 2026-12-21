@@ -155,7 +155,9 @@ test("initial MKV suggestions preserve all detected audio/video and respect the 
   const mp4 = profile("mkv-to-mp4-avc");
   assert.equal(initialMkvCopyProfile(candidates, source, mp4.maxTestedBytes), mp4);
   assert.equal(initialMkvCopyProfile(candidates.filter(p => p.id !== mp4.id), source, 936003)?.id, "mkv-to-mov");
-  assert.equal(initialMkvCopyProfile(candidates, source, 2958573265), null);
+  assert.equal(initialMkvCopyProfile(candidates, source, 2958573265), mp4);
+  assert.equal(initialMkvCopyProfile(candidates, source, 5420421372), null);
+  assert.equal(initialMkvCopyProfile(candidates, inspection([stream("video","HEVC"),stream("audio","AAC")]), 2958573265), null);
   assert.equal(initialMkvCopyProfile(candidates, inspection([stream("video", "Theora"), stream("audio", "Vorbis")]), 65536)?.id, "mkv-to-ogv");
   assert.equal(initialMkvCopyProfile(candidates, inspection([stream("video", "VP9"), stream("audio", "Opus")]), 65536)?.id, "mkv-to-webm-av1");
   assert.equal(initialMkvCopyProfile(candidates, inspection([stream("video", "VP9"), stream("audio", "AAC")]), 65536), null);
@@ -195,7 +197,8 @@ test("AAC preroll is not silently dropped by an automatic MKV video choice", () 
   const candidates = publicProfilesFor("mkv");
   assert.equal(initialMkvCopyProfile(candidates, delayed, 936003)?.id, "mkv-to-mp4-avc");
   assert.equal(initialMkvBatchProfile(candidates, [plain, delayed], [{ size: 900000 }, { size: 936003 }])?.id, "mkv-to-mp4-avc");
-  assert.equal(initialMkvCopyProfile(candidates, delayed, 163327854), null);
+  assert.equal(initialMkvCopyProfile(candidates, delayed, 163327854)?.id, "mkv-to-mp4-avc");
+  assert.equal(initialMkvCopyProfile(candidates, delayed, 5420421372), null);
   for (const id of ["mkv-to-mov", "mkv-to-3gp"]) {
     const published = profile(id);
     assert.match(published.fidelityLimitations.join(" "), /preserves declared AAC startup trim.*edit list/);
