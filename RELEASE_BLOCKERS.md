@@ -24,6 +24,11 @@ Use [the current checkpoint](CURRENT_STATUS.md) and the
   worker then [failed the 5.35 GB Windows repeat](evidence/2026-12-21T02-05-59-521Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html)
   at 348.184 MiB. The browser model service used 283.582 MiB alone.
   Do not rerun unchanged or move this build to 9.51 GB.
+  The separate [Linux scheduled-reader trial](evidence/2026-12-21T03-13-12Z-mkv-scheduled-series.html)
+  resolved the missing measurement but confirms a failure: two verified
+  9.51 GB saves, then 252.395 MiB at the third. All workers closed.
+  Same renderer +63.215 MiB private dirty in 100 ms. No allocator
+  attribution or public qualification.
 - **B02–B05:** The [H.264 encoder trials](evidence/2026-12-20T21-30-06-833Z-software-avc-comparison.html)
   and [High Profile](evidence/2026-12-21T02-20-13-283Z-software-avc-comparison.html)
   missed the quality threshold. Existing public packet copy, video-only

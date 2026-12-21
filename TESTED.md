@@ -1,5 +1,23 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **9.51 GB MKV → MP4, Linux repeat rejected**.
+[Browser and process report](evidence/2026-12-21T03-13-12Z-mkv-scheduled-series.html) · [Data](evidence/2026-12-21T03-13-12Z-mkv-scheduled-series.csv) ·
+[Reader comparison](evidence/2026-12-21-linux-scheduled-rollups.json). The reader was
+7.2% faster on matched idle observations; that is not converter speed.
+Chrome 158.0.8127.88 headless, CPU, no service changes. Same
+9,507,509,956 B generated source, tab, stable blank and loaded idle.
+Stream copy, not a new decode. Two exact 9,512,261,399 B MP4s matched
+the independently validated reference. Times 34.143/35.075 s; peak
+194.105/222.020 MiB, cleanup +72.988/+78.711 MiB. At 13.580 s of the
+third save, tick 1779 exceeded the cap at 252.395 MiB. Whole-tree
+private resident minus the original stable blank, not Windows commit.
+4,395,356,373 B acknowledged before cancellation, no completed output
+or cleanup delta for that attempt. All 845 active readings present,
+no retries or forbidden requests. One pending write, 1,032,667 B queue,
+262,144 B reads and 24 MiB Wasm. All nine worker targets closed and
+both completed files, partial output, profile and source removed.
+All 31 focused checks passed, including replay of the failed gate.
+
 ## Chapter-aware container copy
 
 2026-12-21 UTC · Chrome 159.0.8154.110, Windows headless, production build.

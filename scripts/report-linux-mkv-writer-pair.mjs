@@ -12,10 +12,13 @@ import { medianObservation } from "./lib/linux-mkv-roles.mjs";
 import { summarizeProtectedWindow } from "./lib/mkv-protected-repeat-contract.mjs";
 
 const MiB = 1048576;
-const cooperative = process.argv[3] === "--cooperative";
+const scheduled = process.argv[3] === "--scheduled";
+const cooperative = scheduled || process.argv[3] === "--cooperative";
 const burst = cooperative || process.argv[3] === "--series";
 const repeat = burst || process.argv[3] === "--repeat";
-const [run, head, base] = cooperative
+const [run, head, base] = scheduled
+  ? [50719598149, "8cf4b342e1459c2211b0981f867e8f4b020be321", "2026-12-21T03-13-12Z-mkv-scheduled-series"]
+  : cooperative
   ? [50709341518, "5be1fc8bd2b22ea490bafef19d33f770eeb6689a", "2026-12-21T01-43-19Z-mkv-cooperative-series"]
   : burst
   ? [50706273210, "cbc43c71444379aab1d383e587737cbf31bdf6b6", "2026-12-21T01-15-38Z-mkv-transfer-series"]
@@ -140,6 +143,19 @@ for (const writer of names) {
   const packed = data[writer + "-native.json.gz"];
   assert.equal(r.nativeSha256, sha(packed));
   const samples = JSON.parse(gunzipSync(packed, { maxOutputLength: 96 * MiB }));
+  if (scheduled) {
+    const benchmark = "evidence/2026-12-21-linux-scheduled-rollups.json";
+    const pin = sha(await readFile(new URL("../" + benchmark, import.meta.url)));
+    assert.equal(pin, "f4bc003e7b81c9a978431a1b066ffc5d6326bee9b52b40f328102278f218b74a");
+    assert.deepEqual(r.scheduledReader, { benchmark, pin, periodMs: 100, maxAttempts: 3,
+      readerSha256: "d9b6d0ed620fafc08379e7f097c9b630481551d6b1855d4d906820a20b6f5d1c",
+      samplerSha256: "0a81d5565567176161dd98c018374f53e4c6960098421252df8604d1fd85fe23" });
+    for (const [i, s] of samples.entries()) {
+      assert.ok(s.scheduledReadMs > 0 && Number.isFinite(s.scheduledReadMs));
+      assert.equal(s.elapsedMs, Date.parse(s.timestamp));
+      assert.ok(!i || s.elapsedMs > samples[i - 1].elapsedMs);
+    }
+  }
   assert.equal(samples.length, r.samples);
   assert.equal(samples.filter(s => s.sampleError).length, r.missing);
   assert.equal(samples.filter(s => s.failedAttempt).length, r.recoveredReads);
@@ -273,12 +289,17 @@ function analyze(r, samples, writer, candidate) {
       s.failedAttempt.elapsedMs <= r.end && s.elapsedMs > r.end), false);
     assert.equal(r.cleanup.terminalState, "complete");
   } else assert.ok(r.failures.length);
+  const costs = scheduled ? active.map(s => s.scheduledReadMs).sort((a,b) => a - b) : [];
+  const cost = fraction => costs[Math.ceil(fraction * costs.length) - 1];
   rows.push({ writer, passed: r.pilotPassed, inputBytes: expected.sourceBytes, outputBytes: r.completeByteMatch ? m.outputBytes : null,
     workerMs: r.completeByteMatch ? m.elapsedMs : null, MiBps: r.completeByteMatch ? expected.sourceBytes / MiB * 1000 / m.elapsedMs : null,
     loadedMiB: (loaded.privateBytes - blank.privateBytes) / MiB, peakMiB, activeAboveLoadedMiB: (peak.privateBytes - loaded.privateBytes) / MiB,
     rssPeakMiB: Math.max(...valid.map(s => s.rssBytes)) / MiB, cleanupMiB, active: active.length, missing: active.length - valid.length,
     retries: active.filter(s => s.failedAttempt).length, queue: m.peakQueuedBytes, writes: t.pipeline.completed,
     wasm: m.peakWasmMemoryBytes, shared: m.sharedArrayBufferBytes, workers: m.activeWorkerCount,
+    ...(scheduled ? { medianReadMs: cost(.5), p95ReadMs: cost(.95), longestReadMs: cost(1),
+      longestStartGapMs: active.length < 2 ? null : Math.max(...active.slice(1).map((s,i) => s.elapsedMs - active[i].elapsedMs)),
+      cutShort: !r.completeByteMatch, stableBlankMiB: blank.privateBytes / MiB } : {}),
     ...(burst ? { thirdReads: active.filter(s => s.failedAttempt?.failedRetry).length,
       elapsedWindowMs: r.end - r.start, maxRead: m.maxReadChunkBytes, maxWrite: m.maxWriteChunkBytes,
       pendingPeak: m.peakPendingOperations, outputRemoved: r.outputRemoved } : {}) });
@@ -298,7 +319,8 @@ const columns = Object.keys(rows[0]);
 const csv = [columns.join(","), ...rows.map(r => columns.map(k => r[k]).join(","))].join("\n") + "\n";
 const fmt = (value, digits = 2) => typeof value === "number" ? value.toFixed(digits) : "—";
 const colors = repeat ? ["#056768", "#ad4a12", "#5c4fad"] : ["#ad4a12", "#056768"];
-const title = cooperative ? "cooperative shutdown" : repeat ? "same-session transfer results" : "writer comparison";
+const title = scheduled ? "cooperative shutdown · scheduled process reads" :
+  cooperative ? "cooperative shutdown" : repeat ? "same-session transfer results" : "writer comparison";
 const chart = () => {
   const series = Object.values(timeline).flat();
   const width = Math.ceil(Math.max(...series.map(p => p[0]))), min = Math.floor(Math.min(...series.map(p => p[0])));
@@ -329,7 +351,12 @@ ${rows.map(r => `<tr><td><a href="${base}-${repeat ? "transfer" : r.writer}.json
 <p>Active limit: 250 MiB above blank. Cleanup: 96 MiB above loaded idle. Time excludes generation and independent hash validation. The slot is 1 MiB in ${repeat ? "every save" : "both arms"}.</p>
 <h2>Private resident memory above blank (MiB)</h2>
 ${rows.map((r,i) => `<span style="color:${colors[i]}">● ${r.writer[0].toUpperCase() + r.writer.slice(1)}</span>`).join(" · ")} · Seconds from start through cleanup; missing readings break the line.
-${chart()}
+${chart()}${scheduled ? `
+<h2>Whole-tree sampling cost</h2>
+<p>All readings during each save, including work on failed attempts. Target interval 100 ms; at most three complete attempts within that interval for process churn. A missing active reading fails the save. Reader timing is not conversion speed.</p>
+<div class="scroll"><table><tr><th>Save</th><th>Valid / total</th><th>Recovered</th><th>Median ms</th><th>p95 ms</th><th>Max ms</th><th>Longest start gap ms</th></tr>
+${rows.map(r => `<tr><td>${r.writer}</td><td>${r.active - r.missing} / ${r.active}</td><td>${r.retries}</td><td>${fmt(r.medianReadMs)}</td><td>${fmt(r.p95ReadMs)}</td><td>${fmt(r.longestReadMs)}</td><td>${fmt(r.longestStartGapMs,0)}</td></tr>`).join("")}</table></div>
+<p><a href="2026-12-21-linux-scheduled-rollups.json">Matched reader benchmark</a> · <a href="${base}-transfer-native.json.gz">All process samples</a>. Baseline ${fmt(rows[0].stableBlankMiB)} MiB private resident, taken before loading the site. Correctness requires matching the entire 9,512,261,399-byte MP4 against the hash of the independently validated reference.</p>` : ""}
 ${cooperative ? `<h2>Worker retirement at cleanup</h2>
 <p>The converter now closes itself after replying. The page still owns termination.
 Before closing the browser we compared its dedicated-worker targets with Playwright handles.

@@ -1,0 +1,496 @@
+{
+  "head": "8cf4b342e1459c2211b0981f867e8f4b020be321",
+  "run": 50719598149,
+  "archive": {
+    "job": 156508528200,
+    "conclusion": "failure",
+    "artifact": 17403218902,
+    "sha256": "d37d3ce1aac055633cb37d6068581810d5895ef8ca840c62769bfd9e7b7a1edc",
+    "receipts": {
+      "transfer.json": "8140a129354c108e78d954530552f597865a55c37f1eaeed1b376caa5a2c69bc",
+      "transfer-native.json.gz": "313bc0ed82bfb7109d196551e8d70adb38da9b1010e09771c52d999d8bf139a3"
+    }
+  },
+  "privateOnly": true,
+  "windowsAcceptance": false,
+  "publicAcceptance": false,
+  "scope": "Transferred slot in one Linux Chrome session, using the same blank and loaded baseline for all saves. Stop at first failure.",
+  "rows": [
+    {
+      "writer": "save-1",
+      "passed": true,
+      "inputBytes": 9507509956,
+      "outputBytes": 9512261399,
+      "workerMs": 34143.23999999999,
+      "MiBps": 265.5596849629361,
+      "loadedMiB": 37.08984375,
+      "peakMiB": 194.10546875,
+      "activeAboveLoadedMiB": 157.015625,
+      "rssPeakMiB": 1712.6640625,
+      "cleanupMiB": 72.98828125,
+      "active": 344,
+      "missing": 0,
+      "retries": 0,
+      "queue": 1032667,
+      "writes": 9602,
+      "wasm": 25165824,
+      "shared": 25165828,
+      "workers": 2,
+      "medianReadMs": 12.14031599998998,
+      "p95ReadMs": 15.001959999994142,
+      "longestReadMs": 17.89677899999515,
+      "longestStartGapMs": 101,
+      "cutShort": false,
+      "stableBlankMiB": 208.1328125,
+      "thirdReads": 0,
+      "elapsedWindowMs": 34272,
+      "maxRead": 262144,
+      "maxWrite": 1032667,
+      "pendingPeak": 1,
+      "outputRemoved": true
+    },
+    {
+      "writer": "save-2",
+      "passed": true,
+      "inputBytes": 9507509956,
+      "outputBytes": 9512261399,
+      "workerMs": 35075.265000000014,
+      "MiBps": 258.503194716103,
+      "loadedMiB": 37.08984375,
+      "peakMiB": 222.01953125,
+      "activeAboveLoadedMiB": 184.9296875,
+      "rssPeakMiB": 1734.1171875,
+      "cleanupMiB": 78.7109375,
+      "active": 357,
+      "missing": 0,
+      "retries": 0,
+      "queue": 1032667,
+      "writes": 9602,
+      "wasm": 25165824,
+      "shared": 25165828,
+      "workers": 2,
+      "medianReadMs": 10.678997000009986,
+      "p95ReadMs": 13.189261999999871,
+      "longestReadMs": 15.972378000005847,
+      "longestStartGapMs": 101,
+      "cutShort": false,
+      "stableBlankMiB": 208.1328125,
+      "thirdReads": 0,
+      "elapsedWindowMs": 35602,
+      "maxRead": 262144,
+      "maxWrite": 1032667,
+      "pendingPeak": 1,
+      "outputRemoved": true
+    },
+    {
+      "writer": "save-3",
+      "passed": false,
+      "inputBytes": 9507509956,
+      "outputBytes": null,
+      "workerMs": null,
+      "MiBps": null,
+      "loadedMiB": 37.08984375,
+      "peakMiB": 252.39453125,
+      "activeAboveLoadedMiB": 215.3046875,
+      "rssPeakMiB": 1765.6796875,
+      "cleanupMiB": null,
+      "active": 144,
+      "missing": 0,
+      "retries": 0,
+      "queue": 1032667,
+      "writes": 4437,
+      "wasm": 25165824,
+      "shared": 25165828,
+      "workers": 2,
+      "medianReadMs": 11.381985000014538,
+      "p95ReadMs": 13.881599999993341,
+      "longestReadMs": 17.005815000011353,
+      "longestStartGapMs": 101,
+      "cutShort": true,
+      "stableBlankMiB": 208.1328125,
+      "thirdReads": 0,
+      "elapsedWindowMs": 14362,
+      "maxRead": 262144,
+      "maxWrite": 1032667,
+      "pendingPeak": 1,
+      "outputRemoved": true
+    }
+  ],
+  "details": [
+    {
+      "writer": "save-1",
+      "chrome": "Google Chrome 158.0.8127.88",
+      "root": "7922:31699",
+      "sourceSha256": "d137ddebdac4307f00c80e6887e7ae052fe74d8aecd29e074b23f50c8919a2b1",
+      "outputSha256": "c63e89c25c3122adbe31f8362c7da3e56c2514bd84105ade918a0ac2e766b3f4",
+      "processes": [
+        {
+          "id": "7922:31699",
+          "type": "browser",
+          "loadedMiB": 99.796875,
+          "peakSnapshotMiB": 160.03125,
+          "afterMiB": 159.0625,
+          "deltaMiB": 59.265625,
+          "cleanDeltaMiB": 4.015625,
+          "dirtyDeltaMiB": 55.25
+        },
+        {
+          "id": "8166:32071",
+          "type": "renderer",
+          "loadedMiB": 40,
+          "peakSnapshotMiB": 149.10546875,
+          "afterMiB": 70.79296875,
+          "deltaMiB": 30.79296875,
+          "cleanDeltaMiB": 7.33984375,
+          "dirtyDeltaMiB": 23.453125
+        },
+        {
+          "id": "7933:31702",
+          "type": "unclassified",
+          "loadedMiB": 0.69921875,
+          "peakSnapshotMiB": 0.69921875,
+          "afterMiB": 0.71484375,
+          "deltaMiB": 0.015625,
+          "cleanDeltaMiB": 0,
+          "dirtyDeltaMiB": 0.015625
+        },
+        {
+          "id": "7934:31703",
+          "type": "unclassified",
+          "loadedMiB": 0.15625,
+          "peakSnapshotMiB": 0.15625,
+          "afterMiB": 0.15625,
+          "deltaMiB": 0,
+          "cleanDeltaMiB": 0,
+          "dirtyDeltaMiB": 0
+        },
+        {
+          "id": "7936:31705",
+          "type": "unclassified",
+          "loadedMiB": 0.25390625,
+          "peakSnapshotMiB": 0.25390625,
+          "afterMiB": 0.25390625,
+          "deltaMiB": 0,
+          "cleanDeltaMiB": 0,
+          "dirtyDeltaMiB": 0
+        },
+        {
+          "id": "8047:31726",
+          "type": "renderer",
+          "loadedMiB": 8.1640625,
+          "peakSnapshotMiB": 8.1640625,
+          "afterMiB": 8.1640625,
+          "deltaMiB": 0,
+          "cleanDeltaMiB": 0,
+          "dirtyDeltaMiB": 0
+        },
+        {
+          "id": "8048:31727",
+          "type": "renderer",
+          "loadedMiB": 8.01953125,
+          "peakSnapshotMiB": 8.01953125,
+          "afterMiB": 8.01953125,
+          "deltaMiB": 0,
+          "cleanDeltaMiB": 0,
+          "dirtyDeltaMiB": 0
+        },
+        {
+          "id": "8188:32080",
+          "type": "renderer",
+          "loadedMiB": 9.96484375,
+          "peakSnapshotMiB": 9.9765625,
+          "afterMiB": 9.96484375,
+          "deltaMiB": 0,
+          "cleanDeltaMiB": 0,
+          "dirtyDeltaMiB": 0
+        },
+        {
+          "id": "7982:31709",
+          "type": "storage.mojom.StorageService",
+          "loadedMiB": 1.53125,
+          "peakSnapshotMiB": 1.58984375,
+          "afterMiB": 1.5234375,
+          "deltaMiB": -0.0078125,
+          "cleanDeltaMiB": 0.0234375,
+          "dirtyDeltaMiB": -0.03125
+        },
+        {
+          "id": "8057:31727",
+          "type": "renderer",
+          "loadedMiB": 8.92578125,
+          "peakSnapshotMiB": 8.828125,
+          "afterMiB": 8.796875,
+          "deltaMiB": -0.12890625,
+          "cleanDeltaMiB": -0.12890625,
+          "dirtyDeltaMiB": 0
+        },
+        {
+          "id": "7962:31707",
+          "type": "GPU",
+          "loadedMiB": 10.484375,
+          "peakSnapshotMiB": 10.75,
+          "afterMiB": 10.05859375,
+          "deltaMiB": -0.42578125,
+          "cleanDeltaMiB": -0.140625,
+          "dirtyDeltaMiB": -0.28515625
+        },
+        {
+          "id": "8201:32561",
+          "type": "renderer",
+          "loadedMiB": 5.578125,
+          "peakSnapshotMiB": 5.14453125,
+          "afterMiB": 5.14453125,
+          "deltaMiB": -0.43359375,
+          "cleanDeltaMiB": -0.01171875,
+          "dirtyDeltaMiB": -0.421875
+        },
+        {
+          "id": "7964:31707",
+          "type": "network.mojom.NetworkService",
+          "loadedMiB": 21.671875,
+          "peakSnapshotMiB": 21.69921875,
+          "afterMiB": 21.17578125,
+          "deltaMiB": -0.49609375,
+          "cleanDeltaMiB": -0.05859375,
+          "dirtyDeltaMiB": -0.4375
+        },
+        {
+          "id": "8011:31712",
+          "type": "renderer",
+          "loadedMiB": 18.078125,
+          "peakSnapshotMiB": 17.8203125,
+          "afterMiB": 14.3828125,
+          "deltaMiB": -3.6953125,
+          "cleanDeltaMiB": -0.10546875,
+          "dirtyDeltaMiB": -3.58984375
+        },
+        {
+          "id": "8174:32072",
+          "type": "renderer",
+          "loadedMiB": 11.8984375,
+          "peakSnapshotMiB": null,
+          "afterMiB": null,
+          "deltaMiB": -11.8984375,
+          "cleanDeltaMiB": -0.32421875,
+          "dirtyDeltaMiB": -11.57421875
+        }
+      ],
+      "cleanupVerified": true,
+      "retirement": {
+        "browser": {
+          "active": [
+            "conversion"
+          ],
+          "retired": 3
+        },
+        "playwright": {
+          "active": [
+            "conversion"
+          ],
+          "retired": 3
+        },
+        "liveWorkerIds": [
+          4
+        ],
+        "handleIds": [
+          4
+        ]
+      },
+      "failures": []
+    },
+    {
+      "writer": "save-2",
+      "chrome": "Google Chrome 158.0.8127.88",
+      "root": "7922:31699",
+      "sourceSha256": "d137ddebdac4307f00c80e6887e7ae052fe74d8aecd29e074b23f50c8919a2b1",
+      "outputSha256": "c63e89c25c3122adbe31f8362c7da3e56c2514bd84105ade918a0ac2e766b3f4",
+      "processes": [
+        {
+          "id": "7922:31699",
+          "type": "browser",
+          "loadedMiB": 99.796875,
+          "peakSnapshotMiB": 186.94921875,
+          "afterMiB": 164.49609375,
+          "deltaMiB": 64.69921875,
+          "cleanDeltaMiB": 3.515625,
+          "dirtyDeltaMiB": 61.18359375
+        },
+        {
+          "id": "8166:32071",
+          "type": "renderer",
+          "loadedMiB": 40,
+          "peakSnapshotMiB": 155.50390625,
+          "afterMiB": 72.23828125,
+          "deltaMiB": 32.23828125,
+          "cleanDeltaMiB": 7.23046875,
+          "dirtyDeltaMiB": 25.0078125
+        },
+        {
+          "id": "7933:31702",
+          "type": "unclassified",
+          "loadedMiB": 0.69921875,
+          "peakSnapshotMiB": 0.71875,
+          "afterMiB": 0.71875,
+          "deltaMiB": 0.01953125,
+          "cleanDeltaMiB": 0,
+          "dirtyDeltaMiB": 0.01953125
+        },
+        {
+          "id": "7934:31703",
+          "type": "unclassified",
+          "loadedMiB": 0.15625,
+          "peakSnapshotMiB": 0.15625,
+          "afterMiB": 0.15625,
+          "deltaMiB": 0,
+          "cleanDeltaMiB": 0,
+          "dirtyDeltaMiB": 0
+        },
+        {
+          "id": "7936:31705",
+          "type": "unclassified",
+          "loadedMiB": 0.25390625,
+          "peakSnapshotMiB": 0.25390625,
+          "afterMiB": 0.25390625,
+          "deltaMiB": 0,
+          "cleanDeltaMiB": 0,
+          "dirtyDeltaMiB": 0
+        },
+        {
+          "id": "8047:31726",
+          "type": "renderer",
+          "loadedMiB": 8.1640625,
+          "peakSnapshotMiB": 8.1640625,
+          "afterMiB": 8.1640625,
+          "deltaMiB": 0,
+          "cleanDeltaMiB": 0,
+          "dirtyDeltaMiB": 0
+        },
+        {
+          "id": "8048:31727",
+          "type": "renderer",
+          "loadedMiB": 8.01953125,
+          "peakSnapshotMiB": 8.01953125,
+          "afterMiB": 8.01953125,
+          "deltaMiB": 0,
+          "cleanDeltaMiB": 0,
+          "dirtyDeltaMiB": 0
+        },
+        {
+          "id": "8188:32080",
+          "type": "renderer",
+          "loadedMiB": 9.96484375,
+          "peakSnapshotMiB": 9.96484375,
+          "afterMiB": 9.96484375,
+          "deltaMiB": 0,
+          "cleanDeltaMiB": 0,
+          "dirtyDeltaMiB": 0
+        },
+        {
+          "id": "7982:31709",
+          "type": "storage.mojom.StorageService",
+          "loadedMiB": 1.53125,
+          "peakSnapshotMiB": 1.5234375,
+          "afterMiB": 1.5,
+          "deltaMiB": -0.03125,
+          "cleanDeltaMiB": 0.0234375,
+          "dirtyDeltaMiB": -0.0546875
+        },
+        {
+          "id": "8057:31727",
+          "type": "renderer",
+          "loadedMiB": 8.92578125,
+          "peakSnapshotMiB": 8.796875,
+          "afterMiB": 8.796875,
+          "deltaMiB": -0.12890625,
+          "cleanDeltaMiB": -0.12890625,
+          "dirtyDeltaMiB": 0
+        },
+        {
+          "id": "8201:32561",
+          "type": "renderer",
+          "loadedMiB": 5.578125,
+          "peakSnapshotMiB": 5.14453125,
+          "afterMiB": 5.14453125,
+          "deltaMiB": -0.43359375,
+          "cleanDeltaMiB": -0.01171875,
+          "dirtyDeltaMiB": -0.421875
+        },
+        {
+          "id": "7962:31707",
+          "type": "GPU",
+          "loadedMiB": 10.484375,
+          "peakSnapshotMiB": 10.4609375,
+          "afterMiB": 10.01953125,
+          "deltaMiB": -0.46484375,
+          "cleanDeltaMiB": -0.1640625,
+          "dirtyDeltaMiB": -0.30078125
+        },
+        {
+          "id": "7964:31707",
+          "type": "network.mojom.NetworkService",
+          "loadedMiB": 21.671875,
+          "peakSnapshotMiB": 21.09375,
+          "afterMiB": 21.05859375,
+          "deltaMiB": -0.61328125,
+          "cleanDeltaMiB": -0.11328125,
+          "dirtyDeltaMiB": -0.5
+        },
+        {
+          "id": "8011:31712",
+          "type": "renderer",
+          "loadedMiB": 18.078125,
+          "peakSnapshotMiB": 13.40234375,
+          "afterMiB": 13.40234375,
+          "deltaMiB": -4.67578125,
+          "cleanDeltaMiB": -0.12890625,
+          "dirtyDeltaMiB": -4.546875
+        },
+        {
+          "id": "8174:32072",
+          "type": "renderer",
+          "loadedMiB": 11.8984375,
+          "peakSnapshotMiB": null,
+          "afterMiB": null,
+          "deltaMiB": -11.8984375,
+          "cleanDeltaMiB": -0.32421875,
+          "dirtyDeltaMiB": -11.57421875
+        }
+      ],
+      "cleanupVerified": true,
+      "retirement": {
+        "browser": {
+          "active": [
+            "conversion"
+          ],
+          "retired": 6
+        },
+        "playwright": {
+          "active": [
+            "conversion"
+          ],
+          "retired": 6
+        },
+        "liveWorkerIds": [
+          7
+        ],
+        "handleIds": [
+          7
+        ]
+      },
+      "failures": []
+    },
+    {
+      "writer": "save-3",
+      "chrome": "Google Chrome 158.0.8127.88",
+      "root": "7922:31699",
+      "sourceSha256": "d137ddebdac4307f00c80e6887e7ae052fe74d8aecd29e074b23f50c8919a2b1",
+      "outputSha256": null,
+      "processes": null,
+      "cleanupVerified": true,
+      "retirement": null,
+      "failures": [
+        "Error: Missing or over-limit active sample"
+      ]
+    }
+  ]
+}

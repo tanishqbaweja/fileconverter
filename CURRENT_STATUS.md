@@ -18,6 +18,19 @@ four stale expected header sizes. Only the test and ledger changed.
 
 ## Large MKV → MP4 • new output worker, still private
 
+**Linux now has the missing measurement, and it fails.** [Graph](evidence/2026-12-21T03-13-12Z-mkv-scheduled-series.html)
+· [CSV](evidence/2026-12-21T03-13-12Z-mkv-scheduled-series.csv) · [Diagnostic](evidence/2026-12-21T03-13-12Z-mkv-scheduled-series-transfer.json).
+At 8cf4b342, Chrome 158.0.8127.88 on the CPU runner saved two exact
+9,512,261,399-byte MP4s, then hit 252.395 MiB in save 3. 845/845
+active samples, no retries. Each completed job left only its new idle
+worker. At 13.580 s of job 3 the same renderer gained 63.215 MiB
+private dirty in one interval. The rise was transient but it counts.
+Cancellation completed and no generated data remains. No new Windows
+measurement. Don't repeat this approach or adjust the sampler. Target
+renderer allocations, with independent same-file evidence required
+before advancing a new design. Replay without media:
+`node scripts/report-linux-mkv-writer-pair.mjs --check --scheduled`.
+
 **5.35 GB Windows repeat failed.** [Report](evidence/2026-12-21T02-05-59-521Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html) ·
 [Session](evidence/2026-12-21T02-05-59-521Z-mkv-hevc-header-core-production-static-scale-5gb-repeats-sessions.json) ·
 [Selector](evidence/2026-12-21T02-15-04-108Z-mkv-publication-ui.json).

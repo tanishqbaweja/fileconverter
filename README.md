@@ -2937,6 +2937,12 @@ converted-file size. That production-browser remux genuinely read
 10,737,988,703 bytes and wrote 10,746,764,442 bytes in 92.853 seconds; the full
 output was hashed, packet-traversed, independently validated, and then deleted.
 
+That historical single save does not qualify repeated conversions.
+In a [new Linux Chrome repeat](evidence/2026-12-21T03-13-12Z-mkv-scheduled-series.html)
+the private worker produced two verified 9.51 GB MP4s, then cancelled
+the third when whole-tree private resident memory rose 252.395 MiB
+above blank. Lossless MKV → MP4 remains unavailable.
+
 That fast result is a stream-copy remux, not a codec re-encode. Separate
 production-browser evidence proves genuine HEVC-to-VP8 scaling: a valid
 37,460,711-byte Matroska source produced a 7,106,592-byte VP8 WebM at 155.6 MiB
