@@ -1,0 +1,67 @@
+{
+  "head": "465cec82c4745e366c703e903133ce3823f6febe",
+  "run": 50699252099,
+  "windowsAcceptance": false,
+  "publicAcceptance": false,
+  "scope": "One private Linux CPU diagnostic per size, not Windows commit, public acceptance, or repeated testing. Only completed files with full hashes get a time.",
+  "receipts": [
+    {
+      "size": "5gb",
+      "job": 156444069553,
+      "conclusion": "success",
+      "artifact": 17396046402,
+      "archiveSha256": "3f26b33114fba6c7f807a1efab1971b6d096140cea7e06648d36de41bcfa3735",
+      "reportSha256": "628e57ec6bd8c8287a0245c31fba34facda713f72466b2e62a52c879f8f1beda",
+      "nativeSha256": "45be9d0bfc1eeaf02561e30ba11e4e8c8774b927c23ad3093634b4791c8e3fae"
+    },
+    {
+      "size": "near10gb",
+      "job": 156444069767,
+      "conclusion": "failure",
+      "artifact": 17395327779,
+      "archiveSha256": "1c7f204b31593c2601a38637be8b76e2283133417c9a5d331463f11db131ae3c",
+      "reportSha256": "b53f7c76844ad1177f89ddb6faf751e002f102dd89d074bd4c91cde4885b8bb5",
+      "nativeSha256": "4ce39671342ca83c077a7f2f9878b79c69d2402827cd1b824237accfc8400741"
+    }
+  ],
+  "rows": [
+    {
+      "size": "5gb",
+      "passed": true,
+      "freeGiB": 85.04592895507812,
+      "sourceVerified": true,
+      "sourceBytes": 5347972392,
+      "matchedOutputBytes": 5350648699,
+      "elapsedMs": 17466.265000000014,
+      "peakMiB": 170.01953125,
+      "rssPeakMiB": 1704.13671875,
+      "cleanupMiB": 61.328125,
+      "active": 176,
+      "missing": 0,
+      "allSamples": 538,
+      "allMissing": 3,
+      "maxQueued": 1032667,
+      "wasm": 25165824,
+      "removed": true
+    },
+    {
+      "size": "near10gb",
+      "passed": false,
+      "freeGiB": 81.83782196044922,
+      "sourceVerified": true,
+      "sourceBytes": 9507509956,
+      "matchedOutputBytes": null,
+      "elapsedMs": null,
+      "peakMiB": 99.23828125,
+      "rssPeakMiB": 1739.3046875,
+      "cleanupMiB": null,
+      "active": 11,
+      "missing": 1,
+      "allSamples": 190,
+      "allMissing": 11,
+      "maxQueued": 1032667,
+      "wasm": 25165824,
+      "removed": true
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { descendants, linuxTreeSample, procStat, procMemory } from "../scripts/lib/linux-chromium-memory.mjs";
+import { descendants, linuxTreeSample, linuxTreeTick, procStat, procMemory } from "../scripts/lib/linux-chromium-memory.mjs";
 
 const stat = (pid, parentPid, startTicks, session = 12) =>
   procStat(pid + " (test ) xyz) S " + [parentPid, session, session, ...Array(15).fill(0), startTicks, 3].join(" "));
@@ -36,5 +36,32 @@ test("birth changes between censuses, denied memory and missing roots invalidate
     measure(() => i++ ? [root, stat(14, 12, 111)] : list)]) {
     assert.ok(row.sampleError);
     assert.deepEqual([row.processes, row.privateBytes, row.rssBytes], [null, null, null]);
+  }
+});
+
+test("an exited child requires a full new read within 100 ms, with the original null recorded", () => {
+  const replacement = stat(21, 12, 120);
+  const memory = { rssBytes: 80, privateBytes: 30, swapBytes: 0 };
+  const reads = [];
+  let scans = 0;
+  const row = linuxTreeTick(root, new Set(), 3, {
+    scan: () => [root, ++scans === 1 ? stat(14, 12, 102) : replacement],
+    memory(pid) {
+      reads.push(pid);
+      if (pid === 14) throw Object.assign(new Error("Child gone"), { code: "ENOENT" });
+      return { ...memory, privateBytes: scans === 1 ? 20 : 30 };
+    },
+  });
+  assert.deepEqual(reads, [12, 14, 12, 21]);
+  assert.equal(row.privateBytes, 60);
+  assert.equal(row.failedAttempt.privateBytes, null);
+  assert.match(row.failedAttempt.sampleError, /14:102: ENOENT/);
+  assert.ok(row.totalReadMs < 100);
+  for (const code of ["ENOENT", "ESRCH", "EACCES"]) {
+    let count = 0;
+    const bad = linuxTreeTick(root, new Set(), 4, { scan: () => [root],
+      memory() { count++; throw Object.assign(new Error("failed"), { code }); } });
+    assert.equal(count, code === "EACCES" ? 1 : 2);
+    assert.equal(bad.privateBytes, null);
   }
 });

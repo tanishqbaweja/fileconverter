@@ -1,5 +1,18 @@
 # Remaining work audit
 
+2026-12-21 UTC T-03/A-09 — [CPU scaling comparison](evidence/2026-12-21-linux-mkv-scale.html)
+on 465cec82: 5,347,972,392 → 5,350,648,699 B MP4, 17.466 s,
+170.020 MiB private resident above blank, 176/176 active, cleanup
++61.328 MiB. All bytes matched the previously decoded reference.
+9,507,509,956 B generation and hash succeeded, but PID 8243 exited
+between rows 186 and 188. Reading 187 was null at +779 ms. Job
+cancelled and partial removed. Neither a successful save nor an
+over-limit measurement. Both profiles and runtimes removed.
+`node scripts/report-linux-mkv.mjs --check`. Twelve tests passed
+with one fresh full-census retry inside 100 ms for exited children
+or membership changes only; retain the initial null, never replace
+valid peaks. Repeat only the near-10 GB diagnostic. No Windows change.
+
 2026-12-21 UTC A-09/T-03 — CPU runners: require 18/28 GiB disk,
 2 GiB available RAM, the authenticated Linux pilot, exact native
 engine and prior full independent source/output decodes for 5.35/9.51 GB.

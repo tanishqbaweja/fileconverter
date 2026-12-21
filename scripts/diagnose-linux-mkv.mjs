@@ -172,7 +172,8 @@ async function pilot() {
       error = new Error(sample.failure ?? "Missing sequence"); return;
     }
     samples.push(sample);
-    if (report.start && !report.end && !report.cutoff && sample.elapsedMs >= report.start &&
+    if (report.start && !report.cutoff && sample.elapsedMs >= report.start &&
+        (!report.end || sample.elapsedMs <= report.end) &&
         (sample.sampleError || sample.privateBytes - report.blank.privateBytes > 250 * MiB)) {
       report.cutoff = sample;
       error = new Error("Missing or over-limit active sample");
@@ -269,6 +270,9 @@ async function pilot() {
     assert.ok(samples.at(-1).elapsedMs > end);
     const active = samples.filter(s => s.elapsedMs >= start && s.elapsedMs <= end);
     report.activeSamples = active.length;
+    report.activeRetries = active.filter(s => s.failedAttempt).length;
+    assert.ok(!samples.some(s => s.failedAttempt?.elapsedMs >= start &&
+      s.failedAttempt.elapsedMs <= end && s.elapsedMs > end), "Retry crossed the active measurement boundary");
     assert.ok(active.length && active.every(s => s.swapBytes === 0), "Missing or swapped reading");
     report.memory = summarizeProtectedWindow(samples, { start, end }, report.blank.privateBytes);
     assert.equal(report.memory.unavailableSamples, 0);
@@ -311,6 +315,7 @@ finally {
   try { await runtime.close(); report.ownedScratchRemoved = true; } catch (e) { fail(e); }
   report.samples = samples.length;
   report.missing = samples.filter(s => s.sampleError).length;
+  report.recoveredReads = samples.filter(s => s.failedAttempt).length;
   report.sampleErrors = [...new Set(samples.map(s => s.sampleError).filter(Boolean))].slice(0, 8);
   report.firstBad = samples.find(s => s.sampleError) ?? null;
   report.lastGood = samples.findLast(s => !s.sampleError) ?? null;

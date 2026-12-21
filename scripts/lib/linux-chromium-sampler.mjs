@@ -1,5 +1,5 @@
 import { parentPort, workerData } from "node:worker_threads";
-import { linuxTreeSample } from "./linux-chromium-memory.mjs";
+import { linuxTreeTick } from "./linux-chromium-memory.mjs";
 
 // Separate from the UI driver and its event loop. A bounded backlog;
 // stop rather than skipping data if the consumer is not keeping up.
@@ -12,6 +12,6 @@ const timer = setInterval(() => {
     return;
   }
   outstanding++;
-  parentPort.postMessage(linuxTreeSample(workerData, seen, ++sequence));
+  parentPort.postMessage(linuxTreeTick(workerData, seen, ++sequence));
 }, 100);
 parentPort.on("message", () => { outstanding--; });

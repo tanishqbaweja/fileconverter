@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        size: ${{ fromJSON(contains(github.event.head_commit.message, '[linux-mkv-scale]') && '["5gb","near10gb"]' || '["small"]') }}
+        size: ${{ fromJSON(contains(github.event.head_commit.message, '[linux-mkv-near]') && '["near10gb"]' || contains(github.event.head_commit.message, '[linux-mkv-scale]') && '["5gb","near10gb"]' || '["small"]') }}
     env:
       WITHIN_LINUX_MKV_TEST: ${{ matrix.size }}
       WRANGLER_SEND_METRICS: "false"
