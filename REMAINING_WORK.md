@@ -1,5 +1,15 @@
 # Remaining work audit
 
+2026-12-21 UTC A-09/T-03 — Separate Windows CPU preflight. The
+local Windows model-service failure remains binding. A second host can
+establish whether a different stock Windows installation sees the same
+failure without suppressing Chrome services. No media or user uploads.
+Local x64 probe confirmed 21/21 valid 50 ms census samples (self and
+observer only), unchanged 2 GiB physical and virtual minima, 18/28 GiB
+scale checks, Chrome 159.0.8154.110 and owned cleanup. Lint passed.
+Only proceed after measured hosted capacity, matching observer and
+a byte-identical generator. This cannot overrule the local failure.
+
 2026-12-21 UTC A-09/T-03 — [9.51 GB Linux repeats passed](evidence/2026-12-21T07-31-46Z-mkv-minimum-series.html)
 on 4ea1f1a1. Three same-tab lossless MP4s, each 9,512,261,399 B,
 exact validated reference. 34.271 / 36.006 / 34.211 s worker,
