@@ -21,6 +21,18 @@ function profile(id) {
   return result;
 }
 
+test("3GP elementary M4V is lossless video only, never a fallback for AVC or H.263", () => {
+  const id = "3gp-to-m4v";
+  const route = publicProfilesFor("3gp").find(p => p.id === id);
+  assert.ok(route);
+  assert.equal(route.maxTestedBytes, 173_294_378);
+  assert.equal(route.route, "stream-copy");
+  assert.match(route.metadataLimitations.join(" "), /cannot preserve container packet timestamps/);
+  const plan = video => planMediaConversion(route, inspection([stream("video", video), stream("audio", "AAC")]));
+  assert.deepEqual(plan("MPEG-4 Part 2").streams.map(s => s.action), ["copy", "exclude"]);
+  for (const codec of ["H.264", "H.263"]) assert.equal(plan(codec).streams[0].action, "reject");
+});
+
 test("chapter preservation is opt-in, public, size-qualified and covers every file", () => {
   const list = { ...inspection([stream("video", "H.264"), stream("audio", "AAC")]),
     chapters: { kind: "iso-list", entries: 2 } };

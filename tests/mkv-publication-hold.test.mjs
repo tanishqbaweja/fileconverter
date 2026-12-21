@@ -27,7 +27,7 @@ test("production Chrome rendered the current hold, video-only fallback and trim 
   assert.deepEqual(r.originalBefore, r.originalAfter);
   assert.deepEqual(r.forbiddenRequests, []);
   assert.equal(r.publishedRoutes, 403);
-  assert.equal(r.publishedRoutes, conversionProfiles.filter(isPublishedProfile).length);
+  assert.equal(r.publishedRoutes, conversionProfiles.filter(p => isPublishedProfile(p) && p.id !== "3gp-to-m4v").length);
   assert.equal(r.conversions, 0);
 });
 test("MKV transport limit follows public evidence and applies to each batch member", async () => {
@@ -174,10 +174,15 @@ test("active evidence withholds MP4, adds SubRip, refreshes ISO and audio copy, 
       report, reportSha256: pin, runs: 3, sourceBytes: webm.maxTestedBytes, incrementalPrivateMiB: peak,
     };
   }
+  const mobile = "2026-12-21T09-37-03-496Z-3gp-to-m4v-stress.json";
+  const hash = sha(await readFile("evidence/" + mobile));
+  assert.equal(hash, "6cdd7706c23cac128b4cee5870c3ab7b156a0c87cba176f11e1ca479ee62ec31");
+  const extraction = { report: mobile, reportSha256: hash, runs: 3, sourceBytes: 173294378, incrementalPrivateMiB: 186.52734375 };
+  profiles.push({ profileId: "3gp-to-m4v", maxTestedBytes: 173294378, repeatableEvidence: extraction, maximumSizeEvidence: extraction });
   profiles.sort((a,b) => a.profileId.localeCompare(b.profileId));
   assert.deepEqual(current, { ...before, profiles });
-  assert.equal(before.profiles.length, 403); assert.equal(current.profiles.length, 403);
-  assert.equal(conversionProfiles.filter(isPublishedProfile).length, 403);
+  assert.equal(before.profiles.length, 403); assert.equal(current.profiles.length, 404);
+  assert.equal(conversionProfiles.filter(isPublishedProfile).length, 404);
 });
 
 test("historical registry adapter reverses only exact reviewed hold; unrelated mutations remain rejected", async () => {

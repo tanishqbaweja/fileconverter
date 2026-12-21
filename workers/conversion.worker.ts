@@ -4184,6 +4184,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
         profileId === "mkv-to-m4v" ||
         profileId === "mp4-to-m4v" ||
         profileId === "mov-to-m4v" ||
+        profileId === "3gp-to-m4v" ||
         profileId === "avi-to-m4v" ||
         profileId === "mkv-to-webm-av1" ||
         profileId === "mp4-to-webm-av1" ||
@@ -5008,6 +5009,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
       profileId === "mkv-to-m4v" ||
       profileId === "mp4-to-m4v" ||
       profileId === "mov-to-m4v" ||
+      profileId === "3gp-to-m4v" ||
       profileId === "avi-to-m4v" ||
       profileId === "mkv-to-webm-av1" ||
       profileId === "mp4-to-webm-av1" ||
@@ -5165,6 +5167,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
           : profileId === "mkv-to-m4v" ||
             profileId === "mp4-to-m4v" ||
             profileId === "mov-to-m4v" ||
+            profileId === "3gp-to-m4v" ||
             profileId === "avi-to-m4v"
             ? 15
           : profileId === "m4v-to-mp4"

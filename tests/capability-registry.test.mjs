@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { browserRemuxProfiles } from "../scripts/lib/browser-remux-profiles.mjs";
 import {
   boundedAudioArtworkDisclosure,
   boundedAudioArtworkExclusions,
@@ -140,7 +141,7 @@ test("every public FFmpeg profile discloses route and metadata behavior", () => 
   const publicMedia = conversionProfiles.filter(
     (profile) => profile.public && profile.engine.startsWith("ffmpeg-"),
   );
-  assert.equal(publicMedia.length, 274); // Lossless MKV/MP4 and Opus/Vorbis q7 remain withheld.
+  assert.equal(publicMedia.length, 275); // Lossless MKV/MP4 and Opus/Vorbis q7 remain withheld.
   for (const profile of publicMedia) {
     const metadata = profile.metadataLimitations.join(" ");
     const allLimitations = [
@@ -309,6 +310,7 @@ test("M4V elementary routes expose only their measured evidence", () => {
     ["mp4-to-m4v", 179_625_218],
     ["mov-to-m4v", 179_625_169],
     ["avi-to-m4v", 179_650_578],
+    ["3gp-to-m4v", 173_294_378],
   ]);
   for (const [id, maxTestedBytes] of expected) {
     const profile = conversionProfiles.find((candidate) => candidate.id === id);
@@ -676,11 +678,22 @@ test("ASS output routes are public only at their measured evidence limits", () =
   }
 });
 
-test("every FFmpeg profile is declared by the reproducible Wasm manifest", () => {
-  const manifest = JSON.parse(
-    readFileSync("public/engines/remux/build-manifest.json", "utf8"),
-  );
-  const declared = new Set(manifest.profiles);
+test("every FFmpeg profile is declared by the reproducible Wasm manifest or its pinned browser bindings", () => {
+  const bytes = readFileSync("public/engines/remux/build-manifest.json");
+  const build = readFileSync("media/ffmpeg/build-remux.sh");
+  const manifest = JSON.parse(bytes);
+  const bindings = browserRemuxProfiles(bytes, build, conversionProfiles);
+  assert.deepEqual([...bindings], ["3gp-to-m4v"]);
+  const [mobile] = JSON.parse(readFileSync("media/ffmpeg/browser-remux-profiles.json")).bindings;
+  assert.deepEqual(mobile, { profileId: "3gp-to-m4v", sourceProfile: "3gp-to-h264",
+    writerProfile: "mp4-to-m4v", module: "within-remux", demuxer: "mov", muxer: "m4v",
+    parser: "mpeg4video", nativeProfile: 15 });
+  assert.match(readFileSync("workers/conversion.worker.ts", "utf8"),
+    /profileId === "3gp-to-m4v" \|\|\s+profileId === "avi-to-m4v"\s+\? 15\b/);
+  assert.throws(() => browserRemuxProfiles(bytes, Buffer.concat([build, Buffer.from(" ")]), conversionProfiles));
+  assert.throws(() => browserRemuxProfiles(bytes, build,
+    conversionProfiles.map(p => p.id === mobile.profileId ? { ...p, route: "re-encode" } : p)));
+  const declared = new Set([...manifest.profiles, ...bindings]);
   for (const profile of conversionProfiles.filter((candidate) =>
     candidate.engine.startsWith("ffmpeg-"),
   )) {

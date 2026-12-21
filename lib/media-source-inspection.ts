@@ -1144,6 +1144,7 @@ interface IsoTrack {
   textHandler?: boolean;
   matrixOffset?: number | null;
   visualEntry?: IsoBox | null;
+  m4vConfig?: Uint8Array<ArrayBuffer>;
 }
 
 const ISO_SUBTITLE_LABELS = {
@@ -1231,7 +1232,7 @@ function isoCodec(code: string): string {
   )[code] ?? `ISO sample entry ${code}`;
 }
 
-function isoEsdsObjectType(view: DataView): number | null {
+function isoEsdsObjectType(view: DataView, capture?: (bytes: Uint8Array<ArrayBuffer>) => void): number | null {
   const descriptor = (offset: number) => {
     if (offset >= view.byteLength) return null;
     const tag = view.getUint8(offset);
@@ -1260,12 +1261,29 @@ function isoEsdsObjectType(view: DataView): number | null {
   }
   if ((flags & 0x20) !== 0) cursor += 2;
   const decoder = descriptor(cursor);
+  if (capture && decoder?.tag === 0x04 && decoder.end <= es.end &&
+      decoder.dataStart + 13 < decoder.end && view.getUint8(decoder.dataStart) === 0x20 &&
+      view.getUint8(decoder.dataStart + 1) >>> 2 === 4) {
+    const specific = descriptor(decoder.dataStart + 13);
+    if (specific?.tag === 0x05 && specific.end <= decoder.end &&
+        specific.end - specific.dataStart <= 4096) {
+      capture(new Uint8Array(view.buffer, view.byteOffset + specific.dataStart,
+        specific.end - specific.dataStart).slice());
+    }
+  }
   return decoder && decoder.tag === 0x04 && decoder.dataStart < decoder.end
     ? view.getUint8(decoder.dataStart)
     : null;
 }
 
-async function inspectIsoBmff(file: Blob): Promise<AudioSourceInspection> {
+// Keep codec bytes within the conversion worker, never in the UI preview.
+export async function readIsoM4vConfiguration(file: Blob): Promise<Uint8Array<ArrayBuffer> | undefined> {
+  let config: Uint8Array<ArrayBuffer> | undefined;
+  await inspectIsoBmff(file, bytes => { config = bytes; });
+  return config;
+}
+
+async function inspectIsoBmff(file: Blob, captureM4v?: (bytes: Uint8Array<ArrayBuffer>) => void): Promise<AudioSourceInspection> {
   let inspectedBytes = 0;
   let boxCount = 0;
   const read = async (offset: number, length: number): Promise<DataView> => {
@@ -1641,7 +1659,8 @@ async function inspectIsoBmff(file: Blob): Promise<AudioSourceInspection> {
                     child.dataStart,
                     child.end - child.dataStart,
                   );
-                  const objectType = isoEsdsObjectType(payload);
+                  const objectType = isoEsdsObjectType(payload, captureM4v && track.visualEntry === entry
+                    ? bytes => { track.m4vConfig = bytes; } : undefined);
                   if (objectType !== null && objectType >= 0x60 && objectType <= 0x65) {
                     track.codec = "m2v1";
                   }
@@ -1687,6 +1706,14 @@ async function inspectIsoBmff(file: Blob): Promise<AudioSourceInspection> {
   await parseChildren(0, file.size, 0, null);
   const majorBrand = brands[0];
   if (!majorBrand) throw new Error("The selected file has no ISO-BMFF ftyp box.");
+  if (captureM4v) {
+    const video = tracks.find(track => track.handler === "vide");
+    if (movieCount !== 1 || !video?.movieTrack || video.multipleMediaBoxes ||
+        video.visualEntry?.type !== "mp4v" || video.codec !== "mp4v") {
+      throw new Error("M4V extraction requires one unambiguous MPEG-4 Part 2 description for the first video track.");
+    }
+    if (video.m4vConfig) captureM4v(video.m4vConfig);
+  }
   const containsVideo = tracks.some((track) => track.handler === "vide");
   const resolvedMovieHeader = movieHeader as IsoBox | null;
   if (containsVideo && resolvedMovieHeader) {

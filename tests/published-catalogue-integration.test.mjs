@@ -149,7 +149,7 @@ test("current component reuses only stateless display slots and preserves the te
   assert.doesNotMatch(card, /<(?:input|button|select|textarea|[A-Z])\b|\bon[A-Z]\w*=|\bref=|dangerouslySetInnerHTML/);
 });
 
-test("all 403 cards retain registry order and content except the MKV to HEVC, WebM and MPEG-TS limits", () => {
+test("all 404 cards retain registry order and content except the MKV to HEVC, WebM and MPEG-TS limits", () => {
   const tree = ts.createSourceFile("old.tsx", oldApp, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   let expression, formatter;
   const visit = node => {
@@ -185,7 +185,7 @@ test("all 403 cards retain registry order and content except the MKV to HEVC, We
   for (let page = 0; page < cataloguePage("", 0).pages; page++) {
     const cards = articleHtml(render("", page)); assert.ok(cards.length > 0 && cards.length <= 24); observed.push(...cards);
   }
-  assert.equal(expected.length, 403); assert.deepEqual(observed, expected);
+  assert.equal(expected.length, 404); assert.deepEqual(observed, expected);
   assert.equal(published.some(profile => profile.id === "svg-to-png"), false);
   assert.equal(published.some(profile => profile.id === "opus-to-ogg"), false);
   for (const query of ["PNG", "NO_MATCH_音楽", "   "]) {

@@ -538,6 +538,7 @@ if (
     "mkv-to-m4v",
     "mp4-to-m4v",
     "mov-to-m4v",
+    "3gp-to-m4v",
     "avi-to-m4v",
     "mkv-to-ogv",
     ...COMPATIBLE_AVI_PROFILES,
@@ -714,6 +715,7 @@ const isMediaProfile =
   profileId === "mkv-to-m4v" ||
   profileId === "mp4-to-m4v" ||
   profileId === "mov-to-m4v" ||
+  profileId === "3gp-to-m4v" ||
   profileId === "avi-to-m4v" ||
   profileId === "mkv-to-ogv" ||
   COMPATIBLE_AVI_PROFILES.includes(profileId) ||
@@ -1946,6 +1948,7 @@ async function validateMediaOutput(
     route === "mkv-to-m4v" ||
     route === "mp4-to-m4v" ||
     route === "mov-to-m4v" ||
+    route === "3gp-to-m4v" ||
     route === "avi-to-m4v";
   const m4vMp4Output = route === "m4v-to-mp4";
   const compatibleOgvCopy = route === "mkv-to-ogv";

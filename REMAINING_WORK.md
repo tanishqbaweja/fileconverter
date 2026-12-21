@@ -1,5 +1,84 @@
 # Remaining work audit
 
+2026-12-21 UTC M-04/U-06 — [public-build controls](evidence/2026-12-21T09-44-53-188Z-3gp-m4v-control.json),
+3/3 3GP/MP4/MOV after the I/O change: 386,139 B, +133.980 /
+123.172 / 135.406 MiB. Exact packet and picture matches, no missing
+active readings, outputs and profiles removed. Initial catalogue tests
+caught stale totals and missing engine declaration. Do not regenerate
+the native manifest to add a browser combination: old sync duplicated
+12 build-time insertions and broke 10 source/provenance tests. Restored
+both pinned files exactly; [browser declaration](media/ffmpeg/browser-remux-profiles.json)
+binds ISO input and native profile 15, checked separately against both
+hashes. Final 278 focused tests, build, TypeScript, scoped lint, report
+replay, 404 public profiles, recipe inventory and diff checks passed.
+Recipe inventory is not an executed rebuild. No Docker, cloud work,
+user files or headed sessions needed for this change.
+
+2026-12-21 UTC M-04 — [fresh Chrome + recovery](evidence/2026-12-21T09-40-12-533Z-3gp-m4v-recovery.json)
+and [full replay](evidence/2026-12-21T09-37-03-496Z-3gp-to-m4v-stress.html).
+Initial save, cancellation after 6,985,839 acknowledged bytes, save,
+rejected destination write, save. Three more 172,535,850 B outputs
+with identical picture and compressed hashes. All 336 active samples
+across both sessions available. Peak +186.527 MiB above stable blank;
+cleanup at most +17.566 MiB over loaded idle. Both interruptions
+left absent or zero-byte entries; no converted outputs, browser
+profiles, owned processes or fixtures left. No unexpected network
+requests. No original touched. Registry now includes first mp4v
+video extraction from 3GP, 404 entries verified by manifest replay.
+Retain the wider M-04 partial status, no broader timing, headed or
+multi-gigabyte claim. Use `node scripts/report-mobile-m4v.mjs --check`
+to reproduce without converting.
+
+2026-12-21 UTC M-04 — [optimized 3GP repeats](evidence/2026-12-21T09-37-03-496Z-3gp-m4v-repeat.json).
+Same 173,294,378 B source and output SHA as the rejected control.
+2.083 / 3.033 / 3.820 s wall, +154.879 / 163.949 / 137.664 MiB,
+cleanup −1.906 / −7.602 / −10.449 MiB, 143 active samples with
+none missing. Each save: one 262,144 B allocation, one reader
+opened and released, 685 bounded reads, 262,108 B peak queue, one
+operation, 32 MiB Wasm. No converted data retained. Continue
+fresh/cancel/reject qualification; no unchanged repeat needed.
+
+2026-12-21 UTC M-04 — [rejected large 3GP control](evidence/2026-12-21T09-32-31-828Z-3gp-m4v-repeat.json).
+173,294,378 B input; 2 matching outputs of 172,535,850 B, 1,440
+frames and matching packet/decoded hashes in 5.251 / 7.959 s wall.
+85 / 128 active samples, +197.766 / 215.180 MiB, no missing readings.
+Cleanup +61.301 then **+117.504** above idle exceeds 96, stop before
+third. PID 36252 alone grew from 45.4 at idle to 131.1 then 187.6 MiB;
+role unconfirmed. All owned data removed. Do not repeat synchronous
+Blob-per-read variant. Test one persistent 256 KiB BYOB allocation
+and the existing single-slot contiguous writer with the same recipe,
+source hash, validation and thresholds. Removed unrelated raw fixture
+preparation from this mode.
+
+2026-12-21 UTC M-04 — [corrected direct mp4v controls](evidence/2026-12-21T09-30-25-412Z-3gp-m4v-control.json).
+Production browser now restores one bounded visual layer header from
+the first video description, unless the packets already carry it. 3GP,
+MP4 and MOV each produced 386,139 identical bytes; exact config,
+encoded packet SHA, 48 pictures and full decoded SHA matched. Raw m4v
+has 24/1 nominal rate from headers, no container clock; FFprobe
+reported an estimated avg_frame_rate of 25/1. Not a timing-preserving
+remux. +137.984 / 142.352 / 123.258 MiB. All outputs, profiles and
+owned processes gone. 127 focused tests plus build, TS, lint. 3GP
+remains in qualification pending sustained and interruption gates.
+
+2026-12-21 UTC M-04 — [negative browser control](evidence/2026-12-21T09-26-18-412Z-3gp-m4v-control.json).
+Chrome wrote exactly the original compressed video packets (386,109 B)
+and omitted all 30 bytes of DecoderSpecificInfo. Real stream copy but
+unusable header. 858 ms click to terminal, +146.848 MiB, profile and
+output removed. No public release. Restore out-of-band configuration
+once and retain in-band headers before testing larger sizes. This
+also warrants checking regular MP4/MOV mp4v input, not only fixtures
+made from raw streams.
+
+2026-12-21 UTC M-04 — 3GP → M4V qualification, **private**, no public change.
+Production build, 94 registry and plan tests, TypeScript and scoped lint passed.
+Synthetic direct mp4v/AAC 3gp4 control: 30 bytes of VOL configuration
+in esds, first packet starts 000001b3, 48 frames. FFprobe -show_data
+aborted in avtextformat.c:562 on this host; do not retry that option.
+Use packet positions + bounded fixture header and separate encoded and
+decoded hashes. Owned control removed, original untouched. Browser
+verification still required.
+
 2026-12-21 UTC P-02/U-06/U-07 — [Hosted privacy CI](evidence/2026-12-21-controlled-network-ci.json)
 on 95597bb1. Verified GitHub workflow head, job and zip digest.
 25/25 passed, including 22 privacy/offline browser cases; release,

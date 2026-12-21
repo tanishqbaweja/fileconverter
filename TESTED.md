@@ -1,5 +1,21 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **3GP → M4V (MPEG-4 Part 2 video extraction) released.**
+[Results](evidence/2026-12-21T09-37-03-496Z-3gp-to-m4v-stress.html) · [JSON](evidence/2026-12-21T09-37-03-496Z-3gp-to-m4v-stress.json) · [CSV](evidence/2026-12-21T09-37-03-496Z-3gp-to-m4v-stress.csv).
+Chrome 159 on Windows, headless directory adapter. Directly encoded
+3GP/AAC with out-of-band video configuration. The [initial browser save](evidence/2026-12-21T09-26-18-412Z-3gp-m4v-control.json)
+copied packets but missed 30 header bytes. [Corrected 3GP/MP4/MOV](evidence/2026-12-21T09-30-25-412Z-3gp-m4v-control.json)
+matched every picture. [Synchronous reads](evidence/2026-12-21T09-32-31-828Z-3gp-m4v-repeat.json)
+failed cleanup after two large saves (+117.504 MiB over idle). Reusing
+one 256 KiB input allocation and grouping writes cut the first two
+wall times from 5.251/7.959 to 2.083/3.033 seconds. Third: 3.820 s.
+Six successful outputs, each 172,535,850 B from 173,294,378 B, exact
+1,440-frame decode and encoded packet hashes. Cancellation and rejection
+left no partial output. All 336 active samples available, +186.527 MiB
+peak, +17.566 MiB maximum cleanup. No forbidden requests; fixtures,
+outputs and profiles removed. No headed or multi-GB claim. Replay with
+`node scripts/report-mobile-m4v.mjs --check`.
+
 2026-12-21 UTC **Service worker v42 · static request boundary and offline conversion.**
 [Controls](evidence/2026-12-21T09-05-44-737Z-media-egress.json) · [Native measurements](evidence/2026-12-21T09-05-44-737Z-media-egress-native.json.gz) ·
 [Private picker](evidence/2026-12-21T09-09-35-151Z-mp4-picker-privacy.json) · [Picker measurements](evidence/2026-12-21T09-09-35-151Z-mp4-picker-privacy-native.json.gz).
@@ -17107,8 +17123,8 @@ Updated 2026-11-16 from the capability registry, retained successful Chrome stre
 
 ## Current totals
 
-- Public passed conversion profiles: **403**
-- Public profiles with retained successful Chrome stress evidence: **403**
+- Public passed conversion profiles: **404**
+- Public profiles with retained successful Chrome stress evidence: **404**
 - PDF profiles: **0** (intentionally prohibited)
 
 ## Active optimization log
@@ -18112,6 +18128,7 @@ These are not public passed profiles. Historical measurements are retained, not 
 | 3gp-to-flv | video | ffmpeg-remux | stream-copy | 146,854,522 B | 3-run Chrome report |
 | 3gp-to-h264 | video | ffmpeg-remux | stream-copy | 146,854,456 B | 3-run Chrome report |
 | 3gp-to-m4a | video | ffmpeg-remux | stream-copy | 167,130,850 B | 3-run Chrome report |
+| 3gp-to-m4v | video | ffmpeg-remux | stream-copy | 173,294,378 B | 3-run Chrome report |
 | 3gp-to-mkv | video | ffmpeg-remux | stream-copy | 146,854,522 B | 3-run Chrome report |
 | 3gp-to-mov | video | ffmpeg-remux | stream-copy | 146,854,522 B | 3-run Chrome report |
 | 3gp-to-mp3 | video | ffmpeg-audio | re-encode | 156,907,373 B | 3-run Chrome report |

@@ -148,6 +148,24 @@
       }
     },
     {
+      "profileId": "3gp-to-m4v",
+      "maxTestedBytes": 173294378,
+      "repeatableEvidence": {
+        "report": "2026-12-21T09-37-03-496Z-3gp-to-m4v-stress.json",
+        "reportSha256": "6cdd7706c23cac128b4cee5870c3ab7b156a0c87cba176f11e1ca479ee62ec31",
+        "runs": 3,
+        "sourceBytes": 173294378,
+        "incrementalPrivateMiB": 186.52734375
+      },
+      "maximumSizeEvidence": {
+        "report": "2026-12-21T09-37-03-496Z-3gp-to-m4v-stress.json",
+        "reportSha256": "6cdd7706c23cac128b4cee5870c3ab7b156a0c87cba176f11e1ca479ee62ec31",
+        "runs": 3,
+        "sourceBytes": 173294378,
+        "incrementalPrivateMiB": 186.52734375
+      }
+    },
+    {
       "profileId": "3gp-to-mkv",
       "maxTestedBytes": 146854522,
       "repeatableEvidence": {

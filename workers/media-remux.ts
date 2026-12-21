@@ -345,10 +345,12 @@ export async function runMediaRemux({
   // FileReaderSync ArrayBuffer for every AVIO slice. Reuse a single BYOB
   // allocation and explicitly release each reader at seek or terminal exit.
   const avcByob = avcWebmInput && remuxProfile === 5;
+  const isoM4v = remuxProfile === 15 && (profileId === "3gp-to-m4v" ||
+    profileId === "mp4-to-m4v" || profileId === "mov-to-m4v");
   if (privateMkvMpeg4Aac && (profileId !== MKV_MPEG4_AAC_PROFILE || remuxProfile !== 4 || correctedDirectMkv ||
       vpxDecoderCore || webCodecsVp9Core || aiffSpecialistCore || mpeg2SplitCore || singleThreadVideoCore || lowMemoryVideoCore))
     throw new Error("The private MKV MPEG-4 + AAC core cannot substitute for another profile.");
-  const mkvInputLifecycle: ConversionMetrics["mkvInputLifecycle"] = avcByob || isoClock || videoFlac || privateMkvMpeg4Aac || correctedDirectMkv || mkvAac || mkvTransport ? {
+  const mkvInputLifecycle: ConversionMetrics["mkvInputLifecycle"] = isoM4v || avcByob || isoClock || videoFlac || privateMkvMpeg4Aac || correctedDirectMkv || mkvAac || mkvTransport ? {
     opened: 0, released: 0, releaseFailures: 0, nativeReadyAt: null, nativeSettledAt: null, inputFinalizedAt: null,
   } : undefined;
   if (mkvInputLifecycle) metrics.mkvInputLifecycle = mkvInputLifecycle;
@@ -365,7 +367,7 @@ export async function runMediaRemux({
     try { await releaseMkvInputReader(reader, reason); mkvInputLifecycle.released++; }
     catch (error) { mkvInputLifecycle.releaseFailures++; throw error; }
   };
-  const persistentAudioInput = avcByob || mkvAac || mkvTransport || requiresPersistentVorbisInput(profileId, remuxProfile, file.size) || privateMkvMpeg4Aac || videoFlac || isoClock;
+  const persistentAudioInput = isoM4v || avcByob || mkvAac || mkvTransport || requiresPersistentVorbisInput(profileId, remuxProfile, file.size) || privateMkvMpeg4Aac || videoFlac || isoClock;
   const audioInputTransport = persistentAudioInput ? {
     strategy: "persistent-byob" as const, maximumBufferBytes: MAX_AVIO_CHUNK, readCalls: 0, streamOpens: 0, seekReopens: 0,
     explicitBufferAllocations: 0, explicitAllocatedBufferBytes: 0, maximumReadBytes: 0, inFlight: 0, peakInFlight: 0,
@@ -426,10 +428,10 @@ export async function runMediaRemux({
       mpeg2SplitCore || webCodecsVp9Core || vpxDecoderCore || aiffSpecialistCore || (windowedInput && synchronousInputReader))) {
     throw new Error("Corrected direct MKV cannot fall back to the published muxer or use another destination or codec core.");
   }
-  // TS and raw ADTS muxers emit many short contiguous writes. Keep one direct
+  // TS, M4V and raw ADTS muxers emit many short contiguous writes. Keep one direct
   // destination buffer and wait for every flush before accepting more.
   const coalescedOutput =
-    (mkvTransport || (mkvAac && remuxProfile === 19) ||
+    (isoM4v || mkvTransport || (mkvAac && remuxProfile === 19) ||
       remuxProfile === 2 ||
       remuxProfile === 3 ||
       remuxProfile === 6 ||
@@ -802,6 +804,13 @@ export async function runMediaRemux({
     const inspected = await inspectMediaSource(file, "mkv");
     assertActive();
     outputBridge = withM4aEdits(bridge, m4aTracks(inspected));
+  } else if (isoM4v) {
+    const [{ readIsoM4vConfiguration }, { withM4vConfiguration }] = await Promise.all([
+      import("../lib/media-source-inspection"), import("../lib/m4v-configuration"),
+    ]);
+    const config = await readIsoM4vConfiguration(file);
+    assertActive();
+    outputBridge = withM4vConfiguration(bridge, config);
   } else if (profileId === "h264-to-mp4") {
     const { withAvcFragmentClock } = await import("../lib/avc-fragment-clock");
     assertActive();

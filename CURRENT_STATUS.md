@@ -4,6 +4,16 @@ Updated 2026-12-21 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## 3GP video extraction · 404 public profiles
+
+[3GP → raw M4V](evidence/2026-12-21T09-37-03-496Z-3gp-to-m4v-stress.html) now extracts MPEG-4 Part 2
+video. The browser restores missing decoder configuration for ISO
+mp4v sources without copying the entire input. Three repeats, one
+fresh save and two interruption recoveries passed, peak +186.527 MiB.
+The 173 MB test is not multi-GB evidence. Do not repeat it unchanged.
+Replay: `node scripts/report-mobile-m4v.mjs --check`. Keep the
+separate HEVC MKV → MP4 hold and all other existing limits in place.
+
 ## Privacy • static requests on controlled pages
 
 [Listener and offline media](evidence/2026-12-21T09-05-44-737Z-media-egress.json) ·

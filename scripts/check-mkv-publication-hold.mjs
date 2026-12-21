@@ -21,6 +21,7 @@ import { stageTransportCensus } from "./lib/stage-transport-census.mjs";
 import { createChromiumBurstRoleWitness } from "./lib/chromium-burst-role-witness.mjs";
 import { checkedOriginal, checkProtectedMov, settleTree } from "./lib/protected-mkv-mov.mjs";
 import { checkElementaryVideo, prepareElementaryVideo } from "./lib/check-elementary-video.mjs";
+import { checkMobileVideo, prepareMobileVideo } from "./lib/check-mobile-video.mjs";
 import { avcWebmQuery, stageAvcWebm, verifyAvcWebm } from "./lib/stage-avc-webm.mjs";
 import { checkMediaBatch, prepareMediaBatch } from "./lib/check-media-batch.mjs";
 import { preparePicker, verifyPicker, checkMkvPicker } from "./lib/check-mkv-picker.mjs";
@@ -108,9 +109,10 @@ if (webmScale && (conversionProfiles.find(p => p.id === "mkv-to-webm-av1" && isP
     < (webmScale === "5gb" ? 5376999627 : 265064448))
   throw new Error("Both large MKV to WebM fixtures exceed the enforced copy limit. Replay scripts/report-webm-scale.mjs --check. Do not repeat revision 6772dccd.");
 const egress = process.argv[2] === "--media-egress";
+const mobile = /^--3gp-m4v-(control|repeat|recovery)$/.exec(process.argv[2] ?? "")?.[1];
 const chapters = egress || process.argv[2] === "--media-chapters";
-const videoCheck = mkvPicker || chapters || avc || hevcMov || isoAac || videoFlac || elementary || mediaBatch || mpeg4 || !!subrip || !!webmScale;
-const suffix = pickerPrivacy ? "-mp4-picker-privacy" : mkvPicker ? "-mkv-mp4-picker" : raw ? "-mkv-raw-" + raw : trialOriginal ? "-mkv-aac-" + (recovery ? "recovery" : fresh ? "clean" : "original") :
+const videoCheck = !!mobile || mkvPicker || chapters || avc || hevcMov || isoAac || videoFlac || elementary || mediaBatch || mpeg4 || !!subrip || !!webmScale;
+const suffix = mobile ? "-3gp-m4v-" + mobile : pickerPrivacy ? "-mp4-picker-privacy" : mkvPicker ? "-mkv-mp4-picker" : raw ? "-mkv-raw-" + raw : trialOriginal ? "-mkv-aac-" + (recovery ? "recovery" : fresh ? "clean" : "original") :
   aacOffline ? "-mkv-aac-offline" : aacChoice ? "-mkv-aac-choice" : egress ? "-media-egress" : chapters ? "-media-chapters" : avcWebm ? "-avc-webm-" + avcWebm : avc ? "-software-avc" : webmScale ? "-webm-scale-" + webmScale :
   isoAac ? "-mkv-iso-aac" : originalFlac ? "-video-flac-original" : videoFlac ? "-video-flac" : subrip ? "-mkv-subrip-" + subrip : fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
   hevcMov ? "-mkv-hevc-mov" + (hevcSeries ? "-" + hevcSeries : "") : longVideo ? "-mkv-mpeg4-original" : mpeg4 ? "-mkv-mpeg4-aac-" + (mpeg4Recovery ? "recovery-" : "") + decisions :
@@ -206,6 +208,11 @@ try {
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
     if (pickerPrivacy) report.scope += " Synthetic-only network test with the production service worker controlling the page.";
     await preparePicker(root, runtime, report, { syntheticOnly: pickerPrivacy });
+  } else if (mobile) {
+    report.scope = "3GP to MPEG-4 Part 2 elementary stream, headless directory adapter: " + mobile;
+    for (const file of ["scripts/lib/check-mobile-video.mjs", "lib/media-source-inspection.ts", "lib/m4v-configuration.ts", "scripts/lib/windows-census-monitor.mjs"])
+      report.sourcePins[file] = sha(await readFile(path.join(root, file)));
+    await prepareMobileVideo(runtime, report, mobile);
   } else if (aacTrial) {
     for (const name of ["stage-mkv-aac.mjs", "mkv-aac-native.mjs", "windows-census-monitor.mjs", "windows-memory-census-source.mjs",
       "windows-memory-census.cs", "windows-tree-monitor.cs", "windows-process-birth-proof.cs", "windows-tree-monitor-birth-aware.ps1",
@@ -324,7 +331,7 @@ try {
       "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm",
       "lib/staged-worker-coordinator.ts", "workers/random-access-destination.ts"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
-  } else if (videoCheck) {
+  } else if (videoCheck && !mobile) {
     for (const file of [mediaBatch || privateSite ? "scripts/lib/check-media-batch.mjs" : "scripts/lib/check-elementary-video.mjs",
       "scripts/lib/select-owned-local-browser-file.mjs", "lib/staged-worker-coordinator.ts", "lib/elementary-video-inspection.ts", "lib/media-source-inspection.ts",
       "lib/media-source-inspection-client.ts", "workers/media-source-inspection.worker.ts"])
@@ -389,7 +396,7 @@ try {
     }
     if (m4a) for (const file of ["scripts/lib/mkv-mp4-timeline-boxes.mjs", "lib/m4a-aac-edits.ts", "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
-  } else if (!runMov) {
+  } else if (!runMov && !mobile) {
     for (const file of ["lib/mkv-hevc-limit.ts", "lib/mkv-webm-limit.ts", "lib/mkv-transport-limit.ts", "app/converter/PublishedFormatsCatalogue.tsx",
       "lib/media-source-inspection.ts", "lib/media-source-inspection-client.ts", "workers/media-source-inspection.worker.ts"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
@@ -418,7 +425,7 @@ try {
   let spawnError; child.on("error", error => { spawnError = error; });
   identity = await queryReliableProcessIdentity(child.pid); assert.ok(identity); report.browserBirth = identity;
   await writeFile(path.join(runtime.directory, "browser-launch.json"), JSON.stringify({ identity, args: report.launch, windowsHide: true }) + "\n", { flag: "wx" });
-  monitor = censusTrial || aacTrial || mkvPicker ? await startCensusMonitor(child.pid, runtime)
+  monitor = censusTrial || aacTrial || mkvPicker || mobile ? await startCensusMonitor(child.pid, runtime)
     : await startClassifiedChromiumMemoryMonitor(child.pid, runtime.directory, 100);
   if (journaled) journal = await originalJournal(child.pid, runtime.directory, report);
   let debugPort;
@@ -457,7 +464,7 @@ try {
     const kind = classifyPrivateRequest({ method: request.method(), url: request.url(),
       postData: ["GET", "HEAD"].includes(request.method()) ? request.postData() : "blocked-non-read", frameUrl,
       serviceWorkerUrl: request.serviceWorker?.()?.url() ?? null }, server.baseURL);
-    const recoveryPage = (avcRecovery || flacRecovery || recovery || transportRecovery || subrip === "recovery") && request.url() === server.baseURL + "/?test=1&directory=1&fault=write";
+    const recoveryPage = (avcRecovery || flacRecovery || recovery || transportRecovery || subrip === "recovery" || mobile === "recovery") && request.url() === server.baseURL + "/?test=1&directory=1&fault=write";
     const specialistPage = avcWebm && (request.url() === server.baseURL + avcWebmQuery ||
       avcWebmRecovery && request.url() === server.baseURL + avcWebmQuery + "&fault=write") ||
       hevcMov && (request.url() === server.baseURL + hevcMovQuery ||
@@ -530,6 +537,13 @@ try {
         origin: server.baseURL, debugPort });
       assert.ok(report.pageTraffic.reads > 0 && report.pageTraffic.unexpected === 0);
       report.status = pickerPrivacy ? "passed-private-mp4-picker-privacy" : "passed-private-mkv-mp4-picked-file";
+    } else if (mobile) {
+      uiDrainTimer = setInterval(() => {
+        if (!draining && !uiDrainError) drain().catch(error => { uiDrainError = error; });
+      }, 500);
+      await checkMobileVideo({ runtime, page, profile, report, samples, drain, baseURL: server.baseURL, mobile });
+      if (uiDrainError) throw uiDrainError;
+      report.status = "passed-3gp-m4v-" + mobile;
     } else if (aacChoice) {
       try {
         await checkAacChoice({ runtime, page, profile, report, samples, drain, original, baseURL: server.baseURL, offline });
@@ -664,7 +678,7 @@ try {
   await search.fill("mkv-to-mp4");
   await page.waitForFunction(() => ![...document.querySelectorAll("#catalogue-results article")].some(n => n.dataset.profileId === "mkv-to-mp4"));
   assert.equal(await page.locator('#catalogue-results article[data-profile-id="mkv-to-mp4"]').count(), 0);
-  report.publishedRoutes = conversionProfiles.filter(isPublishedProfile).length; assert.equal(report.publishedRoutes, 403);
+  report.publishedRoutes = conversionProfiles.filter(isPublishedProfile).length; assert.equal(report.publishedRoutes, 404);
   const screenshots = path.join(root, "output/playwright", stamp + "-mkv-publication-hold"); await mkdir(screenshots, { recursive: true });
   await notice.scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(screenshots, "public-hold.png") });
   report.screenshot = path.relative(root, path.join(screenshots, "public-hold.png")); await drain();
@@ -794,7 +808,7 @@ finally {
   } catch (error) { report.failures.push("Browser cleanup: " + error); process.exitCode = 1; }
   try {
     await finishOwnedCleanup([async () => monitor?.close(), async () => server?.close()]);
-    if ((privateSite || subrip || isoClock || avcWebm || censusTrial || aacTrial) && monitor) report.observer = monitor.ownershipSummary();
+    if ((privateSite || subrip || isoClock || avcWebm || censusTrial || aacTrial || mobile) && monitor) report.observer = monitor.ownershipSummary();
   } catch (error) { report.failures.push("Observer/server cleanup: " + error); process.exitCode = 1; }
   try {
     if (journal) await journal.save(path.join(root, "evidence", stamp + suffix + "-native.ndjson.gz"));
@@ -820,6 +834,7 @@ finally {
   if (avc && report.failures.length) report.status = "failed-software-avc";
   if (chapters && report.failures.length) report.status = "failed-media-chapters";
   if (egress && report.failures.length) report.status = "failed-media-egress";
+  if (mobile && report.failures.length) report.status = "failed-3gp-m4v-" + mobile;
   if (aacChoice && report.failures.length) report.status = "failed-mkv-aac-choice";
   if (raw && report.failures.length) report.status = "failed-mkv-raw-" + raw;
   if (avcWebm && report.failures.length) report.status = "failed-release-avc-webm";

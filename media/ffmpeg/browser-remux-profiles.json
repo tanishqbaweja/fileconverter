@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "manifestSha256": "37bb34cb852d2a72784f1aa93cb67ae5e63c64395c314badc1c51976f5e6b012",
+  "buildScriptSha256": "904f06e36b2a3ee4509a7cb8faeda3a375314ffd5d1fd119017eb90ad0bb3a9e",
+  "bindings": [
+    {
+      "profileId": "3gp-to-m4v",
+      "sourceProfile": "3gp-to-h264",
+      "writerProfile": "mp4-to-m4v",
+      "module": "within-remux",
+      "demuxer": "mov",
+      "muxer": "m4v",
+      "parser": "mpeg4video",
+      "nativeProfile": 15
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { conversionProfiles } from "../lib/capability-registry.ts";
+import { browserRemuxProfiles } from "./lib/browser-remux-profiles.mjs";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const checkOnly = process.argv.includes("--check");
@@ -10,8 +11,10 @@ const manifestPath = path.join(projectRoot, "public", "engines", "remux", "build
 const buildScriptPath = path.join(projectRoot, "media", "ffmpeg", "build-remux.sh");
 const manifestSource = await readFile(manifestPath, "utf8");
 const manifest = JSON.parse(manifestSource);
+const buildScript = await readFile(buildScriptPath, "utf8");
+const browser = browserRemuxProfiles(manifestSource, buildScript, conversionProfiles);
 const registryProfiles = conversionProfiles
-  .filter((profile) => profile.engine.startsWith("ffmpeg-"))
+  .filter((profile) => profile.engine.startsWith("ffmpeg-") && !browser.has(profile.id))
   .map((profile) => profile.id);
 const registryProfileSet = new Set(registryProfiles);
 const synchronizedProfiles = manifest.profiles.filter((profile) =>
@@ -22,7 +25,6 @@ for (const profile of registryProfiles) {
   if (!synchronizedProfileSet.has(profile)) synchronizedProfiles.push(profile);
 }
 manifest.profiles = synchronizedProfiles;
-const buildScript = await readFile(buildScriptPath, "utf8");
 const serializedProfiles = JSON.stringify(manifest.profiles);
 const manifestLines = ["{"];
 const manifestEntries = Object.entries(manifest);
@@ -48,9 +50,14 @@ const rootProfilesPattern = /^  "profiles": \[[^\r\n]*\],$/m;
 if (!rootProfilesPattern.test(buildScript)) {
   throw new Error("Could not find the root FFmpeg profile declaration to synchronize.");
 }
+// The pinned linker inserts these after generating the base JSON. Putting
+// them in the heredoc as well breaks its insertion markers and reproducibility.
+const inserted = new Set(["mp4-to-webm-av1", "mkv-to-ivf", "webm-to-ivf", "ivf-to-webm", "ivf-to-mkv",
+  "avi-to-3gp", "avi-to-mov", "avi-to-mpeg-ts", "avi-to-flv", "avi-to-ogv", "mp4-to-ogv", "m2v-to-ogv"]);
+const baseProfiles = manifest.profiles.filter(id => !inserted.has(id));
 const synchronized = buildScript.replace(
   rootProfilesPattern,
-  `  "profiles": ${serializedProfiles},`,
+  `  "profiles": ${JSON.stringify(baseProfiles)},`,
 );
 if (checkOnly) {
   const staleFiles = [];
@@ -59,8 +66,10 @@ if (checkOnly) {
   if (staleFiles.length > 0) {
     throw new Error(`FFmpeg build profiles are stale in: ${staleFiles.join(", ")}`);
   }
-  process.stdout.write(`Verified ${manifest.profiles.length} synchronized FFmpeg build profiles.\n`);
+  process.stdout.write(`Verified FFmpeg profiles: ${manifest.profiles.length} native, ${browser.size} browser-only.\n`);
 } else {
+  // Do not leave the worker pointing at stale build pins after a recipe edit.
+  browserRemuxProfiles(synchronizedManifest, synchronized, conversionProfiles);
   await writeFile(manifestPath, synchronizedManifest, "utf8");
   await writeFile(buildScriptPath, synchronized, "utf8");
   process.stdout.write(`Synchronized ${manifest.profiles.length} FFmpeg build profiles.\n`);

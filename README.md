@@ -517,7 +517,7 @@ checklist, not a claim that the native dialog has been tested.
 The selector and published matrix are generated from
 `lib/capability-registry.ts`. A route is visible only when its implementation,
 independent output validation, three-run repeatability check, cleanup check, and
-complete-Chromium memory profile have passed. The current registry publishes 403
+complete-Chromium memory profile have passed. The current registry publishes 404
 routes:
 
 The published catalogue mounts at most 24 display cards at a time. Search
@@ -538,7 +538,7 @@ current release gaps are tracked in [RELEASE_BLOCKERS.md](RELEASE_BLOCKERS.md).
 | Presentations    | PPTX/ODP -> slide/page-ordered TXT                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |         135,296,355 B |
 | Structured data  | CSV <-> TSV; CSV/TSV <-> JSON/NDJSON; NDJSON <-> JSON; XML -> NDJSON                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |         293,633,883 B |
 | Images           | PNG/APNG/JPEG/WebP/GIF/AVIF/BMP to implemented PNG/JPEG/WebP/BMP/ICO/JPEG XL destinations; PNG/APNG/JPEG/WebP/GIF/BMP to AVIF; animated GIF or WebP to APNG; animated PNG/APNG or WebP to GIF; animated PNG/APNG or GIF to WebP; animated PNG/APNG, GIF, WebP, AVIF, or JPEG XL to all-frame PNG ZIP; JPEG XL to PNG; TIFF to PNG or multipage PNG ZIP                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |          50,374,456 B |
-| Video/container  | MP4/MOV/3GP/MPEG-TS/FLV/AVI/WebM/OGV -> lossless-copy MKV for certified codec sets; MKV/MP4/MOV/MPEG-TS -> raw HEVC for certified HEVC video; MKV/MP4/MOV/AVI/MPEG-TS -> raw MPEG-2 M2V for certified MPEG-2 video; raw M2V -> MPEG-TS; MKV/MP4/MOV/AVI -> raw MPEG-4 Part 2 M4V; raw M4V -> MP4; AV1/VP8/VP9 MKV or WebM -> IVF elementary video; Theora/Vorbis MKV -> lossless-copy OGV; AV1/VP8/VP9 plus Opus/Vorbis MKV/MP4 -> lossless-copy WebM; MKV/MP4/MOV/AVI/MPEG-TS/FLV -> lossless-copy MP3 when the source contains MP3 audio; MKV/MP4/MOV/3GP/MPEG-TS/FLV -> raw AAC when the source contains AAC audio; MKV/WebM/OGV -> Ogg Vorbis when the source contains Vorbis audio; MKV/WebM -> Ogg Opus when the source contains Opus audio; 3GP/AMR-NB -> lossless-copy raw AMR-NB; MKV/MP4/MOV/3GP/MPEG-TS/FLV with AAC, AVI with MP3, OGV with Vorbis, and WebM with Opus -> WMA2 or signed 16-bit AIFF; certified MKV/MP4/MOV/MPEG-TS/FLV with AAC and AVI with MP3 -> AMR-NB; certified AVI/MP3, OGV/Vorbis, and WebM/Opus -> fragmented AAC-LC M4A; certified WebM/Opus also -> signed 16-bit WAV, FLAC, AMR-NB, MP3, or raw AAC-LC; MKV -> video-only MPEG-4 MP4/M4A/WAV/FLAC/H.264/VP8 or VP9 WebM; MP4/MOV -> M4A/WAV/FLAC/H.264/VP8 or VP9 WebM (MOV also to MP4); 3GP/MPEG-TS/FLV -> MP4/M4A/WAV/FLAC/H.264; AVI -> MP4/OGV/WAV/FLAC; OGV -> VP8 or VP9 WebM/WAV/FLAC; raw H.264 -> MP4/VP8 or VP9 WebM; raw HEVC -> VP8 WebM; MPEG-2 M2V -> MPEG-4 MP4/VP8 or VP9 WebM/OGV Theora |      2,964,855,971 B |
+| Video/container  | MP4/MOV/3GP/MPEG-TS/FLV/AVI/WebM/OGV -> lossless-copy MKV for certified codec sets; MKV/MP4/MOV/MPEG-TS -> raw HEVC for certified HEVC video; MKV/MP4/MOV/AVI/MPEG-TS -> raw MPEG-2 M2V for certified MPEG-2 video; raw M2V -> MPEG-TS; MKV/MP4/MOV/AVI/3GP -> raw MPEG-4 Part 2 M4V; raw M4V -> MP4; AV1/VP8/VP9 MKV or WebM -> IVF elementary video; Theora/Vorbis MKV -> lossless-copy OGV; AV1/VP8/VP9 plus Opus/Vorbis MKV/MP4 -> lossless-copy WebM; MKV/MP4/MOV/AVI/MPEG-TS/FLV -> lossless-copy MP3 when the source contains MP3 audio; MKV/MP4/MOV/3GP/MPEG-TS/FLV -> raw AAC when the source contains AAC audio; MKV/WebM/OGV -> Ogg Vorbis when the source contains Vorbis audio; MKV/WebM -> Ogg Opus when the source contains Opus audio; 3GP/AMR-NB -> lossless-copy raw AMR-NB; MKV/MP4/MOV/3GP/MPEG-TS/FLV with AAC, AVI with MP3, OGV with Vorbis, and WebM with Opus -> WMA2 or signed 16-bit AIFF; certified MKV/MP4/MOV/MPEG-TS/FLV with AAC and AVI with MP3 -> AMR-NB; certified AVI/MP3, OGV/Vorbis, and WebM/Opus -> fragmented AAC-LC M4A; certified WebM/Opus also -> signed 16-bit WAV, FLAC, AMR-NB, MP3, or raw AAC-LC; MKV -> video-only MPEG-4 MP4/M4A/WAV/FLAC/H.264/VP8 or VP9 WebM; MP4/MOV -> M4A/WAV/FLAC/H.264/VP8 or VP9 WebM (MOV also to MP4); 3GP/MPEG-TS/FLV -> MP4/M4A/WAV/FLAC/H.264; AVI -> MP4/OGV/WAV/FLAC; OGV -> VP8 or VP9 WebM/WAV/FLAC; raw H.264 -> MP4/VP8 or VP9 WebM; raw HEVC -> VP8 WebM; MPEG-2 M2V -> MPEG-4 MP4/VP8 or VP9 WebM/OGV Theora |      2,964,855,971 B |
 | Standalone audio | AAC -> M4A/WAV/FLAC/AIFF/AMR-NB/MP3/Opus/Ogg Vorbis/WMA2; raw AMR-NB -> WAV/FLAC/AIFF/MP3/AAC/Opus/Ogg Vorbis; AMR-WB in `.awb` -> WAV/FLAC/AIFF/MP3/AAC/Opus/Ogg Vorbis/WMA2; 3GP with AMR-NB -> WAV/FLAC/AIFF/MP3/Opus/Ogg Vorbis; M4A (AAC/ALAC), MP3, FLAC, WMA, OGG, or Opus -> WAV/FLAC/AIFF/AMR-NB/MP3/AAC where applicable; M4A (AAC/ALAC), AAC, AMR-WB, MP3, AIFF, Ogg Vorbis, or Ogg Opus -> WMA2; M4A (AAC/ALAC), AAC, AMR-NB, MP3, FLAC, WAV, WMA, or AIFF -> Ogg Vorbis; M4A (AAC/ALAC), MP3, FLAC, WMA, OGG Vorbis -> Opus; WAV -> FLAC/AIFF/AMR-NB/MP3/AAC/Opus/ALAC M4A/WMA2; FLAC -> WAV/AIFF/AMR-NB/MP3/AAC/Opus/ALAC M4A/WMA2; AIFF -> WAV/FLAC/AMR-NB/MP3/AAC/Opus/WMA2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |         220,800,108 B |
 
 Opus-to-Ogg Vorbis is currently private/pending requalification: its previous
@@ -2897,6 +2897,7 @@ and repeatable memory use. [Current release decision](RELEASE_BLOCKERS.md).
 | MP4 → M4V                                          |               3 |    179,625,218 B |    179,609,473 B |                        195.4 MiB |    32 MiB |                  cleanup passed |
 | MOV → M4V                                          |               3 |    179,625,169 B |    179,609,473 B |                        198.9 MiB |    32 MiB |                  cleanup passed |
 | AVI → M4V                                          |               3 |    179,650,578 B |    179,609,473 B |                        201.9 MiB |    32 MiB |                  cleanup passed |
+| 3GP → M4V                                          |               3 |    173,294,378 B |    172,535,850 B |                        186.5 MiB |    32 MiB |     repeats + recovery passed |
 | H.264 → MP4, reconstructed clock (Chrome 159)       |               3 |    145,801,019 B |    145,812,361 B |                      212.441 MiB |  76.1 MiB |               −8.141–−1.586 MiB |
 | H.264 → VP8 WebM (24 fps, Chrome 159)              |               3 |    145,801,019 B |      4,928,436 B |                      139.375 MiB |    32 MiB |              −16.102–−2.340 MiB |
 | H.264 → VP9 WebM (24 fps, Chrome 159)              |               3 |    145,801,019 B |      3,382,922 B |                      186.645 MiB |    32 MiB |              +48.453–64.816 MiB |
@@ -3502,7 +3503,31 @@ outputs. The category's intentionally expensive full-decode validation remains
 separate from conversion timing, and cleanup deletes all generated container
 sources and converted copies.
 
-The MPEG-4 Part 2 elementary gate continuously encodes one 179,609,473-byte,
+For [3GP → M4V](evidence/2026-12-21T09-37-03-496Z-3gp-to-m4v-stress.html), choose a 3GP with
+MPEG-4 Part 2 video, not H.264 or H.263. This extracts the first video
+without re-encoding. Audio, additional streams and container metadata are
+excluded. Raw M4V cannot preserve container timestamps: the 24 fps test
+stream decoded to all 1,440 matching pictures, but FFprobe estimated
+25 fps on average. Keep a container if exact timing matters.
+
+The [browser profile declaration](media/ffmpeg/browser-remux-profiles.json)
+binds 3GP input to the existing M4V writer (native profile 15).
+`node scripts/sync-remux-build-profiles.mjs --check` verifies the
+280 native profiles and this additional binding against the original
+engine and linker hashes. No new codec binary is needed.
+
+For 3GP, MP4 and MOV the worker checks the first video description using
+the bounded 64 KiB ISO reader. When packets lack the visual layer header,
+the writer restores up to 4 KiB of decoder configuration exactly once.
+One 256 KiB reusable input allocation and one bounded write slot brought
+the first two 3GP saves from 5.251/7.959 s to 2.083/3.033 s on identical
+input. The third took 3.820 s. Six saves in two headless Chrome sessions
+passed encoded and decoded hashes. The interrupted saves left no partial
+data. Replay reports with `node scripts/report-mobile-m4v.mjs --check`;
+use `node scripts/check-mkv-publication-hold.mjs --3gp-m4v-control` for
+fresh Windows browser controls, or suffix `repeat` or `recovery` for stress.
+
+The earlier MPEG-4 Part 2 elementary gate continuously encodes one 179,609,473-byte,
 60-second, 1,920×1,080 B-frame M4V source in 5.36 seconds and creates the four
 container variants concurrently; the complete five-source set was ready in
 6.39 seconds. Direct M4V-to-MP4 packet copy passed 3/3 in 1.80–2.25 seconds at
@@ -3979,7 +4004,7 @@ restored. Do not repeat the unchanged candidate; other profiler integrations
 and the broader original codec/quality/legal gates remain open.
 
 Both `npm run audit:public-evidence` and the CI command
-`npm run audit:public-evidence:manifest` check the 403 published profiles
+`npm run audit:public-evidence:manifest` check the 404 published profiles
 against [the evidence index](evidence/public-profile-evidence.json).
 An original report that exists must match its SHA-256. A damaged, failed
 or redirected file cannot fall back to its summary.

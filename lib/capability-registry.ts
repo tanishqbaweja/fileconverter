@@ -1590,6 +1590,7 @@ const m4vElementaryEvidence = {
   "mp4-to-m4v": 179_625_218,
   "mov-to-m4v": 179_625_169,
   "avi-to-m4v": 179_650_578,
+  "3gp-to-m4v": 173_294_378,
 } as const satisfies Record<string, number | null>;
 
 function m4vMp4Profile(): ConversionProfile {
@@ -1621,7 +1622,7 @@ function m4vMp4Profile(): ConversionProfile {
 }
 
 function containerM4vProfile(
-  input: "mkv" | "mp4" | "mov" | "avi",
+  input: "mkv" | "mp4" | "mov" | "avi" | "3gp",
 ): ConversionProfile {
   const id = `${input}-to-m4v` as keyof typeof m4vElementaryEvidence;
   const evidence = m4vElementaryEvidence[id];
@@ -1643,11 +1644,14 @@ function containerM4vProfile(
       "The certified input combination uses MPEG-4 Part 2 video; other video codecs require a separately verified conversion route.",
       "Only the first non-attached MPEG-4 Part 2 video stream is extracted; audio, subtitles, attachments, data, additional video streams, and chapters are explicitly excluded.",
       "An M4V elementary stream cannot preserve container packet timestamps, general metadata, language tags, rotation metadata, or chapter timing; playback timing is reconstructed from the encoded video headers.",
+      ...(["3gp", "mp4", "mov"].includes(input) ? [
+        "Requires an unambiguous mp4v description and a visual layer header in the video or its decoder configuration. Players may estimate a different average frame rate. Keep a container if precise timing matters.",
+      ] : []),
     ],
     fidelityLimitations: [],
     maxTestedBytes: evidence,
     automatedTestStatus: evidence === null ? "pending" : "passed",
-    public: true,
+    public: evidence !== null,
   };
 }
 
@@ -6324,6 +6328,7 @@ export const conversionProfiles: readonly ConversionProfile[] = (
     containerM4vProfile("mp4"),
     containerM4vProfile("mov"),
     containerM4vProfile("avi"),
+    containerM4vProfile("3gp"),
     av1WebmProfile("mkv"),
     av1WebmProfile("mp4"),
     ivfExtractionProfile("mkv"),
