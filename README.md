@@ -675,6 +675,9 @@ Memory peaked at +168.844 MiB during conversion and +359.996 MiB
 between saves. The test failed its automatic cleanup check; the
 [later cleanup](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-cleanup.json) was verified separately.
 This is not a higher supported size or a re-encoding benchmark.
+In a [fresh browser](evidence/2026-12-21T12-11-01-710Z-mkv-avc-mp4-scale.html), cancellation and a
+rejected write after 4 GiB each left no partial file. Both subsequent
+saves matched the decoded MP4 exactly. Automatic cleanup passed.
 
 **H.264 MKV → MOV and 3GP.** These two routes load the separate
 `mkv-iso` engine lazily. They need WebAssembly JSPI, SIMD and BYOB

@@ -15,8 +15,11 @@ verified three identical MP4s with +168.844 MiB worst active memory.
 The whole session peaked at +359.996 MiB outside the conversions.
 The original automatic cleanup check failed after Chrome exited;
 [recovery](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-cleanup.json) is separate.
-No larger public limit without clean-session, interruption and
-automatic cleanup evidence. This input has a different startup bitrate.
+The [clean session](evidence/2026-12-21T12-11-01-710Z-mkv-avc-mp4-scale.html) then passed both
+interruptions after 4 GiB, recovery saves and automatic cleanup.
+Worst active +168.047 MiB; between saves +337.934 MiB. The exact-size
+private admission exception is not a new public limit. This input
+has a different startup bitrate.
 
 The [5.39 GB AVC candidate](evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4-scale.html)
 now has one fully verified output. Its second save exceeded the limit

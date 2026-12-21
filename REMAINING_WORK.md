@@ -1,5 +1,46 @@
 # Remaining work audit
 
+2026-12-21 UTC M-03/T-07 — [5.42 GB recovery](evidence/2026-12-21T12-11-01-710Z-mkv-avc-mp4.json)
+passed. Fresh save plus both recoveries matching the full decoded control.
+Cancel after 4,301,230,315 B, injected rejection at 4,295,080,088 B.
+Both partial files discarded. All five writers closed, zero temporary
+storage after each attempt. Peak +168.047 MiB during conversion, +337.934
+MiB outside jobs (286 MiB model service), 15,546/15,546 readings.
+Automatic cleanup verified all 28 browser births absent, then removed
+the owned directory. Previous post-close failure remains a failure.
+Next: near-10 GB at the same bitrate before considering a release
+limit; do not repeat the identical private 5.42 GB trial.
+
+2026-12-21 UTC T-07 — In the same clean headless tab, 5,420,812,642 B
+fresh output passed full comparison (+160.988 MiB). Cancel safely
+discarded 4,301,230,315 B (+131.496 MiB). The recovery MP4 matched
+all bytes and index in 127.202 s (+153.453 MiB). One browser
+write rejected at offset 4,295,080,088, not counted as acknowledged.
+Partial discarded (+148.238 MiB). Await last save, terminal profile
+cleanup and full trace replay. No release claim.
+
+2026-12-21 UTC T-07 — The fresh QP31 browser save closed at
+5,420,812,642 bytes in 82.023 s (63.02 MiB/s input), prior length
+matched. Independent decode and both large interruptions still pending.
+The test-only guard rejects exactly one browser file-stream write at
+a 64-bit offset, restores the API before propagating the exception
+and leaves user application code untouched. Local negative checks
+for early injection, false acknowledgement, missing cleanup and
+ambiguous workers passed. Replayed earlier worker exit and storage
+evidence separately from the process-tree peak.
+
+2026-12-21 UTC T-07 — 5.42 GB clean-session recovery in progress.
+`node scripts/check-mkv-publication-hold.mjs --avc-mp4-probe-slot5gb-recovery`.
+Earlier 5.42 GB data is pinned as a content reference only (original
+cleanup failure retained). Fresh full validation, cancellation and
+one injected browser destination rejection past 4 GiB, each followed
+by a full save on the same tab. No service exclusion. Same shipping
+engine, worker and input hashes required. Collector bounded at 30,000
+samples, 16 worker snapshots. 43 focused checks and affected lint
+passed. Original 2,958,573,265 bytes and SHA-256 31f36695…b9db34
+verified before run, 929 GB free. Do not start another concurrent
+local conversion. No new acceptance until the terminal report.
+
 2026-12-21 UTC M-03/T-07 — [5.42 GB H.264 repeat](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-scale.html),
 [original failed receipt](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4.json) and [separate recovery](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-cleanup.json).
 All three independent saves matched. Engine 101.988 / 142.017 / 131.836 s.

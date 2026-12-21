@@ -14,6 +14,7 @@ import { selectOwnedLocalBrowserFile } from "./select-owned-local-browser-file.m
 import { cancelBrowserConversionBeforeCleanup } from "./cancel-browser-conversion-before-cleanup.mjs";
 import { assertOpfsOutputValidationBackingUnchanged, bindOpfsOutputValidationBacking, bindLargeAudioOutputValidationBacking, bindScaledAvcOutput } from "./opfs-output-validation-backing.mjs";
 import { generateAvcScale, inspectScaleIndex } from "./mkv-avc-scale.mjs";
+import { armLateWrite, checkLateStop, checkSlotReference, slotContent } from "./mkv-avc-slot-recovery.mjs";
 import { readMkvMp4TimelineBoxes } from "./mkv-mp4-timeline-boxes.mjs";
 import { boundedNativeLines, parseCompactAacPacket } from "./bounded-native-lines.mjs";
 import { compareMkvSustainedAac } from "./mkv-sustained-aac-fidelity.mjs";
@@ -296,6 +297,10 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
   };
   if (slotMonitor) {
     assert.equal(report.inputs.length,1);
+    if (report.slotRecovery) {
+      assert.deepEqual(report.slotRecovery,slotContent);
+      await checkSlotReference(report);
+    }
     assert.ok(report.inputs[0].slotControl && report.staged.directReleaseAssets && report.staged.privateOnly);
     await capture("loaded");
   }
@@ -303,7 +308,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
   const rounds = report.isoRounds ?? 1;
   assert.ok(rounds === 1 || rounds === 3);
   const sequence = report.writePair ? report.writePair.order.map(() => "save") : offline ? ["online", "offline"] :
-    reference ? ["fresh", "cancel", "save", "reject", "save"] : Array(rounds).fill("save");
+    reference || report.slotRecovery ? ["fresh", "cancel", "save", "reject", "save"] : Array(rounds).fill("save");
   const extensions = report.avcMp4 ? ["mp4"] : ["mov", "3gp"];
   for (const [index, action] of sequence.entries()) for (const input of report.inputs) for (const extension of extensions) {
     const round = index + 1;
@@ -339,13 +344,14 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
     assert.match(job.plan, /copy.*AAC/is);
     const button = page.getByTestId("convert-button");
     assert.ok(await button.isEnabled());
+    if (report.slotRecovery && action === "reject") job.rejectAt = await armLateWrite(page,baseURL);
     if (action === "offline") await offline.checkPhase(extension + " ready");
     await drain();
     let seen = samples.length;
     job.start = Date.now();
     try {
       await button.click({ timeout: 10000 });
-      if (action === "cancel") {
+      if (action === "cancel" && !report.slotRecovery) {
         const observed = await page.waitForFunction(() => {
           const s = window.__WITHIN_TEST__.getState();
           const saved = (s.metrics?.outputBytes ?? 0) - (s.metrics?.queuedBytes ?? 0);
@@ -380,6 +386,12 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
               throw new Error("Scaled AVC full process tree exceeded 250 MiB");
             }
           }
+          if (report.slotRecovery && action === "cancel" && !job.acknowledged && job.state === "running" &&
+              job.metrics?.outputBytes >= slotContent.threshold) {
+            job.acknowledged = job.metrics.outputBytes;
+            job.cancelAt = Date.now();
+            await page.getByRole("button", { name: "Cancel safely", exact: true }).click({ timeout: 5000 });
+          }
         }
         assert.ok(Date.now() - job.start < (input.scaled ? 420000 : 60000));
       } while (!job.end);
@@ -399,6 +411,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
           return true;
         }, name);
         assert.ok(job.emptyOrAbsent);
+        if (report.slotRecovery) checkLateStop(job);
         continue;
       }
       assert.equal(job.state, "complete", job.error ?? "Conversion incomplete");
@@ -448,6 +461,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
           assert.equal(job.validation.sha256, first.validation.sha256);
         }
         if (reference) assert.equal(job.validation.sha256, control.validation.sha256);
+        if (report.slotRecovery) assert.equal(job.validation.sha256,slotContent.output);
       }
       finally { await assertOpfsOutputValidationBackingUnchanged(binding); }
       if (input.stress) {
@@ -476,9 +490,11 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
       job.cleanupAboveIdleMiB = (job.after.privateBytes - report.loaded.privateBytes) / 1048576;
       assert.ok(job.cleanupAboveIdleMiB <= 96);
       if (job.memory) assert.equal(job.memory.unavailableSamples, 0);
+      if (report.slotRecovery) console.log(JSON.stringify({phase:"cleanup",round,action,state:job.state,
+        acknowledged:job.metrics?.outputBytes,peakMiB:job.memory?.incrementalPrivateMiB,cleanupMiB:job.cleanupAboveIdleMiB}));
     }
   }
   const completed = report.jobs.filter(j => j.state === "complete");
-  assert.equal(completed.length, (reference ? 3 : sequence.length) * report.inputs.length * extensions.length);
+  assert.equal(completed.length, (reference || report.slotRecovery ? 3 : sequence.length) * report.inputs.length * extensions.length);
   assert.deepEqual(completed.flatMap(j => j.validation.errors.map(error => j.fixture + ":" + j.extension + ": " + error)), []);
 }

@@ -1,5 +1,23 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **5.42 GB H.264 MKV → MP4 · fresh and two late recoveries passed.**
+[Graph](evidence/2026-12-21T12-11-01-710Z-mkv-avc-mp4-scale.html) · [JSON](evidence/2026-12-21T12-11-01-710Z-mkv-avc-mp4-scale.json) ·
+[CSV](evidence/2026-12-21T12-11-01-710Z-mkv-avc-mp4-scale.csv) · [original](evidence/2026-12-21T12-11-01-710Z-mkv-avc-mp4.json).
+Headless installed Chrome 159, fresh profile, private exact-size
+admission. Full source and MP4 validation. Three byte-identical
+5,420,812,642 B saves including 459 entries per track beyond 4 GiB.
+Engine times 82.023 / 127.202 / 126.205 seconds. The second job
+cancelled at 4,301,230,315 B. Fourth rejected one destination write
+at 4,295,080,088 B. No partial retained. Same tab throughout. One
+256 KiB output slot, no queue left behind. All five writers exited,
+storage zero after each deletion. Peak +168.047 MiB during jobs
+(9,129 samples), at most +40.375 MiB over loaded after cleanup.
+Whole session +337.934 MiB, 15,546 samples, no gaps. Model service
+286 MiB outside active saves. All 28 observed process identities
+absent, owned scratch removed, original SHA-256 unchanged. 415
+focused checks, affected lint, report replay and 405-profile audit
+passed. Not approval of a higher public limit.
+
 2026-12-21 UTC **5.42 GB H.264 MKV → MP4 · three matched saves, automatic cleanup failed.**
 [Graph](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-scale.html) · [JSON](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-scale.json) ·
 [CSV](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-scale.csv) · [original](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4.json) · [cleanup](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-cleanup.json).

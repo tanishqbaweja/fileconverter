@@ -47,6 +47,18 @@ test("controller and nested writer target lifetimes are not Playwright handle co
   assert.doesNotMatch(JSON.stringify(w.record), /secret|http:|\.js/);
   await assert.rejects(w.capture("2-writing"));
 });
+test("a five-job recovery sequence keeps the last cleanup and refuses any extra samples", async () => {
+  const w = await setup(async () => ({ targets: [] }));
+  await assert.rejects(w.capture("6-terminal"));
+  await w.capture("loaded");
+  for (let i=1;i<=5;i++) for (const phase of ["writing","terminal","cleanup"])
+    await w.capture(i+"-"+phase);
+  assert.equal(w.record.phases.length,16);
+  assert.equal(w.record.phases.at(-1).phase,"5-cleanup");
+  await assert.rejects(w.capture("5-cleanup"));
+  await w.close();
+});
+
 test("a missing heap is not zero and unexpected target names never enter the receipt", async () => {
   const unknown = origin + "/private-input.mkv";
   const w = await setup(async () => ({ targets: [{ url: unknown, type: "worker", usedJSHeapBytes: null, error: "no reply" }] }));

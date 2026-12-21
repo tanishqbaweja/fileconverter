@@ -4,6 +4,19 @@ Updated 2026-12-21 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## 5.42 GB clean browser and both late recoveries passed
+
+[Graph and attempts](evidence/2026-12-21T12-11-01-710Z-mkv-avc-mp4-scale.html) · [trace summary](evidence/2026-12-21T12-11-01-710Z-mkv-avc-mp4-scale.json).
+Headless local Chrome 159.0.8154.110. Fresh save, cancel beyond 4 GiB,
+save, reject beyond 4 GiB, save in the same tab. All three outputs
+matched the earlier decoded MP4. No leftover data. All five workers
+exited, 9,129 active samples, +168.047 MiB peak, all 28 process births
+absent at cleanup. Separate +337.934 MiB whole-session peak between
+jobs. Earlier failed receipt below stands. Replay with
+`node --test tests/mkv-avc-slot-recovery.test.mjs`. Keep the public
+limit until qualification with the actual release admission policy.
+Next distinct test: near 10 GB with the same GOP and bitrate.
+
 ## H.264 MKV → MP4 · three 5.42 GB saves; size increase on hold
 
 [Graph and runs](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-scale.html) · [cleanup receipt](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-cleanup.json)

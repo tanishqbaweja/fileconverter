@@ -65,8 +65,10 @@ export async function observeMkvWorkerLifetimes({ browser, page, origin, socketU
     throw error;
   }
   return { record, close, async capture(phase) {
-    assert.ok(!busy && !record.stopped && !record.overflow && record.phases.length < 10);
-    assert.match(phase, /^(loaded|[123]-(writing|terminal|cleanup))$/);
+    // One loaded snapshot plus three snapshots per job, up to five
+    // jobs for fresh / interrupt / save / interrupt / save.
+    assert.ok(!busy && !record.stopped && !record.overflow && record.phases.length < 16);
+    assert.match(phase, /^(loaded|[1-5]-(writing|terminal|cleanup))$/);
     busy = true;
     try {
       const snapshot = { phase, startedAt: Date.now(), readers: page.workers().map(w => handles.get(w) ?? null) };

@@ -93,10 +93,11 @@ const hevcSeries = /^--hevc-mov-(repeats|recovery)$/.exec(process.argv[2] ?? "")
 const hevcMov = !!hevcSeries || process.argv[2] === "--hevc-mov";
 const journaled = longVideo || originalFlac || (hevcMov && !hevcSeries);
 const videoFlac = originalFlac || flacRecovery || mp4FlacOnly || process.argv[2] === "--video-flac";
-const avcProbe = /^--avc-mp4-probe-(control|candidate|5gb|picker|slot5gb)$/.exec(process.argv[2] ?? "")?.[1];
+const avcProbe = /^--avc-mp4-probe-(control|candidate|5gb|picker|slot5gb|slot5gb-recovery)$/.exec(process.argv[2] ?? "")?.[1];
 const avcPicker = avcProbe === "picker";
 const avcWritePair = process.argv[2] === "--avc-mp4-write-ab";
-const slotScale = avcProbe === "slot5gb";
+const slotRecovery = avcProbe === "slot5gb-recovery";
+const slotScale = slotRecovery || avcProbe === "slot5gb";
 const avcScale = slotScale || avcProbe === "5gb";
 const probeBuild = avcProbe === "candidate" || avcProbe === "5gb";
 const avcMp4 = avcWritePair || !!avcProbe || /^--avc-mp4-(?:quality|stress|recovery=\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z:[a-f0-9]{64})$/.test(process.argv[2] ?? "");
@@ -198,7 +199,7 @@ try {
   if (subrip) report.scope = "Headless full MKV subtitle extraction to SRT; not video output or a release claim. " + subrip;
   const disk = await statfs(root);
   report.availableBytes = disk.bavail * disk.bsize;
-  assert.ok(report.availableBytes >= (journaled || hevcSeries || mkvPicker ? 24 : transport ? 12 : isoStress || runMov || fullM4a || mpeg4Recovery || flacRecovery ? 8 : 1) * 1024 ** 3);
+  assert.ok(report.availableBytes >= (journaled || hevcSeries || mkvPicker || avcScale ? 24 : transport ? 12 : isoStress || runMov || fullM4a || mpeg4Recovery || flacRecovery ? 8 : 1) * 1024 ** 3);
   if (!videoCheck || (mkvPicker && !pickerPrivacy) || mpeg4Recovery || journaled || hevcSeries || subrip || flacRecovery) report.originalBefore = await checkedOriginal(original);
   report.host = await inspectStressHostMemory(); assert.equal(report.host.safeToStart, true);
   for (const file of ["scripts/check-mkv-publication-hold.mjs", "app/converter/ConverterApp.tsx", "lib/capability-registry.ts", "lib/published-catalogue.ts", "evidence/public-profile-evidence.json",
@@ -296,6 +297,12 @@ try {
       const proof = await checkedSeries(slotRefs,true,true);
       assert.ok(proof.passed && proof.source.bytes === 163327853);
       report.releaseProof = slotRefs;
+      if (slotRecovery) {
+        for (const file of ["scripts/lib/mkv-avc-slot-recovery.mjs", "scripts/lib/reconcile-chromium-births.mjs"])
+          report.sourcePins[file] = sha(await readFile(path.join(root,file)));
+        const { slotContent } = await import("./lib/mkv-avc-slot-recovery.mjs");
+        report.slotRecovery = slotContent;
+      }
       const qualified = JSON.parse(await readFile(path.join(root,slotRefs[0][0])));
       for (const [file,digest] of Object.entries(qualified.sourcePins))
         if (/^(app|lib|workers|public)\//.test(file)) assert.equal(sha(await readFile(path.join(root,file))),digest,file);
@@ -346,6 +353,10 @@ try {
             const { stageAvcProbe } = await import("./lib/stage-avc-probe.mjs");
             report.staged = await stageAvcProbe(root, runtime, report.staged, avcScale);
           }
+          if (slotRecovery) {
+            const { checkSlotReference } = await import("./lib/mkv-avc-slot-recovery.mjs");
+            await checkSlotReference(report);
+          }
           report.preLaunch = await inspectStressHostMemory();
           assert.ok(report.preLaunch.safeToStart);
           report.isoRounds = avcScale ? 3 : 1;
@@ -369,6 +380,7 @@ try {
         "H.264 high-rate startup regression. Two synthetic GOPs only, not scale or release proof: " + avcProbe;
       if (avcPicker) report.scope = "Public high-rate timing warning, explicit choice, actual rejection and recovery of normal selection. No successful conversion or scale claim.";
       if (slotScale) report.scope = "Shipped 2 MiB probe, 256 KiB slot, synthetic 5.42 GB H.264 + AAC. Private exact-size admission. No HEVC, high-rate or release approval.";
+      if (slotRecovery) report.scope += " Fresh save, cancellation and destination rejection beyond 4 GiB, each followed by a full recovery save in the same tab.";
       if (avcWritePair) {
         report.scope = "H.264 MP4 alternating one-slot vs current async copy. Same page build, input, browser session, one outstanding 256 KiB write. Not scale or release evidence.";
         report.writePair = { order: ["current","slot","slot","current","current","slot","slot","current"],
