@@ -95,7 +95,7 @@ export function assertPipelineProgress(arm, pins) {
 
 const pipelineReference = /^evidence\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-mkv-(pipeline|transfer)-small\.json$/;
 
-export function assertTransferredWriter(arm, expected) {
+export function assertTransferredWriter(arm, expected, snapshot = false) {
   const writer = arm.fileWorker;
   assert.match(writer.asset, /^\/assets\/mkv-transfer\.worker-[\w-]+\.js$/);
   assert.match(writer.sha256, hashPattern);
@@ -109,12 +109,61 @@ export function assertTransferredWriter(arm, expected) {
   assert.equal(binding.status, "verified-exact-built-production-worker-served-with-security-headers");
   assert.deepEqual(arm.fileWorkerEvents, { created: arm.cases.length, closed: arm.cases.length });
   for (const job of arm.cases) {
-    assert.equal(job.destination.slotTransfer, true);
+    if (snapshot) {
+      assert.equal(job.destination.workerSnapshot, true);
+      assert.equal(job.destination.slotTransfer, undefined);
+    } else assert.equal(job.destination.slotTransfer, true);
     assert.equal(job.metrics.activeWorkerCount, 2);
     const t = job.metrics.mkvOutputTransfer;
     assert.ok(Number.isSafeInteger(t.pipeline.submitted) && t.pipeline.submitted > 0);
     assert.deepEqual(t.slotWorker, { slotBytes: 1048576, sent: t.pipeline.submitted, returned: t.pipeline.submitted, stopped: true });
+    if (snapshot) assertSnapshotMetrics(job.metrics);
+    else assert.equal(t.snapshot, undefined);
   }
+}
+
+export function assertSnapshotMetrics(m) {
+  const t = m.mkvOutputTransfer, p = t.pipeline;
+  assert.deepEqual(t.snapshot, { heapBindings: 1, slotAllocations: 1, acknowledged: p.submitted });
+  assert.deepEqual([t.strategy, t.borrowedBytes, t.slotWorker.sent, t.slotWorker.returned],
+    ["copy", 0, p.submitted, p.submitted]);
+  assert.ok(t.slotWorker.stopped && p.submitted > 0);
+  assert.equal(m.sharedArrayBufferBytes, m.peakWasmMemoryBytes + 4);
+  assert.equal(m.peakWasmMemoryBytes, 24 * 1048576);
+  assert.deepEqual([m.pendingOperations, m.queuedBytes, m.peakPendingOperations], [0,0,1]);
+  assert.ok(m.peakQueuedBytes > 0 && m.peakQueuedBytes <= 1048576);
+}
+
+export const snapshotRecovery = Object.freeze({
+  file: "evidence/2026-12-21T03-27-12-629Z-mkv-snapshot-small.json",
+  sha256: "ab2827e7620cb2d264cde5f23b386fa7a2b5e653200dd23314a6e6583265aa80",
+});
+
+export function readSnapshotRecovery(bytes, tools, pins) {
+  const proof = readServedMkvProductionRecovery(bytes, tools, pins, snapshotRecovery);
+  const report = JSON.parse(bytes), [arm] = report.arms;
+  for (const file of ["workers/mkv-output-pipeline.ts", "workers/mkv-transfer.worker.ts", "lib/conversion-protocol.ts"]) {
+    assert.match(pins[file] ?? "", hashPattern);
+    assert.equal(report.sourcePins[file], pins[file], file);
+  }
+  assertTransferredWriter(arm, undefined, true);
+  assert.equal(arm.memory.unavailableSamples, 0);
+  assert.equal(arm.browserCleanup.status, "owned-observed-pids-absent");
+  assert.ok(!report.failures.length && !arm.failures.length);
+  for (const job of arm.cases) {
+    const t = job.metrics.mkvOutputTransfer;
+    assert.ok(job.destination.realFileHandle && job.destination.pipeline && !job.destination.hasStagingName);
+    if (job.state === "error") {
+      assert.equal(t.pipeline.completed, 0);
+      assert.equal(job.metrics.outputBytes, 0);
+    } else {
+      assert.ok(t.pipeline.readsDuringWrite > 0);
+      assert.equal(t.pipeline.completed, t.pipeline.submitted);
+      assert.equal(t.pipeline.completedBytes, t.copiedBytes);
+      if (job.state === "complete") assert.equal(job.validation.outputSha256, report.currentCoreLoopReference.outputSha256);
+    }
+  }
+  return proof;
 }
 
 export function readPipelineMkvRecovery(bytes, currentTools, currentSourcePins, reference, installedChrome) {

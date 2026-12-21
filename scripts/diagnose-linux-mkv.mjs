@@ -15,6 +15,8 @@ import { promisify } from "node:util";
 import { Worker } from "node:worker_threads";
 import { chromium } from "playwright";
 import { linuxIdentity } from "./lib/linux-chromium-memory.mjs";
+import { readSnapshotRecovery, assertSnapshotMetrics, snapshotRecovery } from "./lib/mkv-current-production-recovery.mjs";
+import { loadQualifiedHeaderNativeCache } from "./lib/mkv-header-native-cache.mjs";
 import { linuxRoleWitness, medianObservation } from "./lib/linux-mkv-roles.mjs";
 import { normalizeHeapUsage } from "./lib/cdp-realm-memory.mjs";
 import { observeMkvWorkerLifetimes } from "./lib/mkv-worker-lifetimes.mjs";
@@ -39,11 +41,12 @@ const scale = size === "small" ? null : await linuxScalePlan(size);
 const root = path.resolve(import.meta.dirname, "..");
 const MiB = 1048576;
 const writer = process.env.WITHIN_MKV_WRITER ?? "control";
-assert.ok(["control", "transfer", "repeat"].includes(writer));
+assert.ok(["control", "transfer", "repeat", "snapshot-control", "snapshot"].includes(writer));
 const transferred = writer !== "control";
-const repeated = writer === "repeat";
-const portal = "/?test=1&directory=1&mkv-direct=" + (transferred ? "pipeline-transfer" : "pipeline");
-const reportPrefix = transferred ? "linux-mkv-transfer-" : "linux-mkv-";
+const snapshot = writer === "snapshot", matched = snapshot || writer === "snapshot-control";
+const repeated = writer === "repeat" || matched;
+const portal = "/?test=1&directory=1&mkv-direct=" + (snapshot ? "pipeline-snapshot" : transferred ? "pipeline-transfer" : "pipeline");
+const reportPrefix = transferred && writer !== "snapshot-control" ? "linux-mkv-transfer-" : "linux-mkv-";
 const report = { platform: "linux", browser: "standard headless Google Chrome", privateResidentOnly: true,
   windowsAcceptance: false, release: false, privateEngine: true, syntheticOnly: true, gpuRequested: false,
   samples: 0, requests: 0, denied: 0, missing: 0, failures: [] };
@@ -150,11 +153,34 @@ async function pilot() {
     assert.equal(proof.sourceSha256, scale.sourceSha256);
     assert.equal(proof.outputSha256, scale.outputSha256);
     report.reference = { file, hash, head: previous.head };
-    const recoveryPath = "evidence/2026-12-21T01-40-18-358Z-mkv-transfer-small.json";
+    const recoveryPath = matched ? snapshotRecovery.file : "evidence/2026-12-21T01-40-18-358Z-mkv-transfer-small.json";
     const recoveryBytes = await readFile(path.join(root, recoveryPath));
     const digest = createHash("sha256").update(recoveryBytes).digest("hex");
-    assert.equal(digest, "86192a8052bb871eed9942699bb5299c551bd5948c76c21e40b4dd28df346163");
+    assert.equal(digest, matched ? snapshotRecovery.sha256 : "86192a8052bb871eed9942699bb5299c551bd5948c76c21e40b4dd28df346163");
     const recovery = JSON.parse(recoveryBytes);
+    if (matched) {
+      const pins = {};
+      for (const key of Object.keys(recovery.sourcePins).filter(k => /^(workers|lib|app)\//.test(k))) {
+        assert.match(key, /^[\w/-]+\.(?:ts|tsx|css)$/);
+        pins[key] = await sha(path.join(root, key));
+      }
+      const { proof } = await loadQualifiedHeaderNativeCache(root);
+      readSnapshotRecovery(recoveryBytes, proof, pins);
+      report.productionPins = pins;
+      if (snapshot) {
+        const ci = process.env.TMPDIR;
+        assert.equal(path.dirname(ci), path.join(root, "work"));
+        const control = JSON.parse(await readFile(path.join(ci, "linux-mkv-report.json")));
+        assert.equal(control.writer, "snapshot-control");
+        assert.ok(control.ownedScratchRemoved && control.serverClosed && control.ownedBrowserClosed && control.profileRemoved);
+        assert.deepEqual(control.productionPins, pins);
+        assert.deepEqual(control.scale, scale);
+        assert.equal(control.jobs.length, 1);
+        const [first] = control.jobs;
+        assert.ok(first.completeByteMatch && first.outputRemoved && !first.memory.unavailableSamples);
+        verifyScaleSave(scale, first);
+      }
+    }
     const source = "workers/conversion.worker.ts";
     assert.equal(recovery.sourcePins[source], await sha(path.join(root, source)));
     const [arm] = recovery.arms;
@@ -287,7 +313,7 @@ async function pilot() {
   report.loaded = await settleTree(live, samples);
   await capture("loaded", medianObservation(samples, report.loaded));
   if (repeated) report.jobs = [];
-  for (let index = 0; index < (repeated ? 3 : 1); index++) {
+  for (let index = 0; index < (repeated && writer !== "snapshot-control" ? 3 : 1); index++) {
     if (index) {
       // Keep the original session and both original baselines. No reload,
       // artificial cooldown or rebase between real selected-handle saves.
@@ -343,6 +369,8 @@ async function save(profile, wanted, report) {
     assert.ok(m.peakWasmMemoryBytes > 0 && m.peakWasmMemoryBytes <= 64 * MiB);
     for (const n of [m.peakQueuedBytes, m.maxWriteChunkBytes, m.maxReadChunkBytes]) assert.ok(n > 0 && n <= MiB);
     const transfer = m.mkvOutputTransfer;
+    if (snapshot) assertSnapshotMetrics(m);
+    else assert.equal(transfer.snapshot, undefined);
     assert.equal(m.activeWorkerCount, transferred ? 2 : 1);
     if (transferred) assert.deepEqual(transfer.slotWorker, {
       sent: transfer.pipeline.submitted, returned: transfer.pipeline.completed, stopped: true, slotBytes: MiB,

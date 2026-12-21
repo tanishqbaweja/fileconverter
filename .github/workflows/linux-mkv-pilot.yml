@@ -63,6 +63,9 @@ jobs:
         run: |
           node scripts/report-linux-mkv-writer-pair.mjs --check
           node --test tests/mkv-worker-lifetimes.test.mjs tests/mkv-worker-lifetime-evidence.test.mjs tests/linux-rollup-cost.test.mjs
+      - name: Verify the file-worker snapshot protocol and independent small recovery
+        if: contains(github.event.head_commit.message, '[snapshot-pair]')
+        run: node --test tests/mkv-transfer-writer.test.mjs tests/mkv-output-pipeline.test.mjs tests/mkv-snapshot-recovery.test.mjs tests/mkv-transfer-evidence.test.mjs tests/linux-rollup-cost.test.mjs
       - name: Build independent validators at the Windows and CPU fixture reference revision
         shell: bash
         run: |
@@ -86,12 +89,17 @@ jobs:
       - name: Run the requested production pipeline
         id: control
         env:
-          WITHIN_MKV_WRITER: ${{ contains(github.event.head_commit.message, '[slot-repeat]') && 'repeat' || 'control' }}
+          WITHIN_MKV_WRITER: ${{ contains(github.event.head_commit.message, '[snapshot-pair]') && 'snapshot-control' || contains(github.event.head_commit.message, '[slot-repeat]') && 'repeat' || 'control' }}
         run: node scripts/diagnose-linux-mkv.mjs
       - name: Compare transferred ownership on the same runner with a fresh browser
         if: ${{ !cancelled() && contains(github.event.head_commit.message, '[slot-pair]') && matrix.size == 'near10gb' && (steps.control.outcome == 'success' || steps.control.outcome == 'failure') }}
         env:
           WITHIN_MKV_WRITER: transfer
+        run: node scripts/diagnose-linux-mkv.mjs
+      - name: Compare file-worker snapshots in a fresh Chrome on this runner
+        if: contains(github.event.head_commit.message, '[snapshot-pair]') && matrix.size == 'near10gb' && steps.control.outcome == 'success'
+        env:
+          WITHIN_MKV_WRITER: snapshot
         run: node scripts/diagnose-linux-mkv.mjs
       - name: Retain only compressed process measurements for synthetic scale checks
         if: always() && matrix.size != 'small' && env.TMPDIR != '' && (steps.control.outcome == 'success' || steps.control.outcome == 'failure')

@@ -1,5 +1,23 @@
 # Remaining work audit
 
+2026-12-21 UTC P-08/T-03/T-07 — 59/59 tests, scoped ESLint,
+workflow parse and diff checks passed. The five-job proof matched
+the committed worker, app and Wasm source pins and archived tree.
+One matched 9.51 GB comparison needed for this transport change:
+new build, one transfer control and up to three file-worker snapshots
+on the same CPU runner in separate fresh Chrome sessions. Stop on a
+failed gate. No changes to services, cadence, output slot or limits.
+
+2026-12-21 UTC M-03/P-08/T-07 — [Windows real snapshot recovery](evidence/2026-12-21T03-27-12-629Z-mkv-snapshot-small.json)
+on 70266b75 passed. Three identical 11,894,121-byte MP4s, 14 copy
+acknowledgements per full job, one shared heap binding and one
+file-worker slot. 17,837,228 B before cancellation request, recovered;
+injected write rejection credited zero output, recovered. Five file
+workers closed. 281/281 active, Chrome 159.0.8154.110, +173.445 MiB
+above blank, cleanup +38.156 MiB. Controlled public build, private
+static core, all temporary files removed. Require full-sized matched
+CPU test; no Windows scale, performance or public acceptance.
+
 2026-12-21 UTC A-08/P-08/T-03 — Private pipeline-snapshot experiment
 after the third-save renderer transient. One file-worker-owned 1 MiB
 unshared slot. Share the current Wasm heap with that dedicated child
