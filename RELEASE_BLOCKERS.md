@@ -16,7 +16,9 @@ Use [the current checkpoint](CURRENT_STATUS.md) and the
   The late child in that session has no confirmed role.
   [MPEG-TS copy](evidence/2026-12-21T04-47-30-509Z-mpeg-ts-repeats-comparison.html) passed one
   full-file recovery, but process-birth readings were missing in the
-  repeat series. MKV → MPEG-TS is capped at 147,131,071 B per source.
+  initial repeat series. The [new complete census](evidence/2026-12-21T05-09-53-140Z-mpeg-ts-census.html)
+  caught 11 over-limit readings, peaking at 426.250 MiB. MKV → MPEG-TS
+  is capped at 147,131,071 B per source.
   It is not the withheld MP4 replacement and loses AAC startup trim.
   Separate [Linux evidence](evidence/2026-12-21-linux-mkv-seek-aware.html)
   now verifies all 9,512,261,399 bytes against the full independent decode

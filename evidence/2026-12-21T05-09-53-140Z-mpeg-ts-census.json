@@ -1,0 +1,743 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-21T05:09:53.140Z",
+  "scope": "Private pre-limit production build repeat. Same source and writer, 50 ms Windows census. Not public release or playback-equivalence acceptance.",
+  "headless": true,
+  "windowsHide": true,
+  "conversions": 0,
+  "publicEngineReplacement": false,
+  "wholeGoalComplete": false,
+  "failures": [
+    "AssertionError [ERR_ASSERTION]: Chrome process tree exceeded 250 MiB\n    at runTransport (file:///H:/Github%20Repositories/fileconverter/scripts/lib/check-original-mpeg-ts.mjs:126:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async checkOriginalTransportStream (file:///H:/Github%20Repositories/fileconverter/scripts/lib/check-original-mpeg-ts.mjs:79:5)\n    at async file:///H:/Github%20Repositories/fileconverter/scripts/check-mkv-publication-hold.mjs:466:9"
+  ],
+  "requests": 15,
+  "forbiddenRequests": [],
+  "sourcePins": {
+    "scripts/check-mkv-publication-hold.mjs": "9a44c775effd1bdf4a9aa25678c8bc281d53ac0befa7d6ebe444ae6b02918ef7",
+    "app/converter/ConverterApp.tsx": "fac4e373e01570aa1d146533f0b838d5a0de81130fb55e382f48aacb3ba495ff",
+    "lib/capability-registry.ts": "b5a5c61e3895199181b1a5b637e58807e239317fd0eff19e865da4a661215e35",
+    "lib/published-catalogue.ts": "5e608338709d34ff3d6a668fe9162e3f1db4221e7517ecc0dfa47a5a2bc8b6d8",
+    "evidence/public-profile-evidence.json": "b42a4e9e336660d8be2f7c8142e5c8730d95590758ed7a618ac07314eec483a8",
+    "lib/media-conversion-plan.ts": "67c789d9605bd0ca37a3650dbab38beadef2dbd591c66546f243a5ed590e6299",
+    "scripts/lib/protected-mkv-mov.mjs": "ea95c91e5ec0b575cad4c0e814706bb061a425ffc56ed2301e03a7264187f4e9",
+    "scripts/lib/opfs-output-validation-backing.mjs": "32db8d4ef0b2528102efb38f4622ce98e61f87398a22154037df5f7da5dda122",
+    "workers/conversion.worker.ts": "7fbd8f41c00a755e4ef9d14511aa290a3a4b9b3a8835d9f2e312233fc19f0757",
+    "workers/media-remux.ts": "72eb73ce9d80b58fc18443bbc9989788bd70d079e59797eb81fa6c0f8df477d3",
+    "scripts/lib/check-original-mpeg-ts.mjs": "281074c9d7c3822f80b11d4a5947d0d9aa98d4ffc6b0a70b05618d6b03a3ec17",
+    "scripts/lib/mpeg2-original-gate.mjs": "4cfd3bb642d8d3cb1df809fb283248454f4e76a69af0e2c14cdb9b21316e7871",
+    "scripts/lib/mkv-large-scaling-repeat-report.mjs": "5e7f5a8d4a4c79665ada2f99e3560c3d7f73aa56c242e0f6713a0018af536c95",
+    "scripts/lib/mkv-protected-copy-contract.mjs": "3b40dd0fbdb2680bfb69bb38657e1b1f2692476a480630f3b281cee5781a42e6",
+    "lib/media-source-inspection.ts": "890f08d61903fe45d56e899a1f2a26d2d9a99ecaa420bf8149eda624ab33d514",
+    "workers/random-access-destination.ts": "2c0237b81d171abb92b9d7ca8a2187daa2404167865547f035354cd2d23371c3",
+    "media/ffmpeg/within_remux.c": "ae501a2e7b435b246a1056959ae93b7e573f1548b1729171eec5b215e0683068",
+    "lib/staged-worker-coordinator.ts": "52b4dca3fa27c28b565028b7e0ad4489aad6dff0d38e29e44f0038f1b018c399",
+    "public/engines/remux/within-remux.mjs": "93fa0582e5373714575ef80f0a65ecc80b106401410b7a96733326c2573961f1",
+    "public/engines/remux/within-remux.wasm": "3979aaebab7dae4e298902a2cfd18a4f53fe2ccd142526687c5ac1049e471b17",
+    "scripts/lib/stage-transport-census.mjs": "d255ac838c09ed31c9afb2947ce0e835404a36e4ddb0551d2947a8fe06ad268d",
+    "scripts/lib/windows-census-monitor.mjs": "0c9e689d727b02e43b82ba17071e1a8e9d7f1f273c51a2a685d79caadd9239ce",
+    "scripts/lib/windows-memory-census-source.mjs": "4dd90f6b364245ef4ac94e6b31b3b3e453280872ff46255cc9d38fb28f2fba9e",
+    "scripts/lib/windows-memory-census.cs": "7494ded091cacaa2af466e27da9c9c19d5861d7ed8cb058d3322ed107f8b1560",
+    "scripts/lib/windows-tree-monitor.cs": "4854ca5f6a5b50eedf1c2c8f37d4dc5c9494376a225bae224f577b4c18e00a82",
+    "scripts/lib/windows-process-birth-proof.cs": "d7c9900dba5fa4f225a56dca5c8513d9daa7a576e178b8c4da8cf5b03bfae06d",
+    "scripts/lib/windows-tree-monitor-birth-aware.ps1": "cc2bd8b1cfeae4f98668d32e47afdc65039fb35489d6247db1071568b3259278",
+    "scripts/lib/persistent-chromium-memory.mjs": "3ca33771608a9863494352f639d31c176f0307c94c8d66725351e9cc2738eef3",
+    "scripts/lib/birth-aware-memory-observer-source.mjs": "d18e33afa344b68da2f93da4193ddb2c5b09cff911f12bedb0185be0f42fc314",
+    "scripts/lib/chromium-burst-role-witness.mjs": "a54b95fc826537bcae50259d3f6aedb6c27a5f9df57ebdd1c6716160e4ce9c19"
+  },
+  "availableBytes": 934367940608,
+  "originalBefore": {
+    "bytes": 2958573265,
+    "sha256": "31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34"
+  },
+  "host": {
+    "acquiredAt": "2026-12-21T05:09:57.3245955Z",
+    "freePhysicalBytes": 7607902208,
+    "freeVirtualBytes": 13479747584,
+    "requiredPhysicalBytes": 2147483648,
+    "requiredVirtualBytes": 2147483648,
+    "safeToStart": true,
+    "primaryConversionLimitMiB": 250,
+    "primaryMemoryFormulaChanged": false,
+    "noProcessesKilled": true
+  },
+  "browser": {
+    "version": "159.0.8154.110",
+    "launcher": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "bytes": 4767384,
+      "sha256": "1eafef42ac27271aeca2096f4ae99b4aea52e7056eefa166443ae4616c310852",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "12103424000192521",
+        "birthtimeNs": "1797618315511025100",
+        "mtimeNs": "1797302854848541000"
+      }
+    },
+    "library": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\159.0.8154.110\\chrome.dll",
+      "bytes": 319224472,
+      "sha256": "fa51226062aeb2794845a2fdd29a1eabccb2878efe36dfa6c6103b4046d37fb0",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "5066549582426129",
+        "birthtimeNs": "1797618315527916700",
+        "mtimeNs": "1797302863659581000"
+      }
+    }
+  },
+  "runtime": "H:\\Github Repositories\\fileconverter\\work\\mkv-static-delivery-keX96X",
+  "privateBuild": {
+    "previous": "3d5285a84361de8ca4d89fbadfce539cf1c644ea",
+    "reference": {
+      "file": "evidence/2026-12-21T04-47-30-509Z-mpeg-ts-repeats.json",
+      "sha256": "38a52a4e7cd735c718d92c3ab12c824ee93906a0827ccc2023a35e5862b41ff6"
+    },
+    "privateOnly": true,
+    "productionDistReplaced": false,
+    "files": 256,
+    "copiedBytes": 99973868,
+    "sourceDigest": "c02de0ab78c1899862ab4a74191512f77528dce752892da9484bee03221533e0",
+    "matchedSources": {
+      "app/converter/ConverterApp.tsx": "9e7307eea1719d7fd9d27223cd2dbaf817f862c091fdb557d5ca7f23101d3a97",
+      "lib/capability-registry.ts": "58fa1501e6f78863812b9505a78cca99549fa639ffc5080642589403428d86d8",
+      "lib/published-catalogue.ts": "5e608338709d34ff3d6a668fe9162e3f1db4221e7517ecc0dfa47a5a2bc8b6d8",
+      "lib/media-conversion-plan.ts": "67c789d9605bd0ca37a3650dbab38beadef2dbd591c66546f243a5ed590e6299",
+      "workers/conversion.worker.ts": "ea278eeb80849bfd868ee954df29f9fcf992d3c77a6b2f2db6a77f23cb5f90f7",
+      "workers/media-remux.ts": "72eb73ce9d80b58fc18443bbc9989788bd70d079e59797eb81fa6c0f8df477d3",
+      "lib/media-source-inspection.ts": "890f08d61903fe45d56e899a1f2a26d2d9a99ecaa420bf8149eda624ab33d514",
+      "workers/random-access-destination.ts": "2c0237b81d171abb92b9d7ca8a2187daa2404167865547f035354cd2d23371c3",
+      "lib/staged-worker-coordinator.ts": "52b4dca3fa27c28b565028b7e0ad4489aad6dff0d38e29e44f0038f1b018c399",
+      "public/engines/remux/within-remux.mjs": "93fa0582e5373714575ef80f0a65ecc80b106401410b7a96733326c2573961f1",
+      "public/engines/remux/within-remux.wasm": "3979aaebab7dae4e298902a2cfd18a4f53fe2ccd142526687c5ac1049e471b17"
+    }
+  },
+  "source": {
+    "streams": [
+      {
+        "codec_name": "hevc",
+        "profile": "Main",
+        "width": 1920,
+        "height": 804,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "24/1",
+        "start_time": "0.000000",
+        "nb_read_packets": "296160",
+        "tags": {}
+      },
+      {
+        "codec_name": "aac",
+        "profile": "HE-AAC",
+        "sample_rate": "48000",
+        "channels": 6,
+        "channel_layout": "5.1",
+        "r_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "nb_read_packets": "289221",
+        "tags": {
+          "language": "hin"
+        }
+      },
+      {
+        "codec_name": "subrip",
+        "r_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "nb_read_packets": "2590",
+        "tags": {
+          "language": "eng"
+        }
+      },
+      {
+        "codec_name": "png",
+        "width": 250,
+        "height": 140,
+        "pix_fmt": "rgba",
+        "r_frame_rate": "90000/1",
+        "start_time": "0.000000",
+        "nb_read_packets": "1",
+        "tags": {}
+      }
+    ],
+    "format": {
+      "format_name": "matroska,webm",
+      "duration": "12340.096000",
+      "size": "2958573265"
+    },
+    "chapters": [],
+    "hevc": "0,v,SHA256=1b0689425829ec6aef6c30db2c6067ae05d30e52b853f1d97069c758f7c62e0a",
+    "aac": "1,a,SHA256=0accf02b4c55f118ffe5218f2431de03ef6edd99bcf8828c92c7555d893bc225",
+    "skipSamples": 5058,
+    "firstAudioPts": "-0.105000"
+  },
+  "preLaunch": {
+    "acquiredAt": "2026-12-21T05:10:55.6297637Z",
+    "freePhysicalBytes": 7534546944,
+    "freeVirtualBytes": 13408497664,
+    "requiredPhysicalBytes": 2147483648,
+    "requiredVirtualBytes": 2147483648,
+    "safeToStart": true,
+    "primaryConversionLimitMiB": 250,
+    "primaryMemoryFormulaChanged": false,
+    "noProcessesKilled": true
+  },
+  "serverLaunch": {
+    "schemaVersion": 1,
+    "role": "owned-production-test-server",
+    "identity": {
+      "pid": 37440,
+      "parentPid": 25804,
+      "createdAt": "2026-12-21T05:10:55.7607850Z"
+    },
+    "root": "H:\\Github Repositories\\fileconverter",
+    "directory": "H:\\Github Repositories\\fileconverter\\work\\mkv-static-delivery-keX96X",
+    "executable": "C:\\Program Files\\nodejs\\node.exe",
+    "arguments": [
+      "node_modules/wrangler/bin/wrangler.js",
+      "dev",
+      "--config",
+      "H:\\Github Repositories\\fileconverter\\work\\mkv-static-delivery-keX96X\\site\\server\\wrangler.json",
+      "--port",
+      "52149",
+      "--persist-to",
+      "H:\\Github Repositories\\fileconverter\\work\\mkv-static-delivery-keX96X\\wrangler"
+    ],
+    "baseURL": "http://127.0.0.1:52149",
+    "windowsHide": true,
+    "nestedSubprocessPreload": "--import=\"file:///H:/Github%20Repositories/fileconverter/scripts/lib/hidden-unit-subprocesses.mjs\""
+  },
+  "launch": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--user-data-dir=H:\\Github Repositories\\fileconverter\\work\\mkv-static-delivery-keX96X\\profile",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "about:blank"
+  ],
+  "browserBirth": {
+    "pid": 37060,
+    "parentPid": 25804,
+    "createdAt": "2026-12-21T05:10:58.4991560Z"
+  },
+  "pageErrors": [],
+  "blank": {
+    "stable": true,
+    "privateBytes": 312000512,
+    "spreadBytes": 5840896,
+    "rssBytes": 666804224,
+    "firstTimestamp": "2026-12-21T05:11:12.5093329Z",
+    "lastTimestamp": "2026-12-21T05:11:15.5710091Z",
+    "sampleCount": 19,
+    "minimumElapsedMs": 8000
+  },
+  "loaded": {
+    "stable": true,
+    "privateBytes": 375984128,
+    "spreadBytes": 249856,
+    "rssBytes": 795250688,
+    "firstTimestamp": "2026-12-21T05:11:21.8420006Z",
+    "lastTimestamp": "2026-12-21T05:11:24.8563222Z",
+    "sampleCount": 12,
+    "minimumElapsedMs": 8000
+  },
+  "repeats": [
+    {
+      "selection": {
+        "mechanism": "DOM.setFileInputFiles on existing production input; same-host OS-picker adapter only",
+        "reselected": false,
+        "remotePlaywrightUpload": false,
+        "sourceCopyCreated": false,
+        "completeOriginalSelected": true,
+        "alternateConversionPath": false
+      },
+      "plan": "Conversion plan\nBased on the bounded source scan\nCOPY\nStream 1: HEVC/H.265\nThe compressed stream is copied without decoding or re-encoding.\nThe source declares display geometry, color. This preview does not verify that the destination preserves those exact values.\nCOPY\nStream 2: AAC\nThe compressed stream is copied without decoding or re-encoding.\nMPEG-TS cannot carry the MKV instruction to skip 105.375 ms at the start of this AAC track. The compressed packets are copied, but playback may include extra audio at the start.\nEXCLUDE\nStream 3: SubRip subtitle\nThe MPEG-TS destination does not preserve this subtitle stream.\nEXCLUDE\nAttachment 1: PNG (declared) · 25 KiB\nThis conversion leaves the attachment in the source file only.\n\nDetected Title, Indexed attachments header, Indexed tags header, Declared languages of inspected tracks: stream 2: hi; stream 3: en. Exact tag, chapter, artwork, attachment, language, and container handling follows the selected destination limitations below.",
+      "start": 1797829885053,
+      "state": "running",
+      "metrics": {
+        "inputBytes": 2184537665,
+        "outputBytes": 2320093524,
+        "queuedBytes": 0,
+        "peakQueuedBytes": 262144,
+        "pendingOperations": 0,
+        "peakPendingOperations": 1,
+        "maxReadChunkBytes": 262144,
+        "maxWriteChunkBytes": 262144,
+        "elapsedMs": 154537.0949999988,
+        "wasmMemoryBytes": 33554432,
+        "peakWasmMemoryBytes": 33554432,
+        "wasmMemories": {},
+        "sharedArrayBufferBytes": 33820708,
+        "activeWorkerCount": 2,
+        "imageWorkingBytes": 0,
+        "mediaReadBytes": 2184537665,
+        "mkvInputLifecycle": {
+          "opened": 4,
+          "released": 3,
+          "releaseFailures": 0,
+          "nativeReadyAt": 1797829885578,
+          "nativeSettledAt": null,
+          "inputFinalizedAt": null
+        },
+        "audioInputTransport": {
+          "strategy": "persistent-byob",
+          "maximumBufferBytes": 262144,
+          "readCalls": 8337,
+          "streamOpens": 4,
+          "seekReopens": 3,
+          "explicitBufferAllocations": 1,
+          "explicitAllocatedBufferBytes": 262144,
+          "maximumReadBytes": 262144,
+          "inFlight": 0,
+          "peakInFlight": 1
+        },
+        "transportWrites": {
+          "capacityBytes": 262144,
+          "nativeWrites": 466602,
+          "destinationWrites": 9437,
+          "acknowledgedBytes": 2320093524
+        },
+        "audioQualityArgument": {
+          "requested": "automatic",
+          "nativeCode": 0,
+          "automaticPolicy": null
+        },
+        "mediaDurationUs": 12340096000,
+        "mediaProcessedUs": 9835476000
+      },
+      "error": null,
+      "cleanup": {
+        "scope": "normal-production-cancellation-before-storage-removal",
+        "cancellationRequested": true,
+        "terminalState": "cancelled"
+      },
+      "end": 1797830040559,
+      "terminalMetrics": {
+        "inputBytes": 2185848385,
+        "outputBytes": 2321602976,
+        "queuedBytes": 0,
+        "peakQueuedBytes": 262144,
+        "pendingOperations": 0,
+        "peakPendingOperations": 1,
+        "maxReadChunkBytes": 262144,
+        "maxWriteChunkBytes": 262144,
+        "elapsedMs": 154669.9550000131,
+        "wasmMemoryBytes": 33554432,
+        "peakWasmMemoryBytes": 33554432,
+        "wasmMemories": {},
+        "sharedArrayBufferBytes": 33820708,
+        "activeWorkerCount": 2,
+        "imageWorkingBytes": 0,
+        "mediaReadBytes": 2185848385,
+        "mkvInputLifecycle": {
+          "opened": 4,
+          "released": 4,
+          "releaseFailures": 0,
+          "nativeReadyAt": 1797829885578,
+          "nativeSettledAt": 1797830039819,
+          "inputFinalizedAt": 1797830039820
+        },
+        "audioInputTransport": {
+          "strategy": "persistent-byob",
+          "maximumBufferBytes": 262144,
+          "readCalls": 8342,
+          "streamOpens": 4,
+          "seekReopens": 3,
+          "explicitBufferAllocations": 1,
+          "explicitAllocatedBufferBytes": 262144,
+          "maximumReadBytes": 262144,
+          "inFlight": 0,
+          "peakInFlight": 1
+        },
+        "transportWrites": {
+          "capacityBytes": 262144,
+          "nativeWrites": 466778,
+          "destinationWrites": 9443,
+          "acknowledgedBytes": 2321565752
+        },
+        "audioQualityArgument": {
+          "requested": "automatic",
+          "nativeCode": 0,
+          "automaticPolicy": null
+        },
+        "mediaDurationUs": 12340096000,
+        "mediaProcessedUs": 9839274000
+      },
+      "outputRemoved": true,
+      "memory": {
+        "start": 1797829885053,
+        "end": 1797830040559,
+        "peak": {
+          "sequence": 2847,
+          "timestamp": "2026-12-21T05:13:59.8666364Z",
+          "completedAt": "2026-12-21T05:13:59.8712376Z",
+          "sampleError": null,
+          "nativeElapsedMs": 4.6393,
+          "privateBytes": 758956032,
+          "rssBytes": 1043816448,
+          "processes": [
+            {
+              "pid": 6136,
+              "parentPid": 37060,
+              "createdAt": "2026-12-21T05:13:58.7645106Z",
+              "creationFileTime": "134423036387645106",
+              "executableName": "chrome.exe",
+              "privateBytes": 299626496,
+              "rssBytes": 217739264,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 9264,
+              "parentPid": 37060,
+              "createdAt": "2026-12-21T05:11:04.5304154Z",
+              "creationFileTime": "134423034645304154",
+              "executableName": "chrome.exe",
+              "privateBytes": 140963840,
+              "rssBytes": 186540032,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 18920,
+              "parentPid": 37060,
+              "createdAt": "2026-12-21T05:10:59.5506838Z",
+              "creationFileTime": "134423034595506838",
+              "executableName": "chrome.exe",
+              "privateBytes": 19718144,
+              "rssBytes": 39964672,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 22940,
+              "parentPid": 37060,
+              "createdAt": "2026-12-21T05:10:58.7230076Z",
+              "creationFileTime": "134423034587230076",
+              "executableName": "chrome.exe",
+              "privateBytes": 93532160,
+              "rssBytes": 118423552,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 24728,
+              "parentPid": 37060,
+              "createdAt": "2026-12-21T05:10:58.7504544Z",
+              "creationFileTime": "134423034587504544",
+              "executableName": "chrome.exe",
+              "privateBytes": 14393344,
+              "rssBytes": 41492480,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 27000,
+              "parentPid": 37060,
+              "createdAt": "2026-12-21T05:10:58.5211836Z",
+              "creationFileTime": "134423034585211836",
+              "executableName": "chrome.exe",
+              "privateBytes": 2732032,
+              "rssBytes": 10174464,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 27964,
+              "parentPid": 37060,
+              "createdAt": "2026-12-21T05:11:20.5448422Z",
+              "creationFileTime": "134423034805448422",
+              "executableName": "chrome.exe",
+              "privateBytes": 21262336,
+              "rssBytes": 45953024,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 33036,
+              "parentPid": 37060,
+              "createdAt": "2026-12-21T05:10:59.8033159Z",
+              "creationFileTime": "134423034598033159",
+              "executableName": "chrome.exe",
+              "privateBytes": 20209664,
+              "rssBytes": 42160128,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 33868,
+              "parentPid": 37060,
+              "createdAt": "2026-12-21T05:11:15.6802338Z",
+              "creationFileTime": "134423034756802338",
+              "executableName": "chrome.exe",
+              "privateBytes": 14630912,
+              "rssBytes": 30420992,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 34468,
+              "parentPid": 37060,
+              "createdAt": "2026-12-21T05:10:58.8043087Z",
+              "creationFileTime": "134423034588043087",
+              "executableName": "chrome.exe",
+              "privateBytes": 8523776,
+              "rssBytes": 18362368,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 36676,
+              "parentPid": 37060,
+              "createdAt": "2026-12-21T05:10:58.9381152Z",
+              "creationFileTime": "134423034589381152",
+              "executableName": "chrome.exe",
+              "privateBytes": 29163520,
+              "rssBytes": 69001216,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 37060,
+              "parentPid": 25804,
+              "createdAt": "2026-12-21T05:10:58.4991567Z",
+              "creationFileTime": "134423034584991567",
+              "executableName": "chrome.exe",
+              "privateBytes": 71798784,
+              "rssBytes": 180908032,
+              "type": "browser",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 39188,
+              "parentPid": 37060,
+              "createdAt": "2026-12-21T05:10:59.8018890Z",
+              "creationFileTime": "134423034598018890",
+              "executableName": "chrome.exe",
+              "privateBytes": 22401024,
+              "rssBytes": 42676224,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            }
+          ]
+        },
+        "validSamples": 2485,
+        "unavailableSamples": 0,
+        "incrementalPrivateMiB": 426.25
+      },
+      "after": {
+        "stable": true,
+        "privateBytes": 390369280,
+        "spreadBytes": 1429504,
+        "rssBytes": 781791232,
+        "firstTimestamp": "2026-12-21T05:14:05.8272013Z",
+        "lastTimestamp": "2026-12-21T05:14:08.8963829Z",
+        "sampleCount": 12,
+        "minimumElapsedMs": 8000
+      },
+      "cleanupAboveIdleMiB": 13.71875
+    }
+  ],
+  "burstRoleWitness": {
+    "scope": "bounded-cdp-role-witness-not-memory-acceptance",
+    "root": {
+      "pid": 37060,
+      "parentPid": 25804,
+      "createdAt": "2026-12-21T05:10:58.4991567Z",
+      "creationFileTime": "134423034584991567"
+    },
+    "blank": {
+      "sequence": 222,
+      "timestamp": "2026-12-21T05:11:15.5710091Z"
+    },
+    "limits": {
+      "minimumBytes": 67108864,
+      "maximumQueries": 4,
+      "maximumCandidatesPerQuery": 2,
+      "maximumCdpRows": 128,
+      "maximumQueryMs": 500,
+      "maximumBracketDelayMs": 750
+    },
+    "rows": [
+      {
+        "before": {
+          "sequence": 2837,
+          "timestamp": "2026-12-21T05:13:59.2416930Z"
+        },
+        "requestedAt": 1797830039260,
+        "repliedAt": 1797830039263,
+        "after": {
+          "sequence": 2838,
+          "timestamp": "2026-12-21T05:13:59.3032480Z"
+        },
+        "status": "finished",
+        "candidates": [
+          {
+            "identity": {
+              "pid": 6136,
+              "parentPid": 37060,
+              "createdAt": "2026-12-21T05:13:58.7645106Z",
+              "creationFileTime": "134423036387645106"
+            },
+            "triggerPrivateBytes": 115298304,
+            "cdpType": "on_device_model.mojom.OnDeviceModelService",
+            "role": "on_device_model.mojom.OnDeviceModelService"
+          }
+        ]
+      }
+    ],
+    "maximumPending": 1,
+    "queuedRequests": 0,
+    "acceptanceMetric": false,
+    "memoryFormulaChanged": false,
+    "processesExcluded": false
+  },
+  "browserCleanup": {
+    "status": "owned-observed-pids-absent",
+    "identity": {
+      "pid": 37060,
+      "parentPid": 25804,
+      "createdAt": "2026-12-21T05:10:58.4991560Z"
+    },
+    "observedPids": [
+      37060,
+      18920,
+      22332,
+      22940,
+      24728,
+      27000,
+      33036,
+      34468,
+      36676,
+      39188,
+      41268,
+      12616,
+      10348,
+      23896,
+      26340,
+      40068,
+      41892,
+      37872,
+      19444,
+      23732,
+      41628,
+      41776,
+      8796,
+      8840,
+      15616,
+      20552,
+      12008,
+      38324,
+      9264,
+      35256,
+      26692,
+      40320,
+      21896,
+      40644,
+      39020,
+      29232,
+      8404,
+      33868,
+      3160,
+      12140,
+      25704,
+      27048,
+      15428,
+      16728,
+      27964,
+      27268,
+      6136
+    ],
+    "observations": [
+      {
+        "acquiredAt": "2026-12-21T05:14:17.995Z",
+        "current": [],
+        "unavailable": null
+      }
+    ],
+    "commandErrors": [],
+    "rootKillAttempted": false,
+    "rootIdentityMatched": false,
+    "individualChildKills": false,
+    "pidReuseTreatedConservatively": true,
+    "maximumCensusQueries": 4,
+    "gracefulClose": {
+      "rootIdentityMatched": true,
+      "requestAttempted": true,
+      "maximumCensusQueries": 4,
+      "observations": [
+        {
+          "acquiredAt": "2026-12-21T05:14:11.013Z",
+          "current": [
+            {
+              "pid": 37060,
+              "parentPid": 25804,
+              "createdAt": "2026-12-21T05:10:58.4991560Z"
+            },
+            {
+              "pid": 27000,
+              "parentPid": 37060,
+              "createdAt": "2026-12-21T05:10:58.5211830Z"
+            }
+          ],
+          "unavailable": null
+        },
+        {
+          "acquiredAt": "2026-12-21T05:14:14.939Z",
+          "current": [],
+          "unavailable": null
+        }
+      ],
+      "allObservedPidsAbsent": true
+    }
+  },
+  "birthCleanup": {
+    "allObservedBirthsAbsent": true,
+    "observedPidCount": 47,
+    "reused": [],
+    "unresolved": [],
+    "noProcessesKilled": true
+  },
+  "memoryDiagnostic": {
+    "acceptanceMetric": false,
+    "reason": "Whole session; active conversion window reported separately",
+    "samples": 2991,
+    "validSamples": 2991,
+    "missingSamples": 0,
+    "peakCompleteTreePrivateBytes": 758956032
+  },
+  "observer": {
+    "generatedSha256": "16efcfcb53a434413e980f766a254a1c28c2c66d3c14989a2246f4627489e527",
+    "censusSha256": "7494ded091cacaa2af466e27da9c9c19d5861d7ed8cb058d3322ed107f8b1560",
+    "parentSha256": "26bb39b72e37aa93f7a46be54e884754d7a1e57512e828a94f0c09cd8e9e516f",
+    "backend": "SystemProcessInformation-x64",
+    "intervalMs": 50,
+    "sequence": 2991,
+    "observerCpuMs": 17218.75,
+    "proofs": [],
+    "memoryFormulaChanged": false,
+    "processNameOrSandboxExclusions": false
+  },
+  "ownedRuntimeRemoved": true,
+  "archive": {
+    "file": "evidence/2026-12-21T05-09-53-140Z-mpeg-ts-census-native.json.gz",
+    "sha256": "98897286056c0cc474702e56a8cb21604e931370140b4b1ea313e8a4b756e70b",
+    "bytes": 185051
+  },
+  "originalAfter": {
+    "bytes": 2958573265,
+    "sha256": "31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34"
+  },
+  "status": "failed-original-mpeg-ts",
+  "finishedAt": "2026-12-21T05:14:38.639Z"
+}

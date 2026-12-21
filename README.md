@@ -593,6 +593,26 @@ early. Subtitles and cover artwork were excluded. This is a **remux**,
 not a codec conversion. The repeat lost a process-memory reading, so
 the larger size remains unqualified. See the [public selector check](evidence/2026-12-21T04-55-30-644Z-mkv-publication-ui.json).
 
+The [subsequent isolated repeat](evidence/2026-12-21T05-09-53-140Z-mpeg-ts-census.html)
+collected all 2,991 process-tree readings. It confirmed a memory
+failure: +426.250 MiB over blank during conversion. Chrome's on-device
+model service accounted for 285.746 MiB at that peak. The test
+cancelled and removed the partial output. No revised public ceiling.
+
+Windows x64 diagnostics can now use a single process list with identity
+and counters together. This avoids re-opening each PID after enumerating
+its parent. The [paired control](evidence/2026-12-21T05-05-42-285Z-windows-memory-census.json)
+compares the opt-in observer against the existing PSAPI sampler on
+one browser. It checks matching creation times, private bytes, working
+sets and child exits. This is a diagnostic specific to the tested Windows
+layout, not a portable browser API. The implementation uses
+[SystemProcessInformation](https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntquerysysteminformation)
+and checks the [creation-time field layout](https://ntdoc.m417z.com/system_process_information)
+against the identity obtained from GetProcessTimes. Invalid records
+make a sample unavailable; they are never filled from a neighbor.
+The normal observer and all previous reports remain unchanged. Run
+`node scripts/report-transport-census.mjs --check` for offline replay.
+
 **H.264 MKV → MOV and 3GP.** These two routes load the separate
 `mkv-iso` engine lazily. They need WebAssembly JSPI, SIMD and BYOB
 streams. A single worker reads up to 256 KiB at a time and awaits each

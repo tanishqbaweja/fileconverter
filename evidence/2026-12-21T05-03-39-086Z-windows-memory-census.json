@@ -1,0 +1,475 @@
+{
+  "scope": "Paired Windows observers on one fresh Chrome. No media. Not conversion or memory acceptance.",
+  "publicAcceptance": false,
+  "browserServicesDisabled": false,
+  "headless": true,
+  "failures": [
+    "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [\n+   {\n+     id: '18412:17680:134423030311269199:chrome.exe',\n+     sequence: 23\n+   }\n+ ]\n- []\n\n    at file:///H:/Github%20Repositories/fileconverter/scripts/check-windows-memory-census.mjs:89:10\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)"
+  ],
+  "host": {
+    "acquiredAt": "2026-12-21T05:03:41.2498603Z",
+    "freePhysicalBytes": 7292837888,
+    "freeVirtualBytes": 13209595904,
+    "requiredPhysicalBytes": 2147483648,
+    "requiredVirtualBytes": 2147483648,
+    "safeToStart": true,
+    "primaryConversionLimitMiB": 250,
+    "primaryMemoryFormulaChanged": false,
+    "noProcessesKilled": true
+  },
+  "browser": {
+    "version": "159.0.8154.110",
+    "launcher": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "bytes": 4767384,
+      "sha256": "1eafef42ac27271aeca2096f4ae99b4aea52e7056eefa166443ae4616c310852",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "12103424000192521",
+        "birthtimeNs": "1797618315511025100",
+        "mtimeNs": "1797302854848541000"
+      }
+    },
+    "library": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\159.0.8154.110\\chrome.dll",
+      "bytes": 319224472,
+      "sha256": "fa51226062aeb2794845a2fdd29a1eabccb2878efe36dfa6c6103b4046d37fb0",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "5066549582426129",
+        "birthtimeNs": "1797618315527916700",
+        "mtimeNs": "1797302863659581000"
+      }
+    }
+  },
+  "browserBirth": {
+    "pid": 17680,
+    "parentPid": 25408,
+    "createdAt": "2026-12-21T05:03:44.1797930Z"
+  },
+  "pages": [
+    16777216,
+    16777216,
+    16777216,
+    16777216
+  ],
+  "hold": {
+    "start": 1797829431651,
+    "end": 1797829435058
+  },
+  "releasedAt": 1797829435467,
+  "census": {
+    "generatedSha256": "346d03dac2b7dbdd45accbd865ccac12fbfb158f4cefb89e48e4a1ab55a23309",
+    "censusSha256": "7494ded091cacaa2af466e27da9c9c19d5861d7ed8cb058d3322ed107f8b1560",
+    "parentSha256": "26bb39b72e37aa93f7a46be54e884754d7a1e57512e828a94f0c09cd8e9e516f",
+    "backend": "SystemProcessInformation-x64",
+    "intervalMs": 100,
+    "sequence": 370,
+    "observerCpuMs": 3843.75,
+    "proofs": [
+      {
+        "pid": 23136,
+        "parentPid": 19372,
+        "earliestFileTime": "134420356990058936",
+        "latestFileTime": "134420356990058936",
+        "boundaryFileTime": "134423030315552412",
+        "source": "SystemProcessInformation",
+        "reason": "predates-current-parent",
+        "observations": 1
+      }
+    ],
+    "memoryFormulaChanged": false,
+    "processNameOrSandboxExclusions": false
+  },
+  "legacy": {
+    "generatedSourceSha256": "26bb39b72e37aa93f7a46be54e884754d7a1e57512e828a94f0c09cd8e9e516f",
+    "baselineSha256": "4854ca5f6a5b50eedf1c2c8f37d4dc5c9494376a225bae224f577b4c18e00a82",
+    "helperSha256": "d7c9900dba5fa4f225a56dca5c8513d9daa7a576e178b8c4da8cf5b03bfae06d",
+    "fallbackBirthQueries": 0,
+    "proofs": [
+      {
+        "pid": 23136,
+        "parentPid": 19372,
+        "earliestFileTime": "134420356990058936",
+        "latestFileTime": "134420356990058936",
+        "boundaryFileTime": "134423030315552412",
+        "source": "GetProcessTimes",
+        "reason": "predates-current-parent",
+        "observations": 1
+      }
+    ],
+    "memoryFormulaChanged": false,
+    "processNameOrSandboxExclusions": false
+  },
+  "diagnostics": {
+    "legacySamples": 370,
+    "censusSamples": 370,
+    "legacyGaps": [],
+    "censusGaps": [],
+    "pairs": 369,
+    "compared": 5720,
+    "exactPrivate": 5328,
+    "exactRss": 5148,
+    "identicalMembers": 319,
+    "largestDifferenceBytes": 29769728,
+    "bracketedMissing": [
+      {
+        "sequence": 23,
+        "id": "18412:17680:134423030311269199:chrome.exe"
+      }
+    ],
+    "holds": 23,
+    "holdBytes": 762785792,
+    "births": 65,
+    "departures": [
+      {
+        "at": 5,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 12,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 24,
+        "images": [
+          "chrome.exe",
+          "chrome.exe",
+          "chrome.exe",
+          "chrome.exe",
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 25,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 28,
+        "images": [
+          "chrome.exe",
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 29,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 33,
+        "images": [
+          "chrome.exe",
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 38,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 43,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 46,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 51,
+        "images": [
+          "chrome.exe",
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 59,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 60,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 61,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 62,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 63,
+        "images": [
+          "chrome.exe",
+          "chrome.exe",
+          "chrome.exe",
+          "chrome.exe",
+          "chrome.exe",
+          "chrome.exe",
+          "chrome.exe",
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 64,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 68,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 72,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 80,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 90,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 92,
+        "images": [
+          "chrome.exe",
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 93,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 101,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 104,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 109,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 113,
+        "images": [
+          "chrome.exe",
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 115,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 116,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 131,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 141,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 257,
+        "images": [
+          "chrome.exe"
+        ]
+      },
+      {
+        "at": 275,
+        "images": [
+          "updater.exe",
+          "updater.exe",
+          "updater.exe",
+          "updater.exe"
+        ]
+      },
+      {
+        "at": 305,
+        "images": [
+          "chrome.exe"
+        ]
+      }
+    ]
+  },
+  "browserCleanup": {
+    "status": "owned-observed-pids-absent",
+    "identity": {
+      "pid": 17680,
+      "parentPid": 25408,
+      "createdAt": "2026-12-21T05:03:44.1797930Z"
+    },
+    "observedPids": [
+      17680,
+      12160,
+      13356,
+      18268,
+      21828,
+      25476,
+      25760,
+      28096,
+      28548,
+      29564,
+      31608,
+      40604,
+      18608,
+      22884,
+      33212,
+      37456,
+      9040,
+      24644,
+      18412,
+      30136,
+      36964,
+      9592,
+      34292,
+      34832,
+      36776,
+      41056,
+      9808,
+      18116,
+      33204,
+      16276,
+      39096,
+      7364,
+      19372,
+      23412,
+      29916,
+      40628,
+      32032,
+      40128,
+      25648,
+      30732,
+      22636,
+      31912,
+      32200,
+      32884,
+      29760,
+      25356,
+      23724,
+      27228,
+      31184,
+      39080,
+      37660,
+      34528,
+      17916,
+      11236,
+      34796,
+      24968,
+      29672,
+      34992,
+      7032,
+      13764,
+      25344,
+      41568,
+      37400,
+      19584,
+      18444
+    ],
+    "observations": [
+      {
+        "acquiredAt": "2026-12-21T05:04:37.255Z",
+        "current": [],
+        "unavailable": null
+      }
+    ],
+    "commandErrors": [],
+    "rootKillAttempted": false,
+    "rootIdentityMatched": false,
+    "individualChildKills": false,
+    "pidReuseTreatedConservatively": true,
+    "maximumCensusQueries": 4,
+    "gracefulClose": {
+      "rootIdentityMatched": true,
+      "requestAttempted": true,
+      "maximumCensusQueries": 4,
+      "observations": [
+        {
+          "acquiredAt": "2026-12-21T05:04:30.926Z",
+          "current": [
+            {
+              "pid": 32200,
+              "parentPid": 35640,
+              "createdAt": "2026-12-21T05:04:32.1467150Z"
+            }
+          ],
+          "unavailable": null
+        },
+        {
+          "acquiredAt": "2026-12-21T05:04:34.396Z",
+          "current": [],
+          "unavailable": null
+        }
+      ],
+      "allObservedPidsAbsent": true
+    }
+  },
+  "birthCleanup": {
+    "allObservedBirthsAbsent": true,
+    "observedPidCount": 65,
+    "reused": [],
+    "unresolved": [],
+    "noProcessesKilled": true
+  },
+  "ownedRuntimeRemoved": true,
+  "archive": {
+    "file": "evidence/2026-12-21T05-03-39-086Z-windows-memory-census-native.json.gz",
+    "sha256": "a9e867eb5997801572db3388f7c7089943d35a4d4da059a80370de23ca75a146"
+  },
+  "status": "failed-census-control"
+}

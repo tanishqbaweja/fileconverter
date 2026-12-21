@@ -1,5 +1,32 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **Full Windows census · MKV → MPEG-TS repeat rejected**.
+[Graph](evidence/2026-12-21T05-09-53-140Z-mpeg-ts-census.html) ·
+[Active CSV](evidence/2026-12-21T05-09-53-140Z-mpeg-ts-census.csv) ·
+[Receipt](evidence/2026-12-21T05-09-53-140Z-mpeg-ts-census.json).
+The [initial driver](evidence/2026-12-21T05-02-40-440Z-windows-memory-census.json)
+passed two uncalled functions to Promise.allSettled and failed before
+sampling. The [corrected 100 ms pair](evidence/2026-12-21T05-03-39-086Z-windows-memory-census.json)
+captured all ticks but missed one short birth between snapshots; the
+new capture cost averaged 4.697 vs 10.253 ms. Hence a 50 ms target
+for this diagnostic only. [Same-session control](evidence/2026-12-21T05-05-42-285Z-windows-memory-census.json):
+653/653 new readings and 371/373 legacy, 65 births including all 63
+seen by PSAPI. 5,362/5,689 bracketed private comparisons identical.
+Asynchronous samples are not simultaneous, and neither method proves
+coverage of every process with a lifetime shorter than one interval.
+
+Rebuilt the exact grouped-writer candidate in disposable scratch using
+the recorded pre-limit UI, worker and engine hashes. No production file
+or selector changed. Normal-service Chrome 159.0.8154.110, headless.
+2,485 active samples of 2,991 session samples, none missing. 11 over
+the gate, peak +426.250 MiB. CDP identity bracketed by native rows
+2837/2838: Chrome OnDeviceModelService born +180.265 s, 285.746 MiB
+at peak. Cancellation returned with no writes outstanding. 9,443 writes,
+2,321,565,752 bytes acknowledged; four readers released. No completed
+output, speed or codec-validation claim for this attempt. Cleanup +13.719
+MiB vs loaded, no forbidden requests, partial file and isolated runtime
+gone. Original size/hash unchanged. Keep the exact size restriction.
+
 2026-12-21 UTC **MKV → MPEG-TS grouped direct writes**.
 [Comparison](evidence/2026-12-21T04-47-30-509Z-mpeg-ts-repeats-comparison.html) ·
 [CSV](evidence/2026-12-21T04-47-30-509Z-mpeg-ts-repeats-comparison.csv) ·

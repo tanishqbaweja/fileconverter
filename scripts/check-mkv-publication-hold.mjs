@@ -16,6 +16,8 @@ import { inspectInstalledChromePin } from "./lib/installed-chrome-pin.mjs";
 import { inspectStressHostMemory } from "./lib/host-memory-preflight.mjs";
 import { queryReliableProcessIdentity } from "./lib/reliable-owned-identity.mjs";
 import { startClassifiedChromiumMemoryMonitor } from "./lib/birth-type-capture.mjs";
+import { startCensusMonitor } from "./lib/windows-census-monitor.mjs";
+import { stageTransportCensus } from "./lib/stage-transport-census.mjs";
 import { createChromiumBurstRoleWitness } from "./lib/chromium-burst-role-witness.mjs";
 import { checkedOriginal, checkProtectedMov, settleTree } from "./lib/protected-mkv-mov.mjs";
 import { checkElementaryVideo, prepareElementaryVideo } from "./lib/check-elementary-video.mjs";
@@ -60,9 +62,10 @@ const fresh = /^--m4a-clean=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64
 const recovery = process.argv[2] === "--m4a-recovery";
 const fullM4a = !!fresh || recovery || process.argv[2] === "--m4a-original";
 const transportRecovery = process.argv[2] === "--mpeg-ts-recovery";
-const transportRepeats = process.argv[2] === "--mpeg-ts-repeats";
+const censusTrial = process.argv[2] === "--mpeg-ts-census";
+const transportRepeats = censusTrial || process.argv[2] === "--mpeg-ts-repeats";
 const transport = transportRepeats || transportRecovery || process.argv[2] === "--mpeg-ts-original";
-if (transport && (conversionProfiles.find(p => p.id === "mkv-to-mpeg-ts" && isPublishedProfile(p))?.maxTestedBytes ?? 0) < 2958573265)
+if (transport && !censusTrial && (conversionProfiles.find(p => p.id === "mkv-to-mpeg-ts" && isPublishedProfile(p))?.maxTestedBytes ?? 0) < 2958573265)
   throw new Error("The protected MKV exceeds the enforced MPEG-TS input limit. Replay scripts/report-mkv-transport.mjs --check instead.");
 const fullCopy = fullM4a || transport;
 const mediaBatch = m4a || process.argv[2] === "--media-batch";
@@ -95,7 +98,7 @@ const videoCheck = chapters || avc || hevcMov || isoAac || videoFlac || elementa
 const suffix = chapters ? "-media-chapters" : avcWebm ? "-avc-webm-" + avcWebm : avc ? "-software-avc" : webmScale ? "-webm-scale-" + webmScale :
   isoAac ? "-mkv-iso-aac" : originalFlac ? "-video-flac-original" : videoFlac ? "-video-flac" : subrip ? "-mkv-subrip-" + subrip : fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
   hevcMov ? "-mkv-hevc-mov" + (hevcSeries ? "-" + hevcSeries : "") : longVideo ? "-mkv-mpeg4-original" : mpeg4 ? "-mkv-mpeg4-aac-" + (mpeg4Recovery ? "recovery-" : "") + decisions :
-  transportRepeats ? "-mpeg-ts-repeats" : transportRecovery ? "-mpeg-ts-recovery" : transport ? "-mpeg-ts-original" :
+  censusTrial ? "-mpeg-ts-census" : transportRepeats ? "-mpeg-ts-repeats" : transportRecovery ? "-mpeg-ts-recovery" : transport ? "-mpeg-ts-original" :
   m4a ? "-m4a-batch" : mediaBatch ? "-media-batch" : elementary ? "-elementary-video" : runMov ? "-mkv-original-mov" : "-mkv-publication-ui";
 const original = path.join(root, "test.mkv");
 const report = { schemaVersion: 1, startedAt: new Date().toISOString(), scope: "Unmodified production public/private selector and catalogue only; no conversion or memory acceptance",
@@ -130,6 +133,7 @@ try {
   assert.equal(process.platform, "win32"); assert.equal(process.argv.length, runMov || videoCheck || fullCopy ? 3 : 2);
   if (transport) report.scope = "One public HEVC/AAC MKV to MPEG-TS copy. Headless directory adapter, not repeat, release or playback-equivalence acceptance.";
   if (transportRepeats) report.scope = "Same-session HEVC/AAC MKV to MPEG-TS copies. Headless directory adapter. Not playback-equivalence or release acceptance.";
+  if (censusTrial) report.scope = "Private pre-limit production build repeat. Same source and writer, 50 ms Windows census. Not public release or playback-equivalence acceptance.";
   if (fullM4a) report.scope = "Full original MKV AAC extraction. One independent complete PCM and packet comparison; subsequent jobs require full-file identity. Not video output.";
   if (recovery) report.scope = "Cancel after real output, recover, reject a write and recover on the full original. Content proof via identical output bytes.";
   if (mediaBatch) report.scope = "Public batch selection and blocked/successful production directory conversions; not stress or native picker acceptance.";
@@ -173,7 +177,7 @@ try {
   for (const file of ["scripts/check-mkv-publication-hold.mjs", "app/converter/ConverterApp.tsx", "lib/capability-registry.ts", "lib/published-catalogue.ts", "evidence/public-profile-evidence.json",
     "lib/media-conversion-plan.ts", "scripts/lib/protected-mkv-mov.mjs", "scripts/lib/opfs-output-validation-backing.mjs", "workers/conversion.worker.ts", "workers/media-remux.ts"])
     report.sourcePins[file] = sha(await readFile(path.join(root, file)));
-  report.browser = await inspectInstalledChromePin(); runtime = await createOwnedRuntimeScratch(privateSite ? "mkv-static-delivery-" : "mkv-publication-check-");
+  report.browser = await inspectInstalledChromePin(); runtime = await createOwnedRuntimeScratch(privateSite || censusTrial ? "mkv-static-delivery-" : "mkv-publication-check-");
   report.runtime = runtime.directory;
   const fixture = path.join(runtime.directory, "selection-only.mkv");
   if (chapters) {
@@ -249,6 +253,14 @@ try {
       "lib/media-source-inspection.ts", "workers/random-access-destination.ts", "media/ffmpeg/within_remux.c",
       "lib/staged-worker-coordinator.ts", "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
+    if (censusTrial) {
+      for (const name of ["stage-transport-census.mjs", "windows-census-monitor.mjs", "windows-memory-census-source.mjs",
+        "windows-memory-census.cs", "windows-tree-monitor.cs", "windows-process-birth-proof.cs", "windows-tree-monitor-birth-aware.ps1",
+        "persistent-chromium-memory.mjs", "birth-aware-memory-observer-source.mjs"])
+        report.sourcePins["scripts/lib/" + name] = sha(await readFile(path.join(root, "scripts/lib", name)));
+      report.privateBuild = await stageTransportCensus(root, runtime);
+      assert.equal(report.privateBuild.sourceDigest, "c02de0ab78c1899862ab4a74191512f77528dce752892da9484bee03221533e0");
+    }
     report.source = await describeTransportPayloads(runtime, original, false);
     report.preLaunch = await inspectStressHostMemory();
     assert.ok(report.preLaunch.safeToStart);
@@ -330,7 +342,7 @@ try {
     await copyFile(path.join(root, "fixtures/media/remux-source.mkv"), fixture);
     report.fixture = { bytes: (await lstat(fixture)).size, sha256: sha(await readFile(fixture)), reusableSourceModified: false };
   }
-  server = await startOwnedProductionTestServer({ root, directory: runtime.directory, env: runtime.env, port: await port(), useOwnedMkvPackage: privateSite });
+  server = await startOwnedProductionTestServer({ root, directory: runtime.directory, env: runtime.env, port: await port(), useOwnedMkvPackage: privateSite || censusTrial });
   report.serverLaunch = server.launchRecord;
   if (privateSite || isoClock || avcWebm) {
     report.served = await (avcWebm ? verifyAvcWebm : avc ? verifyAvc : isoClock || hevcMov ? verifyIsoClock : videoFlac ? verifyVideoFlac : verifyMpeg4)(server.baseURL, report.staged);
@@ -342,7 +354,8 @@ try {
   let spawnError; child.on("error", error => { spawnError = error; });
   identity = await queryReliableProcessIdentity(child.pid); assert.ok(identity); report.browserBirth = identity;
   await writeFile(path.join(runtime.directory, "browser-launch.json"), JSON.stringify({ identity, args: report.launch, windowsHide: true }) + "\n", { flag: "wx" });
-  monitor = await startClassifiedChromiumMemoryMonitor(child.pid, runtime.directory, 100);
+  monitor = censusTrial ? await startCensusMonitor(child.pid, runtime)
+    : await startClassifiedChromiumMemoryMonitor(child.pid, runtime.directory, 100);
   if (journaled) journal = await originalJournal(child.pid, runtime.directory, report);
   let debugPort;
   for (let attempt = 0; attempt < 45 && !debugPort; attempt++) {
@@ -353,9 +366,10 @@ try {
   }
   assert.ok(debugPort); browser = await chromium.connectOverCDP(`http://127.0.0.1:${debugPort}`);
   const context = browser.contexts()[0], page = context.pages()[0], assets = new Set();
-  for (const dir of ["assets", "engines"]) for (const name of await readdir(path.join(root, "dist/client", dir), { recursive: true }))
+  const client = censusTrial ? path.join(runtime.directory, "site/client") : path.join(root, "dist/client");
+  for (const dir of ["assets", "engines"]) for (const name of await readdir(path.join(client, dir), { recursive: true }))
     if (!name.includes("..")) assets.add(`/${dir}/${name.replaceAll("\\", "/")}`);
-  for (const name of await readdir(path.join(root, "dist/client"))) assets.add("/" + name);
+  for (const name of await readdir(client)) assets.add("/" + name);
   if (privateSite) for (const f of report.served) assets.add("/" + f.relative);
   await context.route("**/*", async route => {
     const request = route.request(); let frameUrl = null; try { frameUrl = request.frame()?.url() ?? null; } catch {}
@@ -650,7 +664,7 @@ finally {
   } catch (error) { report.failures.push("Browser cleanup: " + error); process.exitCode = 1; }
   try {
     await finishOwnedCleanup([async () => monitor?.close(), async () => server?.close()]);
-    if ((privateSite || subrip || isoClock || avcWebm) && monitor) report.observer = monitor.ownershipSummary();
+    if ((privateSite || subrip || isoClock || avcWebm || censusTrial) && monitor) report.observer = monitor.ownershipSummary();
   } catch (error) { report.failures.push("Observer/server cleanup: " + error); process.exitCode = 1; }
   try {
     if (journal) await journal.save(path.join(root, "evidence", stamp + suffix + "-native.ndjson.gz"));

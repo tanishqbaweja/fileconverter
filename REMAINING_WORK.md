@@ -1,5 +1,74 @@
 # Remaining work audit
 
+2026-12-21 UTC T-03/T-07 — [Replay and graph](evidence/2026-12-21T05-09-53-140Z-mpeg-ts-census.html)
+· [CSV](evidence/2026-12-21T05-09-53-140Z-mpeg-ts-census.csv). 200/200 focused tests, scoped lint,
+diff check, historical comparison and new report replay passed. Final
+source 2,958,573,265 bytes, SHA-256 31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34.
+No converted output retained. One cleanup exception from the initial
+no-media driver failure: work/browser-census-SfrHU3 (9,676,090 bytes).
+Its launch record matches the exited browser; deletion was blocked
+by shell policy. No user media was opened in that control. No-sample
+cleanup now checks root absence before releasing future owned profiles.
+Do not sweep work/. No public release, alternate browser or headed claim.
+
+2026-12-21 UTC T-03/T-07 — [Full census result](evidence/2026-12-21T05-09-53-140Z-mpeg-ts-census.json)
+**failed, close this variant**. All 2,991 samples present (2,485
+active); 11 above 250 MiB, peak +426.250. The live CDP witness
+bracketed by native rows 2837 and 2838 identified the same Chrome
+child 6136:134423036387645106 born at +180.265 s: OnDeviceModelService
+285.746 MiB at peak. Included in full. Cancelled normally, 2,321,565,752
+B acknowledged, 9,443 writes, four readers released, +13.719 MiB cleanup.
+No completed time, no public expansion. Scratch and output gone, original
+unchanged, no forbidden requests. Do not rerun to race the timer.
+
+2026-12-21 UTC T-03/T-07 — **35/35** observability, transport,
+ownership, browser-role and exclusion tests, scoped lint and
+historical report replay passed. Tampered child membership and totals,
+false zeros, error rows with non-null totals and sequence gaps rejected.
+The new diagnostic uses the same 250/96 MiB and one 256 KiB pending
+write limits, without taking credit for any earlier aborted job.
+
+2026-12-21 UTC T-03/T-07 — Isolated pre-limit build reproduced:
+256 tracked build inputs, 99,973,868 B, aggregate SHA-256
+c02de0ab78c1899862ab4a74191512f77528dce752892da9484bee03221533e0.
+Reconstructed pinned application, worker and registry before the cap
+with the exact grouped writer and unmodified JS/Wasm. No current
+public limit change. Private command --mpeg-ts-census, production
+Wrangler, fresh profile. Scratch preflight removed. 20/20 focused
+tests, lint and diff checks passed. Sufficient physical/virtual memory.
+
+2026-12-21 UTC T-03/T-07 — [Paired 50 ms control](evidence/2026-12-21T05-05-42-285Z-windows-memory-census.json)
+passed on the same Chrome tree: 653/653 versus legacy PSAPI
+371/373, with two genuine birth-query gaps in the latter. No
+bracketed missing identities; all 63 legacy births captured plus
+two more. 5,362/5,689 bracketed private and 5,221 RSS comparisons
+matched exactly despite asynchronous sampling. Mean capture 4.626 ms
+vs 10.683. 65 observed births absent after exit. No media or release
+credit. Next: isolated repeat of the previously tested full MKV build
+using the census; public limits stay in place.
+
+2026-12-21 UTC T-03/T-07 — Two no-media controls. [Startup](evidence/2026-12-21T05-02-40-440Z-windows-memory-census.json)
+failed before first sample (two uncalled factories); fixed invocation
+and no-sample cleanup. Root exited, manual recovery of its scratch pending.
+[Paired 100 ms](evidence/2026-12-21T05-03-39-086Z-windows-memory-census.json): **rejected**, both observers
+returned 370/370. One 794,624 B child first born at 05:03:51.1269199Z
+was read by PSAPI at .139, not present between the new observer's
+.078 and .187 sampling starts. Two births seen only by the new sampler.
+No invented interpolation. All four updater departures captured without
+a null row. Mean collection 4.697 ms vs PSAPI 10.253 ms. 18/18 focused
+tests and lint passed. Use the measured time saving to increase sampling
+frequency on this opt-in path only, keeping the same counters and gates.
+
+2026-12-21 UTC T-03/T-07 — Resumed from pushed 9fbf1423.
+Replayed the two native gaps at 264 and 271: both flanked by
+four disappearing updater.exe records. A new opt-in Windows x64
+observer reads parent, PID, creation FILETIME, private commit and
+RSS from the same process record. Retains the existing launch-time
+GetProcessTimes pin, ownership traversal, null behavior, total,
+cadence and queue; legacy files untouched. Native smoke 13/13
+including the root and two observed descendants. Synthetic only;
+controlled PSAPI comparison and real Chrome churn still required.
+
 2026-12-21 UTC T-03/T-07 — [Preliminary UI](evidence/2026-12-21T04-52-15-490Z-mkv-publication-ui.json)
 and [final Chrome 159 public check](evidence/2026-12-21T04-55-30-644Z-mkv-publication-ui.json)
 passed. Registry explains the limit and partial result. All 403

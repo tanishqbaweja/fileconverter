@@ -14,9 +14,14 @@ The source's AAC skip is not representable. Two separate sessions
 lost a whole-tree sample; **no three-save acceptance**. The picker,
 catalogue and worker now enforce the 147,131,071 B limit per MKV.
 Do not repeat full saves on this setup or disable Chrome services.
-Before another repeat, address the process census race: four updater
-children disappeared around each missing row. No specific failed PID
-is known. Replay with `node scripts/report-mkv-transport.mjs --check`.
+The [50 ms Windows census](evidence/2026-12-21T05-05-42-285Z-windows-memory-census.json)
+resolved the measurement gap in a new private trial. That
+[full-source run](evidence/2026-12-21T05-09-53-140Z-mpeg-ts-census.html) **failed at
+426.250 MiB**. Chrome's on-device model process alone was 285.746 MiB
+at peak. The 2.32 GB partial output was removed. No missing readings
+or evidence for lifting the limit. Reproduce the two reports with
+`node scripts/report-mkv-transport.mjs --check` and
+`node scripts/report-transport-census.mjs --check`.
 
 ## Chapter-aware container copy
 

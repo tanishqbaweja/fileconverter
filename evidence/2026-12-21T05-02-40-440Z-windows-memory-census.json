@@ -1,0 +1,105 @@
+{
+  "scope": "Paired Windows observers on one fresh Chrome. No media. Not conversion or memory acceptance.",
+  "publicAcceptance": false,
+  "browserServicesDisabled": false,
+  "headless": true,
+  "failures": [
+    "TypeError: Cannot read properties of undefined (reading 'drain')\n    at file:///H:/Github%20Repositories/fileconverter/scripts/check-windows-memory-census.mjs:30:34\n    at Array.map (<anonymous>)\n    at drain (file:///H:/Github%20Repositories/fileconverter/scripts/check-windows-memory-census.mjs:29:62)\n    at file:///H:/Github%20Repositories/fileconverter/scripts/check-windows-memory-census.mjs:55:9",
+    "AggregateError: One or more owned cleanup actions failed\n    at finishOwnedCleanup (file:///H:/Github%20Repositories/fileconverter/scripts/lib/owned-runtime-scratch.mjs:44:28)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async file:///H:/Github%20Repositories/fileconverter/scripts/check-windows-memory-census.mjs:98:5",
+    "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert.ok(!child || report.birthCleanup?.allObservedBirthsAbsent)\n"
+  ],
+  "host": {
+    "acquiredAt": "2026-12-21T05:02:43.4051032Z",
+    "freePhysicalBytes": 6422028288,
+    "freeVirtualBytes": 11959877632,
+    "requiredPhysicalBytes": 2147483648,
+    "requiredVirtualBytes": 2147483648,
+    "safeToStart": true,
+    "primaryConversionLimitMiB": 250,
+    "primaryMemoryFormulaChanged": false,
+    "noProcessesKilled": true
+  },
+  "browser": {
+    "version": "159.0.8154.110",
+    "launcher": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "bytes": 4767384,
+      "sha256": "1eafef42ac27271aeca2096f4ae99b4aea52e7056eefa166443ae4616c310852",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "12103424000192521",
+        "birthtimeNs": "1797618315511025100",
+        "mtimeNs": "1797302854848541000"
+      }
+    },
+    "library": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\159.0.8154.110\\chrome.dll",
+      "bytes": 319224472,
+      "sha256": "fa51226062aeb2794845a2fdd29a1eabccb2878efe36dfa6c6103b4046d37fb0",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "5066549582426129",
+        "birthtimeNs": "1797618315527916700",
+        "mtimeNs": "1797302863659581000"
+      }
+    }
+  },
+  "browserBirth": {
+    "pid": 39820,
+    "parentPid": 41228,
+    "createdAt": "2026-12-21T05:02:47.7170940Z"
+  },
+  "browserCleanup": {
+    "status": "owned-observed-pids-absent",
+    "identity": {
+      "pid": 39820,
+      "parentPid": 41228,
+      "createdAt": "2026-12-21T05:02:47.7170940Z"
+    },
+    "observedPids": [
+      39820
+    ],
+    "observations": [
+      {
+        "acquiredAt": "2026-12-21T05:03:02.426Z",
+        "current": [],
+        "unavailable": null
+      }
+    ],
+    "commandErrors": [],
+    "rootKillAttempted": false,
+    "rootIdentityMatched": false,
+    "individualChildKills": false,
+    "pidReuseTreatedConservatively": true,
+    "maximumCensusQueries": 4,
+    "gracefulClose": {
+      "rootIdentityMatched": true,
+      "requestAttempted": true,
+      "maximumCensusQueries": 4,
+      "observations": [
+        {
+          "acquiredAt": "2026-12-21T05:02:54.282Z",
+          "current": [
+            {
+              "pid": 39820,
+              "parentPid": 41228,
+              "createdAt": "2026-12-21T05:02:47.7170940Z"
+            }
+          ],
+          "unavailable": null
+        },
+        {
+          "acquiredAt": "2026-12-21T05:02:58.747Z",
+          "current": [],
+          "unavailable": null
+        }
+      ],
+      "allObservedPidsAbsent": true
+    }
+  },
+  "archive": {
+    "file": "evidence/2026-12-21T05-02-40-440Z-windows-memory-census-native.json.gz",
+    "sha256": "e065ed8502b9cf664425e37fd0f656db9d644abd0f7f1a3801da645fcfdaa204"
+  },
+  "status": "failed-census-control"
+}

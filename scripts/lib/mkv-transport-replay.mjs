@@ -6,6 +6,8 @@ import { gunzipSync } from "node:zlib";
 import { deriveScalingRepeatWindow } from "./mkv-large-scaling-repeat-report.mjs";
 import { mkvProtectedCopy } from "./mkv-protected-copy-contract.mjs";
 import { verifyTransportCopy } from "./check-original-mpeg-ts.mjs";
+import { validateNativeBatch } from "./persistent-chromium-memory.mjs";
+import { validateCensusProofs } from "./windows-census-monitor.mjs";
 
 const sha = data => createHash("sha256").update(data).digest("hex");
 const read = name => readFile(path.resolve(import.meta.dirname, "../..", name));
@@ -14,7 +16,7 @@ export function jobsIn(report) {
 }
 
 export async function replayTransport(name, digest, missing = 0) {
-  assert.match(name, /^evidence\/\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z-mpeg-ts-(original|recovery|repeats)$/);
+  assert.match(name, /^evidence\/\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z-mpeg-ts-(original|recovery|repeats|census)$/);
   const raw = await read(name + ".json");
   assert.equal(sha(raw), digest);
   const r = JSON.parse(raw);
@@ -29,6 +31,16 @@ export async function replayTransport(name, digest, missing = 0) {
   assert.equal(sha(packed), r.archive.sha256);
   const rows = JSON.parse(gunzipSync(packed, { maxOutputLength: 32 * 1048576 }));
   const jobs = jobsIn(r);
+  if (name.endsWith("-census")) {
+    assert.ok(r.privateBuild.privateOnly && !r.privateBuild.productionDistReplaced);
+    assert.equal(r.observer.backend, "SystemProcessInformation-x64");
+    assert.equal(r.observer.intervalMs, 50);
+    assert.equal(r.observer.sequence, rows.length);
+    validateCensusProofs({ birthFallbackQueries: 0, ownershipProofs: r.observer.proofs });
+    for (let i = 0; i < rows.length; i += 128)
+      validateNativeBatch({ samples: rows.slice(i, i + 128), observerCpuMs: r.observer.observerCpuMs, overflow: false },
+        r.browserBirth.pid, i);
+  }
   let gaps = 0, completed = 0;
   for (const job of jobs) {
     assert.ok(job.outputRemoved && job.selection.completeOriginalSelected && !job.selection.sourceCopyCreated);
