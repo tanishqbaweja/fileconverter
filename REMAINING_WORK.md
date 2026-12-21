@@ -1,5 +1,13 @@
 # Remaining work audit
 
+2026-12-21 UTC A-09 — [50705470394](https://github.com/tanishqbaweja/fileconverter/actions/runs/50705470394)
+ended before npm, build, fixture or conversion: Chrome did not report its
+debugging endpoint within 15 s. No exit signal or fatal category.
+Owned scratch and root removed; artifact step incorrectly expected
+reports from a skipped job. Allow up to 45 s for disposable startup only
+and skip upload when no conversion step ran. No baseline, deadline,
+measurement or threshold change to conversion. Zero scale attempts.
+
 2026-12-21 UTC A-09/T-07 — [blank control](evidence/2026-12-21-linux-chrome-blank-census.json)
 on 07e67a13: Chrome alone reproduced the burst, even without app or
 media. At 61.534 s both the first and second full observations failed;

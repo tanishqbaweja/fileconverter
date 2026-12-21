@@ -92,7 +92,7 @@ jobs:
           WITHIN_MKV_WRITER: transfer
         run: node scripts/diagnose-linux-mkv.mjs
       - name: Retain only compressed process measurements for synthetic scale checks
-        if: always() && matrix.size != 'small' && env.TMPDIR != ''
+        if: always() && matrix.size != 'small' && env.TMPDIR != '' && (steps.control.outcome == 'success' || steps.control.outcome == 'failure')
         uses: actions/upload-artifact@v4
         with:
           name: linux-mkv-native-${{ matrix.size }}

@@ -33,7 +33,10 @@ try {
   await once(child, "spawn");
   identity = linuxIdentity(child.pid);
   assert.equal(identity.session, identity.pid);
-  for (let i = 0; i < 60 && stillOwned(); i++) {
+  const launched = performance.now();
+  // This is readiness on a disposable preflight process only. Do not
+  // delay the conversion browser or move its first stable blank window.
+  while (performance.now() - launched < 45000 && stillOwned()) {
     let port;
     try { port = Number((await readFile(path.join(profile, "DevToolsActivePort"), "utf8")).split("\n")[0]); }
     catch (e) { if (e.code !== "ENOENT") throw e; }
@@ -47,6 +50,7 @@ try {
     }
     await delay(250);
   }
+  report.endpointWaitMs = Math.round(performance.now() - launched);
   assert.ok(report.connected, "No Chrome debugging endpoint");
   const seen = new Set();
   for (let i = 1; i <= 3; i++) {
