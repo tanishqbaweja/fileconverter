@@ -47,7 +47,8 @@ if (near) {
 } else if (pipeline) {
   const original = report.pipelineOriginalReference;
   assert.equal(report.sourcePins[original.file], original.sha256);
-  if (transferred) assert.deepEqual(original, await requireTransferredOriginal(report));
+  if (transferred) assert.deepEqual(original, await requireTransferredOriginal(report,
+    report.sourcePins["workers/mkv-minimum-read.ts"] ? original : undefined));
   else assert.deepEqual(await requirePipelineOriginal(original.file, original.sha256), recovery);
   assert.ok(report.fixtureRuntimeRemoved);
 }

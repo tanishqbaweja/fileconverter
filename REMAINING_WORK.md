@@ -1,5 +1,24 @@
 # Remaining work audit
 
+2026-12-21 UTC T-07 — [Private native minimum, real media recovery](evidence/2026-12-21T07-01-37-593Z-mkv-transfer-small.json).
+585/585 active samples, +182.820 MiB peak, +18.828 cleanup. All 5
+workers closed, one input buffer each, zero short reads, no denied
+request and all outputs removed. Three independently validated MP4
+saves used 46 reads → 13 writes, 296/339/363 ms vs 170/168/176 ms
+previous session; no small speed claim. 13–30 ms read time only.
+Cancellation and rejection recovered. Full original required to
+evaluate sustained throughput, packing and normal-service limits.
+
+2026-12-21 UTC T-07/P-08 — Only the private transferred
+MKV → MP4 route now requests native full BYOB windows, capped by the
+existing 256 KiB view and remaining file bytes. Track calls, time,
+allocation, short reads and bytes. 5.35 GB driver now requires the
+matching authenticated small and 3+1 original reports. Production
+build, TS and lint clean. Historical self-replay initially failed:
+a predecessor cannot include its own checksum. Preserved its fixed
+pin and require cross-pinning for new reports. 48/48 focused tests
+passed incl. split sources, short final extents and errors. Not public.
+
 2026-12-21 UTC P-08/T-07 — [Native minimum screen](evidence/2026-12-21T06-53-32-719Z-mkv-io-byob-minimum.json).
 4 fresh normal Chrome 159 sessions, 4/4 byte-identical synthetic
 256 MiB copies, 122/122 active readings, all deleted. Ordered vs

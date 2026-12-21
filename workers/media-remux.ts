@@ -25,6 +25,7 @@ import { MKV_MPEG4_AAC_BASE, MKV_MPEG4_AAC_PROFILE } from "../lib/mkv-mpeg4-aac-
 import { releaseMkvInputReader } from "./mkv-input-reader-lifecycle";
 import { isMkvAacCopy, MKV_AAC_BASE, needsMkvAacSpecialist } from "../lib/mkv-aac-timing";
 import { createMkvWindowedInput } from "./mkv-windowed-input";
+import { readMkvMinimum } from "./mkv-minimum-read";
 import { createMkvOutputPipeline } from "./mkv-output-pipeline";
 import type { WebCodecsVp9Core } from "./webcodecs-vp9-core";
 
@@ -370,7 +371,11 @@ export async function runMediaRemux({
     explicitBufferAllocations: 0, explicitAllocatedBufferBytes: 0, maximumReadBytes: 0, inFlight: 0, peakInFlight: 0,
   } : undefined;
   if (audioInputTransport) metrics.audioInputTransport = audioInputTransport;
+  const minimumReads = correctedDirectMkv && writable.mkvSlot && metrics.mkvOutputTransfer?.slotWorker
+    ? metrics.mkvOutputTransfer.minimumReads = { calls: 0, bytes: 0, maxBytes: 0, short: 0, allocations: 0, waitMs: 0 }
+    : undefined;
   const allocateInputBuffer = (): Uint8Array<ArrayBuffer> => {
+    if (minimumReads) minimumReads.allocations++;
     if (audioInputTransport) { audioInputTransport.explicitBufferAllocations++; audioInputTransport.explicitAllocatedBufferBytes += MAX_AVIO_CHUNK; }
     return new Uint8Array(MAX_AVIO_CHUNK);
   };
@@ -585,11 +590,22 @@ export async function runMediaRemux({
       if (!inputBuffer || inputBuffer.byteLength < destination.byteLength) {
         inputBuffer = allocateInputBuffer();
       }
-      const { done, value } = await inputReader.read(
-        inputBuffer.subarray(0, end - offset),
-      );
+      const request = end - offset;
+      const view = inputBuffer.subarray(0, request);
+      const start = minimumReads ? performance.now() : 0;
+      const { done, value } = await (minimumReads ? readMkvMinimum(inputReader, view) : inputReader.read(view));
       assertActive();
-      if (done || !value) {
+      if (minimumReads) {
+        minimumReads.waitMs += performance.now() - start;
+        minimumReads.calls++;
+        if (!value?.byteLength || value.byteLength > request || (done && value.byteLength < request) ||
+            value.buffer.byteLength !== MAX_AVIO_CHUNK)
+          throw new Error("MKV source ended before its declared extent or returned an invalid read.");
+        if (value.byteLength < request) minimumReads.short++;
+        minimumReads.bytes += value.byteLength;
+        minimumReads.maxBytes = Math.max(minimumReads.maxBytes, value.byteLength);
+      }
+      if ((done && !minimumReads) || !value) {
         if (mkvInputLifecycle) await finishMkvInputReader(null);
         else inputReader = null;
         inputReaderPosition = file.size;

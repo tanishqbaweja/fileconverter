@@ -193,6 +193,18 @@ export function readPipelineMkvRecovery(bytes, currentTools, currentSourcePins, 
       assert.equal(currentSourcePins[name], report.sourcePins[name], name);
     }
     assertTransferredWriter(arm);
+    if ("workers/mkv-minimum-read.ts" in currentSourcePins || "workers/mkv-minimum-read.ts" in report.sourcePins) {
+      assert.match(currentSourcePins["workers/mkv-minimum-read.ts"] ?? "", hashPattern);
+      assert.equal(currentSourcePins["workers/mkv-minimum-read.ts"], report.sourcePins["workers/mkv-minimum-read.ts"]);
+      assert.equal(arm.memory.unavailableSamples, 0);
+      assert.equal(arm.observer.intervalMs, 50);
+      for (const c of arm.cases) {
+        const { minimumReads: reads, packing } = c.metrics.mkvOutputTransfer;
+        assert.ok(reads.calls > 0 && reads.bytes === c.metrics.mediaReadBytes && reads.maxBytes <= 262144);
+        assert.deepEqual([reads.allocations, reads.short], [1, 0]);
+        assert.ok(packing.callbacks > 0);
+      }
+    }
   } else {
     assert.ok(arm.cases.every(job => !job.destination.slotTransfer && !job.metrics.mkvOutputTransfer.slotWorker));
   }

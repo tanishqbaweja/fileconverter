@@ -11,6 +11,7 @@ export interface MkvOutputTransfer {
   borrowedBytes: number;
   slotWorker?: { sent: number; returned: number; stopped: boolean; slotBytes: number };
   packing?: { callbacks: number; split: number; seeks: number; full: number; tails: number; discardedBytes: number };
+  minimumReads?: { calls: number; bytes: number; maxBytes: number; short: number; allocations: number; waitMs: number };
   pipeline?: { submitted: number; completed: number; completedBytes: number; readsDuringWrite: number; blockedHandoffs: number };
 }
 

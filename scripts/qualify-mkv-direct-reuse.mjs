@@ -104,7 +104,10 @@ const transferSmall = transferLifetime || process.argv[2] === "--mkv-transfer-sm
 const pipelineSmall = transferSmall || process.argv[2] === "--mkv-pipeline-small-cache";
 const pipelineAb = /^--mkv-(?:pipeline-original-(?:ab|repeats)|transfer-original-repeats)=(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
 const transferOriginal = !!pipelineAb && process.argv[2].startsWith("--mkv-transfer-original-repeats=");
-const transferScale = /^--mkv-transfer-scale-5gb-repeats=(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
+const transferScale = /^--mkv-transfer-scale-5gb-repeats=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64}):(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
+const transferGate = transferScale && {
+  file: "evidence/" + transferScale[3] + "-mkv-transfer-original-repeats.json", sha256: transferScale[4],
+};
 const transferWriter = transferSmall || transferOriginal || !!transferScale;
 const pipelineRepeats = transferOriginal || (!!pipelineAb && process.argv[2].startsWith("--mkv-pipeline-original-repeats="));
 const pipelineScale = transferScale || /^--mkv-pipeline-scale-(?:5gb|near10gb)-repeats=(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
@@ -1107,6 +1110,11 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
           assert.equal(t.slotWorker.sent, t.pipeline.submitted);
           assert.ok(t.packing?.callbacks > 0, "All transfer cases must exercise the packed slot");
           assert.equal(t.packing.full + t.packing.tails, t.slotWorker.sent);
+          const reads = t.minimumReads;
+          assert.ok(reads && reads.calls > 0 && reads.bytes === row.metrics.mediaReadBytes);
+          assert.ok(reads.maxBytes <= 262144 && reads.maxBytes === row.metrics.maxReadChunkBytes);
+          assert.equal(reads.allocations, 1);
+          assert.equal(reads.short, 0, "Minimum-size reads must reach the requested extent");
           if (row.state === "complete") {
             assert.equal(t.packing.discardedBytes, 0);
             assert.ok(t.packing.callbacks > t.slotWorker.sent, "Expected fewer handoffs than native callbacks");
@@ -1649,11 +1657,11 @@ try {
   if (pipelineCheck) {
     if (transferWriter) sourceFiles.push("lib/staged-worker-coordinator.ts");
     const styles = [...assets].filter(name => /^\/assets\/[\w-]+\.css$/.test(name));
-    if (transferWriter) sourceFiles.push("workers/mkv-transfer.worker.ts", "scripts/lib/mkv-transfer-original.mjs",
+    if (transferWriter) sourceFiles.push("workers/mkv-transfer.worker.ts", "workers/mkv-minimum-read.ts", "scripts/lib/mkv-transfer-original.mjs",
       "scripts/lib/windows-census-monitor.mjs", "scripts/lib/windows-memory-census-source.mjs", "scripts/lib/windows-memory-census.cs",
       "scripts/lib/windows-tree-monitor.cs", "scripts/lib/windows-process-birth-proof.cs", "scripts/lib/windows-tree-monitor-birth-aware.ps1",
       "scripts/lib/birth-aware-memory-observer-source.mjs", "scripts/lib/persistent-chromium-memory.mjs");
-    if (transferScale) sourceFiles.push(transferOriginalReceipt.file, "scripts/lib/mkv-protected-copy-contract.mjs",
+    if (transferScale) sourceFiles.push(transferGate.file, "scripts/lib/mkv-protected-copy-contract.mjs",
       "scripts/lib/mpeg2-original-gate.mjs", "scripts/lib/mkv-protected-repeat-contract.mjs");
     if (transferLifetime) sourceFiles.push("scripts/lib/mkv-worker-lifetimes.mjs", "scripts/lib/cdp-realm-memory.mjs");
     assert.equal(styles.length, 1);
@@ -1739,8 +1747,8 @@ try {
       report.productionDirectRecoveryReference = readPipelineMkvRecovery(recoveryBytes, candidate.proof, report.sourcePins,
         boundSmallRecovery, await inspectInstalledChromePin());
       if (transferScale) {
-        assert.equal(report.sourcePins[transferOriginalReceipt.file], transferOriginalReceipt.sha256);
-        report.pipelineOriginalReference = await requireTransferredOriginal(report);
+        assert.notEqual(transferGate.file, transferOriginalReceipt.file);
+        report.pipelineOriginalReference = await requireTransferredOriginal(report, transferGate);
       }
       if (pipelineNear) {
         assert.equal(report.sourcePins[pipeline5Gb.file], pipeline5Gb.sha256);
