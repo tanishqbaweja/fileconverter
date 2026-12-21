@@ -3974,7 +3974,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
   metrics.sharedArrayBufferBytes = cancellationSignal?.byteLength ?? 0;
   const startedAt = performance.now();
   let destination: Destination | null = null;
-  let singleUseMpeg4Worker = false;
+  let singleUseWorker = false;
 
   try {
     const isMpeg2Job = profileId === MPEG2_JOB_PROFILE;
@@ -4001,12 +4001,13 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
     if (isoClock && (typeof WebAssembly !== "object" || typeof Reflect.get(WebAssembly, "Suspending") !== "function" ||
         typeof Reflect.get(WebAssembly, "promising") !== "function"))
       throw new Error("MKV to MOV and 3GP require WebAssembly JSPI. Update your browser before saving.");
-    singleUseMpeg4Worker = privateMkvMpeg4Aac;
+    singleUseWorker = privateMkvMpeg4Aac;
     const correctedDirectMkvInputWindow = requireCorrectedDirectMkvInputWindow(message.correctedDirectMkvInputWindow, correctedDirectMkv);
     const borrowedMkvWrites = requireCorrectedDirectMkvBorrowedWrites(message.correctedDirectMkvBorrowedWrites, correctedDirectMkv, correctedDirectMkvInputWindow);
     const pipelineMkv = requireMkvOutputPipeline(message.correctedDirectMkvPipeline, correctedDirectMkv, correctedDirectMkvInputWindow, borrowedMkvWrites);
     if (message.correctedDirectMkvTransfer !== undefined && (message.correctedDirectMkvTransfer !== true || !pipelineMkv))
       throw new Error("MKV transfer requires an explicit localhost direct pipeline.");
+    if (message.correctedDirectMkvTransfer) singleUseWorker = true;
     let vpxDecoderCore: VpxDecoderCore | undefined;
     let mpeg2SplitCore: Mpeg2SplitCore | undefined;
     let requiredScratchBytes: number | undefined;
@@ -5397,7 +5398,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
     cancellationSignal = null;
     // Only after the destination settled and the terminal message was sent.
     // The page still terminates its worker and owns the next job's bootstrap.
-    if (singleUseMpeg4Worker) workerScope.close();
+    if (singleUseWorker) workerScope.close();
   }
 }
 

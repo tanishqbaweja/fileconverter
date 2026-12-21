@@ -11,10 +11,10 @@ export function workerRole(url, origin) {
   return match ? match[1] : "other";
 }
 
-export async function observeMkvWorkerLifetimes({ browser, page, origin, socketUrl, connect = connectRealmSampler }) {
+export async function observeMkvWorkerLifetimes({ browser, page, origin, socketUrl, connect = connectRealmSampler, passive = false }) {
   const session = await browser.newBrowserCDPSession();
   const targets = new Map(), handles = new WeakMap();
-  const record = { diagnosticOnly: true, forcedGc: false, maximumWorkers,
+  const record = { diagnosticOnly: true, forcedGc: false, maximumWorkers, passive,
     targets: [], playwright: [], phases: [], overflow: false, stopped: false };
   let realms, busy = false;
   const track = (rows, role) => {
@@ -59,7 +59,7 @@ export async function observeMkvWorkerLifetimes({ browser, page, origin, socketU
   session.on("Target.targetDestroyed", destroyed);
   try {
     await session.send("Target.setDiscoverTargets", { discover: true, filter: [{ type: "worker" }] });
-    realms = await connect(socketUrl, origin);
+    if (!passive) realms = await connect(socketUrl, origin);
   } catch (error) {
     await close();
     throw error;
@@ -70,7 +70,14 @@ export async function observeMkvWorkerLifetimes({ browser, page, origin, socketU
     busy = true;
     try {
       const snapshot = { phase, startedAt: Date.now(), readers: page.workers().map(w => handles.get(w) ?? null) };
-      const value = await realms.sample();
+      // Never attach the worker heap debugger during the large-file repeat.
+      // Query the same browser target list, marking every heap unavailable.
+      const value = passive ? {
+        targets: (await session.send("Target.getTargets")).targetInfos.filter(t => t.type === "worker")
+          .map(t => ({ type: t.type, url: t.url, targetId: t.targetId, usedJSHeapBytes: null,
+            allocatedJSHeapBytes: null, embedderHeapUsedBytes: null, backingStorageBytes: null })),
+      } : await realms.sample();
+      assert.ok((value.targets?.length ?? 0) <= maximumWorkers && snapshot.readers.length <= maximumWorkers);
       snapshot.realms = value.targets?.map(({ type, url, targetId, error, usedJSHeapBytes,
         allocatedJSHeapBytes, embedderHeapUsedBytes, backingStorageBytes }) => ({
         type, role: type === "worker" ? workerRole(url, origin) : type,

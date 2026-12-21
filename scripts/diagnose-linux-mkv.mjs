@@ -17,6 +17,7 @@ import { chromium } from "playwright";
 import { linuxIdentity } from "./lib/linux-chromium-memory.mjs";
 import { linuxRoleWitness, medianObservation } from "./lib/linux-mkv-roles.mjs";
 import { normalizeHeapUsage } from "./lib/cdp-realm-memory.mjs";
+import { observeMkvWorkerLifetimes } from "./lib/mkv-worker-lifetimes.mjs";
 import { compareMkvVideoPackets, probeMkvVideoPackets } from "./lib/mkv-streaming-video-fidelity.mjs";
 import { compareMkvSustainedAac, probeMkvSustainedAac } from "./lib/mkv-sustained-aac-fidelity.mjs";
 import { createOwnedRuntimeScratch } from "./lib/owned-runtime-scratch.mjs";
@@ -47,7 +48,7 @@ const report = { platform: "linux", browser: "standard headless Google Chrome", 
   windowsAcceptance: false, release: false, privateEngine: true, syntheticOnly: true, gpuRequested: false,
   samples: 0, requests: 0, denied: 0, missing: 0, failures: [] };
 const samples = [];
-let activeJob;
+let activeJob, lifetimes;
 report.scale = scale;
 report.writer = writer;
 report.phases = {};
@@ -86,6 +87,10 @@ async function independent(file) {
 }
 async function capture(label, row, owner = report) {
   const result = owner.phases[label] = { at: Date.now(), readers: page.workers().length };
+  if (lifetimes) {
+    const phase = label === "loaded" ? label : (owner.index + 1) + (label === "after" ? "-cleanup" : "-terminal");
+    await lifetimes.capture(phase);
+  }
   const session = await browser.newBrowserCDPSession();
   try {
     result.witness = await linuxRoleWitness(born, row, () => session.send("SystemInfo.getProcessInfo"));
@@ -145,6 +150,18 @@ async function pilot() {
     assert.equal(proof.sourceSha256, scale.sourceSha256);
     assert.equal(proof.outputSha256, scale.outputSha256);
     report.reference = { file, hash, head: previous.head };
+    const recoveryPath = "evidence/2026-12-21T01-40-18-358Z-mkv-transfer-small.json";
+    const recoveryBytes = await readFile(path.join(root, recoveryPath));
+    const digest = createHash("sha256").update(recoveryBytes).digest("hex");
+    assert.equal(digest, "86192a8052bb871eed9942699bb5299c551bd5948c76c21e40b4dd28df346163");
+    const recovery = JSON.parse(recoveryBytes);
+    const source = "workers/conversion.worker.ts";
+    assert.equal(recovery.sourcePins[source], await sha(path.join(root, source)));
+    const [arm] = recovery.arms;
+    assert.deepEqual(arm.cases.map(c => c.state), ["complete", "cancelled", "complete", "error", "complete"]);
+    assert.ok(arm.cases.every(c => c.outputRemoved && c.metrics.mkvOutputTransfer.slotWorker.stopped));
+    assert.ok(arm.memory.incrementalPrivateMiB <= 250 && arm.memory.cleanupAboveIdleMiB <= 96);
+    report.cooperativeShutdown = { recoveryPath, digest, sourceSha256: recovery.sourcePins[source] };
   } else if (transferred) {
     assert.equal(size, "near10gb");
     const ci = process.env.TMPDIR;
@@ -239,6 +256,10 @@ async function pilot() {
   page = context.pages()[0];
   assert.equal(page.url(), "about:blank");
   report.blank = await settleTree(live, samples);
+  if (repeated) {
+    lifetimes = await observeMkvWorkerLifetimes({ browser, page, origin, passive: true });
+    report.workerLifetimes = lifetimes.record;
+  }
 
   const wanted = new Set(report.served.filter(a => /\.(?:mjs|wasm)$/.test(a.relative)).map(a => "/" + a.relative));
   assert.equal(wanted.size, 2);
@@ -382,6 +403,7 @@ try { await pilot(); }
 catch (e) { fail(e); }
 finally {
   try { await sampler?.terminate(); } catch (e) { fail(e); }
+  try { await lifetimes?.close(); } catch (e) { fail(e); }
   try { await closeOwned(); } catch (e) { fail(e); }
   try { await browser?.close(); } catch (e) { fail(e); }
   try {

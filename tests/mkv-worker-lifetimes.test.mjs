@@ -5,14 +5,17 @@ import { observeMkvWorkerLifetimes, workerRole } from "../scripts/lib/mkv-worker
 
 const origin = "http://127.0.0.1:4567";
 const url = origin + "/assets/mkv-transfer.worker-wFx_e27.js";
-async function setup(sample) {
+async function setup(sample, passive = false) {
   const page = new EventEmitter(), session = new EventEmitter();
   page.workers = () => [];
   session.send = async method => assert.equal(method, "Target.setDiscoverTargets");
   session.detach = async () => { session.detached = true; };
   const browser = { newBrowserCDPSession: async () => session };
-  const connect = async () => ({ sample, close: () => { session.closed = true; } });
-  const witness = await observeMkvWorkerLifetimes({ browser, page, origin, connect });
+  const connect = async () => {
+    assert.ok(!passive, "Passive tracking must not attach a worker debugger");
+    return { sample, close: () => { session.closed = true; } };
+  };
+  const witness = await observeMkvWorkerLifetimes({ browser, page, origin, connect, passive });
   return { page, session, ...witness };
 }
 test("controller and nested writer target lifetimes are not Playwright handle counts", async () => {
@@ -57,4 +60,18 @@ test("a missing heap is not zero and unexpected target names never enter the rec
   assert.equal(w.record.targets.length, 16);
   await assert.rejects(w.capture("1-cleanup"));
   await w.close();
+});
+test("large repeat uses passive discovery; unavailable heaps never become zero", async () => {
+  const w = await setup(null, true);
+  const t = { type: "worker", targetId: "private-id", url };
+  w.session.send = async method => {
+    assert.equal(method, "Target.getTargets");
+    return { targetInfos: [t, { type: "page", url: origin + "/must-not-be-saved" }] };
+  };
+  w.session.emit("Target.targetCreated", { targetInfo: t });
+  const { realms } = await w.capture("1-terminal");
+  assert.deepEqual(realms.map(r => [r.worker, r.role, r.available, r.usedJSHeapBytes]), [[1, "mkv-transfer", false, null]]);
+  assert.doesNotMatch(JSON.stringify(w.record), /private-id|must-not-be-saved/);
+  await w.close();
+  assert.ok(w.session.detached);
 });

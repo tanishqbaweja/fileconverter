@@ -1,5 +1,43 @@
 # Remaining work audit
 
+2026-12-21 UTC T-03/T-07 — 86/86 affected checks and scoped ESLint
+passed. Dispatch one CPU-only 9.51 GB repeat on the worker code bound
+to recovery sha256 86192a80…; trigger authenticates the prior A/B and
+three-save Windows observations. Passive browser target discovery only,
+no worker debugger. Capture loaded, terminal and after-cleanup target
+identities, keep all OS processes, blank/loaded baselines and gates.
+Do not equate Linux resident and Windows committed private memory.
+
+2026-12-21 UTC T-07 — [new recovery check](evidence/2026-12-21T01-40-18-358Z-mkv-transfer-small.json)
+on the exact same worker SHA-256 as the cooperative trial. All three
+MP4s decoded and matched; cancelled after 12,924,962 B, rejected write
+left 0 B. All outputs removed. 179.156 MiB peak, +36.465 cleanup, no
+missing samples, no denied requests. Without the heap observer the
+three successful worker times were 276/233/277 ms vs 379/322/310 ms
+previously on Chrome 159.0.8154.110. The cleanup change is not in the
+active conversion loop; do not infer a speedup. Offline same-tab
+receipt replay test passed. A changed 9.51 GB same-page attempt is
+justified: use passive event tracking without attaching to worker heaps.
+
+2026-12-21 UTC T-07/A-09 — [cooperative conversion worker shutdown](evidence/2026-12-21T01-38-02-557Z-mkv-transfer-lifetime.json)
+on the same Chrome 159 build changed only workers/conversion.worker.ts
+among pinned sources. All 3 used converters, 3 writers and 3 inspectors
+closed according to CDP and Playwright. Cleanup snapshots show only the
+fresh idle converter (4/7/10); full decodes, 11,894,121 output bytes and
+all content hashes passed three times. No missing active OS samples.
+Peak 128.063 MiB vs 138.426 control, settled +0.406/−8.773/−13.898 MiB
+vs +22.590/+10.594/+51.805. Instrumented worker times were slower
+(994/841/984 ms vs 290/296/439 ms), not speed evidence. Test normal
+adverse paths before a changed native-scale repeat. No forced collection,
+service suppression, production publication or changed thresholds.
+
+2026-12-21 UTC T-07/A-09 — bb59ca4c control pushed. Candidate
+changes only authenticated private transfer conversion worker shutdown:
+post terminal after destination settles; close worker's own global
+scope in finally; keep coordinator termination. Build, TypeScript,
+worker lint, 84/84 focused tests passed. The same three-save diagnostic
+will test the lifecycle, not a scale pass.
+
 2026-12-21 UTC T-07/A-09 — [single-tab Chrome 159 control](evidence/2026-12-21T01-33-53-745Z-mkv-transfer-lifetime.json)
 on the e0678fe3 production build completed 3/3 exact 11,894,121 B
 MP4s; peak +138.426, settled +22.590/+10.594/+51.805 MiB.

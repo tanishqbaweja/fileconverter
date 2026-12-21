@@ -60,7 +60,9 @@ jobs:
         run: node --test tests/mkv-transfer-writer.test.mjs tests/linux-mkv-roles.test.mjs
       - name: Authenticate the earlier A/B evidence before a same-session test
         if: contains(github.event.head_commit.message, '[slot-repeat]')
-        run: node scripts/report-linux-mkv-writer-pair.mjs --check
+        run: |
+          node scripts/report-linux-mkv-writer-pair.mjs --check
+          node --test tests/mkv-worker-lifetimes.test.mjs tests/mkv-worker-lifetime-evidence.test.mjs
       - name: Build independent validators at the Windows and CPU fixture reference revision
         shell: bash
         run: |
