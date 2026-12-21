@@ -5,9 +5,9 @@ import {requireIsoClock,AVC_MP4_ID} from "../lib/mkv-iso-clock-qualification.ts"
 import {checkPackedOutput} from "../scripts/lib/avc-packed-output.mjs";
 import {inspectComparison,renderComparison,decidePacked,prefix} from "../scripts/report-avc-packed-comparison.mjs";
 
-test("AVC grouping needs local opt-in and a direct handle",()=>{
+test("the grouped AVC trial is retired, including on local direct handles",()=>{
   for(const host of ["localhost","127.0.0.1","[::1]"]) {
-    assert.equal(requireIsoClock("avc-packed",host,AVC_MP4_ID,"handle"),"avc-packed");
+    assert.throws(()=>requireIsoClock("avc-packed",host,AVC_MP4_ID,"handle"));
     assert.equal(requireIsoClock(undefined,host,AVC_MP4_ID,"handle"),false);
   }
   for(const args of [["example.org",AVC_MP4_ID,"handle"],["localhost","mkv-to-mov","handle"],

@@ -23,7 +23,6 @@ import { complexMkvFixture, bframeMkvFixture, positiveBFrameMkvFixture, assertBF
 import { compareMkvGapAwareVideoPackets } from "./mkv-gap-aware-video-fidelity.mjs";
 import { validateComplexFragmentedTimeline } from "./mkv-complex-presentation-timeline.mjs";
 import { isoQuery } from "./stage-mkv-iso-clock.mjs";
-import { checkPackedOutput, groupedQuery } from "./avc-packed-output.mjs";
 
 const options = runtime => ({ cwd: runtime.directory, env: runtime.env, windowsHide: true, timeout: 30000, maxBuffer: 131072 });
 async function inspect(runtime, input, scaled = false) {
@@ -286,12 +285,6 @@ async function verifiedStress(report) {
 
 export async function checkIsoAac({ runtime, page, profile, report, samples, drain, baseURL, offline, slotMonitor }) {
   const reference = report.isoRecovery ? await verifiedStress(report) : null;
-  const packing = report.packedReference ? await import("./check-avc-packed-scale.mjs") : null;
-  if (packing) {
-    assert.ok(slotMonitor && report.avcMp4 && !report.wideReference && !report.slotRecovery);
-    assert.equal(page.url(),baseURL+isoQuery+groupedQuery);
-    assert.equal(report.probeTrial,"packed-5gb");
-  }
   report.loaded = await settleTree(drain, samples);
   const capture = async phase => {
     if (!slotMonitor) return;
@@ -313,7 +306,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
       assert.equal(report.inputs[0].sha256,report.wideReference.source);
       assert.equal(report.probeTrial,"wide-release");
     } else assert.ok(report.inputs[0].slotControl && report.staged.directReleaseAssets);
-    if (report.releaseAdmission || report.wideReference || packing) {
+    if (report.releaseAdmission || report.wideReference) {
       assert.ok(report.serverLaunch.arguments.includes("dist/server/wrangler.json"));
       assert.ok(!report.staged.privateOnly && !report.staged.trialPolicySha256);
     } else assert.ok(report.staged.privateOnly);
@@ -321,7 +314,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
   }
   report.jobs = [];
   const rounds = report.isoRounds ?? 1;
-  const lateRecovery = Boolean(report.slotRecovery || report.wideReference || packing);
+  const lateRecovery = Boolean(report.slotRecovery || report.wideReference);
   assert.ok(rounds === 1 || rounds === 3);
   const sequence = report.writePair ? report.writePair.order.map(() => "save") : offline ? ["online", "offline"] :
     reference || lateRecovery ? ["fresh", "cancel", "save", "reject", "save"] : Array(rounds).fill("save");
@@ -348,14 +341,10 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
     const source = path.join(runtime.directory, input.name);
     const name = input.name.replace(/mkv$/, extension);
     const job = { round, action, fixture: input.fixture, extension, id: report.avcMp4 ? "mkv-to-mp4-avc" : "mkv-to-" + extension };
-    if (packing) job.writer="packed";
     if (report.writePair) {
       job.writer = report.writePair.order[index];
-      const writers=report.writePair.packed ? ["slot","packed"] : ["slot","current"];
-      assert.ok(report.avcMp4 && input.stress && !input.scaled && writers.includes(job.writer));
-      const url=baseURL+isoQuery+(job.writer==="packed" ? groupedQuery : job.writer==="current" ? "&mkv-direct=avc-baseline" : "");
-      await page.goto(url);
-      assert.equal(page.url(),url);
+      assert.ok(report.avcMp4 && input.stress && !input.scaled && ["slot","current"].includes(job.writer));
+      await page.goto(baseURL + isoQuery + (job.writer === "current" ? "&mkv-direct=avc-baseline" : ""));
     }
     report.jobs.push(job);
     await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
@@ -396,8 +385,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
     assert.match(job.plan, /copy.*AAC/is);
     const button = page.getByTestId("convert-button");
     assert.ok(await button.isEnabled());
-    if (lateRecovery && action === "reject") job.rejectAt = packing ?
-      await packing.armPackedWrite(page,baseURL) : await armLateWrite(page,baseURL);
+    if (lateRecovery && action === "reject") job.rejectAt = await armLateWrite(page,baseURL);
     if (action === "offline") await offline.checkPhase(extension + " ready");
     await drain();
     let seen = samples.length;
@@ -464,8 +452,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
           return true;
         }, name);
         assert.ok(job.emptyOrAbsent);
-        if (packing) packing.checkPackedInterruption(job);
-        else if (lateRecovery) checkLateStop(job);
+        if (lateRecovery) checkLateStop(job);
         if (report.wideReference) assert.ok(job.metrics.outputBytes<5389027555);
         continue;
       }
@@ -475,8 +462,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
       report.conversions++;
       const m = job.metrics;
       if (report.avcMp4) {
-        if (job.writer === "packed") checkPackedOutput(m);
-        else if (job.writer !== "current") {
+        if (job.writer !== "current") {
           const transfer = m.mkvOutputTransfer, pipe = transfer.pipeline;
           assert.deepEqual(transfer.avcSlot, {capacityBytes:262144, allocations:1, released:true});
           assert.equal(transfer.copiedBytes, m.outputBytes);
@@ -493,10 +479,8 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
         assert.deepEqual([m.audioInputTransport.peakInFlight, m.audioInputTransport.inFlight], [1, 0]);
       }
       assert.deepEqual([m.peakPendingOperations, m.queuedBytes, m.pendingOperations], [1, 0, 0]);
-      if (job.writer!=="packed") {
-        for (const k of ["maxReadChunkBytes", "maxWriteChunkBytes", "peakQueuedBytes"])
-          assert.ok(m[k] > 0 && m[k] <= 262144);
-      }
+      for (const k of ["maxReadChunkBytes", "maxWriteChunkBytes", "peakQueuedBytes"])
+        assert.ok(m[k] > 0 && m[k] <= 262144);
       const bind = input.nearTen ? bindNearTenAvcOutput : input.scaled ? bindScaledAvcOutput :
         input.stress ? bindLargeAudioOutputValidationBacking : bindOpfsOutputValidationBacking;
       if (input.scaled) console.log(JSON.stringify({ phase: "saved", round, bytes: m.outputBytes, engineMs: m.elapsedMs }));
@@ -526,11 +510,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
           assert.equal(job.validation.sha256,report.wideReference.output);
           assert.equal(m.outputBytes,5389027555);
         }
-        if (report.slotRecovery || packing) assert.equal(job.validation.sha256,slotContent.output);
-        if (packing) {
-          assert.equal(m.outputBytes,5420812642);
-          assert.equal(m.mkvOutputTransfer.packing.callbacks,20978);
-        }
+        if (report.slotRecovery) assert.equal(job.validation.sha256,slotContent.output);
       }
       finally { await assertOpfsOutputValidationBackingUnchanged(binding); }
       if (input.stress) {
@@ -555,7 +535,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
       assert.ok(job.outputRemoved);
       job.after = await settleTree(drain, samples);
       if (slotMonitor) await capture(round+"-cleanup");
-      if (report.wideReference || packing) {
+      if (report.wideReference) {
         job.storageAfter = await page.evaluate(async ()=>(await navigator.storage.estimate()).usage);
         assert.equal(job.storageAfter,0);
       }

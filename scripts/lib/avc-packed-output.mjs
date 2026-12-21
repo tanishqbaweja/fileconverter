@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 
 export const groupedOrder=Object.freeze(["slot","packed","packed","slot","slot","packed","packed","slot"]);
-export const groupedQuery="&mkv-direct=avc-packed";
 
-// This is a separate private MKV destination. Leave the published AVC
-// check's 256 KiB per write and per queue bounds intact.
+// Replay the retired private destination only. The production AVC
+// check retains its 256 KiB per write and per queue bounds.
 export function checkPackedOutput(m) {
   const t=m.mkvOutputTransfer, p=t.pipeline;
   assert.equal(t.strategy,"copy");

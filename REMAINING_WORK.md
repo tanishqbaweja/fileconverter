@@ -1,5 +1,14 @@
 # Remaining work audit
 
+2026-12-21 UTC P-08 — retired the rejected grouped AVC arm after
+edacdd0d. App, workers, policy and live browser runner restored
+byte-for-byte to e7f627f3. Production build, TypeScript, scoped lint,
+63 focused checks including both retained trial replays and refusal
+of local opt-in, and all 406 public manifest entries passed. Historical
+trial commands are not live tests. Synthetic-only; original untouched.
+The large-video problem remains open. Do not extrapolate small-file
+timing to drive-limited multi-GB sessions or remove Chrome services.
+
 2026-12-21 UTC P-08/T-03 — **reject AVC grouping at scale**.
 [5.42 GB graph](evidence/2026-12-21T17-25-32-929Z-mkv-avc-mp4-grouped-scale.html) · [raw](evidence/2026-12-21T17-25-32-929Z-mkv-avc-mp4.json).
 Three identical valid saves; cancel at 4,332,263,572 B and rejection at

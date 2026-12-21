@@ -4,9 +4,6 @@ import { createHash } from "node:crypto";
 import { inspectComparison } from "../report-avc-packed-comparison.mjs";
 import { releaseStress } from "../report-mkv-avc-scale.mjs";
 import { slotContent } from "./mkv-avc-slot-recovery.mjs";
-import { workerRole } from "./mkv-worker-lifetimes.mjs";
-import { groupedQuery } from "./avc-packed-output.mjs";
-import { rejectPackedWrite } from "./check-hevc-mp4-scale-series.mjs";
 
 export const controlFile="evidence/2026-12-21T12-57-38-565Z-mkv-avc-mp4.json";
 export const controlPin="3417f4a51802b8ca7f5081c618398629ad80fd29a583758c3ea406dba1551eff";
@@ -31,20 +28,10 @@ export async function packedReference(r) {
   return {controlFile,controlPin,screen:pair.file,digest:pair.digest};
 }
 
-export async function armPackedWrite(page,baseURL) {
-  const origin=new URL(baseURL).origin;
-  assert.equal(page.url(),origin+"/?test=1&directory=1"+groupedQuery);
-  const workers=page.workers().filter(w=>workerRole(w.url(),origin)==="conversion");
-  assert.equal(workers.length,1);
-  const threshold=await workers[0].evaluate(rejectPackedWrite,origin);
-  assert.equal(threshold,slotContent.threshold);
-  return threshold;
-}
-
-export function checkPackedInterruption(job,bytes=5420812642) {
+export function checkPackedInterruption(job) {
   const m=job.metrics,t=m.mkvOutputTransfer,p=t.pipeline;
   assert.equal(job.writer,"packed");
-  assert.ok(job.emptyOrAbsent && m.outputBytes>=slotContent.threshold && m.outputBytes<bytes);
+  assert.ok(job.emptyOrAbsent && m.outputBytes>=slotContent.threshold && m.outputBytes<5420812642);
   assert.equal(p.completedBytes,m.outputBytes);
   assert.ok(p.completed>0 && t.packing.callbacks>p.completed && !t.avcSlot && !t.borrowedBytes && !t.slotWorker && !t.minimumReads);
   assert.deepEqual(t.localPackedSlot,{capacityBytes:1048576,allocations:1,released:true});

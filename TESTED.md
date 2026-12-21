@@ -1,5 +1,25 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **5.42 GB H.264 MKV → MP4 · reject grouping for speed.**
+[Graph](evidence/2026-12-21T17-25-32-929Z-mkv-avc-mp4-grouped-scale.html) · [JSON](evidence/2026-12-21T17-25-32-929Z-mkv-avc-mp4-grouped-scale.json) · [CSV](evidence/2026-12-21T17-25-32-929Z-mkv-avc-mp4-grouped-scale.csv) · [receipt](evidence/2026-12-21T17-25-32-929Z-mkv-avc-mp4.json) · [reference](evidence/2026-12-21T12-57-38-565Z-mkv-avc-mp4.json).
+Headless stock Windows Chrome. Synthetic QP31 H.264 + AAC copied into
+a new MP4, not re-encoded. 5,420,421,371 → 5,420,812,642 bytes.
+First save decoded and checked all 27,600 frames, 51,751 AAC packets,
+edits, timestamps and indexes beyond 4 GiB. Two same-tab recoveries
+matched the full SHA-256 and index/track data. Cancel after 4,332,263,572
+bytes; reject after 4,295,080,088 bytes. No partial output persisted.
+All five retired workers released the slot, storage returned to zero,
+runtime removed, no forbidden requests. 13,504 full tree readings,
+none missing. Active max +182.668 MiB, cleanup max −0.961 MiB relative
+to loaded idle; whole-session max +348.375 MiB during validation.
+No processes suppressed. The 1 MiB slot grouped 20,978 native callbacks
+into 5,245 writes. Times 123.031, 82.007 and 112.395 s; historical median
+95.311 s. Separate sessions: no evidence of a large-file speedup.
+Whole-drive sample: 4.57–25.79% mean idle in covered windows; first
+save not sampled. Not browser attribution. No test of 10 GB authorized
+by this result. Trial source at edacdd0d; private opt-in removed.
+Replay: `node scripts/report-avc-packed-scale.mjs --check`.
+
 2026-12-21 UTC **H.264 MKV → MP4 · private grouped writes.**
 [Comparison](evidence/2026-12-21T17-18-14-719Z-mkv-avc-mp4-packed-comparison.html) · [data](evidence/2026-12-21T17-18-14-719Z-mkv-avc-mp4-packed-comparison.json) · [CSV](evidence/2026-12-21T17-18-14-719Z-mkv-avc-mp4-packed-comparison.csv) · [receipt](evidence/2026-12-21T17-18-14-719Z-mkv-avc-mp4.json).
 Single-session ABBAABBA in headless Windows Chrome. Eight independent

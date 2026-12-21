@@ -4,12 +4,14 @@ Updated 2026-12-21 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
-## H.264 ordinary rate · private speed trial
+## H.264 ordinary rate · grouped writes rejected at 5.42 GB
 
 [Grouped writes](evidence/2026-12-21T17-18-14-719Z-mkv-avc-mp4-packed-comparison.html) cut median paired engine time by 49.81% on the
-163 MB control. Next gate: same 5.42 GB fixture, three saves with late
-cancel and rejection, full Windows census. Not a 10 GB result. Public
-writer and ceilings unchanged.
+163 MB control, but [the large-file test](evidence/2026-12-21T17-25-32-929Z-mkv-avc-mp4-grouped-scale.html) took 112.395 s
+median vs 95.311 s for the 256 KiB writer in the reference session.
+Three saves and both late interruptions passed. Rejected for speed;
+private code retired, public writer and limits unchanged. Do not repeat
+this approach at 10 GB. The earlier full-tree memory failure stands.
 
 ## H.264 high-rate MP4 · production route passed
 

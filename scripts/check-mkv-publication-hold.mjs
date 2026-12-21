@@ -33,7 +33,6 @@ import { stageAacCopy, verifyAacCopy } from "./lib/stage-mkv-aac.mjs";
 import { checkWebmScale, prepareWebmScale } from "./lib/check-webm-scale.mjs";
 import { checkAvc, stageAvc, verifyAvc } from "./lib/check-avc-frame-feed.mjs";
 import { checkIsoAac, prepareIsoAac, prepareScaleAac } from "./lib/check-mkv-iso-aac.mjs";
-import { groupedOrder,groupedQuery } from "./lib/avc-packed-output.mjs";
 import { prepareOfflineClock } from "./lib/iso-clock-offline.mjs";
 import { hevcMovQuery, isoQuery, stageIsoClock, verifyIsoClock } from "./lib/stage-mkv-iso-clock.mjs";
 import { hevcMp4Query as originalHevcQuery, packedHevcQuery, stageHevcMp4, verifyHevcMp4 } from "./lib/stage-hevc-mp4.mjs";
@@ -105,19 +104,17 @@ const hevcMp4 = !!packedHevc || !!hevcMp4Series || hevcMp4Original || process.ar
 const journaled = hevcScale || hevcMp4Original || longVideo || originalFlac || (hevcMov && !hevcSeries);
 const videoFlac = originalFlac || flacRecovery || mp4FlacOnly || process.argv[2] === "--video-flac";
 const releaseScale = process.argv[2] === "--avc-mp4-release-scale";
-const packedScale = process.argv[2] === "--avc-mp4-packed-5gb";
-const avcProbe = packedScale ? "packed-5gb" : releaseScale ? "release5gb" : /^--avc-mp4-probe-(control|candidate|5gb|picker|slot5gb|slot5gb-recovery|slot10gb|wide-control|wide-series|wide-recovery|wide-picker|wide-release)$/.exec(process.argv[2] ?? "")?.[1];
+const avcProbe = releaseScale ? "release5gb" : /^--avc-mp4-probe-(control|candidate|5gb|picker|slot5gb|slot5gb-recovery|slot10gb|wide-control|wide-series|wide-recovery|wide-picker|wide-release)$/.exec(process.argv[2] ?? "")?.[1];
 const widePicker = avcProbe==="wide-picker";
 const wideRelease = avcProbe==="wide-release";
 const shippedWide = widePicker || wideRelease;
 if (["wide-control","wide-series","wide-recovery","picker","control","candidate","5gb"].includes(avcProbe))
   throw new Error("Archived AVC qualification. Replay scripts/report-avc-wide.mjs --check; use wide-picker for the public implementation.");
-const avcPackedPair = process.argv[2] === "--avc-mp4-packed-ab";
-const avcWritePair = avcPackedPair || process.argv[2] === "--avc-mp4-write-ab";
+const avcWritePair = process.argv[2] === "--avc-mp4-write-ab";
 const slotRecovery = releaseScale || avcProbe === "slot5gb-recovery";
 const nearTen = avcProbe === "slot10gb";
 const slotScale = nearTen || slotRecovery || avcProbe === "slot5gb";
-const avcScale = slotScale || wideRelease || packedScale;
+const avcScale = slotScale || wideRelease;
 const avcMp4 = avcWritePair || !!avcProbe || /^--avc-mp4-(?:quality|stress|recovery=\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z:[a-f0-9]{64})$/.test(process.argv[2] ?? "");
 const isoVariable = process.argv[2] === "--iso-clock-vfr" || process.argv[2] === "--avc-mp4-quality";
 const isoOffline = process.argv[2] === "--iso-clock-offline";
@@ -409,16 +406,7 @@ try {
         report.sourcePins[file] = sha(await readFile(path.join(root,file)));
       report.wideReference = await wideGate.releaseReference(report);
     }
-    if (packedScale) {
-      assert.ok(!privateSite && !slotScale && !wideRelease);
-      for (const file of ["scripts/report-avc-packed-comparison.mjs","scripts/report-mkv-avc-scale.mjs",
-        "scripts/lib/check-avc-packed-scale.mjs","scripts/lib/check-hevc-mp4-scale-series.mjs",
-        "scripts/lib/avc-packed-output.mjs","scripts/lib/mkv-avc-slot-recovery.mjs",
-        "scripts/lib/mkv-worker-lifetimes.mjs","scripts/lib/cdp-realm-memory.mjs",
-        "scripts/lib/reliable-readonly-preflight.mjs","scripts/lib/installed-chrome-pin.mjs"])
-        report.sourcePins[file]=sha(await readFile(path.join(root,file)));
-    }
-    report.inputs = avcProbe ? await prepareScaleAac(runtime, !avcScale, slotScale || packedScale,nearTen) :
+    report.inputs = avcProbe ? await prepareScaleAac(runtime, !avcScale, slotScale,nearTen) :
       await prepareIsoAac(root, runtime, isoVariable, !!isoStress, isoOffline, avcMp4);
     if (shippedWide) {
       for (const file of ["scripts/lib/check-avc-wide-release.mjs","scripts/lib/iso-clock-offline.mjs",
@@ -454,9 +442,8 @@ try {
             "scripts/lib/mkv-protected-repeat-contract.mjs", "scripts/lib/bounded-native-lines.mjs"])
             report.sourcePins[file] = sha(await readFile(path.join(root, file)));
           const { buildAvcTrial } = await import("./lib/mkv-avc-scale.mjs");
-          report.staged = slotScale && !releaseScale ? await buildAvcTrial(root, runtime, Number(report.inputs[0].facts.format.size),nearTen) :
+          report.staged = avcScale && !releaseScale && !wideRelease ? await buildAvcTrial(root, runtime, Number(report.inputs[0].facts.format.size),nearTen) :
             await stageAvcMp4(root);
-          if (packedScale) report.packedReference=await (await import("./lib/check-avc-packed-scale.mjs")).packedReference(report);
           if (wideGate) await wideGate.verifyProductionInputs(report);
           if (slotRecovery) {
             const { checkSlotReference } = await import("./lib/mkv-avc-slot-recovery.mjs");
@@ -487,18 +474,11 @@ try {
       if (slotScale) report.scope = "Shipped 2 MiB probe, 256 KiB slot, synthetic 5.42 GB H.264 + AAC. Private exact-size admission. No HEVC, high-rate or release approval.";
       if (nearTen) report.scope = "Private near-10 GB H.264/AAC synthetic. Released 256 KiB output slot. Exact-size admission; no HEVC or release approval.";
       if (releaseScale) report.scope = "Production dist H.264 and AAC MKV to MP4, public per-file limit, automatic plan. Headless directory adapter; no exact-size exception.";
-      if (packedScale) report.scope = "Private 1 MiB writer, ordinary H.264/AAC, 5.42 GB on production engine. No release approval.";
-      if (slotRecovery || wideRelease || packedScale) report.scope += " Fresh save, cancellation and destination rejection beyond 4 GiB, each followed by a full recovery save in the same tab.";
+      if (slotRecovery || wideRelease) report.scope += " Fresh save, cancellation and destination rejection beyond 4 GiB, each followed by a full recovery save in the same tab.";
       if (avcWritePair) {
         report.scope = "H.264 MP4 alternating one-slot vs current async copy. Same page build, input, browser session, one outstanding 256 KiB write. Not scale or release evidence.";
         report.writePair = { order: ["current","slot","slot","current","current","slot","slot","current"],
           minimumWins: 3, minimumMedianPercent: 5 };
-        if (avcPackedPair) {
-          report.scope="Private AVC output packing compared to shipped single slot, identical 256 KiB AVIO, one operation, no release claim.";
-          report.writePair={order:groupedOrder,minimumWins:3,minimumMedianPercent:5,packed:true};
-          for(const file of ["scripts/lib/avc-packed-output.mjs","scripts/lib/reliable-readonly-preflight.mjs"])
-            report.sourcePins[file]=sha(await readFile(path.join(root,file)));
-        }
       }
     }
   } else if (transport) {
@@ -669,7 +649,6 @@ try {
       hevcMov && (request.url() === server.baseURL + hevcMovQuery ||
       hevcSeries === "recovery" && request.url() === server.baseURL + hevcMovQuery + "&fault=write") ||
       isoClock && (request.url() === server.baseURL + isoQuery ||
-      (avcPackedPair || packedScale) && request.url() === server.baseURL + isoQuery + groupedQuery ||
       avcWritePair && request.url() === server.baseURL + isoQuery + "&mkv-direct=avc-baseline" ||
       report.isoRecovery && request.url() === server.baseURL + isoQuery + "&fault=write") || mpeg4 && (request.url() === server.baseURL + specialistQuery ||
       mpeg4Recovery && request.url() === server.baseURL + specialistQuery + "&fault=write");
@@ -721,7 +700,7 @@ try {
       } catch { report.burstRoleWitnessUnavailable = true; }
     }
     await context.addInitScript(`window.__WITHIN_AUDIO_VALIDATION_CHUNK__=(${encodeBoundedValidationChunk.toString()});`);
-    if (avcScale || hevcMp4) {
+    if (slotScale || wideRelease || hevcMp4) {
       const { observeMkvWorkerLifetimes } = await import("./lib/mkv-worker-lifetimes.mjs");
       const debug = (await readFile(path.join(profile,"DevToolsActivePort"),"utf8")).trim().split(/\r?\n/)[1];
       assert.match(debug,/^\/devtools\/browser\/[a-f0-9-]+$/);
@@ -732,8 +711,7 @@ try {
     const offline = aacOffline || isoOffline || widePicker || avcWebm === "offline" ? await prepareOfflineClock({ page, server, assets, report }) : null;
     if (widePicker) await (await import("./lib/check-avc-wide-release.mjs")).widePublicPicker(page,runtime,report);
     if (!mkvPicker) await page.goto(server.baseURL + (mp4Ivf === "picker" || aacChoice || chapters || mediaBatch || subrip === "picker" ? "/" :
-      avcWebm ? avcWebmQuery : hevcMp4 ? hevcMp4Query : hevcMov ? hevcMovQuery : packedScale ? isoQuery+groupedQuery :
-      isoClock ? isoQuery : mpeg4 ? specialistQuery : "/?test=1&directory=1"));
+      avcWebm ? avcWebmQuery : hevcMp4 ? hevcMp4Query : hevcMov ? hevcMovQuery : isoClock ? isoQuery : mpeg4 ? specialistQuery : "/?test=1&directory=1"));
     if (mkvPicker) {
       uiDrainTimer = setInterval(() => {
         if (!draining && !uiDrainError) drain().catch(error => { uiDrainError = error; });
@@ -1104,7 +1082,6 @@ finally {
   if (avcProbe) report.status = (report.failures.length ? "failed" : "passed") + "-mkv-avc-probe-" + avcProbe;
   if (releaseScale) report.status = (report.failures.length ? "failed" : "passed") + "-release-mkv-avc-mp4-scale";
   if (avcWritePair) report.status = (report.failures.length ? "failed" : "completed") + "-mkv-avc-slot-comparison";
-  if (avcPackedPair) report.status = (report.failures.length ? "failed" : "completed") + "-mkv-avc-packed-comparison";
   report.finishedAt = new Date().toISOString();
   const file = path.join(root, "evidence", stamp + suffix + ".json"); await writeFile(file, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
   console.log(JSON.stringify({ path: path.relative(root, file), status: report.status, failures: report.failures }));

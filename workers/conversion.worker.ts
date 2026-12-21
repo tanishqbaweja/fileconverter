@@ -4126,7 +4126,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
     if (singleSlotWriter && message.destination.mode === "handle") {
       const { openCorrectedDirectMkvOutput, openTransferredMkvOutput } = await import("./mkv-corrected-direct-output");
       const transfer = metrics.mkvOutputTransfer = { strategy: borrowedMkvWrites ? "borrow" : "copy", copiedBytes: 0, borrowedBytes: 0,
-        ...(packedHevc || privateIsoClock === "avc-packed" ? { localPackedSlot: { capacityBytes: CORRECTED_DIRECT_MKV_WRITE_BYTES, allocations: 0, released: false } } :
+        ...(packedHevc ? { localPackedSlot: { capacityBytes: CORRECTED_DIRECT_MKV_WRITE_BYTES, allocations: 0, released: false } } :
           mp4Slot ? { avcSlot: { capacityBytes: AVC_SLOT_BYTES, allocations: 0, released: false } } : {}),
         ...(pipelineMkv || hevcMov || mp4Slot ? { pipeline: { submitted: 0, completed: 0, completedBytes: 0, readsDuringWrite: 0, blockedHandoffs: 0 } } : {}) };
       if (message.correctedDirectMkvTransfer)
