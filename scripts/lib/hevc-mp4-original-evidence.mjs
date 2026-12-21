@@ -4,9 +4,9 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { checkHevcSlot } from "./check-hevc-mp4.mjs";
-import { requireHevcControl } from "./hevc-mp4-control-evidence.mjs";
+import { requireHevcControl, requirePackedHevcControl } from "./hevc-mp4-control-evidence.mjs";
 import { checkMp4Fidelity } from "./hevc-mov-original-evidence.mjs";
-import { hevcMp4Build, hevcMp4Query } from "./stage-hevc-mp4.mjs";
+import { hevcMp4Build, hevcMp4Query, packedHevcQuery } from "./stage-hevc-mp4.mjs";
 import { checkHevcIsoSeries } from "./check-hevc-mov-repeats.mjs";
 import { bindProtectedMkvOutputValidationBacking } from "./opfs-output-validation-backing.mjs";
 import { mkvProtectedCopy } from "./mkv-protected-copy-contract.mjs";
@@ -86,10 +86,30 @@ export const mp4Original = {
   pin: "4aac3aa69d5753910b146b4b7bab0b02449d08e511996f9ecda1c12f82931baf",
 };
 
+// This is a new JS writer, not another run of the old one. Bind it to
+// its own dual control, and to the old full decode only by complete-file
+// identity. The caller must still verify each finished file's SHA-256.
+export async function matchPackedControl(control, report) {
+  assert.ok(["repeats","recovery"].includes(report.packedHevc));
+  assert.deepEqual(report.browser, control.browser);
+  assert.notEqual(report.browserBirth.createdAt, control.browserBirth.createdAt);
+  assert.deepEqual(report.staged.build, control.staged.build);
+  assert.deepEqual(report.originalBefore, control.originalBefore);
+  assert.deepEqual(report.control, await requirePackedHevcControl(report));
+  assert.equal(report.control.outputSha256, control.control.outputSha256);
+  for (const key of ["scripts/lib/windows-census-monitor.mjs","scripts/lib/chromium-burst-role-witness.mjs",
+    "scripts/lib/opfs-output-validation-backing.mjs","scripts/lib/mkv-mp4-timeline-boxes.mjs",
+    "scripts/lib/mpeg2-original-gate.mjs","scripts/lib/cancel-browser-conversion-before-cleanup.mjs"])
+    assert.equal(report.sourcePins[key], control.sourcePins[key], key);
+  return control.fullJob;
+}
+
 export async function checkHevcMp4Series(context, recovery) {
   const { file, pin } = mp4Original;
   const { report: control } = await verifyHevcMp4Original(file, pin);
-  const prior = matchMp4Control(control, context.report);
-  return checkHevcIsoSeries(context, recovery, { file, pin, prior, query: hevcMp4Query,
-    name: "test.mp4", profileId: "mkv-to-mp4-hevc", bind: bindProtectedMkvOutputValidationBacking, checkSlot: checkHevcSlot });
+  const packed = Boolean(context.report.packedHevc);
+  const prior = packed ? await matchPackedControl(control, context.report) : matchMp4Control(control, context.report);
+  return checkHevcIsoSeries(context, recovery, { file, pin, prior, query: packed ? packedHevcQuery : hevcMp4Query,
+    name: "test.mp4", profileId: "mkv-to-mp4-hevc", bind: bindProtectedMkvOutputValidationBacking,
+    checkSlot: m => checkHevcSlot(m, packed) });
 }

@@ -900,6 +900,29 @@ rule out a Wasm-only fix. These implementations are rejected for release;
 this is not a claim that the format pair is inherently impossible.
 See the [original withdrawal](evidence/2026-11-16-mkv-publication-hold.json).
 
+The [24 MiB parser-only specialist](evidence/2026-12-21T13-52-20-176Z-mkv-hevc-mp4-original.json)
+copied the 2,958,573,265-byte original to a 2,962,295,958-byte MP4 in
+36.85 seconds. It repackaged the existing HEVC and AAC streams. Independent
+validation decoded all 296,160 video frames and matched the 5.1 audio,
+including its 5,058-sample trim. Titles became MP4 track names. The custom
+website tag, subtitle and cover were excluded. In the [same-tab test](evidence/2026-12-21T14-09-13-706Z-mkv-hevc-mp4-repeats.json),
+the first two saves matched that output; the third was cancelled. Chrome’s
+model service alone reached 286.05 MiB at the +401.51 MiB full-tree peak.
+The 250 MiB requirement applies even when the cause is outside the converter.
+
+The [single-worker packed alternative](evidence/2026-12-21T14-21-41-734Z-mkv-hevc-mp4-packed-repeats-comparison.html)
+keeps the same private 24 MiB engine. A 256 KiB AVIO callback appends
+to the worker's only 1 MiB destination slot. A seek, full or nearly full
+slot, flush or end of stream sends the occupied prefix to the actual file.
+One write may be pending. Its bytes cannot be reused until acknowledgement;
+cancellation discards any unsent tail. There were 2,908 writes per full
+save instead of 13,431. Five full saves in two Chrome sessions matched
+the decoded reference by SHA-256. Median worker time was 17.53 s
+(16.37–51.38 s), peak +175.37 MiB. Both cancellation and write-failure
+recovery passed. Neither session reproduced the previous model-service
+spike. This is not a general speed guarantee or approval for larger files.
+The HEVC writer is private; public H.264 uses its separate 256 KiB slot.
+
 A [private pipelined direct writer](evidence/2026-12-20T13-35-24-978Z-mkv-pipeline-original-repeats.html)
 overlaps packet processing with a single pending 1 MiB write. Four complete
 2.96 GB saves matched the independently decoded MP4 and peaked at or below

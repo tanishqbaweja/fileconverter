@@ -539,7 +539,7 @@ export function ConverterApp() {
   const testMkvPipeline = requestedDirectMkv === CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE || testMkvTransfer;
   const testMkvMpeg4Aac = testDirectoryMode && requestedDirectMkv === "mpeg4-aac";
   const testHevcMov = testDirectoryMode && requestedDirectMkv === "hevc-mov";
-  const testHevcMp4 = testDirectoryMode && requestedDirectMkv === "hevc-mp4";
+  const testHevcMp4 = testDirectoryMode && (requestedDirectMkv === "hevc-mp4" || requestedDirectMkv === "hevc-mp4-packed");
   const testCorrectedDirectMkv = testDirectoryMode && (requestedDirectMkv === "1" || testWindowedDirectMkv || testBorrowedDirectMkv || testMkvPipeline);
   const testCleanupMode =
     testMode &&
@@ -1446,7 +1446,7 @@ export function ConverterApp() {
       ...((mkvPicker || testMkvTransfer) && selectedProfile.id === CORRECTED_DIRECT_MKV_PROFILE ? { correctedDirectMkvTransfer: true } : {}),
       ...(testMkvMpeg4Aac && selectedProfile.id === MKV_MPEG4_AAC_PROFILE ? { privateMkvMpeg4Aac: true } : {}),
       ...(testHevcMov && selectedProfile.id === "mkv-to-mov" ? { privateIsoClock: "hevc-mov" as const } : {}),
-      ...(testHevcMp4 && selectedProfile.id === HEVC_MP4_ID ? { privateIsoClock: "hevc-mp4" as const } : {}),
+      ...(testHevcMp4 && selectedProfile.id === HEVC_MP4_ID ? { privateIsoClock: requestedDirectMkv } : {}),
       ...(requestedDirectMkv === "avc-baseline" && selectedProfile.id === AVC_MP4_ID ? { privateIsoClock: "avc-baseline" as const } : {}),
       outputNames: batchOutputNames(files, selectedProfile),
       destinationHandle,

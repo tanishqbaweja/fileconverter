@@ -11,16 +11,36 @@ const read = file => readFile(new URL("../../" + file, import.meta.url));
 const sha = data => createHash("sha256").update(data).digest("hex");
 
 export async function replayMovSeries(file, digest, recovery) {
+  return replayIsoSeries(file, digest, recovery, "mov", verifyOriginalMov, matchMovControl);
+}
+
+export async function replayPackedMp4Series(file, digest, recovery) {
+  const { mp4Original, verifyHevcMp4Original, matchPackedControl } = await import("./hevc-mp4-original-evidence.mjs");
+  const { checkHevcSlot } = await import("./check-hevc-mp4.mjs");
+  const result = await replayIsoSeries(file, digest, recovery, "mp4-packed", verifyHevcMp4Original, matchPackedControl);
+  const { report, samples } = result;
+  assert.equal(report.decodeReference.file, mp4Original.file);
+  assert.equal(report.decodeReference.pin, mp4Original.pin);
+  assert.equal(report.packedHevc, recovery ? "recovery" : "repeats");
+  assert.equal(report.observer.sequence, samples.length);
+  assert.deepEqual([...new Set(report.engineRequests)].sort(),report.served.map(a=>"/"+a.relative).sort());
+  assert.equal(report.observer.memoryFormulaChanged, false);
+  assert.equal(report.observer.processNameOrSandboxExclusions, false);
+  for (const job of report.jobs) if (job.state === "complete") checkHevcSlot(job.metrics, true);
+  return result;
+}
+
+async function replayIsoSeries(file, digest, recovery, extension, verify, match) {
   const raw = await read(file);
   assert.equal(sha(raw), digest);
   const r = JSON.parse(raw);
-  assert.equal(r.status, "passed-private-hevc-mov-" + (recovery ? "recovery" : "repeats"));
+  assert.equal(r.status, "passed-private-hevc-" + extension + "-" + (recovery ? "recovery" : "repeats"));
   assert.deepEqual([r.failures, r.forbiddenRequests, r.pageErrors], [[], [], []]);
   assert.ok(r.ownedRuntimeRemoved && r.birthCleanup.allObservedBirthsAbsent && r.headless && r.windowsHide);
   assert.ok(r.blank.stable && r.loaded.stable && r.publicEngineReplacement === false);
   assert.deepEqual(r.originalAfter, r.originalBefore);
-  const control = await verifyOriginalMov(r.decodeReference.file, r.decodeReference.pin);
-  const reference = matchMovControl(control.report, r);
+  const control = await verify(r.decodeReference.file, r.decodeReference.pin);
+  const reference = await match(control.report, r);
   const archived = await read(r.archive.file);
   assert.equal(sha(archived), r.archive.sha256);
   assert.equal(r.archive.file, file.replace(".json", "-native.json.gz"));

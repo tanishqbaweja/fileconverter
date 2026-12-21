@@ -124,19 +124,33 @@ export async function openCorrectedDirectMkvOutput(handle: FileSystemFileHandle,
 // core may instead lend the exact view while its JSPI callback is suspended
 // awaiting the sink. This removes an app copy, not an internal browser copy.
 export function reuseCorrectedDirectMkvOutput(target: RandomAccessDestination, transfer?: MkvOutputTransfer): RandomAccessDestination {
-  const slot = transfer?.avcSlot;
-  const capacity = slot ? AVC_SLOT_BYTES : CORRECTED_DIRECT_MKV_WRITE_BYTES;
+  const packed = transfer?.localPackedSlot;
+  const slot = transfer?.avcSlot ?? packed;
+  const capacity = transfer?.avcSlot ? AVC_SLOT_BYTES : CORRECTED_DIRECT_MKV_WRITE_BYTES;
+  if (packed && (transfer?.avcSlot || target.additionalWorkerCount || target.mkvSlot))
+    throw new Error("Packed MP4 requires one local slot and no extra worker.");
   if (slot && (slot.capacityBytes !== capacity || slot.released || slot.allocations !== 0 ||
       transfer?.strategy !== "copy" || !transfer.pipeline || transfer.slotWorker))
-    throw new Error("AVC requires a fresh 256 KiB copy slot and one local writer.");
+    throw new Error("MP4 requires a fresh copy slot and one local writer.");
   if (!target.requiresOwnedWriteBuffer || target.writeSync || target.maximumWriteBytes !== capacity)
-    throw new Error("Corrected direct MKV requires the asynchronous " + (slot ? "256 KiB" : "1 MiB") + " file writer.");
+    throw new Error("Corrected direct MKV requires the asynchronous " + (transfer?.avcSlot ? "256 KiB" : "1 MiB") + " file writer.");
   let owned: Uint8Array<ArrayBuffer> | undefined;
   let pending = false, closed = false;
   const borrow = transfer?.strategy === "borrow";
+  const buffer = () => {
+    if (!owned) {
+      owned = new Uint8Array(capacity);
+      if (slot) slot.allocations++;
+    }
+    return owned;
+  };
   return {
     requiresOwnedWriteBuffer: false,
     maximumWriteBytes: capacity,
+    ...(packed && { mkvSlot() {
+      if (closed || pending) throw new Error("The local MP4 slot is not available.");
+      return buffer();
+    } }),
     async write(operation: DestinationWrite) {
       if (closed || pending) throw new Error("Corrected direct MKV output requires one write at a time.");
       const source = operation instanceof Uint8Array ? operation : operation.data;
@@ -151,12 +165,14 @@ export function reuseCorrectedDirectMkvOutput(target: RandomAccessDestination, t
           if (!(source.buffer instanceof ArrayBuffer)) throw new TypeError("Borrowed MKV output requires an unshared native buffer.");
           transfer.borrowedBytes += source.byteLength;
         } else {
-          if (!owned) {
-            owned = new Uint8Array(capacity);
-            if (slot) slot.allocations++;
-          }
-          owned.set(source);
-          data = owned.subarray(0, source.byteLength);
+          const storage = buffer();
+          // Packing already copied the AVIO bytes into this exact prefix.
+          // Never borrow an arbitrary view across an asynchronous write.
+          if (packed) {
+            if (source.buffer !== storage.buffer || source.byteOffset !== 0)
+              throw new Error("Packed MP4 writes must use the local slot prefix.");
+          } else storage.set(source);
+          data = storage.subarray(0, source.byteLength);
           if (transfer) transfer.copiedBytes += source.byteLength;
         }
         await target.write({ type: "write", position, data });

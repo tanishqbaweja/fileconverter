@@ -34,7 +34,7 @@ import { checkAvc, stageAvc, verifyAvc } from "./lib/check-avc-frame-feed.mjs";
 import { checkIsoAac, prepareIsoAac, prepareScaleAac } from "./lib/check-mkv-iso-aac.mjs";
 import { prepareOfflineClock } from "./lib/iso-clock-offline.mjs";
 import { hevcMovQuery, isoQuery, stageIsoClock, verifyIsoClock } from "./lib/stage-mkv-iso-clock.mjs";
-import { hevcMp4Query, stageHevcMp4, verifyHevcMp4 } from "./lib/stage-hevc-mp4.mjs";
+import { hevcMp4Query as originalHevcQuery, packedHevcQuery, stageHevcMp4, verifyHevcMp4 } from "./lib/stage-hevc-mp4.mjs";
 import { prepareHevcMp4Control, checkHevcMp4Control, checkHevcMp4Original } from "./lib/check-hevc-mp4.mjs";
 import { checkOriginalHevcMov } from "./lib/check-original-hevc-mov.mjs";
 import { checkHevcMovRepeats } from "./lib/check-hevc-mov-repeats.mjs";
@@ -94,8 +94,10 @@ const originalFlac = process.argv[2] === "--video-flac-original";
 const hevcSeries = /^--hevc-mov-(repeats|recovery)$/.exec(process.argv[2] ?? "")?.[1];
 const hevcMov = !!hevcSeries || process.argv[2] === "--hevc-mov";
 const hevcMp4Original = process.argv[2] === "--hevc-mp4-original";
-const hevcMp4Series = /^--hevc-mp4-(repeats|recovery)$/.exec(process.argv[2] ?? "")?.[1];
-const hevcMp4 = !!hevcMp4Series || hevcMp4Original || process.argv[2] === "--hevc-mp4-dual";
+const packedHevc = /^--hevc-mp4-packed-(dual|repeats|recovery)$/.exec(process.argv[2] ?? "")?.[1];
+const hevcMp4Query = packedHevc ? packedHevcQuery : originalHevcQuery;
+const hevcMp4Series = /^--hevc-mp4-(?:packed-)?(repeats|recovery)$/.exec(process.argv[2] ?? "")?.[1];
+const hevcMp4 = !!packedHevc || !!hevcMp4Series || hevcMp4Original || process.argv[2] === "--hevc-mp4-dual";
 const journaled = hevcMp4Original || longVideo || originalFlac || (hevcMov && !hevcSeries);
 const videoFlac = originalFlac || flacRecovery || mp4FlacOnly || process.argv[2] === "--video-flac";
 const releaseScale = process.argv[2] === "--avc-mp4-release-scale";
@@ -131,6 +133,7 @@ const videoCheck = !!mobile || mkvPicker || chapters || avc || hevcMov || hevcMp
 const suffix = avcMp4 ? "-mkv-avc-mp4" : pickerDual ? "-mp4-picker-dual" : mobile ? "-3gp-m4v-" + mobile : pickerPrivacy ? "-mp4-picker-privacy" : mkvPicker ? "-mkv-mp4-picker" : raw ? "-mkv-raw-" + raw : trialOriginal ? "-mkv-aac-" + (recovery ? "recovery" : fresh ? "clean" : "original") :
   aacOffline ? "-mkv-aac-offline" : aacChoice ? "-mkv-aac-choice" : egress ? "-media-egress" : chapters ? "-media-chapters" : avcWebm ? "-avc-webm-" + avcWebm : avc ? "-software-avc" : webmScale ? "-webm-scale-" + webmScale :
   isoAac ? "-mkv-iso-aac" : originalFlac ? "-video-flac-original" : videoFlac ? "-video-flac" : subrip ? "-mkv-subrip-" + subrip : fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
+  packedHevc ? "-mkv-hevc-mp4-packed-" + packedHevc :
   hevcMp4 ? "-mkv-hevc-mp4-" + (hevcMp4Series || (hevcMp4Original ? "original" : "dual")) :
   hevcMov ? "-mkv-hevc-mov" + (hevcSeries ? "-" + hevcSeries : "") : longVideo ? "-mkv-mpeg4-original" : mpeg4 ? "-mkv-mpeg4-aac-" + (mpeg4Recovery ? "recovery-" : "") + decisions :
   nativeArm ? "-mpeg-ts-native-" + nativeArm : censusTrial ? "-mpeg-ts-census" : transportRepeats ? "-mpeg-ts-repeats" : transportRecovery ? "-mpeg-ts-recovery" : transport ? "-mpeg-ts-original" :
@@ -294,6 +297,7 @@ try {
       "lib/browser-capabilities.ts", "lib/media-source-inspection.ts", "workers/random-access-destination.ts"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
   } else if (hevcMp4) {
+    if (packedHevc) report.packedHevc = packedHevc;
     report.scope = hevcMp4Series ? "Private HEVC MP4 saves against a full decode: " + hevcMp4Series :
       hevcMp4Original ? "Single private full-original HEVC and AAC copy to MP4. Not repeat or release acceptance." :
       "Private HEVC MP4. Synthetic dual AAC control only; not public or large-file acceptance.";
@@ -319,8 +323,8 @@ try {
         const file = "scripts/lib/" + name + ".mjs";
         report.sourcePins[file] = sha(await readFile(path.join(root, file)));
       }
-      const { requireHevcControl } = await import("./lib/hevc-mp4-control-evidence.mjs");
-      report.control = await requireHevcControl(report);
+      const { requireHevcControl, requirePackedHevcControl } = await import("./lib/hevc-mp4-control-evidence.mjs");
+      report.control = await (packedHevc ? requirePackedHevcControl : requireHevcControl)(report);
     } else report.dual = await prepareHevcMp4Control(root, runtime);
     report.preLaunch=await inspectStressHostMemory();
     assert.ok(report.preLaunch.safeToStart);
@@ -748,7 +752,8 @@ try {
           await checkHevcMp4Control({ page, profile, runtime, report, samples, drain, slotMonitor });
         }
         assert.deepEqual([...new Set(report.engineRequests)].sort(),report.served.map(a=>"/"+a.relative).sort());
-        report.status = hevcMp4Series ? "passed-private-hevc-mp4-" + hevcMp4Series :
+        report.status = packedHevc ? "passed-private-hevc-mp4-packed-" + packedHevc :
+        hevcMp4Series ? "passed-private-hevc-mp4-" + hevcMp4Series :
         hevcMp4Original ? "passed-single-private-hevc-mp4" : "passed-private-hevc-mp4-dual";
       } else if (hevcMov) {
         if (hevcSeries) await checkHevcMovRepeats({ page, profile, report, samples, drain, original, baseURL: server.baseURL },
@@ -1026,7 +1031,8 @@ finally {
   } catch (error) { report.failures.push(String(error)); process.exitCode = 1; }
   if (report.failures.length) report.status = isoAac ? "failed-mkv-iso-aac" : videoFlac ? "failed-private-video-flac" : subrip ? "failed-mkv-subrip-" + subrip : mpeg4 ? "failed-private-mkv-mpeg4-aac" : fullM4a ? "failed-m4a-original" : mediaBatch ? "failed-media-batch" : elementary ? "failed-elementary-video" : runMov ? "failed-original-mov-diagnostic" : "failed-publication-ui-check";
   if (hevcMov && report.failures.length) report.status = "failed-private-hevc-mov";
-  if (hevcMp4 && report.failures.length) report.status = hevcMp4Series ? "failed-private-hevc-mp4-" + hevcMp4Series :
+  if (hevcMp4 && report.failures.length) report.status = packedHevc ? "failed-private-hevc-mp4-packed-" + packedHevc :
+        hevcMp4Series ? "failed-private-hevc-mp4-" + hevcMp4Series :
         hevcMp4Original ? "failed-private-hevc-mp4-original" : "failed-private-hevc-mp4-dual";
   if (transport && report.failures.length) report.status = "failed-original-mpeg-ts";
   if (webmScale && report.failures.length) report.status = "failed-webm-scale-" + webmScale;

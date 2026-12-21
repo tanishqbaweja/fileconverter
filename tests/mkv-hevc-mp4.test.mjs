@@ -9,6 +9,21 @@ import { requireHevcControl } from "../scripts/lib/hevc-mp4-control-evidence.mjs
 import { checkHevcSlot } from "../scripts/lib/check-hevc-mp4.mjs";
 import { readHevcMp4Code } from "../scripts/lib/hevc-mp4-cache.mjs";
 import { replayRejectedMp4Repeats } from "../scripts/lib/replay-hevc-mov-series.mjs";
+import { compareWriters, prefix, render } from "../scripts/report-mkv-hevc-mp4.mjs";
+
+test("HEVC packed saves, recovery, retained over-limit trial and graphs replay without media", async () => {
+  const { data, csv } = await compareWriters();
+  const read = suffix => readFile(new URL("../" + prefix + suffix, import.meta.url), "utf8");
+  assert.deepEqual(data, JSON.parse(await read(".json")));
+  assert.equal(csv, await read(".csv"));
+  assert.equal(render(data), await read(".html"));
+  assert.equal(data.publicApproval, false);
+  assert.equal(data.packed.median, 17.528);
+  assert.equal(data.packed.maxIncrementalMiB, 175.371);
+  assert.equal(data.rows.filter(r=>r.outcome==="saved" && r.acknowledgedWrites===2908).length,5);
+  assert.equal(data.rows.filter(r=>r.outcome==="over limit").length,1);
+  assert.deepEqual(data.diagnostics.map(t=>t.missing), [0,0,0]);
+});
 
 test("failed HEVC MP4 third save counts the entire model service through cancellation", async () => {
   const { report, rejected } = await replayRejectedMp4Repeats();
@@ -51,6 +66,10 @@ test("HEVC copy cannot replace public AVC or use staging or a remote origin", ()
   assert.deepEqual([preview.id,preview.public,preview.automatedTestStatus,preview.maxTestedBytes],
     [HEVC_MP4_ID,false,"pending",null]);
   const good = ["hevc-mp4","127.0.0.1",HEVC_MP4_ID,"handle"];
+  const packed = good.with(0,"hevc-mp4-packed");
+  assert.equal(requireIsoClock(...packed),"hevc-mp4-packed");
+  for (const [i, value] of [[1,"remote.invalid"],[2,AVC_MP4_ID],[3,"staged-handle"]])
+    assert.throws(() => requireIsoClock(...packed.with(i,value)), /Private HEVC MP4/);
   assert.equal(requireIsoClock(...good),"hevc-mp4");
   for (const [i, value] of [[0,undefined],[0,"hevc-mov"],[1,"127.0.0.1.example"],[2,AVC_MP4_ID],
     [2,"mkv-to-mov"],[3,"opfs"],[3,"staged-handle"]])

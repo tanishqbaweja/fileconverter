@@ -14,6 +14,7 @@ const sha = bytes => createHash("sha256").update(bytes).digest("hex");
 const base = "within-mkv-hevc-mp4", files = ["LICENSE.LGPLv2.1","build.json","config_components.h",base+".mjs",base+".wasm"];
 const pin = "c73fa3d05133476514c09aaa159718dce8d8f4f2d8f80a0f37c544e941e45632";
 export const hevcMp4Query = "/?test=1&directory=1&mkv-direct=hevc-mp4";
+export const packedHevcQuery = hevcMp4Query + "-packed";
 
 export async function hevcMp4Build() {
   const read = f => readFile(new URL("../../"+f,import.meta.url),"utf8");

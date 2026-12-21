@@ -20,7 +20,7 @@ import {
 } from "../lib/media-conversion-options";
 import { MPEG2_JOB_PROFILE, estimateMpeg2StageBytes } from "../lib/mpeg2-stage-policy";
 import { isTimedTextQualification, MKV_SUBRIP_ID, requirePrivateTimedTextSelection, requireSubripSelection } from "../lib/timed-text-qualification";
-import { requireCorrectedDirectMkvBorrowedWrites, requireCorrectedDirectMkvInputWindow, requireCorrectedDirectMkvQualification, requireMkvOutputPipeline } from "../lib/mkv-corrected-direct-qualification";
+import { CORRECTED_DIRECT_MKV_WRITE_BYTES, requireCorrectedDirectMkvBorrowedWrites, requireCorrectedDirectMkvInputWindow, requireCorrectedDirectMkvQualification, requireMkvOutputPipeline } from "../lib/mkv-corrected-direct-qualification";
 import { qualifyVideoFlac } from "../lib/video-flac-qualification";
 import { AVC_MP4_ID, AVC_SLOT_BYTES, HEVC_MP4_ID, isMkvIsoCopy, mkvAvcSizeProblem, requireIsoClock } from "../lib/mkv-iso-clock-qualification";
 import { needsMkvAacSpecialist } from "../lib/mkv-aac-timing";
@@ -3992,7 +3992,8 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
     const videoFlac = qualifyVideoFlac(workerScope.location.hostname, profileId, message.destination.mode);
     const privateIsoClock = requireIsoClock(message.privateIsoClock, workerScope.location.hostname, profileId, message.destination.mode);
     const hevcMov = privateIsoClock === "hevc-mov";
-    const hevcMp4 = privateIsoClock === "hevc-mp4";
+    const packedHevc = privateIsoClock === "hevc-mp4-packed";
+    const hevcMp4 = privateIsoClock === "hevc-mp4" || packedHevc;
     if (isAvcWebm(profileId)) {
       const problem = avcWebmSizeProblem([file]);
       if (problem) throw new Error(problem);
@@ -4115,7 +4116,8 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
     if (singleSlotWriter && message.destination.mode === "handle") {
       const { openCorrectedDirectMkvOutput, openTransferredMkvOutput } = await import("./mkv-corrected-direct-output");
       const transfer = metrics.mkvOutputTransfer = { strategy: borrowedMkvWrites ? "borrow" : "copy", copiedBytes: 0, borrowedBytes: 0,
-        ...(mp4Slot ? { avcSlot: { capacityBytes: AVC_SLOT_BYTES, allocations: 0, released: false } } : {}),
+        ...(packedHevc ? { localPackedSlot: { capacityBytes: CORRECTED_DIRECT_MKV_WRITE_BYTES, allocations: 0, released: false } } :
+          mp4Slot ? { avcSlot: { capacityBytes: AVC_SLOT_BYTES, allocations: 0, released: false } } : {}),
         ...(pipelineMkv || hevcMov || mp4Slot ? { pipeline: { submitted: 0, completed: 0, completedBytes: 0, readsDuringWrite: 0, blockedHandoffs: 0 } } : {}) };
       if (message.correctedDirectMkvTransfer)
         destination = { writable: await openTransferredMkvOutput(message.destination.handle, transfer) };

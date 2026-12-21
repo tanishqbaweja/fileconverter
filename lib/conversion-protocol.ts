@@ -9,8 +9,10 @@ export interface MkvOutputTransfer {
   strategy: "copy" | "borrow";
   copiedBytes: number;
   borrowedBytes: number;
-  /** AVC only. Reused in the converter worker until completion or abort. */
+  /** Unpacked MP4, reused in the converter worker until completion or abort. */
   avcSlot?: { capacityBytes: number; allocations: number; released: boolean };
+  /** Private HEVC only. This buffer holds either a partial batch or one pending write. */
+  localPackedSlot?: { capacityBytes: number; allocations: number; released: boolean };
   slotWorker?: { sent: number; returned: number; stopped: boolean; slotBytes: number };
   packing?: { callbacks: number; split: number; seeks: number; full: number; tails: number; discardedBytes: number };
   minimumReads?: { calls: number; bytes: number; maxBytes: number; short: number; allocations: number; waitMs: number };

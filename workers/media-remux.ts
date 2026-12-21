@@ -189,11 +189,17 @@ export async function runMediaRemux({
   const videoFlac = isVideoFlac(profileId);
   const hevcMov = privateIsoClock === "hevc-mov";
   const avcSlot = profileId === AVC_MP4_ID && privateIsoClock !== "avc-baseline";
-  const hevcMp4 = privateIsoClock === "hevc-mp4";
+  const packedHevc = privateIsoClock === "hevc-mp4-packed";
+  const hevcMp4 = privateIsoClock === "hevc-mp4" || packedHevc;
   if ((profileId === HEVC_MP4_ID) !== hevcMp4)
     throw new Error("Private HEVC MP4 cannot substitute for any other writer.");
   const mp4Slot = avcSlot || hevcMp4;
-  if (mp4Slot && (!metrics.mkvOutputTransfer?.pipeline ||
+  if (packedHevc && (!metrics.mkvOutputTransfer?.pipeline ||
+      metrics.mkvOutputTransfer.localPackedSlot?.capacityBytes !== CORRECTED_DIRECT_MKV_WRITE_BYTES ||
+      writable.maximumWriteBytes !== CORRECTED_DIRECT_MKV_WRITE_BYTES || !writable.mkvSlot ||
+      writable.requiresOwnedWriteBuffer || writable.additionalWorkerCount))
+    throw new Error("Packed HEVC MP4 requires a local 1 MiB write slot.");
+  if (mp4Slot && !packedHevc && (!metrics.mkvOutputTransfer?.pipeline ||
       metrics.mkvOutputTransfer.avcSlot?.capacityBytes !== MAX_AVIO_CHUNK ||
       writable.maximumWriteBytes !== MAX_AVIO_CHUNK || writable.requiresOwnedWriteBuffer || writable.additionalWorkerCount))
     throw new Error("MP4 stream copy requires its own 256 KiB output slot.");
@@ -431,7 +437,7 @@ export async function runMediaRemux({
   const cancellationSharedBytes = metrics.sharedArrayBufferBytes ?? 0;
   const maximumOutputWriteBytes = writable.maximumWriteBytes ?? MAX_AVIO_CHUNK;
   const useDirectRemuxCore =
-    remuxProfile === 1 && maximumOutputWriteBytes > MAX_AVIO_CHUNK;
+    remuxProfile === 1 && !hevcMp4 && maximumOutputWriteBytes > MAX_AVIO_CHUNK;
   if (correctedDirectMkv && (profileId !== CORRECTED_DIRECT_MKV_PROFILE || !useDirectRemuxCore ||
       maximumOutputWriteBytes !== CORRECTED_DIRECT_MKV_WRITE_BYTES || writable.requiresOwnedWriteBuffer || writable.writeSync ||
       mpeg2SplitCore || webCodecsVp9Core || vpxDecoderCore || aiffSpecialistCore || (windowedInput && synchronousInputReader))) {
@@ -699,7 +705,7 @@ export async function runMediaRemux({
       assertBoundedChunk(
         source.byteLength,
         "Output write",
-        maximumOutputWriteBytes,
+        packedHevc ? MAX_AVIO_CHUNK : maximumOutputWriteBytes,
       );
       if (!Number.isSafeInteger(offset) || offset < 0) {
         throw new Error(`FFmpeg requested an invalid output offset: ${offset}.`);

@@ -22,7 +22,11 @@ export function createMkvOutputPipeline(
   let pending: Promise<void> | undefined;
   let failure: { reason: unknown } | undefined;
   let handingOff = false;
-  const packing = writer.mkvSlot && transfer.slotWorker
+  const local = transfer.localPackedSlot;
+  if (local && (!writer.mkvSlot || writer.additionalWorkerCount || transfer.avcSlot ||
+      transfer.slotWorker || local.capacityBytes !== capacity || local.released || local.allocations))
+    throw new Error("Invalid local packed MP4 writer.");
+  const packing = writer.mkvSlot && (transfer.slotWorker || local)
     ? transfer.packing = { callbacks: 0, split: 0, seeks: 0, full: 0, tails: 0, discardedBytes: 0 }
     : undefined;
   let start = 0, filled = 0;
@@ -87,7 +91,7 @@ export function createMkvOutputPipeline(
     async write(position: number, source: Uint8Array<ArrayBuffer>): Promise<number> {
       const bytes = source.byteLength;
       if (handingOff) throw new Error("Overlapping native MKV callbacks are not allowed.");
-      if (bytes === 0 || bytes > capacity || !Number.isSafeInteger(position) ||
+      if (bytes === 0 || bytes > (local ? AVC_SLOT_BYTES : capacity) || !Number.isSafeInteger(position) ||
           position < 0 || !Number.isSafeInteger(position + bytes)) throw new RangeError("Invalid MKV output extent.");
       handingOff = true;
       try {

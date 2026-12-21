@@ -13,7 +13,7 @@ export interface RandomAccessDestination {
   additionalWorkerCount?: number;
   sharedBufferBytes?: number;
   maximumWriteBytes?: number;
-  /** Private MKV only: one available transfer slot, detached on write. */
+  /** Private MKV only: one local or transferable slot; unavailable until the write settles. */
   mkvSlot?(): Uint8Array<ArrayBuffer>;
   write(data: DestinationWrite): Promise<void>;
   writeSync?(data: DestinationWrite): boolean;

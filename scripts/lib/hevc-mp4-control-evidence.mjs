@@ -14,9 +14,18 @@ async function verified(name, digest) {
   return data;
 }
 
-export async function requireHevcControl({ staged, browser, sourcePins }) {
+export async function requireHevcControl(context) {
+  return checkControl(context, file, pin, false);
+}
+
+export async function requirePackedHevcControl(context) {
+  return checkControl(context, "evidence/2026-12-21T14-19-45-309Z-mkv-hevc-mp4-packed-dual.json",
+    "0149454add3f90901414fcabed674bda8a44afb65732f42fb76b1d536960ddcb", true);
+}
+
+async function checkControl({ staged, browser, sourcePins }, file, pin, packed) {
   const r = JSON.parse(await verified(file, pin));
-  assert.equal(r.status, "passed-private-hevc-mp4-dual");
+  assert.equal(r.status, packed ? "passed-private-hevc-mp4-packed-dual" : "passed-private-hevc-mp4-dual");
   assert.deepEqual(r.staged.build, staged.build);
   assert.equal(r.browser.version, browser.version);
   assert.equal(r.browser.launcher.sha256, browser.launcher.sha256);
@@ -27,7 +36,13 @@ export async function requireHevcControl({ staged, browser, sourcePins }) {
   assert.equal(r.jobs.length, 1);
   const [{ memory, ...j }] = r.jobs;
   assert.ok(j.verified && j.outputRemoved && j.state === "complete");
-  checkHevcSlot(j.metrics);
+  checkHevcSlot(j.metrics, packed);
+  if (packed) {
+    assert.equal(r.packedHevc, "dual");
+    assert.equal(r.dual.sha256, "c7200394bd789156cd47a1799115fa3782d8fc1917a3efde20682925d93be119");
+    assert.equal(j.outputSha256, "e03659912c7cc517b07ab35260133cca122c2a280c7630581bcf5f5272760403");
+    assert.deepEqual([j.metrics.mkvOutputTransfer.packing.callbacks, j.metrics.mkvOutputTransfer.pipeline.completed], [27,7]);
+  }
   assert.deepEqual(j.saved.tracks, r.dual.tracks);
   assert.deepEqual(j.clock.map(t => [t.packets, t.skip]), [[288,0],[564,1024],[518,1024]]);
   for (const t of j.clock) assert.ok(t.comparableDts && t.ptsErrorUs <= 1000 && t.dtsErrorUs <= 1000);

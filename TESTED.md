@@ -1,5 +1,33 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **Full original HEVC + 5.1 AAC → MP4, private JSPI writer.**
+[Comparison](evidence/2026-12-21T14-21-41-734Z-mkv-hevc-mp4-packed-repeats-comparison.html) · [data](evidence/2026-12-21T14-21-41-734Z-mkv-hevc-mp4-packed-repeats-comparison.json) ·
+[CSV](evidence/2026-12-21T14-21-41-734Z-mkv-hevc-mp4-packed-repeats-comparison.csv) · [full decode](evidence/2026-12-21T13-52-20-176Z-mkv-hevc-mp4-original.json) ·
+[rejected baseline](evidence/2026-12-21T14-09-13-706Z-mkv-hevc-mp4-repeats.json) · [paired-track test](evidence/2026-12-21T14-19-45-309Z-mkv-hevc-mp4-packed-dual.json) ·
+[three saves](evidence/2026-12-21T14-21-41-734Z-mkv-hevc-mp4-packed-repeats.json) · [fresh recovery](evidence/2026-12-21T14-24-16-882Z-mkv-hevc-mp4-packed-recovery.json).
+Headless Windows Chrome 159.0.8154.110, production page via local selector and
+directory adapter. Same protected 2,958,573,265-byte MKV; MP4 2,962,295,958 B.
+All 296,160 HEVC packets, 289,221 AAC packets, 5,058-sample priming, both
+forced/default flags, Hindi, whole PCM and 296,160 decoded frames verified.
+Exact video clocks, 0 dropped/duplicated frames. Name tags preserve both
+titles, website tag absent, SubRip and attached artwork excluded. No transcode.
+Original 256 KiB writes: 36.849 s reference, separate full decode 728.254 s.
+Repeated 33.400/30.809 s then stopped at +401.508 MiB (model service
+286.055 MiB). No process excluded. Retain rejection.
+
+New implementation: one local 1 MiB slot, 2,908 writes from 13,431 bounded
+callbacks. Three 18.674/17.528/17.225 s saves. Fresh session: cancellation
+at 52,550,376 bytes, 16.368 s save, destination write rejection, 51.378 s
+save. All five complete output hashes match the decoded reference.
+Median 17.528 s, worst +175.371 MiB over blank during conversion and
++40.070 MiB over loaded after cleanup. 4,037 valid session samples,
+2,002 active, none unavailable. No large service burst in those sessions,
+no claim of a universal speedup. Both sessions returned browser storage
+to zero; outputs, profiles and scratch removed. Original unchanged.
+144 focused passes, affected lint, TypeScript and production build passed.
+Replay with `node --test tests/mkv-hevc-mp4.test.mjs`; no browser or
+conversion needed. Keep private pending larger-scale evidence.
+
 2026-12-21 UTC **[Production range CI](evidence/2026-12-21-avc-range-ci.json).**
 At cdf31c3c, five planner cases passed, including the public inspection
 and destination gate. Portable run 50809647394 failed 11 assertions

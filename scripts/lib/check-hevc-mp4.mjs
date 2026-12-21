@@ -30,14 +30,24 @@ export async function prepareHevcMp4Control(root,runtime) {
   return {...info,sha256:await hashLocalFile(target)};
 }
 
-export function checkHevcSlot(m) {
+export function checkHevcSlot(m, packed = false) {
   assert.deepEqual([m.activeWorkerCount,m.peakWasmMemoryBytes,m.sharedArrayBufferBytes],[1,24*1048576,4]);
   assert.deepEqual([m.peakPendingOperations,m.pendingOperations,m.queuedBytes],[1,0,0]);
-  for (const key of ["maxReadChunkBytes","maxWriteChunkBytes","peakQueuedBytes"]) assert.ok(m[key]>0 && m[key]<=262144);
+  assert.ok(m.maxReadChunkBytes > 0 && m.maxReadChunkBytes <= 262144);
+  for (const key of ["maxWriteChunkBytes","peakQueuedBytes"]) assert.ok(m[key]>0 && m[key]<=(packed ? 1048576 : 262144));
   const t = m.mkvOutputTransfer, life=m.mkvInputLifecycle;
   assert.equal(t.strategy,"copy");
   assert.ok(!t.borrowedBytes && !t.slotWorker && life.opened && life.opened===life.released && !life.releaseFailures);
-  assert.deepEqual(t.avcSlot,{capacityBytes:262144,allocations:1,released:true});
+  if (packed) {
+    assert.equal(t.avcSlot,undefined);
+    assert.deepEqual(t.localPackedSlot,{capacityBytes:1048576,allocations:1,released:true});
+    assert.equal(t.packing.discardedBytes,0);
+    assert.equal(t.packing.full+t.packing.tails,t.pipeline.completed);
+    assert.ok(t.packing.callbacks > t.pipeline.completed && m.maxWriteChunkBytes > 262144);
+  } else {
+    assert.equal(t.localPackedSlot,undefined);
+    assert.deepEqual(t.avcSlot,{capacityBytes:262144,allocations:1,released:true});
+  }
   assert.equal(t.pipeline.submitted,t.pipeline.completed);
   assert.equal(t.pipeline.completedBytes,m.outputBytes);
   assert.equal(t.copiedBytes,m.outputBytes);
@@ -87,7 +97,7 @@ export async function checkHevcMp4Control({page,runtime,report,samples,drain,pro
       job.outputSha256=await hashLocalFile(binding.file);
       await validateDualTrack(runtime,report.dual,binding.file,job);
       assert.equal(await hashLocalFile(input),report.dual.sha256);
-      checkHevcSlot(job.metrics);
+      checkHevcSlot(job.metrics, report.packedHevc === "dual");
     } finally { await assertOpfsOutputValidationBackingUnchanged(binding); }
   } finally {
     job.cleanup=await cancelBrowserConversionBeforeCleanup(page);

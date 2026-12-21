@@ -68,20 +68,83 @@ test("H.264 write comparison admits only local selected-handle trials", () => {
     assert.throws(()=>requireIsoClock("avc-baseline",...args));
 });
 
-function trial() {
+function trial(packed = false) {
   const pipeline = {submitted:0,completed:0,completedBytes:0,readsDuringWrite:0,blockedHandoffs:0};
   const avcSlot = {capacityBytes:262144,allocations:0,released:false};
-  const transfer = {strategy:"copy",borrowedBytes:0,copiedBytes:0,pipeline,avcSlot};
+  const transfer = {strategy:"copy",borrowedBytes:0,copiedBytes:0,pipeline,
+    ...(packed ? { localPackedSlot: {capacityBytes:1048576,allocations:0,released:false} } : { avcSlot })};
   const metrics = {mkvOutputTransfer:transfer,outputBytes:0,maxWriteChunkBytes:0,peakQueuedBytes:0};
   const writes = [];
   let cancelled = false;
-  const dest = {requiresOwnedWriteBuffer:true, maximumWriteBytes:262144,
+  const dest = {requiresOwnedWriteBuffer:true, maximumWriteBytes:packed ? 1048576 : 262144,
     write(op){ const task = Promise.withResolvers(); writes.push({...op,task}); return task.promise; },
     async abort(){}, async close(){} };
   const writer = reuseCorrectedDirectMkvOutput(dest,transfer);
   const queue = createMkvOutputPipeline(writer,metrics,()=>{if(cancelled)throw new DOMException("Cancelled","AbortError");});
   return {transfer,metrics,writes,dest,writer,queue,cancel:()=>{cancelled=true;}};
 }
+
+test("local HEVC packing snapshots four callbacks and locks one slot until the destination settles", async () => {
+  const { queue, writer, metrics, transfer, writes } = trial(true);
+  const native = new Uint8Array(262144), offset = 2**32+17;
+  const slot = writer.mkvSlot();
+  await assert.rejects(queue.write(0, new Uint8Array(262145)), RangeError);
+  await assert.rejects(writer.write(native), /slot prefix/);
+  for (let i=0; i<4; i++) {
+    await queue.write(offset + i*native.length, native.fill(i+1));
+    assert.equal(writes.length, i===3 ? 1 : 0);
+    assert.equal(metrics.queuedBytes, (i+1)*native.length);
+  }
+  native.fill(7);
+  assert.equal(writes[0].data.buffer, slot.buffer);
+  assert.deepEqual([0,1,2,3].map(i=>writes[0].data[i*native.length]),[1,2,3,4]);
+  assert.throws(()=>writer.mkvSlot(),/not available/);
+  const tail = queue.write(offset+1048576, native.subarray(0,29));
+  assert.equal(metrics.outputBytes,0);
+  writes[0].task.resolve();
+  await tail;
+  assert.equal(metrics.outputBytes,offset+1048576);
+  const seek = queue.write(16, native.subarray(0,3));
+  assert.equal(writes[1].data.length,29);
+  assert.equal(writes[1].position,offset+1048576);
+  writes[1].task.resolve();
+  await seek;
+  const flush = queue.drain();
+  assert.equal(writes[2].position,16);
+  assert.ok(writes.every(w=>w.data.buffer === slot.buffer));
+  writes[2].task.resolve();
+  await flush;
+  await writer.close();
+  assert.equal(metrics.outputBytes,offset+1048576+29);
+  assert.equal(transfer.packing.seeks,1);
+  assert.equal(transfer.copiedBytes,1048576+32);
+  assert.deepEqual(transfer.localPackedSlot,{capacityBytes:1048576,allocations:1,released:true});
+  assert.throws(()=>writer.mkvSlot(),/not available/);
+});
+
+test("packed cancellation discards a tail; late rejection cannot reuse a pending slot", async () => {
+  for (const fail of [false,true]) {
+    const {queue,writer,cancel,writes,metrics,transfer} = trial(true);
+    const chunk = new Uint8Array(262144);
+    if (fail) {
+      for (let i=0; i<4; i++) await queue.write(i*chunk.length,chunk);
+      const next = queue.write(1048576,chunk);
+      writes[0].task.reject(new Error("sink failed"));
+      await assert.rejects(next,/sink failed/);
+      await assert.rejects(queue.drain(false),/sink failed/);
+    } else {
+      await queue.write(0,chunk);
+      cancel();
+      await queue.drain(false);
+      assert.equal(transfer.packing.discardedBytes,chunk.length);
+    }
+    await writer.abort();
+    assert.equal(writes.length,fail ? 1 : 0);
+    assert.equal(metrics.outputBytes,0);
+    assert.equal(metrics.queuedBytes,0);
+    assert.ok(transfer.localPackedSlot.released);
+  }
+});
 
 test("a single 256 KiB slot snapshots bytes and keeps 64-bit offsets through backpressure",async () => {
   const {metrics,transfer,writes,writer,queue} = trial();
