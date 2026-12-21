@@ -12,6 +12,7 @@ import { gzipSync } from "node:zlib";
 import { build } from "esbuild";
 import { chromium } from "playwright";
 import { startClassifiedChromiumMemoryMonitor } from "./lib/birth-type-capture.mjs";
+import { startCensusMonitor } from "./lib/windows-census-monitor.mjs";
 import { stableWindow } from "./lib/chromium-private-memory.mjs";
 import { cleanupOwnedEdgeChromium } from "./lib/graceful-owned-chromium-cleanup.mjs";
 import { queryObservedPidCensus } from "./lib/owned-chromium-cleanup.mjs";
@@ -32,20 +33,23 @@ import { IO_BATCH_BYTES, IO_BATCH_INTERVAL_MS, IO_FIXTURE_BYTES, IO_OUTPUT_NAME,
 
 assert.equal(process.platform, "win32");
 const finalizationDiagnostic = process.argv[2] === "--finalization";
-const readAheadComparison = process.argv[2] === "--read-ahead";
-const readAheadOrder = ["ordered-first", "ahead-first", "ahead-second", "ordered-second"];
+const minimum = process.argv[2] === "--byob-minimum";
+const browserId = minimum ? "chrome" : "brave";
+const candidate = minimum ? "minimum" : "ahead";
+const readAheadComparison = minimum || process.argv[2] === "--read-ahead";
+const readAheadOrder = ["ordered-first", candidate + "-first", candidate + "-second", "ordered-second"];
 assert.equal(process.argv.length, finalizationDiagnostic || readAheadComparison ? 3 : 2);
 const root = path.resolve(import.meta.dirname, ".."), pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const sha = bytes => createHash("sha256").update(bytes).digest("hex"), mib = 1048576;
 const digest = async file => {
   const h = createHash("sha256"); for await (const part of createReadStream(file, { highWaterMark: 65536 })) h.update(part); return h.digest("hex");
 };
-const scope = readAheadComparison ? "Counterbalanced, unpaced, byte-identical synthetic file copies in fresh normal-service Brave sessions; same production 1 MiB writer and single bounded input slot. Not MKV/FFmpeg conversion, public acceptance, or a throughput guarantee."
+const scope = readAheadComparison ? "Counterbalanced, unpaced, byte-identical synthetic file copies in fresh normal-service " + browserId + " sessions; same production 1 MiB writer and single bounded input slot. Not MKV/FFmpeg conversion, public acceptance, or a throughput guarantee."
   : finalizationDiagnostic
   ? "Matched synthetic writes with the production direct writer in fresh normal-service Brave sessions: commit versus abort, with separate pre-finalization, post-finalization, validation and unlink observations. No selected input, media engine, conversion, speed or acceptance."
   : "Paced read-only, write-only and copy controls in normal installed Brave, with the real bounded direct writer. No converter UI, Wasm, media, conversion, native picker, or acceptance/throughput claim.";
 const stamp = new Date().toISOString().replaceAll(/[:.]/g, "-");
-const prefix = `evidence/${stamp}-mkv-io-${readAheadComparison ? "read-ahead-ab" : finalizationDiagnostic ? "finalization-controls" : "allocation-controls"}`;
+const prefix = `evidence/${stamp}-mkv-io-${minimum ? "byob-minimum" : readAheadComparison ? "read-ahead-ab" : finalizationDiagnostic ? "finalization-controls" : "allocation-controls"}`;
 const report = { schemaVersion: 1, scope, status: "running", unchangedLimitMiB: 250, cleanupLimitMiB: 96, sourcePins: {}, arms: [], failures: [] };
 let runtime, server;
 
@@ -113,7 +117,8 @@ async function armRun(mode, base, file) {
     child = spawn(report.browser.launcher.path, launch, { cwd: root, env: owned.env, windowsHide: true, stdio: "ignore" });
     child.on("error", error => { monitorError ??= error; });
     identity = await queryReliableProcessIdentity(child.pid); assert.ok(identity); arm.identity = identity;
-    monitor = await startClassifiedChromiumMemoryMonitor(child.pid, owned.directory, 100);
+    monitor = minimum ? await startCensusMonitor(child.pid, owned)
+      : await startClassifiedChromiumMemoryMonitor(child.pid, owned.directory, 100);
     let port;
     for (let i = 0; i < 48 && !port; i++) {
       try { port = /^(\d+)\r?\n/.exec(await readFile(path.join(profile, "DevToolsActivePort"), "utf8"))?.[1]; }
@@ -206,6 +211,11 @@ async function armRun(mode, base, file) {
     arm.memory = { incrementalPrivateMiB: (peak.privateBytes - arm.blank.privateBytes) / mib,
       overLoadedIdleMiB: (peak.privateBytes - arm.loaded.privateBytes) / mib, peak, valid: observed.length, unavailable: valid.length - observed.length };
     assert.ok(!stopRequested && arm.memory.incrementalPrivateMiB <= 250);
+    if (minimum) {
+      assert.equal(arm.memory.unavailable, 0);
+      assert.ok(arm.io.readWaitMs > 0 && arm.io.readWaitMs <= arm.io.elapsedMs);
+      if (timing === "minimum") assert.equal(arm.io.readCalls, IO_FIXTURE_BYTES / IO_READ_BYTES);
+    }
     if (finalizationDiagnostic) {
       await page.evaluate(() => { window.controlWorker.terminate(); window.controlWorker = null; window.controlResult = null; });
       arm.postFinalization = await settle();
@@ -281,7 +291,7 @@ async function armRun(mode, base, file) {
     const raw = Buffer.from(JSON.stringify(samples)), archive = gzipSync(raw), archiveFile = `${prefix}-${mode}-native.json.gz`;
     await writeFile(path.join(root, archiveFile), archive, { flag: "wx" });
     arm.archive = { file: archiveFile, sha256: sha(archive), rawSha256: sha(raw), sampleCount: samples.length };
-    if (arm.memory) {
+    if (arm.memory && arm.observer.birthTypeCapture) {
       const capture = arm.observer.birthTypeCapture, idle = samples.find(row => row.timestamp === arm.loaded.lastTimestamp);
       arm.renderersAtTreePeak = arm.memory.peak.processes.flatMap(birth => {
         if (reconcileNativeBirthRole(birth, capture).type !== "renderer") return [];
@@ -296,13 +306,15 @@ async function armRun(mode, base, file) {
 try {
   const disk = await statfs(root); assert.ok(disk.bavail * disk.bsize >= 2 * 1024 ** 3);
   assert.ok((await inspectStressHostMemory()).safeToStart);
-  report.browser = await inspectTimedTextBrowserPin("brave");
+  report.browser = await inspectTimedTextBrowserPin(browserId);
   runtime = await createOwnedRuntimeScratch("mkv-io-controls-");
   report.executedHead = (await promisify(execFile)("git", ["rev-parse", "HEAD"], { cwd: root, env: runtime.env, windowsHide: true })).stdout.trim();
   const paths = ["scripts/check-mkv-io-allocation-controls.mjs", "scripts/lib/mkv-io-control-pattern.mjs", "scripts/lib/mkv-io-control.worker.ts",
     "workers/mkv-corrected-direct-output.ts", "workers/random-access-destination.ts", "scripts/lib/birth-type-capture.mjs", "scripts/lib/select-owned-local-browser-file.mjs"];
   if (finalizationDiagnostic) paths.push("scripts/lib/mkv-io-finalization-phases.mjs", "scripts/lib/reconcile-chromium-births.mjs");
   if (readAheadComparison) paths.push("workers/mkv-ahead-input.ts", "workers/mkv-input-reader-lifecycle.ts");
+  if (minimum) paths.push("scripts/lib/windows-census-monitor.mjs", "scripts/lib/windows-memory-census.cs",
+    "scripts/lib/windows-memory-census-source.mjs", "scripts/lib/windows-tree-monitor.cs", "scripts/lib/windows-tree-monitor-birth-aware.ps1");
   for (const name of paths) report.sourcePins[name] = sha(await readFile(path.join(root, name)));
   const { outputFiles } = await build({ absWorkingDir: root, entryPoints: [paths[2]], bundle: true, platform: "browser", format: "esm", write: false, logLevel: "silent" });
   assert.equal(outputFiles.length, 1); const body = outputFiles[0].contents; assert.ok(body.byteLength < 32768);
@@ -324,14 +336,22 @@ try {
   const base = `http://127.0.0.1:${server.address().port}`;
   for (const mode of readAheadComparison ? readAheadOrder : finalizationDiagnostic ? ["commit", "abort"] : ["read", "write", "copy"]) await armRun(mode, base, file);
   if (file) assert.equal(await digest(file), report.fixture.sha256);
-  assertTimedTextBrowserPinsEqual("brave", report.browser, await inspectTimedTextBrowserPin("brave"));
-  if (readAheadComparison) {
+  assertTimedTextBrowserPinsEqual(browserId, report.browser, await inspectTimedTextBrowserPin(browserId));
+  if (minimum) {
+    const pair = (a, b) => ({ timeRatio: b.io.elapsedMs / a.io.elapsedMs, readWaitRatio: b.io.readWaitMs / a.io.readWaitMs,
+      callsSaved: a.io.readCalls - b.io.readCalls, peakChangeMiB: b.memory.incrementalPrivateMiB - a.memory.incrementalPrivateMiB });
+    report.matched = [pair(report.arms[0], report.arms[1]), pair(report.arms[3], report.arms[2])];
+    report.promising = report.matched.every(p => p.timeRatio <= 0.95 && p.readWaitRatio < 1 && p.callsSaved > 0) &&
+      Math.max(...report.arms.slice(1, 3).map(a => a.memory.incrementalPrivateMiB)) <=
+      Math.max(report.arms[0].memory.incrementalPrivateMiB, report.arms[3].memory.incrementalPrivateMiB);
+  } else if (readAheadComparison) {
     const pair = (ordered, ahead) => ({ orderedMilliseconds: ordered.io.elapsedMs, aheadMilliseconds: ahead.io.elapsedMs,
       aheadPeakDeltaMiB: ahead.memory.incrementalPrivateMiB - ordered.memory.incrementalPrivateMiB,
       aheadCleanupDeltaMiB: ahead.cleanupDriftMiB - ordered.cleanupDriftMiB });
     report.matched = [pair(report.arms[0], report.arms[1]), pair(report.arms[3], report.arms[2])];
   }
-  report.status = readAheadComparison ? "completed-read-ahead-ab-not-conversion-acceptance" : finalizationDiagnostic ? "completed-finalization-controls-not-conversion-acceptance" : "completed-io-controls-not-conversion-acceptance";
+  report.status = minimum ? "completed-minimum-ab-not-conversion-acceptance" :
+    readAheadComparison ? "completed-read-ahead-ab-not-conversion-acceptance" : finalizationDiagnostic ? "completed-finalization-controls-not-conversion-acceptance" : "completed-io-controls-not-conversion-acceptance";
 } catch (error) { report.status = "failed-io-control"; report.failures.push(String(error.stack ?? error).slice(0, 5000)); process.exitCode = 1; }
 finally {
   const cleanup = async action => { try { await action(); } catch (error) { report.status = "failed-io-control"; report.failures.push(String(error).slice(0, 5000)); process.exitCode = 1; } };

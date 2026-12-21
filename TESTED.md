@@ -1,5 +1,12 @@
 # Tested conversion ledger
 
+2026-12-21 UTC [Chrome BYOB minimum read comparison](evidence/2026-12-21T06-53-32-719Z-mkv-io-byob-minimum.json).
+Synthetic 256 MiB copies, not conversions. Same 1 MiB direct writer.
+Native minimums took 1.827 vs 2.721 s and 1.381 vs 1.560 s, but
+saved only 2/4 of 1,026/1,028 reads. Most variation was outside the
+read call. All four files checked in full and deleted. Independent
+replay: `node --test tests/mkv-minimum-read-evidence.test.mjs`.
+
 ## Packed 1 MiB transfer • full Windows MKV to MP4
 
 2026-12-21 UTC on b0767401. [Whole-tree chart](evidence/2026-12-21T06-43-17-244Z-mkv-transfer-original-repeats.html)

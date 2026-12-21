@@ -27,12 +27,13 @@ async function waitForFinalization(writtenBytes: number) {
   }
 }
 
-async function probe(mode: "read" | "write" | "copy", file: File | undefined, finalization?: Finalization, timing?: "ordered" | "ahead") {
+async function probe(mode: "read" | "write" | "copy", file: File | undefined, finalization?: Finalization, timing?: "ordered" | "ahead" | "minimum") {
   if (finalization === undefined) {
     ensure(["read", "write", "copy"].includes(mode) && file instanceof File && file.size === IO_FIXTURE_BYTES, "Invalid I/O control bounds");
   } else ensure(mode === "write" && file === undefined && ["commit", "abort"].includes(finalization), "Invalid isolated finalization control");
   const reads = mode !== "write", writes = mode !== "read";
-  ensure(timing === undefined || (mode === "copy" && !finalization && !!file && ["ordered", "ahead"].includes(timing)), "Invalid read-ahead timing arm");
+  ensure(timing === undefined || (mode === "copy" && !finalization && !!file && ["ordered", "ahead", "minimum"].includes(timing)), "Invalid timing arm");
+  let readWaitMs = 0;
   const ahead = timing === "ahead" && file ? createMkvAheadInput(file, active) : undefined;
   let reader: ReadableStreamBYOBReader | undefined;
   let sink: Awaited<ReturnType<typeof openCorrectedDirectMkvOutput>> | undefined;
@@ -63,7 +64,14 @@ async function probe(mode: "read" | "write" | "copy", file: File | undefined, fi
           }
           if (!reader || !buffer) throw new Error("Ordered BYOB slot is unavailable");
           const target: Uint8Array<ArrayBuffer> = buffer.subarray(0, request);
-          const result: ReadableStreamReadResult<Uint8Array<ArrayBuffer>> = await reader.read(target);
+          // The native BYOB minimum counts Uint8 elements, not an extra JS
+          // fill loop. The caller already knows the exact extent remaining.
+          const at = performance.now();
+          const result: ReadableStreamReadResult<Uint8Array<ArrayBuffer>> = timing === "minimum"
+            ? await (reader as unknown as { read(view: typeof target, options: { min: number }): Promise<ReadableStreamReadResult<typeof target>> })
+              .read(target, { min: target.byteLength })
+            : await reader.read(target);
+          readWaitMs += performance.now() - at;
           const value: Uint8Array<ArrayBuffer> | undefined = result.value;
           active();
           if (result.done || !value || value.byteLength < 1 || value.byteLength > request || value.buffer.byteLength !== IO_READ_BYTES)
@@ -105,7 +113,7 @@ async function probe(mode: "read" | "write" | "copy", file: File | undefined, fi
       if (finalization) finalizationWindow = { operation: finalization, started, ended: Date.now() };
     }
     return { start, end: Date.now(), ...counts, committed, ...(finalizationWindow ? { finalizationWindow } : {}),
-      ...(timing ? { timing, elapsedMs: performance.now() - t, readAhead: ahead?.stats ?? null } : {}) };
+      ...(timing ? { timing, elapsedMs: performance.now() - t, readWaitMs, readAhead: ahead?.stats ?? null } : {}) };
   } finally {
     await Promise.allSettled([ahead?.close(), reader && timing ? releaseMkvInputReader(reader, "Ordered copy stopped") : reader?.cancel(),
       !committed && !abortedWithPlaceholder ? sink?.abort() : undefined]);

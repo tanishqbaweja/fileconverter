@@ -1,5 +1,26 @@
 # Remaining work audit
 
+2026-12-21 UTC P-08/T-07 — [Native minimum screen](evidence/2026-12-21T06-53-32-719Z-mkv-io-byob-minimum.json).
+4 fresh normal Chrome 159 sessions, 4/4 byte-identical synthetic
+256 MiB copies, 122/122 active readings, all deleted. Ordered vs
+minimum 2721.270→1827.180 and 1560.140→1381.435 ms. Read waits
+216.680→145.830 and 113.185→99.450 ms. Calls 1026→1024 and
+1028→1024 only. Peak change +9.648/−6.023 MiB; worst +35.852
+vs +39.129. 12 tests and lint passed. Meets screening rule but
+most elapsed difference outside reads; no demonstrated video gain.
+Use only in a separate private candidate, no public changes.
+
+2026-12-21 UTC P-08/T-07 — Larger source is not the same
+packing workload. In the [5.35 GB transfer trial](evidence/2026-12-21T02-05-59-521Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json),
+5,402 writes averaged 990,494 bytes and 36,755 reads occurred while
+writing. A packing-only replay is not justified. Added an I/O-only
+counterbalanced Chrome experiment for browser-native BYOB
+`read(view,{min:view.byteLength})`, different from the rejected JS
+fill loop and prior read-ahead. Same 256 KiB buffer and single
+1 MiB writer. No converter change. 11 focused tests, TS, lint, diff
+passed. Require fewer calls, lower read time and ≥5% total time
+improvement in both orders, no higher worst peak.
+
 2026-12-21 UTC M-03/T-07 — [Packed original 3+1](evidence/2026-12-21T06-43-17-244Z-mkv-transfer-original-repeats.html)
 passed b0767401. Four exact 2,962,151,594-byte MP4s of the real
 2,958,573,265-byte source with HEVC and HE-AAC. All 2279 active
