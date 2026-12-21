@@ -1,5 +1,18 @@
 # Remaining work audit
 
+2026-12-21 UTC M-03/P-08 — new HEVC MP4 native-output test only.
+The original packed session issued 13,431 asynchronous Wasm callbacks
+to complete 2,908 browser writes. Test reducing native crossings before
+JavaScript: only FFmpeg's output AVIO buffer changes 256 KiB → 1 MiB
+inside the same fixed 24 MiB heap. Keep the 256 KiB input, one
+backpressured 1 MiB destination slot, exact same parser, clocks and
+content. Not the rejected split-bank, grouped AVC, or 1 MiB reader.
+Require two identical non-Docker builds, then control/candidate in
+both orders on the full original, identical SHA-256 and timeline,
+fewer native callbacks, ≥5% lower time both ways, no increase in
+worst active peak, all cleanup and privacy checks. No 5.35 GB repeat
+or 10 GB qualification without new evidence. Do not alter the service.
+
 2026-12-21 UTC P-08 — retired the rejected grouped AVC arm after
 edacdd0d. App, workers, policy and live browser runner restored
 byte-for-byte to e7f627f3. Production build, TypeScript, scoped lint,

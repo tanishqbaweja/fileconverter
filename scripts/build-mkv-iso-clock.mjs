@@ -13,12 +13,13 @@ import { makeMkvExactAacMovSource } from "../media/ffmpeg/mkv-exact-aac-timeline
 import { avcMp4Source, avcProbeSource, checkAvcMp4Components, hevcMp4Source, checkHevcMp4Components } from "./lib/mkv-avc-mp4-build.mjs";
 
 const hevcMov = process.argv[2] === "--hevc-mov";
-const hevcMp4 = process.argv[2] === "--hevc-mp4";
+const nativeOutput = process.argv[2] === "--hevc-mp4-native";
+const hevcMp4 = nativeOutput || process.argv[2] === "--hevc-mp4";
 const hevc = hevcMov || hevcMp4;
 const avcProbe = process.argv[2] === "--avc-mp4-probe";
 const avcMp4 = avcProbe || ["--avc-mp4", "--local-avc-mp4"].includes(process.argv[2]);
 const local = ["--local", "--local-avc-mp4"].includes(process.argv[2]);
-assert.deepEqual(process.argv.slice(2), hevc ? [hevcMp4 ? "--hevc-mp4" : "--hevc-mov"] : avcMp4 ?
+assert.deepEqual(process.argv.slice(2), hevc ? [nativeOutput ? "--hevc-mp4-native" : hevcMp4 ? "--hevc-mp4" : "--hevc-mov"] : avcMp4 ?
   [local ? "--local-avc-mp4" : avcProbe ? "--avc-mp4-probe" : "--avc-mp4"] : local ? ["--local"] : []);
 const heapBytes = hevc ? hevcHeapBytes : h264HeapBytes;
 const stem = hevcMp4 ? "within-mkv-hevc-mp4" : hevcMov ? "within-mkv-hevc-mov" : avcMp4 ? "within-mkv-avc-mp4" : "within-mkv-iso-clock";
@@ -93,7 +94,7 @@ try {
 const libraries = ["avformat", "avcodec", "swresample", "avutil"].map(name => "lib" + name + "/lib" + name + ".a");
 await run("emmake", ["make", "-j4", ...libraries], ff);
 const link = ["specialist.c", "-I.", "-DWITHIN_VIDEO_THREADS=1",
-  ...(hevcMov ? ["-DWITHIN_AVIO_OUTPUT_BUFFER_SIZE=1048576"] : []), ...libraries,
+  ...(hevcMov || nativeOutput ? ["-DWITHIN_AVIO_OUTPUT_BUFFER_SIZE=1048576"] : []), ...libraries,
   "-O3", "-flto", "-msimd128", "-sMALLOC=emmalloc", "-sFILESYSTEM=0", "-sMODULARIZE=1", "-sEXPORT_ES6=1",
   "-sENVIRONMENT=worker", "-sASSERTIONS=0", "-sWASM_BIGINT=1", "-sJSPI=1", '-sJSPI_EXPORTS=["within_remux"]',
   '-sJSPI_IMPORTS=["within_input_read","within_output_write","within_output_truncate","within_output_flush","within_output_rotate"]',
