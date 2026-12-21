@@ -1389,6 +1389,25 @@ rejected before the muxer writes media data, with a readable explanation that a
 verified bounded re-encoder is not installed; it is never silently dropped or
 passed to an incompatible container.
 
+When saving MKV as **raw AAC**, review the track language and the
+startup warning. ADTS keeps the first eligible AAC track but cannot
+store the instruction to skip initial samples. Extra audio may play.
+Choose **Switch to M4A** to keep multiple AAC tracks and declared
+startup skips. This is offered only for a compatible file or batch;
+the converter never changes your selection automatically. Playback
+depends on the player honoring M4A edit lists.
+
+All raw AAC exports from MKV, and M4A exports from MKVs up to
+128 MiB, use a 24 MiB fixed
+WebAssembly JSPI engine with one reusable 256 KiB reader and a bounded
+direct writer. Larger M4A inputs retain the general engine, which was
+faster in the [full-file comparison](evidence/2026-12-21-mkv-audio-copy.html).
+The split is a routing policy, not a measured break-even point. Both
+routes were tested with a 2,958,573,265-byte MKV. On that input the
+raw file was 248,826,595 bytes, the M4A was 249,428,010 bytes, and
+only M4A signaled the 105.375 ms startup skip. Neither output includes
+video. See [all timings and failed trials](evidence/2026-12-21-mkv-audio-copy.csv).
+
 MKV → M4A copies AAC audio, **not video**. If the bounded MKV header
 inspection (up to 64 KiB) identifies a declared AAC codec delay, the
 worker writes an [audio edit](https://www.w3.org/TR/mse-byte-stream-format-isobmff/#initialization-segments)
@@ -3862,14 +3881,14 @@ or redirected file cannot fall back to its summary.
 
 - [Portable measurements](evidence/public-stress-measurements.json.gz) retain
   numeric results and hashes from 388 local reports (1,167 runs).
-  The current index uses 385 of them (1,158 runs); the newer H.264
-  timing results supersede three reports. CI
+  The current index uses 383 of them (1,152 runs); newer H.264
+  timing and MKV audio-copy results supersede five reports. CI
   recalculates peak private memory above blank, conversion-only increase
   and cleanup above loaded idle. The earlier 64 MiB cleanup limits remain
   binding. Validation also checks repeated hashes, I/O and queue bounds.
   On the machine with the originals, replay the projection using
   `node scripts/collect-public-stress-measurements.mjs`.
-- Six committed reports cover 18 completed MKV saves including recovery,
+- Eight committed reports cover 30 completed MKV saves including recovery,
   three direct H.264 → MP4 saves and 12 H.264 → WebM saves.
 - For 15 profiles, the 17 original reports are unavailable here. The
   [session map](scripts/lib/public-stress-summaries.mjs) verifies separate
@@ -3894,15 +3913,21 @@ The source archive checksum, license, component header and exact
 JavaScript and Wasm hashes travel with the package. Rebuilds are
 compared against committed Git blobs, not the current working copy.
 
+For the [MKV audio package](public/engines/mkv-aac/build-manifest.json),
+use that SDK on Linux and `npm run build:mkv-aac`. It writes to a new
+`work/mkv-aac-nondocker-output` directory. The [relink recipe](scripts/build-mkv-aac.mjs)
+and [specialization](scripts/lib/mkv-aac-native.mjs) use the same pinned
+FFmpeg release with no decoders, encoders or network protocols.
+
 For raw AVC to WebM, use the same SDK and `npm run build:avc-webm` on
 Linux. The [recipe](media/ffmpeg/reproduce-avc-webm.sh) builds from pinned
 FFmpeg and libvpx source into `work/avc-webm-nondocker-output`.
 
 The manual CI `engine` input accepts `verify-only` for the production, privacy,
-unit, and browser gates; `reproduce-only` executes all 14 checked-in engine
+unit, and browser gates; `reproduce-only` executes all 15 checked-in engine
 recipes without repeating those browser suites. Both paths avoid Docker. The default
 `all` selection runs both sets of gates, while a named engine selects one
-reproducibility check. Of those fourteen entries, thirteen
+reproducibility check. Of those fifteen entries, fourteen
 have native source recipes. The excluded `svg` directory copies the pinned resvg npm Wasm package.
 That package-copy check cannot satisfy the original source-build requirement.
 `node scripts/engine-reproducibility-manifest.mjs --check --require-source-builds`

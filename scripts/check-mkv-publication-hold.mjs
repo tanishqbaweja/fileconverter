@@ -24,6 +24,8 @@ import { checkElementaryVideo, prepareElementaryVideo } from "./lib/check-elemen
 import { avcWebmQuery, stageAvcWebm, verifyAvcWebm } from "./lib/stage-avc-webm.mjs";
 import { checkMediaBatch, prepareMediaBatch } from "./lib/check-media-batch.mjs";
 import { checkMediaChapters, prepareMediaChapters } from "./lib/check-media-chapters.mjs";
+import { checkAacChoice, prepareAacChoice } from "./lib/check-mkv-aac-choice.mjs";
+import { stageAacCopy, verifyAacCopy } from "./lib/stage-mkv-aac.mjs";
 import { checkWebmScale, prepareWebmScale } from "./lib/check-webm-scale.mjs";
 import { checkAvc, stageAvc, verifyAvc } from "./lib/check-avc-frame-feed.mjs";
 import { checkIsoAac, prepareIsoAac } from "./lib/check-mkv-iso-aac.mjs";
@@ -58,9 +60,13 @@ const avcWebm = /^--avc-webm-(default|caps|matrix|offline|limit|vp[89]-(?:stress
 const avcWebmRecovery = avcWebm?.endsWith("-recovery");
 const elementary = !!avcWebm || avcCopy || process.argv[2] === "--elementary-video";
 const m4a = process.argv[2] === "--m4a-batch";
-const fresh = /^--m4a-clean=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
-const recovery = process.argv[2] === "--m4a-recovery";
-const fullM4a = !!fresh || recovery || process.argv[2] === "--m4a-original";
+const trialReference = /^--mkv-aac-(?:clean|recovery)=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
+const trialOriginal = !!trialReference || process.argv[2] === "--mkv-aac-original";
+const fresh = trialReference ?? /^--m4a-clean=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
+const rawReference = /^--mkv-raw-(stress|recovery)=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
+const raw = rawReference?.[1] ?? (process.argv[2] === "--mkv-raw-clean" ? "clean" : null);
+const recovery = raw === "recovery" || process.argv[2] === "--m4a-recovery" || !!trialReference?.[0].startsWith("--mkv-aac-recovery=");
+const fullM4a = !!raw || trialOriginal || !!fresh || recovery || process.argv[2] === "--m4a-original";
 const transportRecovery = process.argv[2] === "--mpeg-ts-recovery";
 const nativeArm = /^--mpeg-ts-native-(packet|buffered)$/.exec(process.argv[2] ?? "")?.[1];
 const censusTrial = !!nativeArm || process.argv[2] === "--mpeg-ts-census";
@@ -68,7 +74,10 @@ const transportRepeats = (censusTrial && !nativeArm) || process.argv[2] === "--m
 const transport = !!nativeArm || transportRepeats || transportRecovery || process.argv[2] === "--mpeg-ts-original";
 if (transport && !censusTrial && (conversionProfiles.find(p => p.id === "mkv-to-mpeg-ts" && isPublishedProfile(p))?.maxTestedBytes ?? 0) < 2958573265)
   throw new Error("The protected MKV exceeds the enforced MPEG-TS input limit. Replay scripts/report-mkv-transport.mjs --check instead.");
-const fullCopy = fullM4a || transport;
+const aacOffline = process.argv[2] === "--mkv-aac-offline";
+const aacChoice = aacOffline || process.argv[2] === "--mkv-aac-choice";
+const aacTrial = aacChoice || trialOriginal || !!raw;
+const fullCopy = fullM4a || transport || aacChoice;
 const mediaBatch = m4a || process.argv[2] === "--media-batch";
 const mpeg4Recovery = /^--mpeg4-aac-recovery-(bframesrd)=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
 const longVideo = process.argv[2] === "--mpeg4-aac-original";
@@ -96,7 +105,8 @@ if (webmScale && (conversionProfiles.find(p => p.id === "mkv-to-webm-av1" && isP
   throw new Error("Both large MKV to WebM fixtures exceed the enforced copy limit. Replay scripts/report-webm-scale.mjs --check. Do not repeat revision 6772dccd.");
 const chapters = process.argv[2] === "--media-chapters";
 const videoCheck = chapters || avc || hevcMov || isoAac || videoFlac || elementary || mediaBatch || mpeg4 || !!subrip || !!webmScale;
-const suffix = chapters ? "-media-chapters" : avcWebm ? "-avc-webm-" + avcWebm : avc ? "-software-avc" : webmScale ? "-webm-scale-" + webmScale :
+const suffix = raw ? "-mkv-raw-" + raw : trialOriginal ? "-mkv-aac-" + (recovery ? "recovery" : fresh ? "clean" : "original") :
+  aacOffline ? "-mkv-aac-offline" : aacChoice ? "-mkv-aac-choice" : chapters ? "-media-chapters" : avcWebm ? "-avc-webm-" + avcWebm : avc ? "-software-avc" : webmScale ? "-webm-scale-" + webmScale :
   isoAac ? "-mkv-iso-aac" : originalFlac ? "-video-flac-original" : videoFlac ? "-video-flac" : subrip ? "-mkv-subrip-" + subrip : fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
   hevcMov ? "-mkv-hevc-mov" + (hevcSeries ? "-" + hevcSeries : "") : longVideo ? "-mkv-mpeg4-original" : mpeg4 ? "-mkv-mpeg4-aac-" + (mpeg4Recovery ? "recovery-" : "") + decisions :
   nativeArm ? "-mpeg-ts-native-" + nativeArm : censusTrial ? "-mpeg-ts-census" : transportRepeats ? "-mpeg-ts-repeats" : transportRecovery ? "-mpeg-ts-recovery" : transport ? "-mpeg-ts-original" :
@@ -179,10 +189,31 @@ try {
   for (const file of ["scripts/check-mkv-publication-hold.mjs", "app/converter/ConverterApp.tsx", "lib/capability-registry.ts", "lib/published-catalogue.ts", "evidence/public-profile-evidence.json",
     "lib/media-conversion-plan.ts", "scripts/lib/protected-mkv-mov.mjs", "scripts/lib/opfs-output-validation-backing.mjs", "workers/conversion.worker.ts", "workers/media-remux.ts"])
     report.sourcePins[file] = sha(await readFile(path.join(root, file)));
-  report.browser = await inspectInstalledChromePin(); runtime = await createOwnedRuntimeScratch(privateSite || censusTrial ? "mkv-static-delivery-" : "mkv-publication-check-");
+  report.browser = await inspectInstalledChromePin(); runtime = await createOwnedRuntimeScratch(privateSite || censusTrial || aacTrial ? "mkv-static-delivery-" : "mkv-publication-check-");
   report.runtime = runtime.directory;
   const fixture = path.join(runtime.directory, "selection-only.mkv");
-  if (chapters) {
+  if (aacTrial) {
+    for (const name of ["stage-mkv-aac.mjs", "mkv-aac-native.mjs", "windows-census-monitor.mjs", "windows-memory-census-source.mjs",
+      "windows-memory-census.cs", "windows-tree-monitor.cs", "windows-process-birth-proof.cs", "windows-tree-monitor-birth-aware.ps1",
+      "persistent-chromium-memory.mjs", "birth-aware-memory-observer-source.mjs", "mkv-protected-repeat-contract.mjs"])
+      report.sourcePins["scripts/lib/" + name] = sha(await readFile(path.join(root, "scripts/lib", name)));
+    report.sourcePins["lib/mkv-aac-timing.ts"] = sha(await readFile(path.join(root, "lib/mkv-aac-timing.ts")));
+    report.staged = await stageAacCopy(root, runtime, trialOriginal);
+    if (raw) report.scope = "Full original to ADTS AAC, browser stream copy. Raw AAC cannot signal 5058 samples of startup trim. " + raw;
+    if (trialOriginal) report.scope = "General engine control. Full MKV to M4A, structure and full byte identity with independently decoded original extraction. " +
+      (recovery ? "Cancellation and write rejection, each followed by a save." : fresh ? "Fresh session." : "Three saves.");
+  }
+  if (aacChoice) {
+    report.scope = "Original MKV inspection only. Two-track generated MKV to raw AAC and M4A, production headless directory adapter. Not a scale claim.";
+    for (const file of ["scripts/lib/check-mkv-aac-choice.mjs", "lib/media-source-inspection.ts", "lib/mkv-aac-timing.ts",
+      "scripts/lib/stage-mkv-aac.mjs", "scripts/lib/mkv-aac-native.mjs", "lib/staged-worker-coordinator.ts", "lib/conversion-protocol.ts",
+      "lib/m4a-aac-edits.ts", "lib/fragmented-iso-output.ts", "scripts/lib/mkv-mp4-timeline-boxes.mjs",
+      "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm"])
+      report.sourcePins[file] = sha(await readFile(path.join(root, file)));
+    report.input = await prepareAacChoice(runtime);
+    if (aacOffline) for (const file of ["public/sw.js", "scripts/lib/iso-clock-offline.mjs", "scripts/lib/select-owned-local-browser-file.mjs"])
+      report.sourcePins[file] = sha(await readFile(path.join(root, file)));
+  } else if (chapters) {
     report.scope = "Public chapter preview and headless MP4 to MKV and MPEG-TS copy, generated media only. Not native picker or scale acceptance.";
     for (const file of ["scripts/lib/check-media-chapters.mjs", "lib/media-source-inspection.ts", "public/sw.js",
       "workers/media-source-inspection.worker.ts", "lib/media-source-inspection-client.ts", "media/ffmpeg/within_remux.c",
@@ -346,8 +377,12 @@ try {
     await copyFile(path.join(root, "fixtures/media/remux-source.mkv"), fixture);
     report.fixture = { bytes: (await lstat(fixture)).size, sha256: sha(await readFile(fixture)), reusableSourceModified: false };
   }
-  server = await startOwnedProductionTestServer({ root, directory: runtime.directory, env: runtime.env, port: await port(), useOwnedMkvPackage: privateSite || censusTrial });
+  server = await startOwnedProductionTestServer({ root, directory: runtime.directory, env: runtime.env, port: await port(), useOwnedMkvPackage: privateSite || censusTrial || aacTrial });
   report.serverLaunch = server.launchRecord;
+  if (aacTrial) {
+    report.served = await verifyAacCopy(server.baseURL, report.staged);
+    report.engineRequests = [];
+  }
   if (nativeArm) {
     const { verifyNativeTransport } = await import("./lib/stage-transport-native.mjs");
     report.served = await verifyNativeTransport(server.baseURL, report.privateBuild.native);
@@ -363,7 +398,7 @@ try {
   let spawnError; child.on("error", error => { spawnError = error; });
   identity = await queryReliableProcessIdentity(child.pid); assert.ok(identity); report.browserBirth = identity;
   await writeFile(path.join(runtime.directory, "browser-launch.json"), JSON.stringify({ identity, args: report.launch, windowsHide: true }) + "\n", { flag: "wx" });
-  monitor = censusTrial ? await startCensusMonitor(child.pid, runtime)
+  monitor = censusTrial || aacTrial ? await startCensusMonitor(child.pid, runtime)
     : await startClassifiedChromiumMemoryMonitor(child.pid, runtime.directory, 100);
   if (journaled) journal = await originalJournal(child.pid, runtime.directory, report);
   let debugPort;
@@ -375,7 +410,7 @@ try {
   }
   assert.ok(debugPort); browser = await chromium.connectOverCDP(`http://127.0.0.1:${debugPort}`);
   const context = browser.contexts()[0], page = context.pages()[0], assets = new Set();
-  const client = censusTrial ? path.join(runtime.directory, "site/client") : path.join(root, "dist/client");
+  const client = censusTrial || aacTrial ? path.join(runtime.directory, "site/client") : path.join(root, "dist/client");
   for (const dir of ["assets", "engines"]) for (const name of await readdir(path.join(client, dir), { recursive: true }))
     if (!name.includes("..")) assets.add(`/${dir}/${name.replaceAll("\\", "/")}`);
   for (const name of await readdir(client)) assets.add("/" + name);
@@ -392,7 +427,7 @@ try {
       isoClock && (request.url() === server.baseURL + isoQuery ||
       report.isoRecovery && request.url() === server.baseURL + isoQuery + "&fault=write") || mpeg4 && (request.url() === server.baseURL + specialistQuery ||
       mpeg4Recovery && request.url() === server.baseURL + specialistQuery + "&fault=write");
-    if ((privateSite || isoClock || avcWebm || nativeArm) && report.served.some(f => request.url() === server.baseURL + "/" + f.relative))
+    if ((privateSite || isoClock || avcWebm || nativeArm || aacTrial) && report.served.some(f => request.url() === server.baseURL + "/" + f.relative))
       report.engineRequests.push(new URL(request.url()).pathname);
     if (++report.requests > 256 || !(kind === "browser-local" || kind === "app-static" && (specialistPage || recoveryPage || isCompatibilityStaticPath(request.url(), server.baseURL, assets)))) {
       if (report.forbiddenRequests.length < 16) report.forbiddenRequests.push({ method: request.method(), urlSha256: sha(request.url()) });
@@ -419,10 +454,17 @@ try {
       } catch { report.burstRoleWitnessUnavailable = true; }
     }
     await context.addInitScript(`window.__WITHIN_AUDIO_VALIDATION_CHUNK__=(${encodeBoundedValidationChunk.toString()});`);
-    const offline = isoOffline || avcWebm === "offline" ? await prepareOfflineClock({ page, server, assets, report }) : null;
-    await page.goto(server.baseURL + (chapters || mediaBatch || subrip === "picker" ? "/" :
+    const offline = aacOffline || isoOffline || avcWebm === "offline" ? await prepareOfflineClock({ page, server, assets, report }) : null;
+    await page.goto(server.baseURL + (aacChoice || chapters || mediaBatch || subrip === "picker" ? "/" :
       avcWebm ? avcWebmQuery : hevcMov ? hevcMovQuery : isoClock ? isoQuery : mpeg4 ? specialistQuery : "/?test=1&directory=1"));
-    if (chapters) {
+    if (aacChoice) {
+      try {
+        await checkAacChoice({ runtime, page, profile, report, samples, drain, original, baseURL: server.baseURL, offline });
+        if (offline) await offline.verify();
+      } finally { await offline?.close(); }
+      for (const asset of report.served) assert.ok(report.engineRequests.includes("/" + asset.relative));
+      report.status = aacOffline ? "passed-mkv-aac-offline" : "passed-mkv-aac-choice";
+    } else if (chapters) {
       await checkMediaChapters({ runtime, page, profile, report, samples, drain, server, baseURL: server.baseURL });
       report.status = "passed-media-chapters";
     } else if (subrip === "picker") {
@@ -477,8 +519,9 @@ try {
         report.status = transportRepeats ? "passed-original-mpeg-ts-repeats-not-acceptance" :
           transportRecovery ? "passed-original-mpeg-ts-recovery-not-acceptance" : "passed-single-original-mpeg-ts-not-acceptance";
       } else if (fullM4a) {
-        await checkOriginalM4a({ root, runtime, page, profile, report, samples, drain, original, fresh, recovery, baseURL: server.baseURL });
-        report.status = fresh ? "passed-m4a-original-clean" : recovery ? "passed-m4a-recovery" : "passed-m4a-original-three";
+        await checkOriginalM4a({ root, runtime, page, profile, report, samples, drain, original, fresh, recovery, raw, rawReference, baseURL: server.baseURL });
+        if (trialOriginal || raw) for (const asset of report.served) assert.ok(report.engineRequests.includes("/" + asset.relative));
+        report.status = raw ? "passed-mkv-raw-" + raw : recovery ? "passed-m4a-recovery" : fresh ? "passed-m4a-original-clean" : "passed-m4a-original-three";
       } else if (elementary) {
         try {
           await checkElementaryVideo({ root, runtime, page, profile, report, samples, drain, baseURL: server.baseURL, offline });
@@ -674,7 +717,7 @@ finally {
   } catch (error) { report.failures.push("Browser cleanup: " + error); process.exitCode = 1; }
   try {
     await finishOwnedCleanup([async () => monitor?.close(), async () => server?.close()]);
-    if ((privateSite || subrip || isoClock || avcWebm || censusTrial) && monitor) report.observer = monitor.ownershipSummary();
+    if ((privateSite || subrip || isoClock || avcWebm || censusTrial || aacTrial) && monitor) report.observer = monitor.ownershipSummary();
   } catch (error) { report.failures.push("Observer/server cleanup: " + error); process.exitCode = 1; }
   try {
     if (journal) await journal.save(path.join(root, "evidence", stamp + suffix + "-native.ndjson.gz"));
@@ -699,6 +742,8 @@ finally {
   if (webmScale && report.failures.length) report.status = "failed-webm-scale-" + webmScale;
   if (avc && report.failures.length) report.status = "failed-software-avc";
   if (chapters && report.failures.length) report.status = "failed-media-chapters";
+  if (aacChoice && report.failures.length) report.status = "failed-mkv-aac-choice";
+  if (raw && report.failures.length) report.status = "failed-mkv-raw-" + raw;
   if (avcWebm && report.failures.length) report.status = "failed-release-avc-webm";
   report.finishedAt = new Date().toISOString();
   const file = path.join(root, "evidence", stamp + suffix + ".json"); await writeFile(file, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });

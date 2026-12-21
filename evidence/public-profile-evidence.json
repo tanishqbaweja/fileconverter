@@ -3101,20 +3101,20 @@
     },
     {
       "profileId": "mkv-to-aac",
-      "maxTestedBytes": 146855294,
+      "maxTestedBytes": 2958573265,
       "repeatableEvidence": {
-        "report": "2026-08-09T15-13-47-552Z-mkv-to-aac-stress.json",
-        "reportSha256": "962b5e134321e0f6828ba1e28bf51adaa65a4eb752de1e1eae51be518bfa5511",
+        "report": "2026-12-21T06-17-34-266Z-mkv-to-aac-stress.json",
+        "reportSha256": "d1f502de0b827e3a2e64f559adae98a1aef2920bc4911b29db7be898b2f3aa64",
         "runs": 3,
-        "sourceBytes": 146855294,
-        "incrementalPrivateMiB": 179.890625
+        "sourceBytes": 2958573265,
+        "incrementalPrivateMiB": 165.49609375
       },
       "maximumSizeEvidence": {
-        "report": "2026-08-09T15-13-47-552Z-mkv-to-aac-stress.json",
-        "reportSha256": "962b5e134321e0f6828ba1e28bf51adaa65a4eb752de1e1eae51be518bfa5511",
+        "report": "2026-12-21T06-17-34-266Z-mkv-to-aac-stress.json",
+        "reportSha256": "d1f502de0b827e3a2e64f559adae98a1aef2920bc4911b29db7be898b2f3aa64",
         "runs": 3,
-        "sourceBytes": 146855294,
-        "incrementalPrivateMiB": 179.890625
+        "sourceBytes": 2958573265,
+        "incrementalPrivateMiB": 165.49609375
       }
     },
     {
@@ -3265,18 +3265,18 @@
       "profileId": "mkv-to-m4a",
       "maxTestedBytes": 2958573265,
       "repeatableEvidence": {
-        "report": "2026-07-31T16-01-41-752Z-mkv-to-m4a-stress.json",
-        "reportSha256": "1e9c21765d7e7fd0293a79c9d9d40837caebd6458fd63e47ead7c0f4cfc4485f",
+        "report": "2026-12-21T06-05-41-537Z-mkv-to-m4a-stress.json",
+        "reportSha256": "b953f370e4efc10768e2a1d6d67cd529d03ea8ac9fa2a0172ec2f3884bee805f",
         "runs": 3,
         "sourceBytes": 2958573265,
-        "incrementalPrivateMiB": 164.7421875
+        "incrementalPrivateMiB": 189.5390625
       },
       "maximumSizeEvidence": {
-        "report": "2026-07-31T16-01-41-752Z-mkv-to-m4a-stress.json",
-        "reportSha256": "1e9c21765d7e7fd0293a79c9d9d40837caebd6458fd63e47ead7c0f4cfc4485f",
+        "report": "2026-12-21T06-05-41-537Z-mkv-to-m4a-stress.json",
+        "reportSha256": "b953f370e4efc10768e2a1d6d67cd529d03ea8ac9fa2a0172ec2f3884bee805f",
         "runs": 3,
         "sourceBytes": 2958573265,
-        "incrementalPrivateMiB": 164.7421875
+        "incrementalPrivateMiB": 189.5390625
       }
     },
     {

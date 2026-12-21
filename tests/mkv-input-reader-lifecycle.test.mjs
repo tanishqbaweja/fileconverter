@@ -32,9 +32,10 @@ test("MKV direct copy, AAC extraction and AVC to VP8 count readers and preserve 
   assert.match(code, /const m4aExtraction = profileId === "mkv-to-m4a" && remuxProfile === 2;/);
   assert.match(code, /const avcWebmInput = isAvcWebm\(profileId\);/);
   assert.match(code, /const avcByob = avcWebmInput && remuxProfile === 5;/);
-  assert.match(code, /const persistentAudioInput = avcByob \|\| m4aExtraction \|\| requiresPersistentVorbisInput\(profileId, remuxProfile, file.size\)/);
+  assert.match(code, /const mkvAac = isMkvAacCopy\(profileId\);/);
+  assert.match(code, /const persistentAudioInput = avcByob \|\| mkvAac \|\| mkvTransport \|\| requiresPersistentVorbisInput\(profileId, remuxProfile, file.size\)/);
   assert.match(code, /const mkvInputLifecycle: ConversionMetrics\["mkvInputLifecycle"\] = avcByob \|\|/);
-  assert.match(code, /correctedDirectMkv \|\| m4aExtraction \? \{\s+opened: 0, released: 0, releaseFailures: 0/);
+  assert.match(code, /correctedDirectMkv \|\| mkvAac \|\| mkvTransport \? \{\s+opened: 0, released: 0, releaseFailures: 0/);
   assert.match(code, /await finishMkvInputReader\("FFmpeg input seek"\)/);
   assert.match(code, /await finishMkvInputReader\(null\)/);
   assert.match(code, /await finishMkvInputReader\("MKV conversion finished"\)/);

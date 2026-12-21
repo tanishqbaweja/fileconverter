@@ -5,6 +5,7 @@ import { privateHevcMovPreview, requireIsoClock } from "../lib/mkv-iso-clock-qua
 import {
   initialMkvCopyProfile,
   chapterCopyAlternative,
+  m4aCopyAlternative,
   initialMkvBatchProfile,
   mkvMovSourceProblem,
   mediaOutputFamily,
@@ -603,6 +604,44 @@ test("lossless audio extraction selects only the first matching codec", () => {
     plan.streams.map(({ action }) => action),
     ["exclude", "exclude", "copy", "exclude"],
   );
+});
+
+test("raw AAC reports only the first AAC trim loss; M4A maps both languages and skips independently", () => {
+  const raw = profile("mkv-to-aac"), m4a = profile("mkv-to-m4a");
+  const en = { ...stream("audio", "AAC"), languageTag: "en", codecDelayNs: 21333333 };
+  const fr = { ...stream("audio", "AAC"), languageTag: "fr", sampleRateHz: 44100, codecDelayNs: 23219955 };
+  const source = inspection([stream("video", "HEVC"), en, fr]);
+  const before = planMediaConversion(raw, source), after = planMediaConversion(m4a, source);
+  assert.deepEqual(before.streams.map(s => s.action), ["exclude", "copy", "exclude"]);
+  assert.deepEqual(after.streams.map(s => s.action), ["exclude", "copy", "copy"]);
+  assert.match(before.streams[1].presentationNotes.join(" "), /en\..*cannot carry.*21\.333 ms/);
+  assert.deepEqual(before.streams[2].presentationNotes, ["Source language: fr."]);
+  assert.match(after.streams[2].presentationNotes.join(" "), /fr\..*23\.220 ms.*M4A/);
+  assert.equal(planMediaBatch(raw, [source, source]).trimChanges, 2);
+  assert.equal(planMediaBatch(m4a, [source, source]).trimChanges, 0);
+  assert.ok(before.streams[1].dropsAudioTrim && !before.streams[2].dropsAudioTrim);
+});
+
+test("M4A switch requires a genuine benefit and compatible inspected audio across the entire batch", () => {
+  const raw = profile("mkv-to-aac"), m4a = profile("mkv-to-m4a"), aac = stream("audio", "AAC");
+  const plain = inspection([aac]), two = inspection([aac, aac]);
+  const offer = (second, size = 2048, candidate = m4a, selected = raw) =>
+    m4aCopyAlternative(selected, [candidate], [plain, second], [{ size: 20 }, { size }]);
+  assert.equal(offer(plain), null);
+  assert.equal(offer(two, m4a.maxTestedBytes), m4a);
+  assert.equal(offer(inspection([{ ...aac, codecDelayNs: 105375000 }])), m4a);
+  for (const file of [inspection([stream("video", "HEVC")]), inspection([aac, stream("audio", "MP3")]),
+    inspection(Array(33).fill(aac)), { ...two, streams: undefined }]) assert.equal(offer(file), null);
+  for (const patch of [{ sampleRateHz: null }, { codecDelayNs: 1000000001 }, { codecDelayNs: 1 }]) {
+    const bad = inspection([aac, { ...aac, codecDelayNs: 20000000, ...patch }]);
+    assert.equal(offer(bad), null);
+    assert.match(planMediaConversion(m4a, bad).blockingReasons.join(" "), /AAC timing/);
+  }
+  for (const invalid of [0, NaN, Infinity, m4a.maxTestedBytes + 1]) assert.equal(offer(two, invalid), null);
+  for (const patch of [{ public: false }, { publicationHold: {} }, { automatedTestStatus: "failed" }])
+    assert.equal(offer(two, 20, { ...m4a, ...patch }), null);
+  assert.equal(offer(two, 20, m4a, profile("mp4-to-aac")), null);
+  assert.equal(m4aCopyAlternative(raw, [m4a], [two], []), null);
 });
 
 test("M4A stream copy includes every AAC stream and rejects incompatible audio", () => {

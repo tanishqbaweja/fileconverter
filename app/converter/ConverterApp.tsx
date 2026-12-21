@@ -56,6 +56,7 @@ import {
   planMediaConversion,
   mediaPlanHasAction,
   chapterCopyAlternative,
+  m4aCopyAlternative,
   planMediaBatch,
   initialMkvBatchProfile,
   initialMkvCopyProfile,
@@ -626,6 +627,12 @@ export function ConverterApp() {
   const chapterAlternative = useMemo(() =>
     selectedProfile && inspections
       ? chapterCopyAlternative(selectedProfile, profiles, inspections, batchFiles)
+      : null,
+    [selectedProfile, profiles, inspections, batchFiles],
+  );
+  const m4aAlternative = useMemo(() =>
+    selectedProfile && inspections
+      ? m4aCopyAlternative(selectedProfile, profiles, inspections, batchFiles)
       : null,
     [selectedProfile, profiles, inspections, batchFiles],
   );
@@ -2641,6 +2648,15 @@ export function ConverterApp() {
                     ))}
                   </ul>
                   <p>{mediaConversionPlan.metadataSummary}</p>
+                  {m4aAlternative && jobState !== "running" ? (
+                    <p>
+                      Raw AAC keeps only the first AAC track. M4A can keep all detected AAC tracks and their declared startup trim without re-encoding.
+                      <button type="button" className="text-button" data-testid="m4a-copy-alternative"
+                        onClick={() => chooseOutput(m4aAlternative.id)}>
+                        {batchPlan ? "Switch all files to M4A" : "Switch to M4A"}
+                      </button>
+                    </p>
+                  ) : null}
                   {chapterAlternative && jobState !== "running" ? (
                     <p>
                       MKV can keep compatible chapter markers without re-encoding.

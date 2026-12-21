@@ -1,5 +1,6 @@
 import type { RemuxBridge } from "../workers/media-remux";
 import type { MediaSourceInspection } from "./media-source-inspection";
+import { MAX_M4A_EDIT_TRACKS as MAX_TRACKS, mkvAacTiming, type M4aTiming as Track } from "./mkv-aac-timing.ts";
 
 import { child, children, ISO_METADATA_BYTES, withFragmentEdits, type Box } from "./fragmented-iso-output.ts";
 
@@ -8,23 +9,15 @@ import { child, children, ISO_METADATA_BYTES, withFragmentEdits, type Box } from
 // history. Relative moof offsets stay valid; absolute tfra offsets move.
 export const M4A_METADATA_BYTES = ISO_METADATA_BYTES;
 const EDIT_BYTES = 36;
-const MAX_TRACKS = 32;
-type Track = { sampleRate: number; delayNs: number };
 
 function requireLayout(condition: unknown): asserts condition {
   if (!condition) throw new Error("Cannot safely preserve AAC timing in this M4A layout.");
 }
 
 export function m4aTracks(source: MediaSourceInspection | null): Track[] {
-  const audio = source?.streams?.filter(s => s.mediaType === "audio") ?? [];
-  if (!audio.some(s => s.codecDelayNs)) return [];
-  requireLayout(audio.length <= MAX_TRACKS);
-  return audio.map(s => {
-    const sampleRate = s.sampleRateHz, delayNs = s.codecDelayNs ?? 0;
-    requireLayout(s.codec === "AAC" && sampleRate && Number.isSafeInteger(sampleRate) && sampleRate > 0 &&
-      Number.isSafeInteger(delayNs) && delayNs >= 0 && delayNs <= 1_000_000_000);
-    return { sampleRate, delayNs };
-  });
+  const tracks = mkvAacTiming(source);
+  requireLayout(tracks !== null);
+  return tracks;
 }
 
 function putEdit(v: DataView, pos: number, samples: number) {

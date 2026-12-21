@@ -1,0 +1,872 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-21T05:43:45.397Z",
+  "scope": "Original MKV inspection only. Two-track generated MKV to raw AAC and M4A, production headless directory adapter. Not a scale claim.",
+  "headless": true,
+  "windowsHide": true,
+  "conversions": 2,
+  "publicEngineReplacement": false,
+  "wholeGoalComplete": false,
+  "failures": [
+    "AssertionError [ERR_ASSERTION]: Protected job exceeded unchanged 250 MiB gate\n    at summarizeProtectedWindow (file:///H:/Github%20Repositories/fileconverter/scripts/lib/mkv-protected-repeat-contract.mjs:46:10)\n    at checkAacChoice (file:///H:/Github%20Repositories/fileconverter/scripts/lib/check-mkv-aac-choice.mjs:205:22)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async file:///H:/Github%20Repositories/fileconverter/scripts/check-mkv-publication-hold.mjs:435:7"
+  ],
+  "requests": 29,
+  "forbiddenRequests": [],
+  "sourcePins": {
+    "scripts/check-mkv-publication-hold.mjs": "b098907cdb7c0de2f45e02adf98f98602f6856c4aea72d1c75a1508e2c162c81",
+    "app/converter/ConverterApp.tsx": "101ec986a768e8299e602c1811780f7009523531bb43c19418fa5aa6484e7ef1",
+    "lib/capability-registry.ts": "3bee6bd13b79b043dc504b679bf180d50c0b72b550cfa984a6c8b802b4b48479",
+    "lib/published-catalogue.ts": "5e608338709d34ff3d6a668fe9162e3f1db4221e7517ecc0dfa47a5a2bc8b6d8",
+    "evidence/public-profile-evidence.json": "b42a4e9e336660d8be2f7c8142e5c8730d95590758ed7a618ac07314eec483a8",
+    "lib/media-conversion-plan.ts": "359f54b9e5ef003c510439069ed294bdfde17021328989ea67b8e363fcd969c9",
+    "scripts/lib/protected-mkv-mov.mjs": "ea95c91e5ec0b575cad4c0e814706bb061a425ffc56ed2301e03a7264187f4e9",
+    "scripts/lib/opfs-output-validation-backing.mjs": "32db8d4ef0b2528102efb38f4622ce98e61f87398a22154037df5f7da5dda122",
+    "workers/conversion.worker.ts": "7fbd8f41c00a755e4ef9d14511aa290a3a4b9b3a8835d9f2e312233fc19f0757",
+    "workers/media-remux.ts": "72eb73ce9d80b58fc18443bbc9989788bd70d079e59797eb81fa6c0f8df477d3",
+    "scripts/lib/check-mkv-aac-choice.mjs": "e1b7af51c2ed1c277296e25371e72996b8eb28130df4f76a093e99f2bef18af6",
+    "lib/media-source-inspection.ts": "890f08d61903fe45d56e899a1f2a26d2d9a99ecaa420bf8149eda624ab33d514",
+    "lib/mkv-aac-timing.ts": "8efc85251feebc1ab27e7471a912f2743bed71d79acb241044e14a4df05881b1",
+    "lib/m4a-aac-edits.ts": "64f7ee8a1b2590d52ec35276ee245d64ea9f97b840edd5b616bc6b62246edf3a",
+    "lib/fragmented-iso-output.ts": "9e1f75c3a8514217dcd67f4176c4d5862a49972c67318e2597a887c7442c61f6",
+    "scripts/lib/mkv-mp4-timeline-boxes.mjs": "847b0d9cc167c1cc389268055c4cfe38a7f3af4014eb736c634f62be2cd5e4d0",
+    "public/engines/remux/within-remux.mjs": "93fa0582e5373714575ef80f0a65ecc80b106401410b7a96733326c2573961f1",
+    "public/engines/remux/within-remux.wasm": "3979aaebab7dae4e298902a2cfd18a4f53fe2ccd142526687c5ac1049e471b17",
+    "scripts/lib/chromium-burst-role-witness.mjs": "a54b95fc826537bcae50259d3f6aedb6c27a5f9df57ebdd1c6716160e4ce9c19"
+  },
+  "availableBytes": 934359183360,
+  "originalBefore": {
+    "bytes": 2958573265,
+    "sha256": "31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34"
+  },
+  "host": {
+    "acquiredAt": "2026-12-21T05:43:49.9475558Z",
+    "freePhysicalBytes": 9275707392,
+    "freeVirtualBytes": 14903595008,
+    "requiredPhysicalBytes": 2147483648,
+    "requiredVirtualBytes": 2147483648,
+    "safeToStart": true,
+    "primaryConversionLimitMiB": 250,
+    "primaryMemoryFormulaChanged": false,
+    "noProcessesKilled": true
+  },
+  "browser": {
+    "version": "159.0.8154.110",
+    "launcher": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "bytes": 4767384,
+      "sha256": "1eafef42ac27271aeca2096f4ae99b4aea52e7056eefa166443ae4616c310852",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "12103424000192521",
+        "birthtimeNs": "1797618315511025100",
+        "mtimeNs": "1797302854848541000"
+      }
+    },
+    "library": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\159.0.8154.110\\chrome.dll",
+      "bytes": 319224472,
+      "sha256": "fa51226062aeb2794845a2fdd29a1eabccb2878efe36dfa6c6103b4046d37fb0",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "5066549582426129",
+        "birthtimeNs": "1797618315527916700",
+        "mtimeNs": "1797302863659581000"
+      }
+    }
+  },
+  "runtime": "H:\\Github Repositories\\fileconverter\\work\\mkv-publication-check-q9hn7d",
+  "input": {
+    "format": "matroska,webm",
+    "bytes": 820772,
+    "streamCount": 3,
+    "tracks": [
+      {
+        "codec": "aac",
+        "rate": 48000,
+        "channels": 1,
+        "packets": 376,
+        "language": "spa",
+        "skip": 1024,
+        "pcm": "3d5dd43148f5dcf2b61532684505e3068160e6c83e3c050dfa5430e549905c27",
+        "payload": "e8bffcf53a8f77fdb5cd06b20cd126ecba00309960dee730faef3d0b1f4b4124"
+      },
+      {
+        "codec": "aac",
+        "rate": 44100,
+        "channels": 1,
+        "packets": 346,
+        "language": "fra",
+        "skip": 1024,
+        "pcm": "13e7a832d9afd2afdc4386cd86126a900c38d433d26bd362a9eeb7fd63fd46bd",
+        "payload": "9576f7b9f646d16b4c5f5750fd45452625ca82a15064c95bbfaeafddcc1b5fc4"
+      }
+    ]
+  },
+  "serverLaunch": {
+    "schemaVersion": 1,
+    "role": "owned-production-test-server",
+    "identity": {
+      "pid": 39080,
+      "parentPid": 22312,
+      "createdAt": "2026-12-21T05:43:53.7816170Z"
+    },
+    "root": "H:\\Github Repositories\\fileconverter",
+    "directory": "H:\\Github Repositories\\fileconverter\\work\\mkv-publication-check-q9hn7d",
+    "executable": "C:\\Program Files\\nodejs\\node.exe",
+    "arguments": [
+      "node_modules/wrangler/bin/wrangler.js",
+      "dev",
+      "--config",
+      "dist/server/wrangler.json",
+      "--port",
+      "57041",
+      "--persist-to",
+      "H:\\Github Repositories\\fileconverter\\work\\mkv-publication-check-q9hn7d\\wrangler"
+    ],
+    "baseURL": "http://127.0.0.1:57041",
+    "windowsHide": true,
+    "nestedSubprocessPreload": "--import=\"file:///H:/Github%20Repositories/fileconverter/scripts/lib/hidden-unit-subprocesses.mjs\""
+  },
+  "launch": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--user-data-dir=H:\\Github Repositories\\fileconverter\\work\\mkv-publication-check-q9hn7d\\profile",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "about:blank"
+  ],
+  "browserBirth": {
+    "pid": 26780,
+    "parentPid": 22312,
+    "createdAt": "2026-12-21T05:43:56.6100480Z"
+  },
+  "pageErrors": [],
+  "blank": {
+    "stable": true,
+    "privateBytes": 316940288,
+    "spreadBytes": 2166784,
+    "rssBytes": 675512320,
+    "firstTimestamp": "2026-12-21T05:44:06.7617762Z",
+    "lastTimestamp": "2026-12-21T05:44:09.8316717Z",
+    "sampleCount": 14,
+    "minimumElapsedMs": 8000
+  },
+  "publicSelection": {
+    "original": {
+      "mechanism": "DOM.setFileInputFiles on existing production input; same-host OS-picker adapter only",
+      "reselected": false,
+      "remotePlaywrightUpload": false,
+      "sourceCopyCreated": false,
+      "completeOriginalSelected": true,
+      "alternateConversionPath": false
+    },
+    "originalWarning": "Source language: hi. Raw AAC cannot carry the instruction to skip 105.375 ms. Extra audio may play at the start.",
+    "originalAlternative": "Source language: hi. Preserve the 105.375 ms AAC startup skip in this track’s M4A edit list. Playback depends on player support.",
+    "mixed": {
+      "method": "DOM.setFileInputFiles",
+      "selectedLocalPathCount": 2,
+      "selectedFileBytes": 1641151,
+      "contentPayloadsSent": 0,
+      "nodeFileContentsRead": false,
+      "productionInputElementUsed": true,
+      "fileMetadataUnchanged": true
+    },
+    "mixedBlockedAcrossReview": true,
+    "compatible": {
+      "method": "DOM.setFileInputFiles",
+      "selectedLocalPathCount": 2,
+      "selectedFileBytes": 1542264,
+      "contentPayloadsSent": 0,
+      "nodeFileContentsRead": false,
+      "productionInputElementUsed": true,
+      "fileMetadataUnchanged": true
+    },
+    "before": "2 files checked · 2 with excluded streams · 0 with re-encoding · 2 with audio trim changes\n\nReview file\n1. within-test-single.mkv — Audio trim changes — Exclusions\n2. within-test-dual.mkv — Audio trim changes — Exclusions",
+    "after": "2 files checked · 2 with excluded streams · 0 with re-encoding\n\nReview file\n1. within-test-single.mkv — Exclusions\n2. within-test-dual.mkv — Exclusions",
+    "noOutput": true
+  },
+  "loaded": {
+    "stable": true,
+    "privateBytes": 434044928,
+    "spreadBytes": 4055040,
+    "rssBytes": 884740096,
+    "firstTimestamp": "2026-12-21T05:44:19.2035193Z",
+    "lastTimestamp": "2026-12-21T05:44:22.2682634Z",
+    "sampleCount": 16,
+    "minimumElapsedMs": 8000
+  },
+  "jobs": [
+    {
+      "ext": "aac",
+      "selection": {
+        "method": "DOM.setFileInputFiles",
+        "selectedLocalPathCount": 1,
+        "selectedFileBytes": 820772,
+        "contentPayloadsSent": 0,
+        "nodeFileContentsRead": false,
+        "productionInputElementUsed": true,
+        "fileMetadataUnchanged": true
+      },
+      "plans": [
+        "COPY\nStream 2: AAC\nThe first compatible AAC audio stream is extracted without decoding or re-encoding.\nSource language: spa. Raw AAC cannot carry the instruction to skip 21.333 ms. Extra audio may play at the start.",
+        "EXCLUDE\nStream 3: AAC\nOnly the first compatible AAC audio stream is extracted.\nSource language: fra."
+      ],
+      "start": 1797831862411,
+      "end": 1797831863319,
+      "state": "complete",
+      "metrics": {
+        "inputBytes": 820772,
+        "outputBytes": 99153,
+        "queuedBytes": 0,
+        "peakQueuedBytes": 358,
+        "pendingOperations": 0,
+        "peakPendingOperations": 1,
+        "maxReadChunkBytes": 262144,
+        "maxWriteChunkBytes": 358,
+        "elapsedMs": 868.3050000071526,
+        "wasmMemoryBytes": 33554432,
+        "peakWasmMemoryBytes": 33554432,
+        "wasmMemories": {},
+        "sharedArrayBufferBytes": 33820708,
+        "activeWorkerCount": 2,
+        "imageWorkingBytes": 0,
+        "mediaReadBytes": 820772,
+        "audioQualityArgument": {
+          "requested": "automatic",
+          "nativeCode": 0,
+          "automaticPolicy": null
+        },
+        "mediaDurationUs": 8023000,
+        "mediaProcessedUs": 8023000
+      },
+      "binding": {
+        "scope": "read-only-independent-validation-of-finished-browser-OPFS-output",
+        "physicalFile": "work/mkv-publication-check-q9hn7d/profile/Default/File System/000/t/00/00000001",
+        "logicalBytes": 99153,
+        "physicalIdentity": {
+          "dev": "1887170595",
+          "ino": "49539595902329168",
+          "size": "99153",
+          "birthtimeNs": "1797831862476901800",
+          "mtimeNs": "1797831863313638000"
+        },
+        "samples": [
+          {
+            "offset": 0,
+            "bytes": 4096,
+            "sha256": "3b63698415cc05e48c9c1ae77010a39c9250db6f91588148643ecddc2e94fd2f"
+          },
+          {
+            "offset": 47528,
+            "bytes": 4096,
+            "sha256": "4d5dd5619c3f817f5fb92bcd50d9dccc845175e1fd5d57e637e4fa3468ce8c29"
+          },
+          {
+            "offset": 95057,
+            "bytes": 4096,
+            "sha256": "113fa064123e836225a7a1b431ffa8a88151ac0e46b012a3b2333d722039fac0"
+          }
+        ],
+        "totalBrowserSampleBytes": 12288,
+        "maximumBrowserSampleBytes": 4096,
+        "bindingMode": "three-fixed-sampled-ranges",
+        "allOutputBytesCompared": false,
+        "maximumHostProbeBufferBytes": 4096,
+        "inspectedEntries": 19,
+        "sizeCandidates": 1,
+        "uniqueLogicalEntry": true,
+        "uniquePhysicalMatch": true,
+        "convertedCopyCreated": false,
+        "nativeConversionUsed": false,
+        "fullContentAndFidelityValidationStillRequired": true
+      },
+      "output": {
+        "format": "aac",
+        "bytes": 99153,
+        "streamCount": 1,
+        "tracks": [
+          {
+            "codec": "aac",
+            "rate": 48000,
+            "channels": 1,
+            "packets": 376,
+            "skip": 0,
+            "pcm": "3c31dd3acd28d451017fc0ce9fc9f6087686d92512499e04664dea4ba6191021",
+            "payload": "e8bffcf53a8f77fdb5cd06b20cd126ecba00309960dee730faef3d0b1f4b4124"
+          }
+        ]
+      },
+      "sourceTrimExplainsDifference": true,
+      "cleanup": {
+        "scope": "no-running-conversion",
+        "cancellationRequested": false,
+        "terminalState": "complete"
+      },
+      "removed": true,
+      "after": {
+        "stable": true,
+        "privateBytes": 508174336,
+        "spreadBytes": 2658304,
+        "rssBytes": 885329920,
+        "firstTimestamp": "2026-12-21T05:44:32.0470156Z",
+        "lastTimestamp": "2026-12-21T05:44:35.1155378Z",
+        "sampleCount": 16,
+        "minimumElapsedMs": 8000
+      },
+      "cleanupMiB": 70.6953125,
+      "memory": {
+        "start": 1797831862411,
+        "end": 1797831863319,
+        "validSamples": 14,
+        "unavailableSamples": 0,
+        "peak": {
+          "sequence": 377,
+          "timestamp": "2026-12-21T05:44:23.2712216Z",
+          "completedAt": "2026-12-21T05:44:23.2769314Z",
+          "sampleError": null,
+          "nativeElapsedMs": 5.7385,
+          "privateBytes": 531881984,
+          "rssBytes": 957063168,
+          "processes": [
+            {
+              "pid": 9616,
+              "parentPid": 26780,
+              "createdAt": "2026-12-21T05:44:15.8720724Z",
+              "creationFileTime": "134423054558720724",
+              "executableName": "updater.exe",
+              "privateBytes": 3530752,
+              "rssBytes": 16576512,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 12608,
+              "parentPid": 9616,
+              "createdAt": "2026-12-21T05:44:15.9340552Z",
+              "creationFileTime": "134423054559340552",
+              "executableName": "updater.exe",
+              "privateBytes": 3710976,
+              "rssBytes": 18014208,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 19904,
+              "parentPid": 26780,
+              "createdAt": "2026-12-21T05:43:56.8261343Z",
+              "creationFileTime": "134423054368261343",
+              "executableName": "chrome.exe",
+              "privateBytes": 15114240,
+              "rssBytes": 41545728,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 25044,
+              "parentPid": 9616,
+              "createdAt": "2026-12-21T05:44:15.8997691Z",
+              "creationFileTime": "134423054558997691",
+              "executableName": "updater.exe",
+              "privateBytes": 3289088,
+              "rssBytes": 15679488,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 25344,
+              "parentPid": 26780,
+              "createdAt": "2026-12-21T05:44:00.2159218Z",
+              "creationFileTime": "134423054402159218",
+              "executableName": "chrome.exe",
+              "privateBytes": 151404544,
+              "rssBytes": 185188352,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 25764,
+              "parentPid": 26780,
+              "createdAt": "2026-12-21T05:44:09.9122377Z",
+              "creationFileTime": "134423054499122377",
+              "executableName": "chrome.exe",
+              "privateBytes": 25915392,
+              "rssBytes": 49238016,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 26216,
+              "parentPid": 26780,
+              "createdAt": "2026-12-21T05:43:56.8150661Z",
+              "creationFileTime": "134423054368150661",
+              "executableName": "chrome.exe",
+              "privateBytes": 110448640,
+              "rssBytes": 134955008,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 26780,
+              "parentPid": 22312,
+              "createdAt": "2026-12-21T05:43:56.6100486Z",
+              "creationFileTime": "134423054366100486",
+              "executableName": "chrome.exe",
+              "privateBytes": 74190848,
+              "rssBytes": 183992320,
+              "type": "browser",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 28552,
+              "parentPid": 26780,
+              "createdAt": "2026-12-21T05:43:57.4284346Z",
+              "creationFileTime": "134423054374284346",
+              "executableName": "chrome.exe",
+              "privateBytes": 19542016,
+              "rssBytes": 39780352,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 28600,
+              "parentPid": 26780,
+              "createdAt": "2026-12-21T05:44:10.5886143Z",
+              "creationFileTime": "134423054505886143",
+              "executableName": "chrome.exe",
+              "privateBytes": 17448960,
+              "rssBytes": 33103872,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 33864,
+              "parentPid": 12608,
+              "createdAt": "2026-12-21T05:44:15.9611776Z",
+              "creationFileTime": "134423054559611776",
+              "executableName": "updater.exe",
+              "privateBytes": 3203072,
+              "rssBytes": 15630336,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 33900,
+              "parentPid": 26780,
+              "createdAt": "2026-12-21T05:43:56.8530313Z",
+              "creationFileTime": "134423054368530313",
+              "executableName": "chrome.exe",
+              "privateBytes": 8261632,
+              "rssBytes": 18157568,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 34312,
+              "parentPid": 26780,
+              "createdAt": "2026-12-21T05:43:56.6438532Z",
+              "creationFileTime": "134423054366438532",
+              "executableName": "chrome.exe",
+              "privateBytes": 2945024,
+              "rssBytes": 10272768,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 36100,
+              "parentPid": 26780,
+              "createdAt": "2026-12-21T05:43:57.4302206Z",
+              "creationFileTime": "134423054374302206",
+              "executableName": "chrome.exe",
+              "privateBytes": 20213760,
+              "rssBytes": 42135552,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 37904,
+              "parentPid": 26780,
+              "createdAt": "2026-12-21T05:44:00.5438042Z",
+              "creationFileTime": "134423054405438042",
+              "executableName": "chrome.exe",
+              "privateBytes": 22368256,
+              "rssBytes": 45998080,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 39316,
+              "parentPid": 26780,
+              "createdAt": "2026-12-21T05:43:56.9366186Z",
+              "creationFileTime": "134423054369366186",
+              "executableName": "chrome.exe",
+              "privateBytes": 30576640,
+              "rssBytes": 66875392,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            },
+            {
+              "pid": 40792,
+              "parentPid": 26780,
+              "createdAt": "2026-12-21T05:43:57.3058033Z",
+              "creationFileTime": "134423054373058033",
+              "executableName": "chrome.exe",
+              "privateBytes": 19718144,
+              "rssBytes": 39919616,
+              "type": "unknown",
+              "utilitySubtype": null,
+              "sandboxType": null
+            }
+          ]
+        },
+        "incrementalPrivateMiB": 204.984375
+      }
+    },
+    {
+      "ext": "m4a",
+      "selection": {
+        "method": "DOM.setFileInputFiles",
+        "selectedLocalPathCount": 1,
+        "selectedFileBytes": 820772,
+        "contentPayloadsSent": 0,
+        "nodeFileContentsRead": false,
+        "productionInputElementUsed": true,
+        "fileMetadataUnchanged": true
+      },
+      "plans": [
+        "COPY\nStream 2: AAC\nThis AAC audio stream is copied without decoding or re-encoding.\nSource language: spa. Preserve the 21.333 ms AAC startup skip in this track’s M4A edit list. Playback depends on player support.",
+        "COPY\nStream 3: AAC\nThis AAC audio stream is copied without decoding or re-encoding.\nSource language: fra. Preserve the 23.220 ms AAC startup skip in this track’s M4A edit list. Playback depends on player support."
+      ],
+      "start": 1797831875233,
+      "end": 1797831875462,
+      "state": "complete",
+      "metrics": {
+        "inputBytes": 820772,
+        "outputBytes": 200733,
+        "queuedBytes": 0,
+        "peakQueuedBytes": 200733,
+        "pendingOperations": 0,
+        "peakPendingOperations": 1,
+        "maxReadChunkBytes": 262144,
+        "maxWriteChunkBytes": 200733,
+        "elapsedMs": 184.4200000166893,
+        "wasmMemoryBytes": 33554432,
+        "peakWasmMemoryBytes": 33554432,
+        "wasmMemories": {},
+        "sharedArrayBufferBytes": 33820708,
+        "activeWorkerCount": 2,
+        "imageWorkingBytes": 0,
+        "mediaReadBytes": 820772,
+        "mkvInputLifecycle": {
+          "opened": 1,
+          "released": 1,
+          "releaseFailures": 0,
+          "nativeReadyAt": 1797831875401,
+          "nativeSettledAt": 1797831875455,
+          "inputFinalizedAt": 1797831875455
+        },
+        "audioInputTransport": {
+          "strategy": "persistent-byob",
+          "maximumBufferBytes": 262144,
+          "readCalls": 5,
+          "streamOpens": 1,
+          "seekReopens": 0,
+          "explicitBufferAllocations": 1,
+          "explicitAllocatedBufferBytes": 262144,
+          "maximumReadBytes": 262144,
+          "inFlight": 0,
+          "peakInFlight": 1
+        },
+        "audioQualityArgument": {
+          "requested": "automatic",
+          "nativeCode": 0,
+          "automaticPolicy": null
+        },
+        "mediaDurationUs": 8023000,
+        "mediaProcessedUs": 8023000
+      },
+      "binding": {
+        "scope": "read-only-independent-validation-of-finished-browser-OPFS-output",
+        "physicalFile": "work/mkv-publication-check-q9hn7d/profile/Default/File System/000/t/00/00000003",
+        "logicalBytes": 200733,
+        "physicalIdentity": {
+          "dev": "1887170595",
+          "ino": "27021597765476954",
+          "size": "200733",
+          "birthtimeNs": "1797831875285435200",
+          "mtimeNs": "1797831875454652500"
+        },
+        "samples": [
+          {
+            "offset": 0,
+            "bytes": 4096,
+            "sha256": "1718b5474a8a5c8936678224c4f9aaefa7c7e49ae503d5e6116543652d4d2d99"
+          },
+          {
+            "offset": 98318,
+            "bytes": 4096,
+            "sha256": "eea19db2040263c952ace47e014cf83dbb3a2454696438b43aaf8a69e80a4d41"
+          },
+          {
+            "offset": 196637,
+            "bytes": 4096,
+            "sha256": "ff10662f8f763af33d08e7d08be7785d0ffcd97e393a942deb5ddf7fe1367f68"
+          }
+        ],
+        "totalBrowserSampleBytes": 12288,
+        "maximumBrowserSampleBytes": 4096,
+        "bindingMode": "three-fixed-sampled-ranges",
+        "allOutputBytesCompared": false,
+        "maximumHostProbeBufferBytes": 4096,
+        "inspectedEntries": 19,
+        "sizeCandidates": 1,
+        "uniqueLogicalEntry": true,
+        "uniquePhysicalMatch": true,
+        "convertedCopyCreated": false,
+        "nativeConversionUsed": false,
+        "fullContentAndFidelityValidationStillRequired": true
+      },
+      "output": {
+        "format": "mov,mp4,m4a,3gp,3g2,mj2",
+        "bytes": 200733,
+        "streamCount": 2,
+        "tracks": [
+          {
+            "codec": "aac",
+            "rate": 48000,
+            "channels": 1,
+            "packets": 376,
+            "language": "spa",
+            "skip": 1024,
+            "pcm": "3d5dd43148f5dcf2b61532684505e3068160e6c83e3c050dfa5430e549905c27",
+            "payload": "e8bffcf53a8f77fdb5cd06b20cd126ecba00309960dee730faef3d0b1f4b4124"
+          },
+          {
+            "codec": "aac",
+            "rate": 44100,
+            "channels": 1,
+            "packets": 346,
+            "language": "fra",
+            "skip": 1024,
+            "pcm": "13e7a832d9afd2afdc4386cd86126a900c38d433d26bd362a9eeb7fd63fd46bd",
+            "payload": "9576f7b9f646d16b4c5f5750fd45452625ca82a15064c95bbfaeafddcc1b5fc4"
+          }
+        ]
+      },
+      "timeline": {
+        "movie": {
+          "timeScale": 1000,
+          "durationTicks": "0"
+        },
+        "tracks": [
+          {
+            "id": 1,
+            "kind": "soun",
+            "timeScale": 48000,
+            "durationTicks": "0",
+            "editListPresent": true,
+            "edits": [
+              {
+                "segmentDurationTicks": "0",
+                "mediaTimeTicks": "1024",
+                "mediaRateInteger": 1,
+                "mediaRateFraction": 0
+              }
+            ],
+            "firstFragmentDecodeTimeTicks": "0"
+          },
+          {
+            "id": 2,
+            "kind": "soun",
+            "timeScale": 44100,
+            "durationTicks": "0",
+            "editListPresent": true,
+            "edits": [
+              {
+                "segmentDurationTicks": "0",
+                "mediaTimeTicks": "1024",
+                "mediaRateInteger": 1,
+                "mediaRateFraction": 0
+              }
+            ],
+            "firstFragmentDecodeTimeTicks": "0"
+          }
+        ],
+        "fragmentCount": 2,
+        "bytesRead": 385,
+        "maximumReadBytes": 12,
+        "mediaPayloadBytesRead": 0
+      },
+      "cleanup": {
+        "scope": "no-running-conversion",
+        "cancellationRequested": false,
+        "terminalState": "complete"
+      },
+      "removed": true,
+      "after": {
+        "stable": true,
+        "privateBytes": 508293120,
+        "spreadBytes": 1835008,
+        "rssBytes": 887136256,
+        "firstTimestamp": "2026-12-21T05:44:43.5608955Z",
+        "lastTimestamp": "2026-12-21T05:44:46.6284466Z",
+        "sampleCount": 15,
+        "minimumElapsedMs": 8000
+      },
+      "cleanupMiB": 70.80859375
+    }
+  ],
+  "burstRoleWitness": {
+    "scope": "bounded-cdp-role-witness-not-memory-acceptance",
+    "root": {
+      "pid": 26780,
+      "parentPid": 22312,
+      "createdAt": "2026-12-21T05:43:56.6100486Z",
+      "creationFileTime": "134423054366100486"
+    },
+    "blank": {
+      "sequence": 162,
+      "timestamp": "2026-12-21T05:44:09.8316717Z"
+    },
+    "limits": {
+      "minimumBytes": 67108864,
+      "maximumQueries": 4,
+      "maximumCandidatesPerQuery": 2,
+      "maximumCdpRows": 128,
+      "maximumQueryMs": 500,
+      "maximumBracketDelayMs": 750
+    },
+    "rows": [],
+    "maximumPending": 1,
+    "queuedRequests": 0,
+    "acceptanceMetric": false,
+    "memoryFormulaChanged": false,
+    "processesExcluded": false
+  },
+  "browserCleanup": {
+    "status": "owned-observed-pids-absent",
+    "identity": {
+      "pid": 26780,
+      "parentPid": 22312,
+      "createdAt": "2026-12-21T05:43:56.6100480Z"
+    },
+    "observedPids": [
+      26780,
+      3760,
+      10356,
+      10408,
+      19904,
+      21340,
+      26216,
+      28552,
+      31464,
+      33900,
+      34312,
+      36100,
+      39100,
+      39316,
+      40792,
+      25884,
+      37984,
+      28168,
+      40348,
+      25344,
+      34588,
+      37904,
+      36192,
+      21724,
+      25764,
+      15780,
+      35940,
+      29984,
+      28600,
+      36452,
+      30428,
+      18732,
+      9616,
+      12608,
+      25044,
+      33864
+    ],
+    "observations": [
+      {
+        "acquiredAt": "2026-12-21T05:44:51.242Z",
+        "current": [],
+        "unavailable": null
+      }
+    ],
+    "commandErrors": [],
+    "rootKillAttempted": false,
+    "rootIdentityMatched": false,
+    "individualChildKills": false,
+    "pidReuseTreatedConservatively": true,
+    "maximumCensusQueries": 4,
+    "gracefulClose": {
+      "rootIdentityMatched": true,
+      "requestAttempted": true,
+      "maximumCensusQueries": 4,
+      "observations": [
+        {
+          "acquiredAt": "2026-12-21T05:44:48.545Z",
+          "current": [],
+          "unavailable": null
+        }
+      ],
+      "allObservedPidsAbsent": true
+    }
+  },
+  "birthCleanup": {
+    "allObservedBirthsAbsent": true,
+    "observedPidCount": 36,
+    "reused": [],
+    "unresolved": [],
+    "noProcessesKilled": true
+  },
+  "memoryDiagnostic": {
+    "acceptanceMetric": false,
+    "reason": "Whole session; active conversion window reported separately",
+    "samples": 750,
+    "validSamples": 750,
+    "missingSamples": 0,
+    "peakCompleteTreePrivateBytes": 603389952
+  },
+  "observer": {
+    "generatedSha256": "16efcfcb53a434413e980f766a254a1c28c2c66d3c14989a2246f4627489e527",
+    "censusSha256": "7494ded091cacaa2af466e27da9c9c19d5861d7ed8cb058d3322ed107f8b1560",
+    "parentSha256": "26bb39b72e37aa93f7a46be54e884754d7a1e57512e828a94f0c09cd8e9e516f",
+    "backend": "SystemProcessInformation-x64",
+    "intervalMs": 50,
+    "sequence": 750,
+    "observerCpuMs": 5921.875,
+    "proofs": [],
+    "memoryFormulaChanged": false,
+    "processNameOrSandboxExclusions": false
+  },
+  "ownedRuntimeRemoved": true,
+  "archive": {
+    "file": "evidence/2026-12-21T05-43-45-397Z-mkv-aac-choice-native.json.gz",
+    "sha256": "c5389da0f4d1f7352add537ac05be3396fdd76cff26299c785446c0636f9c06d",
+    "bytes": 42849
+  },
+  "originalAfter": {
+    "bytes": 2958573265,
+    "sha256": "31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34"
+  },
+  "status": "failed-mkv-aac-choice",
+  "finishedAt": "2026-12-21T05:44:59.805Z"
+}

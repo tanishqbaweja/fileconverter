@@ -1,4 +1,4 @@
-const CACHE_NAME = "within-shell-v40";
+const CACHE_NAME = "within-shell-v41";
 const APP_SHELL = [
   "/",
   "/icon.svg",

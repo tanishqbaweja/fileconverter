@@ -1,0 +1,151 @@
+{
+  "profileId": "mkv-to-aac",
+  "source": {
+    "bytes": 2958573265,
+    "sha256": "31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34"
+  },
+  "limitMiB": 250,
+  "passed": true,
+  "runs": [
+    {
+      "state": "complete",
+      "cleanupAboveIdleMiB": 27.390625,
+      "removed": true,
+      "incrementalPrivateMiB": 165.49609375,
+      "sourceBytes": 2958573265,
+      "outputBytes": 248826595,
+      "validationBytes": 248826595,
+      "sha256": "3b300e4fe0faf12d21efd20c3b843da392e6d11733fd6a81d95915e26f1bf052",
+      "elapsedMs": 6670.75,
+      "peakPendingOperations": 1,
+      "maxReadChunkBytes": 262144,
+      "maxWriteChunkBytes": 262144,
+      "peakQueuedBytes": 262144,
+      "peakWasmMemoryBytes": 25165824
+    },
+    {
+      "state": "complete",
+      "cleanupAboveIdleMiB": 32.3984375,
+      "removed": true,
+      "incrementalPrivateMiB": 152.24609375,
+      "sourceBytes": 2958573265,
+      "outputBytes": 248826595,
+      "validationBytes": 248826595,
+      "sha256": "3b300e4fe0faf12d21efd20c3b843da392e6d11733fd6a81d95915e26f1bf052",
+      "elapsedMs": 7013.754999995232,
+      "peakPendingOperations": 1,
+      "maxReadChunkBytes": 262144,
+      "maxWriteChunkBytes": 262144,
+      "peakQueuedBytes": 262144,
+      "peakWasmMemoryBytes": 25165824
+    },
+    {
+      "state": "complete",
+      "cleanupAboveIdleMiB": 22.12890625,
+      "removed": true,
+      "incrementalPrivateMiB": 137.87890625,
+      "sourceBytes": 2958573265,
+      "outputBytes": 248826595,
+      "validationBytes": 248826595,
+      "sha256": "3b300e4fe0faf12d21efd20c3b843da392e6d11733fd6a81d95915e26f1bf052",
+      "elapsedMs": 6820.795000016689,
+      "peakPendingOperations": 1,
+      "maxReadChunkBytes": 262144,
+      "maxWriteChunkBytes": 262144,
+      "peakQueuedBytes": 262144,
+      "peakWasmMemoryBytes": 25165824
+    }
+  ],
+  "additional": [
+    {
+      "state": "complete",
+      "cleanupAboveIdleMiB": -17.41796875,
+      "removed": true,
+      "incrementalPrivateMiB": 151.79296875,
+      "sourceBytes": 2958573265,
+      "outputBytes": 248826595,
+      "validationBytes": 248826595,
+      "sha256": "3b300e4fe0faf12d21efd20c3b843da392e6d11733fd6a81d95915e26f1bf052",
+      "elapsedMs": 4630.6099999547005,
+      "peakPendingOperations": 1,
+      "maxReadChunkBytes": 262144,
+      "maxWriteChunkBytes": 262144,
+      "peakQueuedBytes": 262144,
+      "peakWasmMemoryBytes": 25165824
+    },
+    {
+      "state": "cancelled",
+      "cleanupAboveIdleMiB": 2.96875,
+      "removed": true,
+      "incrementalPrivateMiB": 117.9140625
+    },
+    {
+      "state": "complete",
+      "cleanupAboveIdleMiB": 5.9140625,
+      "removed": true,
+      "incrementalPrivateMiB": 147.36328125,
+      "sourceBytes": 2958573265,
+      "outputBytes": 248826595,
+      "validationBytes": 248826595,
+      "sha256": "3b300e4fe0faf12d21efd20c3b843da392e6d11733fd6a81d95915e26f1bf052",
+      "elapsedMs": 4467.225000023842,
+      "peakPendingOperations": 1,
+      "maxReadChunkBytes": 262144,
+      "maxWriteChunkBytes": 262144,
+      "peakQueuedBytes": 262144,
+      "peakWasmMemoryBytes": 25165824
+    },
+    {
+      "state": "error",
+      "cleanupAboveIdleMiB": 2.11328125,
+      "removed": true,
+      "incrementalPrivateMiB": 110
+    },
+    {
+      "state": "complete",
+      "cleanupAboveIdleMiB": 33.9453125,
+      "removed": true,
+      "incrementalPrivateMiB": 159.2578125,
+      "sourceBytes": 2958573265,
+      "outputBytes": 248826595,
+      "validationBytes": 248826595,
+      "sha256": "3b300e4fe0faf12d21efd20c3b843da392e6d11733fd6a81d95915e26f1bf052",
+      "elapsedMs": 4570.444999992847,
+      "peakPendingOperations": 1,
+      "maxReadChunkBytes": 262144,
+      "maxWriteChunkBytes": 262144,
+      "peakQueuedBytes": 262144,
+      "peakWasmMemoryBytes": 25165824
+    }
+  ],
+  "incrementalPrivateMiB": 165.49609375,
+  "checks": {
+    "processTreePrivateMemory": true,
+    "repeatableOutputHash": true,
+    "pendingOperations": true,
+    "queuedBytes": true,
+    "readChunkBytes": true,
+    "writeChunkBytes": true,
+    "wasmMemoryBytes": true,
+    "cleanupRecovery": true
+  },
+  "browser": "159.0.8154.110",
+  "directDirectoryAdapter": true,
+  "headless": true,
+  "windowsHide": true,
+  "receipts": [
+    [
+      "evidence/2026-12-21T06-17-34-266Z-mkv-raw-stress.json",
+      "5779c0501a115b5413df81f1ef26a580c4806d39d840868da5d730c2cda94062"
+    ],
+    [
+      "evidence/2026-12-21T06-15-04-868Z-mkv-raw-clean.json",
+      "28de6a61b5989312f8c066b2923dceee855dfc3ab87c291b396ad43a117ea09d"
+    ],
+    [
+      "evidence/2026-12-21T06-19-27-907Z-mkv-raw-recovery.json",
+      "90902972d6aa31e77b0bac685ec0cf8954704ca4c56ea0d58553bd3bf04d0269"
+    ]
+  ],
+  "scope": "HE-AAC copy, raw ADTS loses startup trim; not video."
+}

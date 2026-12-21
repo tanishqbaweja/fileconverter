@@ -23,6 +23,7 @@ import { isTimedTextQualification, MKV_SUBRIP_ID, requirePrivateTimedTextSelecti
 import { requireCorrectedDirectMkvBorrowedWrites, requireCorrectedDirectMkvInputWindow, requireCorrectedDirectMkvQualification, requireMkvOutputPipeline } from "../lib/mkv-corrected-direct-qualification";
 import { qualifyVideoFlac } from "../lib/video-flac-qualification";
 import { isMkvIsoCopy, requireIsoClock } from "../lib/mkv-iso-clock-qualification";
+import { needsMkvAacSpecialist } from "../lib/mkv-aac-timing";
 import { qualifyMkvMpeg4Aac } from "../lib/mkv-mpeg4-aac-qualification";
 import { isVpxDecoderProfile, validateVpxVideoOptions, assertVpxSource, estimateVpxStageBytes } from "../lib/vpx-decoder-policy";
 import type { VpxDecoderCore } from "./vpx-core-loader";
@@ -3998,6 +3999,10 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
         throw new Error("Raw H.264 to WebM requires WebAssembly JSPI. Update your browser before saving.");
     }
     const isoClock = isMkvIsoCopy(profileId);
+    if (needsMkvAacSpecialist(profileId, file.size) && (typeof WebAssembly !== "object" ||
+        typeof Reflect.get(WebAssembly, "Suspending") !== "function" ||
+        typeof Reflect.get(WebAssembly, "promising") !== "function"))
+      throw new Error("MKV audio copy requires WebAssembly JSPI. Update your browser before saving.");
     if (isoClock && (typeof WebAssembly !== "object" || typeof Reflect.get(WebAssembly, "Suspending") !== "function" ||
         typeof Reflect.get(WebAssembly, "promising") !== "function"))
       throw new Error("MKV to MOV and 3GP require WebAssembly JSPI. Update your browser before saving.");

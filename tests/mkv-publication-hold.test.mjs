@@ -6,6 +6,7 @@ import { conversionProfiles, publicProfilesFor, isPublishedProfile, temporarilyW
 import { preMkvPublicationHoldRegistry } from "../scripts/lib/reviewed-mkv-publication-hold.mjs";
 import { MKV_TRANSPORT_ID, MKV_TRANSPORT_LIMIT, mkvTransportSizeProblem } from "../lib/mkv-transport-limit.ts";
 import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
+import { aacRelease } from "../scripts/lib/mkv-aac-replay.mjs";
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
 const profile = conversionProfiles.find(p => p.id === "mkv-to-mp4");
 const gate = JSON.parse(await readFile("evidence/2026-11-16-mkv-publication-hold.json"));
@@ -90,7 +91,7 @@ test("hold is supported by exact retained failure receipts and unchanged shippin
   assert.equal(gate.qualifiedLosslessMkvMp4StillRequiredByGoal, true);
   for (const key of ["wholeGoalComplete", "publicEngineReplacement", "fidelityMemoryPrivacyOrCleanupThresholdsWeakened", "otherPublicProfilesOrNativeEnginesChanged"]) assert.equal(gate[key], false);
 });
-test("active evidence withholds MP4, adds SubRip, refreshes both ISO routes and corrects two historical references", async () => {
+test("active evidence withholds MP4, adds SubRip, refreshes ISO and audio copy, and corrects two historical references", async () => {
   const beforeBytes = readArchivedGitSource("149e6241be68dbd8dbfdff25627c14ebb99f302f", "evidence/public-profile-evidence.json");
   assert.equal(sha(beforeBytes), gate.historicalPublicManifestSha256);
   const before = JSON.parse(beforeBytes), current = JSON.parse(await readFile("evidence/public-profile-evidence.json"));
@@ -101,6 +102,17 @@ test("active evidence withholds MP4, adds SubRip, refreshes both ISO routes and 
   const row = { report, reportSha256: sha(proof), runs: 3, sourceBytes: 2958573265, incrementalPrivateMiB: 164.0390625 };
   const profiles = before.profiles.filter(p => p.profileId !== profile.id);
   profiles.push({ profileId: "mkv-to-srt", maxTestedBytes: row.sourceBytes, repeatableEvidence: row, maximumSizeEvidence: row });
+  for (const id of ["mkv-to-aac", "mkv-to-m4a"]) {
+    const result = await aacRelease(id);
+    const name = result.receipts[0][0].slice(9, 34) + id + "-stress.json";
+    const bytes = await readFile("evidence/" + name);
+    assert.deepEqual(JSON.parse(bytes), result);
+    const evidence = { report: name, reportSha256: sha(bytes), runs: result.runs.length,
+      sourceBytes: result.source.bytes, incrementalPrivateMiB: result.incrementalPrivateMiB };
+    const index = profiles.findIndex(p => p.profileId === id);
+    assert.ok(index >= 0);
+    profiles[index] = { profileId: id, maxTestedBytes: result.source.bytes, repeatableEvidence: evidence, maximumSizeEvidence: evidence };
+  }
   for (const id of ["mkv-to-mov", "mkv-to-3gp"]) {
     const name = "2026-12-20T20-36-46-944Z-" + id + "-stress.json";
     const bytes = await readFile("evidence/" + name);

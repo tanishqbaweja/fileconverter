@@ -1809,7 +1809,7 @@ function containerMp3Profile(
 }
 
 const aacExtractionEvidence = {
-  mkv: 146_855_294,
+  mkv: 2_958_573_265,
   mp4: 146_854_557,
   mov: 146_854_612,
   "3gp": 146_854_456,
@@ -1829,6 +1829,7 @@ function containerAacProfile(
     route: "stream-copy",
     browserRequirements: [
       "WebAssembly",
+      ...(input === "mkv" ? ["WebAssembly JSPI", "Web Workers", "BYOB byte streams"] : []),
       "SharedArrayBuffer",
       "cross-origin isolation",
       "File System Access",
@@ -1840,7 +1841,9 @@ function containerAacProfile(
       "Video, subtitles, attachments, data, chapters, and additional or incompatible audio streams are explicitly excluded with warnings.",
       "Compatible general text metadata is written as ID3v2 where raw ADTS AAC can represent it; container timing, stream language, artwork, dispositions, and container-specific fields are not retained.",
     ],
-    fidelityLimitations: [],
+    fidelityLimitations: input === "mkv" ? [
+      "Raw AAC cannot carry MKV startup trim. Extra audio may play at the start. For AAC-only audio tracks, M4A can keep multiple tracks and their declared startup trim.",
+    ] : [],
     maxTestedBytes: evidence,
     automatedTestStatus: evidence === null ? "pending" : "passed",
     public: true,
@@ -4436,6 +4439,9 @@ export const conversionProfiles: readonly ConversionProfile[] = (
       route: "stream-copy",
       browserRequirements: [
         "WebAssembly",
+        "WebAssembly JSPI",
+        "Web Workers",
+        "BYOB byte streams",
         "SharedArrayBuffer",
         "cross-origin isolation",
         "File System Access",
@@ -4443,12 +4449,12 @@ export const conversionProfiles: readonly ConversionProfile[] = (
       cpuClass: "low",
       memoryClass: "bounded-medium",
       metadataLimitations: [
-        "Lossless M4A extraction accepts AAC audio; other source audio codecs require a separately verified re-encoding route.",
+        "M4A copies all AAC audio tracks without re-encoding. An incompatible audio track blocks the whole file.",
         "Video, subtitle, and attachment streams are explicitly excluded from the audio-only destination.",
         "Source chapters are not copied into this initial M4A profile.",
       ],
       fidelityLimitations: [
-        "AAC is copied without re-encoding. Startup trim is preserved when declared in the inspected MKV header. Undetected delay and trailing padding may change playback.",
+        "Startup trim is preserved when declared in the inspected MKV header. Players must honor track edit lists. Undetected delay and trailing padding may change playback.",
       ],
       maxTestedBytes: 2_958_573_265,
       automatedTestStatus: "passed",

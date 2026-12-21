@@ -1,5 +1,51 @@
 # Tested conversion ledger
 
+## MKV audio copy and startup trim
+
+2026-12-21 UTC. [Graph](evidence/2026-12-21-mkv-audio-copy.html) ·
+[CSV](evidence/2026-12-21-mkv-audio-copy.csv) ·
+[offline](evidence/2026-12-21T06-24-24-655Z-mkv-aac-offline.json) ·
+[CPU build comparison](https://github.com/tanishqbaweja/fileconverter/actions/runs/50742704016).
+Replay: `node scripts/report-mkv-audio-copy.mjs --check`. Headless
+Chrome 159.0.8154.110, 50 ms Windows full-tree census, no process
+exclusions, production worker with a headless directory adapter.
+Times exclude validation. No native picker, GPU, or video encode claim.
+
+| Original MKV 2,958,573,265 B | Output B | Three consecutive saves | Clean | Worst incl. recovery |
+|---|---:|---:|---:|---:|
+| [Raw AAC](evidence/2026-12-21T06-17-34-266Z-mkv-to-aac-stress.json) | 248,826,595 | 6.671 / 7.014 / 6.821 s | 4.631 s | 165.496 MiB |
+| [M4A](evidence/2026-12-21T06-05-41-537Z-mkv-to-m4a-stress.json) | 249,428,010 | 6.336 / 6.425 / 5.939 s | 6.500 s | 189.539 MiB |
+
+Raw: [all 289,221 packets counted, payload and complete PCM](evidence/2026-12-21T06-15-04-868Z-mkv-raw-clean.json)
+matched after reversing the ADTS framing and applying the missing
+5,058-sample skip in validation. That skip is **not in raw AAC**.
+289,222 native calls became 952 acknowledged writes. M4A: 5,058-sample
+edit and seek index checked on each save; every byte matched the
+[previous packet and complete PCM proof](evidence/2026-12-20T15-05-59-196Z-m4a-original.json).
+The specialist was slower for full M4A (7.249 vs 6.336 s median), so
+M4A above 128 MiB input uses the general engine. Neither file includes video.
+
+[AAC recovery](evidence/2026-12-21T06-19-27-907Z-mkv-raw-recovery.json)
+and [M4A recovery](evidence/2026-12-21T06-07-38-777Z-mkv-aac-recovery.json):
+cancel after acknowledged output and reject a write, each followed by an
+identical save. No pending writes or unreleased readers. No forbidden
+requests. All test outputs removed and source SHA-256 unchanged.
+
+On the two-tone 820,772 B fixture, general/cache reached 273.180/253.961
+MiB on the second export: **rejected**. The specialist with grouping
+cut AAC time from 868 to 138 ms (548 ms before grouping) and M4A
+from 184 to 50 ms. Small-job samples are sparse, not scale evidence.
+Two independent track payloads, PCM hashes, languages and startup edits
+checked in M4A. The offline outputs matched after stopping the server.
+
+Build d54cd75f: the CPU-only Linux source rebuild produced the same five
+files (809,810 B, tree SHA-256
+`8f2e886c6082c89c5bd5254e30396244bff696c94b5779c291f026002b9d78e9`)
+as the committed package. Release audit: 22 Wasm declarations. Build,
+TypeScript, lint, 403/403 public-evidence audit passed. Portable run:
+3,498 passed, 1 skipped, 1 obsolete source-shape assertion; corrected
+and reran 201 focused tests including that failure, all green.
+
 2026-12-21 UTC **Native MPEG-TS buffering rejected for the full MKV.**
 [Graph](evidence/2026-12-21T05-27-52-815Z-mpeg-ts-native-buffered.html) ·
 [CSV](evidence/2026-12-21T05-27-52-815Z-mpeg-ts-native-buffered.csv) ·

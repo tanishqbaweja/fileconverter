@@ -4,6 +4,21 @@ Updated 2026-12-21 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## MKV audio extraction • 2,958,573,265-byte original
+
+[Measurements and failed controls](evidence/2026-12-21-mkv-audio-copy.html)
+· [test details](TESTED.md#mkv-audio-copy-and-startup-trim)
+· [offline receipt](evidence/2026-12-21T06-24-24-655Z-mkv-aac-offline.json)
+· [CPU rebuild](https://github.com/tanishqbaweja/fileconverter/actions/runs/50742704016).
+Replay with `node scripts/report-mkv-audio-copy.mjs --check`.
+
+Raw AAC and M4A each passed three consecutive saves, a clean session
+and two interruption recoveries in headless Chrome. Raw AAC now shows
+the missing trim and offers M4A for compatible inputs. Keep the
+general engine for large M4A and use bounded grouped writes for
+raw AAC. Do not repeat the failed general/cache two-track variants.
+This is audio extraction only. Full-size MKV video holds remain.
+
 ## MKV → MPEG-TS • faster direct writer, unchanged tested maximum
 
 **Native flush experiment closed.** The [24 MiB private candidate](evidence/2026-12-21T05-27-52-815Z-mpeg-ts-native-buffered.html)

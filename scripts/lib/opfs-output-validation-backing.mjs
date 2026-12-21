@@ -44,6 +44,9 @@ export function bindProtectedMovOutputValidationBacking(page, profileDirectory, 
 export function bindProtectedTransportStream(page, profileDirectory, entryName, expectedBytes) {
   return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 4 * 1024 ** 3, "test.ts");
 }
+export function bindProtectedRawAac(page, profileDirectory, entryName, expectedBytes) {
+  return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 256 * 1048576, "test.aac");
+}
 export function bindProtectedM4aOutputValidationBacking(page, profileDirectory, entryName, expectedBytes) {
   return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 256 * 1048576, "test.m4a");
 }

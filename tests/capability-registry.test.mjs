@@ -454,7 +454,7 @@ test("container MP3 extraction is public after its measured evidence passes", ()
 
 test("container AAC extraction is public only at its measured evidence limit", () => {
   const measuredBytes = {
-    mkv: 146_855_294,
+    mkv: 2_958_573_265,
     mp4: 146_854_557,
     mov: 146_854_612,
     "3gp": 146_854_456,

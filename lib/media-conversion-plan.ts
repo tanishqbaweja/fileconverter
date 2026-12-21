@@ -1,6 +1,7 @@
 import { isAvcWebm } from "./avc-webm.ts";
 import { isVideoFlac } from "./video-flac-qualification.ts";
 import { isMkvIsoCopy, isPrivateHevcMov } from "./mkv-iso-clock-qualification.ts";
+import { MAX_M4A_EDIT_TRACKS, mkvAacTiming } from "./mkv-aac-timing.ts";
 import type { ConversionProfile } from "./capability-registry";
 import { assertMpeg2Options, MPEG2_JOB_PROFILE } from "./mpeg2-stage-policy.ts";
 import type {
@@ -196,6 +197,20 @@ function metadataSummary(inspection: MediaSourceInspection): string {
 function withPresentationNotes(
   profile: ConversionProfile, source: SourceStreamInspection, plan: MediaStreamPlan,
 ): MediaStreamPlan {
+  if ((profile.id === "mkv-to-aac" || profile.id === "mkv-to-m4a") && source.mediaType === "audio") {
+    const notes: string[] = [];
+    if (source.languageTag) notes.push(`Source language: ${source.languageTag}.`);
+    const raw = profile.id === "mkv-to-aac";
+    const delay = plan.action === "copy" && source.codecDelayNs;
+    if (delay) {
+      const ms = (delay / 1e6).toFixed(3);
+      notes.push(raw
+        ? `Raw AAC cannot carry the instruction to skip ${ms} ms. Extra audio may play at the start.`
+        : `Preserve the ${ms} ms AAC startup skip in this track’s M4A edit list. Playback depends on player support.`);
+    }
+    if (!notes.length) return plan;
+    return { ...plan, presentationNotes: notes, ...(raw && delay ? { dropsAudioTrim: true } : {}) };
+  }
   if (isMkvIsoCopy(profile.id) && plan.action === "copy" && source.mediaType === "audio" &&
       normalizedCodec(source.codec) === "AAC" && source.codecDelayNs) {
     const ms = (source.codecDelayNs / 1e6).toFixed(3);
@@ -944,6 +959,8 @@ export function planMediaConversion(
     const reason = mkvMovSourceProblem(inspection, isPrivateHevcMov(profile));
     if (reason) blockingReasons.push(reason);
   }
+  if (profile.id === "mkv-to-m4a" && !blockingReasons.length && mkvAacTiming(inspection) === null)
+    blockingReasons.push("Cannot safely preserve AAC timing. Check the declared sample rates, startup delays and track count.");
   if (profile.id === "h264-to-mp4" && !streams[0]?.avcCopyFrameRate) {
     blockingReasons.push("MP4 needs a progressive H.264 header with usable timing and no picture reordering. Choose a timestamped source instead.");
   }
@@ -1028,6 +1045,33 @@ function coversSource(profile: ConversionProfile, sourceBytes: number) {
   return Number.isSafeInteger(sourceBytes) && sourceBytes > 0 &&
     profile.maxTestedBytes !== null && Number.isSafeInteger(profile.maxTestedBytes) &&
     sourceBytes <= profile.maxTestedBytes;
+}
+
+// Raw AAC is a deliberate option. Never silently change the extension,
+// even if an alternative can retain a declared edit or additional tracks.
+export function m4aCopyAlternative(
+  selected: ConversionProfile,
+  candidates: readonly ConversionProfile[],
+  inspections: readonly MediaSourceInspection[],
+  files: readonly Pick<Blob, "size">[],
+): ConversionProfile | null {
+  if (selected.id !== "mkv-to-aac" || !selected.public || selected.publicationHold ||
+      selected.automatedTestStatus !== "passed" || selected.route !== "stream-copy" ||
+      !inspections.length || inspections.length !== files.length) return null;
+  const m4a = candidates.find(p => p.id === "mkv-to-m4a" && p.input === "mkv" && p.output === "m4a" &&
+    p.route === "stream-copy" && p.engine === "ffmpeg-remux" && p.public &&
+    !p.publicationHold && p.automatedTestStatus === "passed");
+  if (!m4a) return null;
+  let benefit = false;
+  for (const [index, source] of inspections.entries()) {
+    const audio = source.streams?.filter(s => s.mediaType === "audio");
+    if (!coversSource(m4a, files[index].size) || !audio?.length || audio.length > MAX_M4A_EDIT_TRACKS ||
+        audio.some(s => s.codec !== "AAC")) return null;
+    const timing = mkvAacTiming(source);
+    if (!timing) return null;
+    if (audio.length > 1 || timing.length) benefit = true;
+  }
+  return benefit ? m4a : null;
 }
 
 // Offer a destination change only on request. Don't suggest a container

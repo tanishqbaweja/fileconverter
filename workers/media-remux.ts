@@ -23,6 +23,7 @@ import { VIDEO_FLAC_BASE, isVideoFlac } from "../lib/video-flac-qualification";
 import { HEVC_MOV_BASE, ISO_CLOCK_BASE, isMkvIsoCopy, type PrivateIsoClock } from "../lib/mkv-iso-clock-qualification";
 import { MKV_MPEG4_AAC_BASE, MKV_MPEG4_AAC_PROFILE } from "../lib/mkv-mpeg4-aac-qualification";
 import { releaseMkvInputReader } from "./mkv-input-reader-lifecycle";
+import { isMkvAacCopy, MKV_AAC_BASE, needsMkvAacSpecialist } from "../lib/mkv-aac-timing";
 import { createMkvWindowedInput } from "./mkv-windowed-input";
 import { createMkvOutputPipeline } from "./mkv-output-pipeline";
 import type { WebCodecsVp9Core } from "./webcodecs-vp9-core";
@@ -334,6 +335,10 @@ export async function runMediaRemux({
   // MKV extraction reads the whole source even though it only writes audio.
   // Retire each seekable BYOB reader explicitly, including on failed saves.
   const m4aExtraction = profileId === "mkv-to-m4a" && remuxProfile === 2;
+  const mkvAac = isMkvAacCopy(profileId);
+  const smallCore = needsMkvAacSpecialist(profileId, file.size);
+  if (mkvAac && !m4aExtraction && !(profileId === "mkv-to-aac" && remuxProfile === 19))
+    throw new Error("MKV audio copy needs raw AAC or M4A packet copy.");
   const mkvTransport = profileId === "mkv-to-mpeg-ts" && remuxProfile === 24;
   // With an unshared JSPI heap, the synchronous adapter still allocates a
   // FileReaderSync ArrayBuffer for every AVIO slice. Reuse a single BYOB
@@ -342,7 +347,7 @@ export async function runMediaRemux({
   if (privateMkvMpeg4Aac && (profileId !== MKV_MPEG4_AAC_PROFILE || remuxProfile !== 4 || correctedDirectMkv ||
       vpxDecoderCore || webCodecsVp9Core || aiffSpecialistCore || mpeg2SplitCore || singleThreadVideoCore || lowMemoryVideoCore))
     throw new Error("The private MKV MPEG-4 + AAC core cannot substitute for another profile.");
-  const mkvInputLifecycle: ConversionMetrics["mkvInputLifecycle"] = avcByob || isoClock || videoFlac || privateMkvMpeg4Aac || correctedDirectMkv || m4aExtraction || mkvTransport ? {
+  const mkvInputLifecycle: ConversionMetrics["mkvInputLifecycle"] = avcByob || isoClock || videoFlac || privateMkvMpeg4Aac || correctedDirectMkv || mkvAac || mkvTransport ? {
     opened: 0, released: 0, releaseFailures: 0, nativeReadyAt: null, nativeSettledAt: null, inputFinalizedAt: null,
   } : undefined;
   if (mkvInputLifecycle) metrics.mkvInputLifecycle = mkvInputLifecycle;
@@ -359,7 +364,7 @@ export async function runMediaRemux({
     try { await releaseMkvInputReader(reader, reason); mkvInputLifecycle.released++; }
     catch (error) { mkvInputLifecycle.releaseFailures++; throw error; }
   };
-  const persistentAudioInput = avcByob || m4aExtraction || mkvTransport || requiresPersistentVorbisInput(profileId, remuxProfile, file.size) || privateMkvMpeg4Aac || videoFlac || isoClock;
+  const persistentAudioInput = avcByob || mkvAac || mkvTransport || requiresPersistentVorbisInput(profileId, remuxProfile, file.size) || privateMkvMpeg4Aac || videoFlac || isoClock;
   const audioInputTransport = persistentAudioInput ? {
     strategy: "persistent-byob" as const, maximumBufferBytes: MAX_AVIO_CHUNK, readCalls: 0, streamOpens: 0, seekReopens: 0,
     explicitBufferAllocations: 0, explicitAllocatedBufferBytes: 0, maximumReadBytes: 0, inFlight: 0, peakInFlight: 0,
@@ -416,10 +421,10 @@ export async function runMediaRemux({
       mpeg2SplitCore || webCodecsVp9Core || vpxDecoderCore || aiffSpecialistCore || (windowedInput && synchronousInputReader))) {
     throw new Error("Corrected direct MKV cannot fall back to the published muxer or use another destination or codec core.");
   }
-  // A TS muxer emits many short contiguous writes. Keep one direct
+  // TS and raw ADTS muxers emit many short contiguous writes. Keep one direct
   // destination buffer and wait for every flush before accepting more.
   const coalescedOutput =
-    (mkvTransport ||
+    (mkvTransport || (mkvAac && remuxProfile === 19) ||
       remuxProfile === 2 ||
       remuxProfile === 3 ||
       remuxProfile === 6 ||
@@ -439,7 +444,7 @@ export async function runMediaRemux({
       : null;
   let coalescedOutputOffset = 0;
   let coalescedOutputLength = 0;
-  const transportWrites = mkvTransport && coalescedOutput
+  const transportWrites = (mkvTransport || (mkvAac && remuxProfile === 19)) && coalescedOutput
     ? { capacityBytes: coalescedOutput.byteLength, nativeWrites: 0, destinationWrites: 0, acknowledgedBytes: 0 }
     : undefined;
   if (transportWrites) metrics.transportWrites = transportWrites;
@@ -762,7 +767,7 @@ export async function runMediaRemux({
       if (progress.mpeg2EncoderSettings) metrics.mpeg2EncoderSettings = { ...progress.mpeg2EncoderSettings };
       // Only the AVIO view tells us whether this private Wasm backing is
       // shared. The progress callback supplies a byte count, not its type.
-      const sharedHeap = !webCodecsVp9Core && (!(avcWebmInput || isoClock || videoFlac || correctedDirectMkv || privateMkvMpeg4Aac) || nativeInputBackingIsShared === true);
+      const sharedHeap = !webCodecsVp9Core && (!(avcWebmInput || isoClock || videoFlac || correctedDirectMkv || privateMkvMpeg4Aac || mkvAac) || nativeInputBackingIsShared === true);
       metrics.sharedArrayBufferBytes =
         (sharedHeap ? progress.wasmMemoryBytes : 0) + writerSharedBytes + cancellationSharedBytes;
       metrics.peakWasmMemoryBytes = Math.max(
@@ -790,6 +795,7 @@ export async function runMediaRemux({
   const avcClock = avcWebm ? await (await import("../lib/elementary-video-inspection")).avcEncoderClock(file) : null;
   assertActive();
   const moduleUrl =
+    smallCore ? MKV_AAC_BASE + ".mjs" :
     avcWebm ? avcWebm + ".mjs" :
     hevcMov ? HEVC_MOV_BASE + ".mjs" :
     isoClock ? ISO_CLOCK_BASE + ".mjs" :
@@ -815,6 +821,7 @@ export async function runMediaRemux({
         ? VP9_MODULE_URL
         : REMUX_MODULE_URL;
   const wasmUrl =
+    smallCore ? MKV_AAC_BASE + ".wasm" :
     avcWebm ? avcWebm + ".wasm" :
     hevcMov ? HEVC_MOV_BASE + ".wasm" :
     isoClock ? ISO_CLOCK_BASE + ".wasm" :
