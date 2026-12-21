@@ -4,6 +4,20 @@ Updated 2026-12-21 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## H.264 MKV → MP4 · three 5.42 GB saves; size increase on hold
+
+[Graph and runs](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-scale.html) · [cleanup receipt](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-cleanup.json)
+· [targeted CI](evidence/2026-12-21-avc-slot-ci.json). Private exact-size test
+using the shipped engine and 256 KiB slot. Three identical 5,420,812,642 B
+MP4s in one headless Windows Chrome. Worst active +168.844 MiB; Chrome
+model service started between saves, session peak +359.996 MiB. The
+original run failed its post-close census length check. Replayed all
+11,329 readings, verified process exit, removed scratch. Preserve the
+failure. Replay with `node --test tests/mkv-avc-slot-scale.test.mjs`.
+407 focused passes. Next large check: independent clean browser,
+late cancel/write rejection and recovery, including automatic cleanup.
+Public cap unchanged. This does not cover the high-rate fixture or HEVC.
+
 ## H.264 MKV → MP4 · reusable output buffer enabled
 
 [Four matched pairs](evidence/2026-12-21T11-27-01-533Z-mkv-avc-mp4-write-pair.html) ·

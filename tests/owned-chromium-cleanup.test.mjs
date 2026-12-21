@@ -132,6 +132,16 @@ test("birth-aware reconciliation proves reuse only when the current birth is lat
   assert.equal(reconcileChromiumBirths({ ...multiple, current: [unrelated] }).allObservedBirthsAbsent, false);
 });
 
+test("long conversions reconcile the final birth without trimming the census or allowing unbounded input", () => {
+  const child = { pid: 43, parentPid: 42, createdAt: "2026-11-07T00:00:00.0001249Z" };
+  const samples = Array(30000).fill({ processes: [identity] });
+  samples[29999] = { processes: [child] };
+  const args = { identity, observedPids: [42,43], samples, current: [child] };
+  assert.equal(reconcileChromiumBirths(args).allObservedBirthsAbsent, false);
+  assert.equal(reconcileChromiumBirths({ ...args, current: [] }).allObservedBirthsAbsent, true);
+  assert.throws(() => reconcileChromiumBirths({ ...args, samples: [...samples, {}] }));
+});
+
 test("birth-aware reconciliation fails closed on missing or contradictory ownership evidence", () => {
   const args = { identity, observedPids: [42, 43], samples: [{ processes: [{ ...identity, pid: 43 }] }], current: [] };
   assert.throws(() => reconcileChromiumBirths({ ...args, samples: [{}] }), /Missing sampled birth/);

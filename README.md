@@ -668,6 +668,14 @@ and [two independent builds](evidence/2026-12-21-mkv-avc-mp4-build.json).
 To rebuild with the pinned Emscripten toolchain use
 `npm run build:mkv-avc-mp4` on Linux. This requires no Docker.
 
+A [private large-file test](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-scale.html) used the same
+engine on a 5.42 GB synthetic H.264/AAC MKV. Three browser remuxes
+produced identical MP4 files in 102–142 seconds of engine time.
+Memory peaked at +168.844 MiB during conversion and +359.996 MiB
+between saves. The test failed its automatic cleanup check; the
+[later cleanup](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-cleanup.json) was verified separately.
+This is not a higher supported size or a re-encoding benchmark.
+
 **H.264 MKV → MOV and 3GP.** These two routes load the separate
 `mkv-iso` engine lazily. They need WebAssembly JSPI, SIMD and BYOB
 streams. A single worker reads up to 256 KiB at a time and awaits each

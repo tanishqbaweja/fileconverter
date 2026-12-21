@@ -93,11 +93,12 @@ const hevcSeries = /^--hevc-mov-(repeats|recovery)$/.exec(process.argv[2] ?? "")
 const hevcMov = !!hevcSeries || process.argv[2] === "--hevc-mov";
 const journaled = longVideo || originalFlac || (hevcMov && !hevcSeries);
 const videoFlac = originalFlac || flacRecovery || mp4FlacOnly || process.argv[2] === "--video-flac";
-const avcProbe = /^--avc-mp4-probe-(control|candidate|5gb|picker)$/.exec(process.argv[2] ?? "")?.[1];
+const avcProbe = /^--avc-mp4-probe-(control|candidate|5gb|picker|slot5gb)$/.exec(process.argv[2] ?? "")?.[1];
 const avcPicker = avcProbe === "picker";
 const avcWritePair = process.argv[2] === "--avc-mp4-write-ab";
-const avcScale = avcProbe === "5gb";
-const probeBuild = avcProbe === "candidate" || avcScale;
+const slotScale = avcProbe === "slot5gb";
+const avcScale = slotScale || avcProbe === "5gb";
+const probeBuild = avcProbe === "candidate" || avcProbe === "5gb";
 const avcMp4 = avcWritePair || !!avcProbe || /^--avc-mp4-(?:quality|stress|recovery=\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z:[a-f0-9]{64})$/.test(process.argv[2] ?? "");
 const isoVariable = process.argv[2] === "--iso-clock-vfr" || process.argv[2] === "--avc-mp4-quality";
 const isoOffline = process.argv[2] === "--iso-clock-offline";
@@ -109,7 +110,7 @@ const avc = avcHigh ? "quality" : /^--software-avc-(quality|realtime)(?:-4m)?$/.
 const pickerDual = process.argv[2] === "--mp4-picker-dual";
 const pickerPrivacy = pickerDual || process.argv[2] === "--mp4-picker-privacy";
 const mkvPicker = pickerPrivacy || process.argv[2] === "--mp4-picker";
-const privateSite = probeBuild || mkvPicker || mpeg4 || videoFlac || hevcMov || avc;
+const privateSite = slotScale || probeBuild || mkvPicker || mpeg4 || videoFlac || hevcMov || avc;
 const isoAac = isoClock || process.argv[2] === "--iso-aac";
 const webmScale = /^--webm-scale-(control|5gb)$/.exec(process.argv[2] ?? "")?.[1];
 if (webmScale && (conversionProfiles.find(p => p.id === "mkv-to-webm-av1" && isPublishedProfile(p))?.maxTestedBytes ?? 0)
@@ -130,7 +131,7 @@ const report = { schemaVersion: 1, startedAt: new Date().toISOString(), scope: "
   headless: true, windowsHide: true, conversions: 0, publicEngineReplacement: false, wholeGoalComplete: false, failures: [], requests: 0, forbiddenRequests: [], sourcePins: {} };
 let runtime, server, child, browser, identity, monitor;
 const samples = [];
-let draining, journal, roleSession, roleWitness;
+let draining, journal, roleSession, roleWitness, slotMonitor;
 let uiDrainTimer, uiDrainError;
 async function drain() {
   if (!monitor) return;
@@ -290,7 +291,18 @@ try {
       "lib/m4a-aac-edits.ts", "lib/media-source-inspection.ts", "workers/random-access-destination.ts",
       "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
-    report.inputs = avcProbe ? await prepareScaleAac(runtime, !avcScale) :
+    if (slotScale) {
+      const { checkedSeries,slotRefs } = await import("./report-mkv-avc-mp4.mjs");
+      const proof = await checkedSeries(slotRefs,true,true);
+      assert.ok(proof.passed && proof.source.bytes === 163327853);
+      report.releaseProof = slotRefs;
+      const qualified = JSON.parse(await readFile(path.join(root,slotRefs[0][0])));
+      for (const [file,digest] of Object.entries(qualified.sourcePins))
+        if (/^(app|lib|workers|public)\//.test(file)) assert.equal(sha(await readFile(path.join(root,file))),digest,file);
+      for (const file of ["scripts/lib/mkv-worker-lifetimes.mjs","scripts/lib/cdp-realm-memory.mjs"])
+        report.sourcePins[file] = sha(await readFile(path.join(root,file)));
+    }
+    report.inputs = avcProbe ? await prepareScaleAac(runtime, !avcScale, slotScale) :
       await prepareIsoAac(root, runtime, isoVariable, !!isoStress, isoOffline, avcMp4);
     if (isoVariable) {
       for (const file of ["mkv-gap-aware-video-fidelity", "mkv-complex-presentation-timeline", "mkv-complex-fidelity",
@@ -356,6 +368,7 @@ try {
         "Private H.264 MKV + AAC to MP4, 5.39 GB synthetic input. Exact-size admission and candidate probe. Not HEVC or public qualification." :
         "H.264 high-rate startup regression. Two synthetic GOPs only, not scale or release proof: " + avcProbe;
       if (avcPicker) report.scope = "Public high-rate timing warning, explicit choice, actual rejection and recovery of normal selection. No successful conversion or scale claim.";
+      if (slotScale) report.scope = "Shipped 2 MiB probe, 256 KiB slot, synthetic 5.42 GB H.264 + AAC. Private exact-size admission. No HEVC, high-rate or release approval.";
       if (avcWritePair) {
         report.scope = "H.264 MP4 alternating one-slot vs current async copy. Same page build, input, browser session, one outstanding 256 KiB write. Not scale or release evidence.";
         report.writePair = { order: ["current","slot","slot","current","current","slot","slot","current"],
@@ -493,7 +506,7 @@ try {
   }
   assert.ok(debugPort); browser = await chromium.connectOverCDP(`http://127.0.0.1:${debugPort}`);
   const context = browser.contexts()[0], page = context.pages()[0], assets = new Set();
-  const client = censusTrial || aacTrial || mkvPicker || probeBuild ? path.join(runtime.directory, "site/client") : path.join(root, "dist/client");
+  const client = censusTrial || aacTrial || mkvPicker || probeBuild || slotScale ? path.join(runtime.directory, "site/client") : path.join(root, "dist/client");
   for (const dir of ["assets", "engines"]) for (const name of await readdir(path.join(client, dir), { recursive: true }))
     if (!name.includes("..")) assets.add(`/${dir}/${name.replaceAll("\\", "/")}`);
   for (const name of await readdir(client)) assets.add("/" + name);
@@ -577,6 +590,14 @@ try {
       } catch { report.burstRoleWitnessUnavailable = true; }
     }
     await context.addInitScript(`window.__WITHIN_AUDIO_VALIDATION_CHUNK__=(${encodeBoundedValidationChunk.toString()});`);
+    if (slotScale) {
+      const { observeMkvWorkerLifetimes } = await import("./lib/mkv-worker-lifetimes.mjs");
+      const debug = (await readFile(path.join(profile,"DevToolsActivePort"),"utf8")).trim().split(/\r?\n/)[1];
+      assert.match(debug,/^\/devtools\/browser\/[a-f0-9-]+$/);
+      slotMonitor = await observeMkvWorkerLifetimes({ browser,page,origin:server.baseURL,
+        socketUrl:"ws://127.0.0.1:" + debugPort + debug });
+      report.slotWorkers = slotMonitor.record;
+    }
     const offline = aacOffline || isoOffline || avcWebm === "offline" ? await prepareOfflineClock({ page, server, assets, report }) : null;
     if (!mkvPicker) await page.goto(server.baseURL + (avcPicker || aacChoice || chapters || mediaBatch || subrip === "picker" ? "/" :
       avcWebm ? avcWebmQuery : hevcMov ? hevcMovQuery : isoClock ? isoQuery : mpeg4 ? specialistQuery : "/?test=1&directory=1"));
@@ -653,7 +674,7 @@ try {
           if (!draining && !uiDrainError) drain().catch(error => { uiDrainError = error; });
         }, 500);
         try {
-          await checkIsoAac({ runtime, page, profile, report, samples, drain, baseURL: server.baseURL, offline });
+          await checkIsoAac({ runtime, page, profile, report, samples, drain, baseURL: server.baseURL, offline, slotMonitor });
           if (offline) await offline.verify();
         } finally { await offline?.close(); }
         if (isoClock) for (const asset of report.served) assert.ok(report.engineRequests.includes("/" + asset.relative));
@@ -868,6 +889,8 @@ try {
 } catch (error) { report.failures.push(String(error.stack ?? error)); process.exitCode = 1; }
 finally {
   clearInterval(uiDrainTimer);
+  try { await slotMonitor?.close(); }
+  catch (error) { report.failures.push("Worker observer cleanup: " + error); process.exitCode = 1; }
   // A lost observation invalidates the evidence, never the obligation
   // to close the owned browser and reconcile its observed process births.
   try { await drain(); }

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFile, open, readFile } from "node:fs/promises";
+import { copyFile, open, readFile, statfs } from "node:fs/promises";
 import { createReadStream } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -93,8 +93,8 @@ async function stressSource(runtime) {
   return [{ name, recipe, fixture: "synthetic-720p-stereo", sha256: await hashFile(file), facts, stress: true }];
 }
 
-export async function prepareScaleAac(runtime, startupOnly = false) {
-  const input = await generateAvcScale(runtime, startupOnly);
+export async function prepareScaleAac(runtime, startupOnly = false, slot = false) {
+  const input = await generateAvcScale(runtime, startupOnly, slot);
   const facts = await inspect(runtime, path.join(runtime.directory, input.name), true);
   assert.deepEqual(facts.codecs, ["h264", "aac"]);
   const [v, a] = facts.streams;
@@ -282,9 +282,23 @@ async function verifiedStress(report) {
   return prior.jobs;
 }
 
-export async function checkIsoAac({ runtime, page, profile, report, samples, drain, baseURL, offline }) {
+export async function checkIsoAac({ runtime, page, profile, report, samples, drain, baseURL, offline, slotMonitor }) {
   const reference = report.isoRecovery ? await verifiedStress(report) : null;
   report.loaded = await settleTree(drain, samples);
+  const capture = async phase => {
+    if (!slotMonitor) return;
+    const shot = await slotMonitor.capture(phase);
+    shot.storage = await page.evaluate(async () => {
+      const {usage,quota} = await navigator.storage.estimate();
+      return { usage:usage ?? null, quota:quota ?? null };
+    });
+    await drain();
+  };
+  if (slotMonitor) {
+    assert.equal(report.inputs.length,1);
+    assert.ok(report.inputs[0].slotControl && report.staged.directReleaseAssets && report.staged.privateOnly);
+    await capture("loaded");
+  }
   report.jobs = [];
   const rounds = report.isoRounds ?? 1;
   assert.ok(rounds === 1 || rounds === 3);
@@ -293,6 +307,13 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
   const extensions = report.avcMp4 ? ["mp4"] : ["mov", "3gp"];
   for (const [index, action] of sequence.entries()) for (const input of report.inputs) for (const extension of extensions) {
     const round = index + 1;
+    if (slotMonitor) {
+      const disk = await statfs(runtime.directory);
+      assert.ok(disk.bavail * disk.bsize >= 12 * 1024 ** 3);
+      const origin = await page.evaluate(() => performance.timeOrigin);
+      report.tabOrigin ??= origin;
+      assert.equal(origin, report.tabOrigin);
+    }
     if (action === "offline" && extension === "mov") await offline.disconnect();
     if (reference && index >= 3 && extension === extensions[0])
       await page.goto(baseURL + isoQuery + (action === "reject" ? "&fault=write" : ""));
@@ -342,6 +363,10 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
         job.state = state.jobState;
         job.error = state.error;
         if (["complete", "error", "cancelled"].includes(job.state)) job.end = Date.now();
+        if (slotMonitor && !job.end && !job.writing && job.metrics?.outputBytes > 1048576) {
+          job.writing = job.metrics.outputBytes;
+          await capture(round+"-writing");
+        }
         await drain();
         assert.deepEqual(report.forbiddenRequests, []);
         if (input.scaled) {
@@ -359,6 +384,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
         assert.ok(Date.now() - job.start < (input.scaled ? 420000 : 60000));
       } while (!job.end);
       job.warnings = state.warnings;
+      if (slotMonitor) await capture(round+"-terminal");
       if (action === "offline") await offline.checkPhase(extension + " terminal");
       if (action === "cancel" || action === "reject") {
         assert.equal(job.state, action === "cancel" ? "cancelled" : "error", job.error ?? "Missing interruption");
@@ -430,6 +456,11 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
       }
     } finally {
       job.cleanup = await cancelBrowserConversionBeforeCleanup(page);
+      if (slotMonitor && !job.end) {
+        job.stopComplete = Date.now();
+        job.terminalMetrics = await page.evaluate(() => window.__WITHIN_TEST__.getState().metrics);
+        await capture(round+"-terminal");
+      }
       job.outputRemoved = await page.evaluate(async name => {
         const dir = await navigator.storage.getDirectory();
         for await (const [entry, handle] of dir.entries()) {
@@ -440,6 +471,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
       }, name);
       assert.ok(job.outputRemoved);
       job.after = await settleTree(drain, samples);
+      if (slotMonitor) await capture(round+"-cleanup");
       if (job.end) job.memory = summarizeProtectedWindow(samples, { start: job.start, end: job.end }, report.blank.privateBytes);
       job.cleanupAboveIdleMiB = (job.after.privateBytes - report.loaded.privateBytes) / 1048576;
       assert.ok(job.cleanupAboveIdleMiB <= 96);

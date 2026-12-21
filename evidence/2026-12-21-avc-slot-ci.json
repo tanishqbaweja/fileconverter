@@ -1,0 +1,62 @@
+{
+  "head": "d32042a8557b6b2c2011830868e47da471590f5e",
+  "engine": "mkv-avc-mp4",
+  "engineTree": "0d66c382a617ac873b2dec4e0c4020e74835a7a4",
+  "scope": "Two focused GitHub Actions dispatches. Not a full release gate or a Windows memory test.",
+  "sessions": [
+    {
+      "workflow": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50795231740",
+      "name": "Browser conversions (media-planner-ordering)",
+      "url": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50795231740/job/156755288494",
+      "startedAt": "2026-12-21T11:56:37Z",
+      "completedAt": "2026-12-21T11:58:13Z",
+      "conclusion": "success",
+      "steps": [
+        "Run actions/checkout@v4",
+        "Prepare repository-owned CI runtime",
+        "Run actions/setup-node@v4",
+        "Run npm ci",
+        "Run npx playwright install --with-deps chromium",
+        "Run browser conversions and independent validators",
+        "Retain compact browser results",
+        "Remove owned CI runtime"
+      ],
+      "suite": "tests/browser/media-planner-ordering.spec.ts",
+      "summary": "4 passed (8.9s)"
+    },
+    {
+      "workflow": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50795232579",
+      "name": "Reproduce non-Docker mkv-avc-mp4",
+      "url": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50795232579/job/156755498564",
+      "startedAt": "2026-12-21T11:57:00Z",
+      "completedAt": "2026-12-21T11:59:11Z",
+      "conclusion": "success",
+      "steps": [
+        "Run actions/checkout@v4",
+        "Run actions/setup-node@v4",
+        "Install native FFmpeg build prerequisites",
+        "Install pinned Emscripten SDK without Docker",
+        "Rebuild pinned engine",
+        "Compare fresh native output and published tree to committed blobs",
+        "Confirm published tracked artifacts were not changed",
+        "Remove repository-local engine build data"
+      ],
+      "verifier": {
+        "engine": "mkv-avc-mp4",
+        "expectedCommit": "d32042a8557b6b2c2011830868e47da471590f5e",
+        "reproductionKind": "native-source",
+        "publishedDirectory": "public/engines/mkv-avc-mp4",
+        "rebuiltDirectory": "work/mkv-avc-mp4-nondocker-output",
+        "files": 5,
+        "wasmFiles": 1,
+        "bytes": 1942290,
+        "treeSha256": "203bc305422eab1babef25679b542beffff7034ccd024a3ee2f512f5135ea2ae",
+        "publishedTreeMatchesCommit": true,
+        "rebuiltTreeMatchesCommit": true,
+        "sourceCompilationProvenByComparator": false,
+        "dockerUsed": false,
+        "mode": "rebuilt"
+      }
+    }
+  ]
+}

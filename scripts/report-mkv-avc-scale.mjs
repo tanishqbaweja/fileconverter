@@ -4,9 +4,10 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
-import { trialPolicy } from "./lib/mkv-avc-scale.mjs";
+import { trialPolicy, slotSeed, checkSlotStart } from "./lib/mkv-avc-scale.mjs";
 import { readArchivedGitSource } from "../tests/helpers/archived-git-source.mjs";
 import { summarizeProtectedWindow } from "./lib/mkv-protected-repeat-contract.mjs";
+import { reconcileChromiumBirths } from "./lib/reconcile-chromium-births.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = name => readFile(new URL(name, root));
@@ -53,6 +54,118 @@ export function serviceTrace(r, samples, job, activePeak) {
     postStopOutsideActiveWindow: true, processesExcluded: false };
 }
 
+// Observe the complete idle-to-cleanup trace, not just the periods when
+// media is being written. Keep out-of-window events clearly labelled.
+export function slotTrace(r,samples) {
+  const workers = r.slotWorkers;
+  assert.ok(workers?.stopped && !workers.overflow && !workers.forcedGc);
+  assert.ok(Number.isFinite(r.tabOrigin));
+  assert.ok(samples.every((p,i) => p.sequence === i + 1));
+  const active = t => r.jobs.find(j => j.start <= t && t <= (j.end ?? j.stoppedAt));
+  const intervals = new Map();
+  let peak, missing = 0;
+  const start = Date.parse(r.browserBirth.createdAt);
+  for (const sample of samples) {
+    const t = Date.parse(sample.timestamp);
+    const key = Math.floor((t - start) / 1000);
+    let second = intervals.get(key);
+    if (!second) {
+      second = {second:key, peakMiB:null, activeMiB:null, samples:0, unavailable:0};
+      intervals.set(key,second);
+    }
+    if (sample.privateBytes === null || !sample.processes) {
+      missing++;
+      second.unavailable++;
+      continue;
+    }
+    assert.equal(sample.processes.reduce((n,p) => n+p.privateBytes,0),sample.privateBytes);
+    const increment = (sample.privateBytes-r.blank.privateBytes)/MiB;
+    second.samples++;
+    if (second.peakMiB === null || second.peakMiB < increment) second.peakMiB = increment;
+    if (active(t) && (second.activeMiB === null || second.activeMiB < increment)) second.activeMiB = increment;
+    if (!peak || increment > peak.incrementMiB) {
+      peak = { sequence:sample.sequence, timestamp:sample.timestamp, incrementMiB:increment,
+        activeRound:active(t)?.round ?? null, rssMiB:sample.rssBytes === null ? null : sample.rssBytes/MiB };
+    }
+  }
+  assert.ok(peak && intervals.size <= 30000);
+  const bursts = [];
+  for (const row of r.burstRoleWitness?.rows ?? []) {
+    if (row.status !== "finished") continue;
+    for(const c of row.candidates) {
+      if (c.role !== "on_device_model.mojom.OnDeviceModelService") continue;
+      const same = s => s.processes?.find(p => ["pid","parentPid","creationFileTime","createdAt"].every(k => p[k]===c.identity[k]));
+      const before = samples[row.before.sequence-1], after = samples[row.after.sequence-1];
+      assert.ok(same(before) && same(after) && c.role === c.cdpType);
+      assert.ok(Date.parse(before.timestamp)<=row.requestedAt && row.requestedAt<=row.repliedAt && row.repliedAt<Date.parse(after.timestamp));
+      const hits = samples.filter(s => s.privateBytes !== null && same(s));
+      const largest = hits.reduce((a,b) => same(a).privateBytes >= same(b).privateBytes ? a : b);
+      bursts.push({role:c.role, pid:c.identity.pid, creationFileTime:c.identity.creationFileTime,
+        firstMs:Date.parse(c.identity.createdAt)-start, peakSequence:largest.sequence,
+        peakMiB:same(largest).privateBytes/MiB, atWholeSessionPeakMiB:same(samples[peak.sequence-1]) ? same(samples[peak.sequence-1]).privateBytes/MiB : null,
+        activeSamples:hits.filter(s=>active(Date.parse(s.timestamp))).length});
+    }
+  }
+  return { sampleCount:samples.length, missing, peak, bursts, timeline:[...intervals.values()] };
+}
+
+async function compareSlotScale(r,rows) {
+  const { checkedSeries,slotRefs } = await import("./report-mkv-avc-mp4.mjs");
+  assert.deepEqual(r.releaseProof,slotRefs);
+  const release = await checkedSeries(slotRefs,true,true);
+  const atLimit = JSON.parse(await read(slotRefs[0][0]));
+  assert.deepEqual(atLimit.staged.build,r.staged.build);
+  assert.deepEqual(atLimit.browser,r.browser);
+  for (const [name,hash] of Object.entries(atLimit.sourcePins)) {
+    if (/^(app|lib|workers|public)\//.test(name)) assert.equal(r.sourcePins[name],hash,name);
+  }
+  const point = (bytes,saves) => {
+    assert.ok(saves.length > 0);
+    const seconds = saves.map(s=>s.elapsedMs/1000).sort((a,b)=>a-b);
+    const median = (seconds[Math.floor((seconds.length-1)/2)] + seconds[Math.floor(seconds.length/2)])/2;
+    const output = saves[0].outputBytes;
+    assert.ok(saves.every(s=>s.outputBytes===output && s.peakQueuedBytes<=262144));
+    return { inputBytes:bytes, outputBytes:output, saves:saves.length,
+      worstActiveMiB:Math.max(...saves.map(s=>s.incrementalPrivateMiB)),
+      medianSeconds:median, throughputMiBps:bytes/MiB/median };
+  };
+  const points = [point(release.source.bytes,release.runs)];
+  const completed = rows.filter(row=>row.verified && !row.missing);
+  if (completed.length) points.push(point(Number(r.inputs[0].facts.format.size),
+    completed.map(s=>({...s,incrementalPrivateMiB:s.peakMiB,peakQueuedBytes:s.peakQueued}))));
+  return points;
+}
+
+function scaleChart(trace,points) {
+  const { timeline, peak, bursts } = trace;
+  const bottom = Math.min(0, ...timeline.flatMap(row=>row.peakMiB === null ? [] : [row.peakMiB]));
+  const top = Math.max(300, Math.ceil(peak.incrementMiB/50)*50);
+  const y = n => Math.round((top-n)*190/(top-bottom))+10;
+  const width = Math.max(1,timeline.at(-1).second-timeline[0].second+1);
+  const plot = (key,color) => timeline.filter(s => s[key] !== null).map(s => {
+    const x = 800*(s.second-timeline[0].second)/width;
+    return `<path stroke="${color}" stroke-width="${Math.max(1,800/width)}" d="M${x.toFixed(1)} ${y(bottom)} V${y(s[key])}"/>`;
+  }).join("");
+  return `<h2>Completed saves with the same writer</h2>
+<p>Same engine and worker sources. Different synthetic 720p inputs; not a controlled speed comparison.
+Only independently verified outputs with complete memory samples are plotted here. Failed attempts remain in the table above.</p>
+<section><table><thead><tr><th>Input B</th><th>Output B</th><th>Saves</th><th>Median engine s</th>
+<th>Input MiB/s</th><th>Peak MiB</th><th>0–250 MiB</th></tr></thead><tbody>
+${points.map(p=>`<tr><td>${p.inputBytes}</td><td>${p.outputBytes}</td><td>${p.saves}</td>
+<td>${p.medianSeconds.toFixed(3)}</td><td>${p.throughputMiBps.toFixed(2)}</td><td>${p.worstActiveMiB.toFixed(3)}</td>
+<td><meter max="250" value="${p.worstActiveMiB}"></meter></td></tr>`).join("")}</tbody></table></section>
+<h2>Complete Chrome session</h2>
+<p>One-second peaks above blank Chrome. Teal: active saves. Grey: whole session including startup, independent validation and cleanup.
++250 MiB limit in red. Range: ${bottom.toFixed(1)} to ${top} MiB over ${width} seconds.
+Unavailable samples: ${trace.missing} of ${trace.sampleCount}, never imputed.</p>
+<svg viewBox="0 0 800 210" role="img" aria-label="Private memory during saves and the complete session">
+${plot("peakMiB","#bbc9d2")}${plot("activeMiB","#017b72")}
+<path stroke="#a02429" stroke-width="2" d="M0 ${y(250)} h800"/></svg>
+<p>Session peak +${peak.incrementMiB.toFixed(3)} MiB, ${peak.activeRound ? "during save "+peak.activeRound : "outside active saves"}.
+${bursts.map(b => "Chrome model service at "+(b.firstMs/1000).toFixed(3)+" s: peak "+b.peakMiB.toFixed(3)+" MiB; "+b.activeSamples+" active readings.").join(" ")}
+No process is excluded. A session peak outside an active save cannot clear prior failures.</p>`;
+}
+
 function checkCompleted(r, job) {
   const input = r.inputs[0], m = job.metrics, v = job.validation;
   const control = r.jobs[0];
@@ -72,6 +185,14 @@ function checkCompleted(r, job) {
   for (const key of ["maxReadChunkBytes","maxWriteChunkBytes","peakQueuedBytes"]) assert.ok(m[key] > 0 && m[key] <= 262144);
   const lifecycle = m.mkvInputLifecycle;
   assert.ok(lifecycle.opened && lifecycle.opened === lifecycle.released && !lifecycle.releaseFailures);
+  if (r.probeTrial === "slot5gb") {
+    const transfer = m.mkvOutputTransfer;
+    assert.deepEqual(transfer.avcSlot, {capacityBytes:262144, allocations:1, released:true});
+    assert.ok(!transfer.slotWorker && !transfer.borrowedBytes && transfer.pipeline.readsDuringWrite > 0);
+    assert.equal(transfer.pipeline.submitted,transfer.pipeline.completed);
+    assert.equal(transfer.pipeline.completedBytes,m.outputBytes);
+    assert.equal(transfer.copiedBytes,m.outputBytes);
+  }
   if (job !== control) {
     assert.ok(v.identicalToDecodedControl && v.timelineAndIndexVerified);
     return;
@@ -92,6 +213,34 @@ function checkCompleted(r, job) {
   for (const t of v.index.tracks) assert.ok(t.above4GiB > 0 && t.last >= 2 ** 32 && t.last < m.outputBytes);
 }
 
+// Preserve the failed terminal status. Only this immutable archive had the
+// old cleanup ceiling. Check both the original and later OS inventories.
+async function replayCleanup(r, samples, file, pin) {
+  assert.equal(pin, "74ae1ecc4eec216ce0de662131c7649b0f41733636309fc1e420d5b707044d86");
+  const receipt = await read(file.replace(".json","-cleanup.json"));
+  assert.equal(sha(receipt), "2f5125f00516e73b23a996e9d72ce018318476d765cdd4dd5ac8d655f7d5754d");
+  const p = JSON.parse(receipt);
+  assert.deepEqual([p.file,p.pin,p.archive,p.samples,p.pinsChecked],
+    [file,pin,r.archive.sha256,samples.length,Object.keys(r.sourcePins).length]);
+  assert.ok(r.failures.length === 2 && r.failures[0].includes("samples.length <= 10000") &&
+    r.failures[1].includes("Keep active profile for safe diagnosis"));
+  assert.equal(samples.length, r.observer.sequence);
+  const identity = r.browserBirth;
+  assert.deepEqual(r.browserCleanup.identity, identity);
+  const observedPids = [...new Set([identity.pid,...samples.flatMap(s=>s.processes.map(t=>t.pid))])];
+  assert.deepEqual(observedPids,r.browserCleanup.observedPids);
+  const prior = r.browserCleanup.observations.at(-1);
+  assert.equal(prior.unavailable,null);
+  for (const [current,proof] of [[prior.current,p.original],[p.current,p.verified]]) {
+    assert.deepEqual(reconcileChromiumBirths({identity,observedPids,samples,current}),proof);
+    assert.ok(proof.allObservedBirthsAbsent && proof.noProcessesKilled);
+  }
+  assert.ok(p.serverBirthAbsent && p.ownedRuntimeRemoved && Date.parse(p.removedAt) >= Date.parse(p.acquiredAt)
+    && Date.parse(p.acquiredAt) > Date.parse(r.finishedAt));
+  assert.equal(p.fixtureBytes,Number(r.inputs[0].facts.format.size));
+  return { file:file.replace(".json","-cleanup.json"), removedAt:p.removedAt, observedPids:observedPids.length };
+}
+
 export async function scaleProof(file, pin) {
   assert.match(file, /^evidence\/\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z-mkv-avc-mp4\.json$/);
   const raw = await read(file);
@@ -102,20 +251,42 @@ export async function scaleProof(file, pin) {
   assert.equal(sha(packed), r.archive.sha256);
   const samples = JSON.parse(gunzipSync(packed, { maxOutputLength: 128 * MiB }));
   assert.ok(samples.length && samples.length <= 30000);
-  assert.equal(samples.length, r.memoryDiagnostic.samples);
+  const recovered = r.memoryDiagnostic ? null : await replayCleanup(r,samples,file,pin);
+  if (!recovered) {
+    assert.equal(samples.length, r.memoryDiagnostic.samples);
+    assert.ok(r.birthCleanup.allObservedBirthsAbsent && r.ownedRuntimeRemoved);
+  }
   assert.ok(r.host.safeToStart && r.preLaunch.safeToStart && r.availableBytes >= 24 * 1024 ** 3);
   assert.ok(r.blank.stable && r.loaded.stable && r.headless && r.windowsHide);
-  assert.ok(r.birthCleanup.allObservedBirthsAbsent && r.ownedRuntimeRemoved);
   assert.deepEqual(r.forbiddenRequests, []);
   assert.deepEqual(r.pageErrors, []);
   assert.ok(r.avcMp4 && r.staged.privateOnly && !r.staged.publicLimitChanged);
   const input = r.inputs[0], bytes = Number(input.facts.format.size);
   assert.ok(input.scaled && input.stress && bytes === r.staged.trialBytes);
-  // Replay the exact byte-limit policy used in both December 21 trials.
+  // Replay the exact byte-limit policy used in each of the separate trials.
   const policyPath = "lib/mkv-iso-clock-qualification.ts";
-  const policy = readArchivedGitSource("d1a71bf5a73338f599debff4b5443a0ad686358f", policyPath,
+  const slot = r.probeTrial === "slot5gb";
+  const revision = slot ? "d32042a8557b6b2c2011830868e47da471590f5e" : "d1a71bf5a73338f599debff4b5443a0ad686358f";
+  const policy = readArchivedGitSource(revision, policyPath,
     r.sourcePins[policyPath]).toString();
   assert.equal(sha(trialPolicy(policy, bytes)), r.staged.trialPolicySha256);
+  if (slot) {
+    const control = input.slotControl;
+    assert.equal(control.seedHash,slotSeed.sha256);
+    assert.equal(control.digest,slotSeed.control);
+    assert.equal(control.firstEightBytes,checkSlotStart(control.packets));
+    assert.equal(input.seconds,slotSeed.seconds);
+    assert.equal(input.seedBytes,slotSeed.seedBytes);
+    assert.equal(input.seedRecipe[input.seedRecipe.indexOf("-qp")+1],slotSeed.qp);
+    assert.ok(bytes >= 5400000000 && r.staged.directReleaseAssets);
+    assert.ok(!r.staged.originalPin && !r.launch.some(s => s.includes("disable")));
+    assert.ok(r.tabOrigin && r.isoRounds === 3 && r.jobs.length <= 3);
+    for (const file of ["workers/conversion.worker.ts","workers/media-remux.ts","workers/mkv-output-pipeline.ts",
+      "workers/mkv-corrected-direct-output.ts","app/converter/ConverterApp.tsx"]) {
+      assert.match(r.sourcePins[file],/^[a-f0-9]{64}$/);
+      readArchivedGitSource(revision,file,r.sourcePins[file]);
+    }
+  }
   const trial = r.probeTrial === "5gb";
   const release = await read("public/engines/mkv-avc-mp4/build-manifest.json");
   assert.equal(sha(release), trial ? r.staged.originalPin : r.staged.pin);
@@ -160,6 +331,9 @@ export async function scaleProof(file, pin) {
     if (j.memory) assert.deepEqual(j.memory, summarizeProtectedWindow(samples, { start: j.start, end }, blank));
     const m = j.metrics;
     return { round: j.round, state: j.cleanup.terminalState ?? j.state, verified, outputBytes: m.outputBytes, elapsedMs: m.elapsedMs,
+      ...(slot ? {reads:m.audioInputTransport?.readCalls, acknowledged:m.mkvOutputTransfer?.pipeline.completed,
+        overlap:m.mkvOutputTransfer?.pipeline.readsDuringWrite, slotBytes:m.mkvOutputTransfer?.avcSlot.capacityBytes,
+        slotReleased:(j.terminalMetrics ?? m).mkvOutputTransfer?.avcSlot.released} : {}),
       wallMs: end - j.start, peakMiB: increment, activeOnlyMiB: (peak.privateBytes - idle) / MiB,
       cleanupMiB: cleanup, valid: valid.length, missing: active.length - valid.length,
       peakSequence: peak.sequence, peakAt: peak.timestamp, maxRead: m.maxReadChunkBytes,
@@ -167,10 +341,13 @@ export async function scaleProof(file, pin) {
   });
   const passed = rows.length === 3 && rows.every(j => j.verified && j.peakMiB <= 250 && j.cleanupMiB <= 96 && !j.missing)
     && !r.failures.length && r.jobs.every(j => j.memory);
-  assert.equal(r.status, (passed ? "passed" : "failed") + (trial ? "-mkv-avc-probe-5gb" : "-private-mkv-avc-mp4-5gb"));
+  assert.equal(r.status, (passed ? "passed" : "failed") + (slot ? "-mkv-avc-probe-slot5gb" :
+    trial ? "-mkv-avc-probe-5gb" : "-private-mkv-avc-mp4-5gb"));
   const last = r.jobs.at(-1);
   const burst = trial && last.stoppedAt ? serviceTrace(r, samples, last, rows.at(-1).peakSequence) : null;
   return { file, pin, passed, publicAcceptance: false, ...(trial ? { probeBytes: 5000000 } : {}), ...(burst ? { burst } : {}),
+    ...(recovered ? {recovered} : {}),
+    ...(slot ? {slotBytes:262144, session:slotTrace(r,samples), comparison:await compareSlotScale(r,rows)} : {}),
     browser: r.browser.version, bytes, seconds: input.seconds,
     sha256: input.sha256, blankMiB: blank / MiB, idleMiB: idle / MiB, rows, failures: r.failures,
     outputSha256: r.jobs[0]?.validation?.sha256, index: r.jobs[0]?.validation?.index };
@@ -188,11 +365,11 @@ export function renderScale(report) {
 table{border-collapse:collapse;min-width:100%;font-variant-numeric:tabular-nums}section{overflow:auto}
 th,td{padding:.6rem;text-align:left;border-bottom:1px solid #cee}meter{width:10rem}a{color:#056550}</style>
 <main><p>Within · Headless Windows Chrome ${report.browser} · Private trial</p>
-<h1>H.264 MKV → MP4 · ${report.passed ? "three verified saves" : "repeat gate failed"}</h1>
+<h1>H.264 MKV → MP4 · ${report.recovered ? "three verified saves, original cleanup gate failed" : report.passed ? "three verified saves" : "repeat gate failed"}</h1>
 <p>${report.bytes.toLocaleString("en-US")} bytes · ${report.seconds} seconds · H.264 at 25 fps and stereo AAC.
 The loopback build admitted this exact input size. It used the ${report.probeBytes ? "private 5,000,000-byte probe" : "shipped MP4 engine"} and a browser file handle.
 No HEVC, re-encoding, public limit change or native picker claim.</p>
-<p>Stable blank: ${fmt(report.blankMiB)} MiB. Loaded: ${fmt(report.idleMiB)} MiB.
+${report.recovered ? `<p>The original cleanup check could handle only 10,000 samples. Both the original and later process inventories confirm all ${report.recovered.observedPids} observed browser identities exited. <a href="${report.recovered.file.slice(9)}">Post-run deletion receipt</a>. The failed status stands.</p>` : ""}<p>Stable blank: ${fmt(report.blankMiB)} MiB. Loaded: ${fmt(report.idleMiB)} MiB.
 Peak above blank includes the entire Chrome process tree. Meter scale: 0–500 MiB, budget 250 MiB.
 Cleanup allowance: 96 MiB above loaded. Timing excludes validation.</p>
 <section><table><thead><tr><th>Run</th><th>Verified</th><th>Written B</th><th>Wall s</th>
@@ -201,7 +378,7 @@ Cleanup allowance: 96 MiB above loaded. Timing excludes validation.</p>
 <td>${fmt(j.wallMs / 1000)}</td><td>${fmt(j.outputBytes / MiB / (j.wallMs / 1000))}</td><td>${fmt(j.peakMiB)}</td>
 <td><meter min="0" max="500" high="250" optimum="100" value="${j.peakMiB}"></meter></td>
 <td>${fmt(j.cleanupMiB)}</td><td>${j.valid} / ${j.missing}</td></tr>`).join("\n")}</tbody></table></section>
-${report.burst ? `<h2>Why the second save stopped</h2>
+${report.session ? scaleChart(report.session,report.comparison) : ""}${report.burst ? `<h2>Why the second save stopped</h2>
 <p>Chrome started its on-device model service ${fmt(report.burst.serviceBornAfterBrowserMs / 1000)} seconds after launch.
 The process was identified by CDP between two native observations of the same process birth. No process was excluded.
 The cancelled row gives the last reported byte count, not a playable file. Wall time ends at the stop decision.</p>

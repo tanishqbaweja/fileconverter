@@ -11,7 +11,9 @@ function birthKey(value) {
 /** Proof only. A reused PID is not a live browser process; never kill it. */
 export function reconcileChromiumBirths({ identity, observedPids, samples, current }) {
   assert.ok(Array.isArray(observedPids) && observedPids.length > 0 && observedPids.length <= 512);
-  assert.ok(Array.isArray(samples) && samples.length > 0 && samples.length <= 10000);
+  // Match the bounded AVC scale collector, including independent validation
+  // between saves. Never truncate the tail: it can contain a new PID birth.
+  assert.ok(Array.isArray(samples) && samples.length > 0 && samples.length <= 30000);
   assert.ok(Array.isArray(current) && current.length <= observedPids.length);
   const seen = new Map(observedPids.map(pid => [pid, new Set()]));
   assert.equal(seen.size, observedPids.length);

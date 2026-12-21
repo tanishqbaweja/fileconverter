@@ -1,5 +1,35 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **5.42 GB H.264 MKV → MP4 · three matched saves, automatic cleanup failed.**
+[Graph](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-scale.html) · [JSON](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-scale.json) ·
+[CSV](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-scale.csv) · [original](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4.json) · [cleanup](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-cleanup.json).
+Local headless Windows Chrome 159.0.8154.110. Private loopback build:
+only the exact input size admitted, shipping engine and worker.
+5,420,421,371 B synthetic, 1,104 s, 720p25 / 48 kHz stereo AAC.
+Three 5,420,812,642 B outputs with identical SHA-256. First MP4 fully
+decoded and verified against input: all 27,600 video and 51,751 audio
+packets identical, 1,024-sample AAC trim. Repeats matched that decoded
+control by whole-file hash, timing and index. 2,208 fragments, each
+track has 459 entries beyond 4 GiB. No re-encode or HEVC claim.
+
+Engine 101.988, 142.017, 131.836 s. Median input 39.21 MiB/s.
+One 256 KiB output slot, 20,978 acknowledged writes per save.
+Peak above blank +163.262, +158.867 and +168.844 MiB. Cleaned
+to at most +36.285 MiB over loaded. 6,064 active readings. All
+11,329 session samples valid, peak +359.996 MiB outside the active
+windows with Chrome's model service at 286.086 MiB. Previous active
+overages still stand. No change to services or formula.
+
+The post-close census exceeded its old 10,000-sample check. Kept
+the failure, aligned the checker with the bounded 30,000-sample
+collector, verified original and later process inventories, all 40
+observed births absent. Disposed of all outputs, profile and synthetic
+source. Original 2,958,573,265 B size and SHA-256 rechecked. 407
+focused tests, lint, replay, manifest inventory and 405-profile audit
+passed. [Hosted reproduction and four planner checks](evidence/2026-12-21-avc-slot-ci.json)
+passed separately at d32042a8. Public cap unchanged. Replay without
+large files: `node --test tests/mkv-avc-slot-scale.test.mjs`.
+
 2026-12-21 UTC **H.264 MKV → MP4 · single reusable buffer now default.**
 [Comparison](evidence/2026-12-21T11-27-01-533Z-mkv-avc-mp4-write-pair.html) · [Timing](evidence/2026-12-21T11-34-01-592Z-mkv-avc-mp4.json) ·
 [Release results](evidence/2026-12-21T11-35-50-987Z-mkv-to-mp4-avc-stress.html) · [JSON](evidence/2026-12-21T11-35-50-987Z-mkv-to-mp4-avc-stress.json) · [CSV](evidence/2026-12-21T11-35-50-987Z-mkv-to-mp4-avc-stress.csv).

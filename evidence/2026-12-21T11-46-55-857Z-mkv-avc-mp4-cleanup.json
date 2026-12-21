@@ -1,0 +1,38 @@
+{
+  "file": "evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4.json",
+  "pin": "74ae1ecc4eec216ce0de662131c7649b0f41733636309fc1e420d5b707044d86",
+  "archive": "dcb9a9ccab13ab9421cccf5710f3593828876066834717c7de5dd0f86c2f88fc",
+  "acquiredAt": "2026-12-21T12:05:13.637Z",
+  "original": {
+    "allObservedBirthsAbsent": true,
+    "observedPidCount": 40,
+    "reused": [
+      {
+        "pid": 30868,
+        "currentBirth": "2026-12-21T11:51:30.805385Z",
+        "observedBirths": [
+          "2026-12-21T11:51:26.595116Z"
+        ]
+      }
+    ],
+    "unresolved": [],
+    "noProcessesKilled": true
+  },
+  "verified": {
+    "allObservedBirthsAbsent": true,
+    "observedPidCount": 40,
+    "reused": [],
+    "unresolved": [],
+    "noProcessesKilled": true
+  },
+  "current": [],
+  "samples": 11329,
+  "pinsChecked": 39,
+  "serverBirthAbsent": true,
+  "dev": "1887170595",
+  "ino": "15199648750291032",
+  "fixtureBytes": 5420421371,
+  "ownedRuntimeRemoved": true,
+  "removedAt": "2026-12-21T12:05:15.067Z",
+  "note": "Post-run recovery only. The original run failed its 10,000-sample cleanup check. The recorded final census and the fresh census both exclude every observed birth. No process killed. Removed only the verified scratch directory including the synthetic source and profile."
+}

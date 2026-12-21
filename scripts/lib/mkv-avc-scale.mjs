@@ -70,7 +70,29 @@ export async function inspectScaleIndex(reader, size) {
     headersAndTrailerSha256: digest.digest("hex") };
 }
 
-export async function generateAvcScale(runtime, startupOnly = false) {
+// Separate from the high-rate (QP 17) negative and experimental probe.
+// This fixture exercises the released 2 MiB probe AND the 256 KiB slot.
+// The opening is independently checked before creating any large file.
+export const slotSeed = Object.freeze({
+  qp: "31", seconds: 1104, seedBytes: 4885892,
+  sha256: "1f681920dee7f2fa68db0e6735917d3d965f9f9939122b84a3bfb5947424ce92",
+  control: "29ca2ecf7b31883b3049cdb6f4ae7fe899d3d96a2e9b36007cf0e79923713644",
+});
+
+export function checkSlotStart(packets) {
+  assert.equal(packets.length, 12);
+  let firstEight = 0;
+  for (const [i,p] of packets.entries()) {
+    assert.deepEqual([p.pts,p.dts,p.duration], [40*i,40*i,40]);
+    assert.ok(Number.isSafeInteger(Number(p.size)) && Number(p.size) > 0);
+    if (i < 8) firstEight += Number(p.size);
+  }
+  assert.ok(firstEight < 2 * 1024 * 1024);
+  return firstEight;
+}
+
+export async function generateAvcScale(runtime, startupOnly = false, slot = false) {
+  assert.ok(!slot || !startupOnly);
   const { directory, env } = runtime;
   const disk = await statfs(directory);
   assert.ok(disk.bavail * disk.bsize >= 24 * 1024 ** 3);
@@ -83,26 +105,49 @@ export async function generateAvcScale(runtime, startupOnly = false) {
   // for fixture generation. No padding, sparse data or recycled audio.
   const seed = "within-test-avc-gop.mkv";
   const seedRecipe = ["-f", "lavfi", "-i", "testsrc2=s=1280x720:r=25:d=1,noise=alls=36:allf=t+u:all_seed=3721",
-    "-c:v", "libx264", "-threads:v", "1", "-preset", "ultrafast", "-qp", "17", "-bf", "0", "-g", "25",
+    "-c:v", "libx264", "-threads:v", "1", "-preset", "ultrafast", "-qp", slot ? slotSeed.qp : "17", "-bf", "0", "-g", "25",
     "-sc_threshold", "0", "-fflags", "+bitexact", "-f", "matroska", seed];
   await ffmpeg(seedRecipe);
   const seedFile = path.join(directory, seed);
   try {
     const seedBytes = (await lstat(seedFile)).size;
     assert.ok(seedBytes > 2 ** 22 && seedBytes < 32 * 1048576);
-    const seconds = startupOnly ? 2 : Math.ceil(5350000000 / seedBytes) + 1;
-    const recipe = ["-stream_loop", String(seconds - 1), "-i", seed, "-f", "lavfi", "-i",
+    const seconds = startupOnly ? 2 : slot ? slotSeed.seconds : Math.ceil(5350000000 / seedBytes) + 1;
+    const makeRecipe = (seconds, name) => ["-stream_loop", String(seconds - 1), "-i", seed, "-f", "lavfi", "-i",
       "aevalsrc=0.25*sin(440*2*PI*t)|0.4*sin(740*2*PI*t):s=48000:d=" + seconds,
       "-map", "0:v", "-map", "1:a", "-map_metadata", "-1", "-c:v", "copy",
       "-c:a", "aac", "-threads:a", "1", "-b:a", "192k", "-metadata:s:a:0", "language=eng",
-      "-fflags", "+bitexact", "-f", "matroska", trialName];
+      "-fflags", "+bitexact", "-f", "matroska", name];
+    let slotControl;
+    if (slot) {
+      assert.equal(seedBytes,slotSeed.seedBytes);
+      const seedHash = await hashLocalFile(seedFile);
+      assert.equal(seedHash,slotSeed.sha256);
+      const sample = "within-test-slot-opening.mkv", short = path.join(directory,sample);
+      await ffmpeg(makeRecipe(2,sample));
+      try {
+        const digest = await hashLocalFile(short);
+        assert.equal(digest,slotSeed.control);
+        const {stdout,stderr} = await run("ffprobe", ["-v","error","-probesize","2097152","-analyzeduration","2000000",
+          "-select_streams","v:0","-show_packets","-read_intervals","%+#12","-show_entries","packet=pts,dts,duration,size",
+          "-of","json",sample],options);
+        assert.equal(stderr.trim(),"");
+        const packets = JSON.parse(stdout).packets;
+        slotControl = {seedHash, digest, packets, firstEightBytes:checkSlotStart(packets)};
+      } finally { await unlink(short); }
+    }
+    const recipe = makeRecipe(seconds,trialName);
     await ffmpeg(recipe);
     const file = path.join(directory, trialName), bytes = (await lstat(file)).size;
     assert.ok(startupOnly ? bytes > 8 * 1048576 && bytes <= 64 * 1048576 : bytes >= 5350000000 && bytes < 5550000000);
     console.log(JSON.stringify({ phase: "source-validation", bytes, seconds }));
     const input = { name: trialName, fixture: startupOnly ? "synthetic-720p-startup" : "synthetic-720p-stereo-5gb",
       seedBytes, seedRecipe, recipe, seconds, sha256: await hashLocalFile(file), stress: true, scaled: !startupOnly };
-    if (!startupOnly) {
+    if (slot) {
+      assert.ok(bytes >= 5400000000);
+      input.slotControl = slotControl;
+      input.fixture = "synthetic-720p-slot-5gb";
+    } else if (!startupOnly) {
       assert.equal(input.sha256, "91893be1bef895ec3e6023a2b0fcd1fa1a0d229e04d80481ab41b03f6baa790b");
     } else {
       input.probes = [];

@@ -5,10 +5,18 @@
 Use [the current checkpoint](CURRENT_STATUS.md) and the
 [requirement audit](REMAINING_WORK.md) before reopening any historical gate.
 
-The [H.264/AAC-only MP4 route](evidence/2026-12-21T10-37-40-091Z-mkv-to-mp4-avc-stress.html)
+The [H.264/AAC-only MP4 route](evidence/2026-12-21T11-35-50-987Z-mkv-to-mp4-avc-stress.html)
 is now public through 163,327,853 bytes per file. The 405-profile
 catalogue still excludes the general MKV → MP4 writer. This separate
 engine does not resolve the full-size HEVC failures in B06.
+
+The [5.42 GB single-slot trial](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-scale.html)
+verified three identical MP4s with +168.844 MiB worst active memory.
+The whole session peaked at +359.996 MiB outside the conversions.
+The original automatic cleanup check failed after Chrome exited;
+[recovery](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-cleanup.json) is separate.
+No larger public limit without clean-session, interruption and
+automatic cleanup evidence. This input has a different startup bitrate.
 
 The [5.39 GB AVC candidate](evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4-scale.html)
 now has one fully verified output. Its second save exceeded the limit
@@ -58,7 +66,7 @@ nor a larger public size limit is approved.
   of the original. Do not rerun these implementations unchanged.
 - **B07–B09:** Hosted functional tests do not cover Windows whole-tree
   memory, native picker interactions, every codec or final release approval.
-  The current 403 profiles and 21 shipped Wasm modules exclude raw SVG
+  The current 405 profiles and 23 shipped Wasm modules exclude raw SVG
   rendering. The independent engine evidence and remaining gaps are in
   T-09 and T-10 of the audit.
 
