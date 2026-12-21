@@ -1,5 +1,26 @@
 # Remaining work audit
 
+2026-12-21 UTC A-09/T-03 — [9.51 GB Linux repeats passed](evidence/2026-12-21T07-31-46Z-mkv-minimum-series.html)
+on 4ea1f1a1. Three same-tab lossless MP4s, each 9,512,261,399 B,
+exact validated reference. 34.271 / 36.006 / 34.211 s worker,
+181.082 / 208.656 / 222.109 MiB above blank; cleanup +65.891 /
+70.711 / 94.277 above loaded idle. 1,060/1,060 active process
+samples, one retry, one unavailable before baseline. 9/9 workers
+closed, no output or runtime left. Raw replay, local 45 pass /
+1 Linux-only skip, lint and public manifest pass. No repeat on
+Linux for the same evidence. This is Linux private resident, not
+Windows private bytes, fresh-session validation, a picked external
+file, or a public release. Keep the Windows hold: the model service
+itself exceeded the allowance on the second 5.35 GB save.
+
+2026-12-21 UTC T-03 — [Linux CPU trial](https://github.com/tanishqbaweja/fileconverter/actions/runs/50752004570)
+4ea1f1a1. Live kernel, binary source controls and scheduler preflights
+passed. Added birth-bracketed fault analysis for the largest renderer
+change; no guesses for missing/reset fields and no bytes inferred from
+fault counts. 44 passes locally plus live-kernel test on runner, lint,
+diff, three prior raw trials replayed without changing their reports.
+Await CPU artifact for actual measurements, not acceptance.
+
 2026-12-21 UTC A-09/T-07 — [Matching Windows recovery](evidence/2026-12-21T07-27-47-265Z-mkv-transfer-small.json)
 on the new worker 0c55dfce…; 543/543 samples, +169.598 MiB,
 +33.652 cleanup. Exact same worker and page as lifetime, five workers

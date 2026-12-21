@@ -59,6 +59,20 @@ four stale expected header sizes. Only the test and ledger changed.
 
 ## Large MKV → MP4 • new output worker, still private
 
+**Linux CPU: three 9.51 GB saves passed in one tab.**
+[Chart](evidence/2026-12-21T07-31-46Z-mkv-minimum-series.html) ·
+[Raw report](evidence/2026-12-21T07-31-46Z-mkv-minimum-series-transfer.json) ·
+[Run](https://github.com/tanishqbaweja/fileconverter/actions/runs/50752004570).
+Chrome 158 on 4ea1f1a1 remuxed the generated HEVC/AAC file three
+times in 34.271, 36.006 and 34.211 seconds. Same input and full MP4
+hashes as the independent reference. Highest Linux whole-tree private
+resident increase +222.109 MiB, cleanup +94.277 MiB, just 1.723 MiB
+to spare. No active sample missing. All outputs deleted, all nine
+worker targets closed. Replay with
+`node scripts/report-linux-mkv-writer-pair.mjs --check --minimum`.
+No fresh session or manual external picker in this test. Do not
+repeat the same series. This does not resolve Windows private bytes.
+
 **Latest Windows test: stop on the second 5.35 GB save.**
 [2.96 GB, four valid saves](evidence/2026-12-21T07-03-55-762Z-mkv-transfer-original-repeats.html) ·
 [5.35 GB, repeat rejected](evidence/2026-12-21T07-09-48-251Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html) ·
@@ -89,7 +103,7 @@ cancellation. The new 237.398 MiB child could not be attributed.
 No fourth save or scale run. Earlier 3+1 successes used eager restart.
 Replay with `node --test tests/mkv-worker-lifetime-evidence.test.mjs`.
 
-**On-demand restart verified on small Windows inputs only.**
+**Earlier on-demand restart trial, before the packed writer.**
 [Same tab](evidence/2026-12-21T04-10-07-565Z-mkv-transfer-lifetime.json) ·
 [Fault recovery](evidence/2026-12-21T04-12-10-767Z-mkv-transfer-small.json) ·
 [Linux interruption](evidence/2026-12-21T04-14-59Z-mkv-standby-series.html) · [Public CI](evidence/2026-12-21-mkv-standby-ci.json).

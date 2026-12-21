@@ -15,11 +15,28 @@ function observation(sample, renderer) {
   if (!p || p.parentPid !== renderer.parentPid) return null;
   const row = { sequence: sample.sequence, at: sample.elapsedMs, privateMiB: mb(p.privateBytes),
     dirtyMiB: mb(p.privateDirtyBytes), rssMiB: mb(p.rssBytes) };
+  if (p.faults && p.afterFaults) row.faults = { before: p.faults, after: p.afterFaults };
   for (const k of counters) {
     assert.ok(p.backing[k] === null || valid(p.backing[k]));
     row[k] = mb(p.backing[k]);
   }
   return row;
+}
+
+// Each reading lies between two /proc stat observations of the same
+// process. Return the inner and outer count bounds, not a byte estimate.
+export function faultBounds(a,b) {
+  const result = {};
+  for (const key of ["minor", "major"]) {
+    const observations = [a?.before?.[key], a?.after?.[key], b?.before?.[key], b?.after?.[key]];
+    if (!observations.every((n,i) => valid(n) && (!i || n >= observations[i-1]))) {
+      result[key] = null;
+      continue;
+    }
+    const [first, second, third, last] = observations;
+    result[key] = { min: third - second, max: last - first };
+  }
+  return result;
 }
 
 function change(a,b,next) {
@@ -28,6 +45,7 @@ function change(a,b,next) {
     privateMiB: b.privateMiB - a.privateMiB, dirtyMiB: b.dirtyMiB - a.dirtyMiB,
     rssMiB: b.rssMiB - a.rssMiB, nextMiB: next && next.sequence === b.sequence + 1 ? next.privateMiB - b.privateMiB : null };
   for (const k of counters) result[k] = a[k] === null || b[k] === null ? null : b[k] - a[k];
+  if (a.faults || b.faults) result.faults = faultBounds(a.faults, b.faults);
   return result;
 }
 

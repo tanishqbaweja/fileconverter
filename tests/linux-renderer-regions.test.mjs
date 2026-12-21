@@ -1,3 +1,4 @@
+import { faultBounds } from "../scripts/lib/linux-renderer-analysis.mjs";
 import assert from "node:assert/strict";
 import { EventEmitter, once } from "node:events";
 import { Worker } from "node:worker_threads";
@@ -78,4 +79,13 @@ test("kernel control: read only this Node process's mapping totals", { skip: pro
     assert.equal(other.reason, "birth");
     assert.equal(other.summary, null);
   } finally { await worker.terminate(); }
+});
+test("page faults only bound same-birth activity; missing or reset fields do not become zero", () => {
+  const a = { before: { minor: 3, major: 2 }, after: { minor: 6, major: 2 } };
+  const b = { before: { minor: 8, major: 2 }, after: { minor: 14, major: 3 } };
+  assert.deepEqual(faultBounds(a,b), { minor: { min: 2, max: 11 }, major: { min: 0, max: 1 } });
+  assert.deepEqual(faultBounds(b,a), { minor: null, major: null });
+  assert.deepEqual(faultBounds(a,null), { minor: null, major: null });
+  b.after.major = null;
+  assert.deepEqual(faultBounds(a,b), { minor: { min: 2, max: 11 }, major: null });
 });

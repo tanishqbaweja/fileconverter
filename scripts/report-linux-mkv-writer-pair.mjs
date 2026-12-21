@@ -16,13 +16,16 @@ import { regionAnalysis, regionTable } from "./lib/linux-renderer-analysis.mjs";
 
 const MiB = 1048576;
 const snapshot = process.argv[3] === "--snapshot";
-const standby = process.argv[3] === "--standby";
+const minimum = process.argv[3] === "--minimum";
+const standby = minimum || process.argv[3] === "--standby";
 const regions = standby || process.argv[3] === "--regions";
 const scheduled = regions || snapshot || process.argv[3] === "--scheduled";
 const cooperative = scheduled || process.argv[3] === "--cooperative";
 const burst = cooperative || process.argv[3] === "--series";
 const repeat = burst || process.argv[3] === "--repeat";
-const [run, head, base] = standby
+const [run, head, base] = minimum
+  ? [50752004570, "4ea1f1a1cfbcf5905ef092451ce59b2f2eefed76", "2026-12-21T07-31-46Z-mkv-minimum-series"]
+  : standby
   ? [50726690862, "eae773479cec5e95f5962588f493d192a7a723b6", "2026-12-21T04-14-59Z-mkv-standby-series"]
   : regions
   ? [50724727732, "7ba952462457b881def3ca39df7a7d03d3658bd2", "2026-12-21T03-58-05Z-mkv-renderer-regions"]
@@ -178,8 +181,9 @@ for (const writer of names) {
     assert.equal(pin, "f4bc003e7b81c9a978431a1b066ffc5d6326bee9b52b40f328102278f218b74a");
     if (regions) {
       assert.deepEqual(r.scheduledReader, { benchmark, pin, periodMs: 100, maxAttempts: 3,
-        readerSha256: "153bb88db859cc498d1d9317ba9d41898e10d4e244ed644b1796eb5cec4bca0b",
-        samplerSha256: "ceee220dfa297757e2fa3f4992635b1a2ffdb1777bb45babb316ec8084d74e34" });
+        readerSha256: minimum ? "bcd5b4eac53df343cc1ed6d99fa1159b3c7afb81c353300741879c96fed49a99" : "153bb88db859cc498d1d9317ba9d41898e10d4e244ed644b1796eb5cec4bca0b",
+        samplerSha256: minimum ? "323419cd8560cea2446278829bf887bd6833f1403d7b90d93736c2029a4ec3b1" : "ceee220dfa297757e2fa3f4992635b1a2ffdb1777bb45babb316ec8084d74e34" });
+      if (minimum) assert.deepEqual(r.faultCensus, { sameStatRecords: true, childCountersIncluded: false, acceptanceMetric: false });
       assert.equal(r.rendererRegions.helperSha256, "2c3ef53f7c664757a3561ced5c5975446d35c75f6e3b2543d7db72ee47104544");
     } else assert.deepEqual(r.scheduledReader, { benchmark, pin, periodMs: 100, maxAttempts: 3,
       readerSha256: "d9b6d0ed620fafc08379e7f097c9b630481551d6b1855d4d906820a20b6f5d1c",
@@ -232,21 +236,27 @@ for (const writer of names) {
   if (r.pilotPassed || (burst && !cooperative)) assert.equal(r.jobs.length, control ? 1 : 3);
   if (cooperative) {
     const prior = r.cooperativeShutdown;
-    assert.equal(prior.recoveryPath, standby ? "evidence/2026-12-21T04-12-10-767Z-mkv-transfer-small.json" :
+    assert.equal(prior.recoveryPath, minimum ? "evidence/2026-12-21T07-27-47-265Z-mkv-transfer-small.json" : standby ? "evidence/2026-12-21T04-12-10-767Z-mkv-transfer-small.json" :
       snapshot ? snapshotRecovery.file : "evidence/2026-12-21T01-40-18-358Z-mkv-transfer-small.json");
     const bytes = await readFile(new URL("../" + prior.recoveryPath, import.meta.url));
     assert.equal(sha(bytes), prior.digest);
-    assert.equal(prior.digest, standby ? "5a02d8b1587dedf5c74b5ff91b542b649880934f8ca12739db1db40d2cc9eb62" :
+    assert.equal(prior.digest, minimum ? "c7567132d63a1496fba6f43b1f9d7d492a3e9296a797a0d7fb55d96633699e3a" : standby ? "5a02d8b1587dedf5c74b5ff91b542b649880934f8ca12739db1db40d2cc9eb62" :
       snapshot ? snapshotRecovery.sha256 : "86192a8052bb871eed9942699bb5299c551bd5948c76c21e40b4dd28df346163");
     if (standby) {
       const small = JSON.parse(bytes);
       const { lifetimeFile, lifetimeHash, pins } = r.standby;
-      assert.equal(lifetimeFile, "evidence/2026-12-21T04-10-07-565Z-mkv-transfer-lifetime.json");
-      assert.equal(lifetimeHash, "885f532143ca45a8eaf32819ef64bb3b465f0fda5cdd3d935b890c4c88eed932");
+      assert.equal(lifetimeFile, minimum ? "evidence/2026-12-21T07-24-39-246Z-mkv-transfer-lifetime.json" : "evidence/2026-12-21T04-10-07-565Z-mkv-transfer-lifetime.json");
+      assert.equal(lifetimeHash, minimum ? "efe2f7d1cd16432b2dbb6cb176a7eb5b50b7deed382941ab96349f48b88a1491" :
+        "885f532143ca45a8eaf32819ef64bb3b465f0fda5cdd3d935b890c4c88eed932");
       const life = await readFile(new URL("../" + lifetimeFile, import.meta.url));
       assert.equal(sha(life), lifetimeHash);
       const loaded = JSON.parse(life);
-      assert.equal(Object.keys(pins).length, 15);
+      assert.equal(Object.keys(pins).length, minimum ? 16 : 15);
+      if (minimum) {
+        assert.ok(pins["workers/mkv-minimum-read.ts"]);
+        assert.equal(loaded.arms[0].releaseWorker.sha256, small.arms[0].releaseWorker.sha256);
+        assert.deepEqual(loaded.arms[0].fileWorker, small.arms[0].fileWorker);
+      }
       for (const k of Object.keys(small.sourcePins).filter(k => /^(workers|lib|app)\//.test(k))) {
         assert.equal(small.sourcePins[k], pins[k], k);
         assert.equal(loaded.sourcePins[k], pins[k], k);
@@ -366,6 +376,14 @@ function analyze(r, samples, writer, candidate) {
   } else assert.equal(t.slotWorker, undefined);
   if (r.completeByteMatch) {
     verifyScaleSave(expected, r);
+    if (minimum) {
+      assert.equal(t.minimumReads.maxBytes, 262144);
+      assert.deepEqual([t.minimumReads.short, t.minimumReads.allocations], [0, 1]);
+      assert.equal(t.minimumReads.bytes, m.mediaReadBytes);
+      assert.ok(t.minimumReads.calls > 0 && t.minimumReads.waitMs > 0 && t.minimumReads.waitMs < m.elapsedMs);
+      assert.ok(t.packing.callbacks > t.pipeline.submitted);
+      assert.equal(t.packing.discardedBytes, 0);
+    }
     assert.equal(t.pipeline.completed, t.pipeline.submitted);
     assert.equal(t.pipeline.completedBytes, m.outputBytes);
     assert.equal(t.copiedBytes, m.outputBytes);
@@ -408,6 +426,7 @@ function analyze(r, samples, writer, candidate) {
   details.push({ writer, chrome: r.version, root: birth(r.birth), sourceSha256: r.sourceSha256, outputSha256: r.outputSha256 ?? null,
     processes, cleanupVerified: r.ownedScratchRemoved && r.profileRemoved && r.outputRemoved,
     ...(cooperative ? { retirement: retiredWorkers(r) } : {}),
+    ...(minimum ? { read: t.minimumReads, writes: t.packing, savedBytes: t.pipeline.completedBytes } : {}),
     ...(regions ? { regions: regionAnalysis(r, active, loaded, labels, peak) } : {}),
     ...(snapshot ? { renderer: rendererChanges(active, labels), state: r.cleanup?.terminalState,
       acknowledgedBytes: t.pipeline.completedBytes } : {}),
@@ -440,7 +459,7 @@ const csv = [columns.join(","), ...rows.map(r => columns.map(k => r[k]).join(","
 const fmt = (value, digits = 2) => typeof value === "number" ? value.toFixed(digits) : "—";
 const colors = snapshot ? ["#6c7583", "#056768", "#ad4a12", "#5c4fad"] :
   repeat ? ["#056768", "#ad4a12", "#5c4fad"] : ["#ad4a12", "#056768"];
-const title = standby ? "on-demand converter restart" : regions ? "renderer memory backing" : snapshot ? "transferred buffer vs file-worker snapshot" :
+const title = minimum ? "minimum reads and packed MP4 writes" : standby ? "on-demand converter restart" : regions ? "renderer memory backing" : snapshot ? "transferred buffer vs file-worker snapshot" :
   scheduled ? "cooperative shutdown · scheduled process reads" :
   cooperative ? "cooperative shutdown" : repeat ? "same-session transfer results" : "writer comparison";
 const chart = () => {
@@ -464,6 +483,16 @@ const chart = () => {
   ${Array.from({length: Math.floor(width / 10) + 1}, (_,i) => `<text x="${x(i * 10)}" y="268" text-anchor="middle">${i * 10}s</text>`).join("")}
   <g stroke-width="2" fill="none">${rows.map((row,i) => `<path d="${path(row.writer)}" stroke="${colors[i]}"/>`).join("")}</g></svg>`;
 };
+const bounds = pair => pair ? pair.min + "–" + pair.max : "unavailable";
+const inputTable = () => `<h2>Input, output and renderer observations</h2>
+<p>Counts cover work done before a stop as well as successful saves. Input wait can overlap writes.
+Fault ranges bracket the largest renderer rise after the first second, not the whole job.
+The Linux counters cover that process only and do not measure allocated bytes.</p>
+<div class="scroll"><table><tr><th>Job</th><th>Reads</th><th>Read wait s</th><th>AVIO calls</th><th>Writes</th>
+<th>Minor faults</th><th>Major faults</th></tr>${details.map((d,i) => {
+    const f = d.regions.largestAfterFirstSecond?.faults;
+    return `<tr><td>${d.writer}</td><td>${d.read.calls}</td><td>${fmt(d.read.waitMs/1000,3)}</td><td>${d.writes.callbacks}</td><td>${rows[i].writes}</td><td>${bounds(f?.minor)}</td><td>${bounds(f?.major)}</td></tr>`;
+  }).join("")}</table></div>`;
 const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>9.51 GB MKV · ${title}</title>
 <style>body{font:16px/1.5 system-ui;color:#193344;margin:4% auto;max-width:970px;padding:0 18px}h1,h2{line-height:1.2}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:8px;border-bottom:1px solid #ccd7db}td:first-child,th:first-child{text-align:left}a{color:#056768}svg{width:100%;font-size:13px;fill:#415a66}.scroll{overflow:auto}</style>
 <h1>9.51 GB MKV → MP4 · ${title}</h1>
@@ -486,7 +515,7 @@ ${chart()}${scheduled ? `
 <div class="scroll"><table><tr><th>Save</th><th>Valid / total</th><th>Recovered</th><th>Median ms</th><th>p95 ms</th><th>Max ms</th><th>Longest start gap ms</th></tr>
 ${rows.map(r => `<tr><td>${r.writer}</td><td>${r.active - r.missing} / ${r.active}</td><td>${r.retries}</td><td>${fmt(r.medianReadMs)}</td><td>${fmt(r.p95ReadMs)}</td><td>${fmt(r.longestReadMs)}</td><td>${fmt(r.longestStartGapMs,0)}</td></tr>`).join("")}</table></div>
 <p><a href="2026-12-21-linux-scheduled-rollups.json">Matched reader benchmark</a> · ${snapshot ? rows.slice(0,2).map((r,i) => `<a href="${base}-${i ? "transfer" : "control"}-native.json.gz">${i ? "Snapshot" : "Control"} samples</a> (blank ${fmt(r.stableBlankMiB)} MiB)`).join(" · ") : `<a href="${base}-transfer-native.json.gz">All process samples</a>. Baseline ${fmt(rows[0].stableBlankMiB)} MiB private resident`}, taken before loading the site. Correctness requires matching the entire 9,512,261,399-byte MP4 against the hash of the independently validated reference.</p>` : ""}
-${regions ? regionTable(details) : ""}${cooperative ? `<h2>Worker retirement at cleanup</h2>
+${minimum ? inputTable() : ""}${regions ? regionTable(details) : ""}${cooperative ? `<h2>Worker retirement at cleanup</h2>
 <p>The converter now closes itself after replying. The page still owns termination.
 Before closing the browser we compared its dedicated-worker targets with Playwright handles.
 ${standby ? "A converter runs at loaded idle, then no workers are expected between saves." : "One new idle converter is expected."} This diagnostic did not attach to worker heaps.</p>

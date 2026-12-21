@@ -1,5 +1,32 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **Linux CPU 9.51 GB MKV → MP4: three same-tab saves passed, private.**
+[Chart](evidence/2026-12-21T07-31-46Z-mkv-minimum-series.html) ·
+[CSV](evidence/2026-12-21T07-31-46Z-mkv-minimum-series.csv) ·
+[Hashes](evidence/2026-12-21T07-31-46Z-mkv-minimum-series.json) ·
+[Worker and browser](evidence/2026-12-21T07-31-46Z-mkv-minimum-series-transfer.json) ·
+[Native measurements](evidence/2026-12-21T07-31-46Z-mkv-minimum-series-transfer-native.json.gz).
+On 4ea1f1a1 headless Chrome 158.0.8127.88 remuxed the generated
+9,507,509,956 B MKV, not the protected original. All three 9,512,261,399 B
+outputs matched the independently validated 460,800-frame MP4 by full
+SHA-256. Worker time 34.271 / 36.006 / 34.211 s (264.57 / 251.82 /
+265.04 MiB/s), excluding generation, hashing and cleanup. No matched
+speed comparison. Each job: 36,269 reads into one 256 KiB slot,
+zero shorts, 9,602 callbacks, 9,601 acknowledged writes, one pending
+operation at most, 1,035,096 B queue high, 24 MiB Wasm.
+
+Original blank 206.516 MiB; loaded +37.293. Whole-tree Linux private
+resident peaks +181.082 / 208.656 / 222.109 MiB over blank.
+Cleanup +65.891 / 70.711 / 94.277 over loaded. 1,060 active samples
+including one successful retry. Tick 36 unavailable before blank,
+never counted as zero. Largest renderer rises after one second:
++3.844 / 2.500 / 2.797 MiB, no major faults in those intervals.
+All 9 worker targets and Playwright handles retired. No forbidden
+requests; all outputs, generated input, browser and scratch removed.
+Not a Windows private-byte result, fresh profile or manual destination
+test. No further identical run. Replay without media:
+`node --test tests/linux-minimum-series.test.mjs`.
+
 2026-12-21 UTC **Windows 5.35 GB MKV → MP4 repeat failed; keep private.**
 [Chart](evidence/2026-12-21T07-09-48-251Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html) ·
 [CSV](evidence/2026-12-21T07-09-48-251Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.csv) ·

@@ -3272,7 +3272,7 @@ See the [same-tab test](evidence/2026-12-21T04-10-07-565Z-mkv-transfer-lifetime.
 and [interruption recovery](evidence/2026-12-21T04-12-10-767Z-mkv-transfer-small.json).
 The [9.51 GB diagnostic](evidence/2026-12-21T04-14-59Z-mkv-standby-series.html)
 stopped before its first complete save on an unavailable active memory
-sample. The new restart behavior has not passed at that size.
+sample. This trial predated the packed writer and minimum reads.
 
 On the [Windows original with on-demand restart](evidence/2026-12-21T04-23-59-721Z-mkv-transfer-original-repeats.html),
 two complete outputs matched the reference. The third attempt reached
@@ -3293,6 +3293,16 @@ second attempt reached 368.574 MiB above blank. Chrome’s on-device
 model service used 286.141 MiB at the peak; no processes were excluded.
 The partial output was removed. The minimum-read path is experimental
 and is not used by the public converter.
+
+The [three Linux CPU saves](evidence/2026-12-21T07-31-46Z-mkv-minimum-series.html)
+used the minimum reader, packed writer and on-demand restart together.
+Chrome remuxed a 9,507,509,956-byte generated MKV into a 9,512,261,399-byte
+MP4 in 34.271, 36.006 and 34.211 seconds of worker time. The video and
+audio were copied without re-encoding. Each complete file matched the
+independently decoded reference by SHA-256. Maximum Linux private resident
+increase over blank was 222.109 MiB; the third cleanup was 94.277 MiB
+above loaded idle. This same-tab test used a browser storage handle,
+not a manual file picker. It does not override the Windows failure.
 
 The [earlier eager restart](evidence/2026-12-21T01-52-54-732Z-mkv-transfer-original-repeats.html)
 passed three same-session saves and one fresh-session save in
