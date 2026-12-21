@@ -16,6 +16,13 @@ The unchanged 10 GB run must not be retried. For another memory
 experiment require a concrete change to the writer or the browser.
 Replay `node --test tests/mkv-avc-slot-recovery.test.mjs`.
 
+[Hosted checks](evidence/2026-12-21-avc-range-ci.json): five public/test-adapter planner
+checks at cdf31c3c. After addressing the 11 failed portable assertions,
+249d1ef6 passed the production build, TypeScript, lint, 3,591 portable
+tests (4 skipped), all 25 privacy/offline/hosting checks, public evidence,
+the memory audit and 115-file package comparison. No application change
+between these commits. Not the full browser matrix or a headed test.
+
 ## 10.055 GB H.264 trial · stopped at the 250 MiB limit
 
 [Graph and failure](evidence/2026-12-21T12-36-57-240Z-mkv-avc-mp4-scale.html) · [raw receipt](evidence/2026-12-21T12-36-57-240Z-mkv-avc-mp4.json).

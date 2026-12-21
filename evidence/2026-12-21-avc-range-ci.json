@@ -1,0 +1,240 @@
+{
+  "scope": "Targeted planner and portable jobs, not every browser or prerequisite-bound qualification. No Docker. App, worker, public assets and browser tests are unchanged across the portable fix.",
+  "releaseCommit": "cdf31c3c8bb23409ee630b2743e72a96715ba9a0",
+  "verificationCommit": "249d1ef66dce84017c45154e4a313a7ba6c60a16",
+  "planner": {
+    "workflow": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50809647766",
+    "jobId": 156804206531,
+    "name": "Browser conversions (media-planner-ordering)",
+    "url": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50809647766/job/156804206531",
+    "startedAt": "2026-12-21T13:19:54Z",
+    "completedAt": "2026-12-21T13:22:14Z",
+    "conclusion": "success",
+    "steps": [
+      [
+        "Run actions/checkout@v4",
+        "success"
+      ],
+      [
+        "Prepare repository-owned CI runtime",
+        "success"
+      ],
+      [
+        "Run actions/setup-node@v4",
+        "success"
+      ],
+      [
+        "Run npm ci",
+        "success"
+      ],
+      [
+        "Run npx playwright install --with-deps chromium",
+        "success"
+      ],
+      [
+        "Run browser conversions and independent validators",
+        "success"
+      ],
+      [
+        "Retain compact browser results",
+        "success"
+      ],
+      [
+        "Remove owned CI runtime",
+        "success"
+      ]
+    ],
+    "suite": "tests/browser/media-planner-ordering.spec.ts",
+    "summary": "5 passed (15.3s)"
+  },
+  "initialPortable": {
+    "workflow": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50809647394",
+    "jobId": 156804205844,
+    "name": "verify",
+    "url": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50809647394/job/156804205844",
+    "startedAt": "2026-12-21T13:19:54Z",
+    "completedAt": "2026-12-21T13:25:04Z",
+    "conclusion": "failure",
+    "steps": [
+      [
+        "Run actions/checkout@v4",
+        "success"
+      ],
+      [
+        "Prepare repository-owned CI runtime",
+        "success"
+      ],
+      [
+        "Run actions/setup-node@v4",
+        "success"
+      ],
+      [
+        "Run npm ci",
+        "success"
+      ],
+      [
+        "Run npx playwright install --with-deps chromium",
+        "success"
+      ],
+      [
+        "Audit public route evidence",
+        "success"
+      ],
+      [
+        "Audit complete unit inventory (private qualification not executed here)",
+        "success"
+      ],
+      [
+        "Run npm run lint",
+        "success"
+      ],
+      [
+        "Run npx tsc --noEmit --incremental false",
+        "success"
+      ],
+      [
+        "Run npm test",
+        "failure"
+      ],
+      [
+        "Retain compact verification results",
+        "success"
+      ],
+      [
+        "Upload verification failure evidence",
+        "success"
+      ],
+      [
+        "Remove owned CI runtime",
+        "success"
+      ]
+    ],
+    "summary": {
+      "success": false,
+      "counts": {
+        "tests": 3593,
+        "failed": 11,
+        "passed": 3578,
+        "cancelled": 0,
+        "skipped": 4,
+        "todo": 0,
+        "topLevel": 3593,
+        "suites": 0
+      },
+      "duration_ms": 123213.030467
+    },
+    "qualificationNotRun": true,
+    "suite": "portable",
+    "affectedTests": [
+      "tests/aiff-id3-direct-diagnostic.test.mjs",
+      "tests/aiff-id3-native-attribution.test.mjs",
+      "tests/aiff-id3-stress-recipe.test.mjs",
+      "tests/automatic-media-routing-evidence.test.mjs",
+      "tests/mkv-corrected-direct-qualification.test.mjs",
+      "tests/normal-profile-memory-recipe.test.mjs",
+      "tests/owned-runtime-scratch-evidence.test.mjs",
+      "tests/production-native-memory-evidence.test.mjs",
+      "tests/worker-lifecycle.test.mjs"
+    ],
+    "diagnosis": "Seven source pin failures after 3GP→M4V; two stale route and writer inventories; two stale worker inventories. Privacy and staged Wasm steps skipped."
+  },
+  "correctedPortable": {
+    "workflow": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50811151903",
+    "jobId": 156809349342,
+    "name": "verify",
+    "url": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50811151903/job/156809349342",
+    "startedAt": "2026-12-21T13:28:11Z",
+    "completedAt": "2026-12-21T13:33:22Z",
+    "conclusion": "success",
+    "steps": [
+      [
+        "Run actions/checkout@v4",
+        "success"
+      ],
+      [
+        "Prepare repository-owned CI runtime",
+        "success"
+      ],
+      [
+        "Run actions/setup-node@v4",
+        "success"
+      ],
+      [
+        "Run npm ci",
+        "success"
+      ],
+      [
+        "Run npx playwright install --with-deps chromium",
+        "success"
+      ],
+      [
+        "Audit public route evidence",
+        "success"
+      ],
+      [
+        "Audit complete unit inventory (private qualification not executed here)",
+        "success"
+      ],
+      [
+        "Run npm run lint",
+        "success"
+      ],
+      [
+        "Run npx tsc --noEmit --incremental false",
+        "success"
+      ],
+      [
+        "Run npm test",
+        "success"
+      ],
+      [
+        "Audit the staged release WebAssembly memory declarations",
+        "success"
+      ],
+      [
+        "Run network privacy and offline browser tests",
+        "success"
+      ],
+      [
+        "Verify the release omits localhost SVG qualification bytes",
+        "success"
+      ],
+      [
+        "Retain compact verification results",
+        "success"
+      ],
+      [
+        "Remove owned CI runtime",
+        "success"
+      ]
+    ],
+    "summary": {
+      "success": true,
+      "counts": {
+        "tests": 3595,
+        "failed": 0,
+        "passed": 3591,
+        "cancelled": 0,
+        "skipped": 4,
+        "todo": 0,
+        "topLevel": 3595,
+        "suites": 0
+      },
+      "duration_ms": 102740.529628
+    },
+    "qualificationNotRun": true,
+    "suite": "portable",
+    "privacy": "25 passed (44.7s)",
+    "package": {
+      "mode": "release",
+      "staticRoot": "dist/client",
+      "workerFirst": true,
+      "engineFiles": 115,
+      "wasmFiles": 23,
+      "packagedSvg": null,
+      "nativeEngineFilesMatched": 115
+    }
+  },
+  "windowsScale": "evidence/2026-12-21T12-57-38-565Z-mkv-avc-mp4.json",
+  "windowsScalePin": "3417f4a51802b8ca7f5081c618398629ad80fd29a583758c3ea406dba1551eff"
+}

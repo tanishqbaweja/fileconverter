@@ -1,5 +1,22 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **[Production range CI](evidence/2026-12-21-avc-range-ci.json).**
+At cdf31c3c, five planner cases passed, including the public inspection
+and destination gate. Portable run 50809647394 failed 11 assertions
+before privacy tests. Traced seven to exactly three added 3GP-to-M4V
+profiler entries, two to AVC route/writer selection and two to missing
+MKV reader inventory. Preserved old checksums, proved byte-for-byte
+reconstruction, bound current recipes to the reviewed profiler and
+added reader lifecycle assertions. 56 focused passes. Verified both
+pre- and post-publication manifest hashes, rejecting unrelated drift.
+No changes to app, workers, browser tests or released binaries.
+
+[Rerun 50811151903](https://github.com/tanishqbaweja/fileconverter/actions/runs/50811151903)
+at 249d1ef6 passed lint, TypeScript, build, 3,591 portable tests with
+four skips, 25 privacy/offline/hosting tests, 23 Wasm declarations,
+115 engine file comparisons and cleanup. 165 separate qualification
+files not executed by that CI mode. No additional large conversions.
+
 2026-12-21 UTC **Public H.264/AAC MKV → MP4 · 5,420,421,371-byte cap.**
 [Normal picker](evidence/2026-12-21T12-55-05-693Z-mkv-publication-ui.json) · [graph](evidence/2026-12-21T12-57-38-565Z-mkv-avc-mp4-scale.html) ·
 [JSON](evidence/2026-12-21T12-57-38-565Z-mkv-avc-mp4-scale.json) · [CSV](evidence/2026-12-21T12-57-38-565Z-mkv-avc-mp4-scale.csv) ·
