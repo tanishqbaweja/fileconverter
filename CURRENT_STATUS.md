@@ -4,6 +4,25 @@ Updated 2026-12-21 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## H.264 high-rate MP4 · repeat and recovery passed privately
+
+[Same-tab series](evidence/2026-12-21T16-08-46-352Z-avc-wide.html) · [Fresh session and recovery](evidence/2026-12-21T16-22-50-243Z-avc-wide-recovery.html) · [Two-GOP control](evidence/2026-12-21T16-04-44-915Z-mkv-avc-mp4.json).
+The actual failed 5,388,722,601 B input now produced six verified
+5,389,027,555 B MP4s, including both recoveries after 4 GiB. Peak
+**+180.914 MiB active**, +366.453 outside jobs. This is H.264/AAC
+packet copy, not a transcode or the separate HEVC issue. The new path
+is only available with an explicit localhost test flag and a private
+5,000,000-byte probe; normal users still get the 2 MiB probe and
+its existing high-rate restriction. Do not repeat private stress.
+
+Next: package this **separate** specialist reproducibly, keep normal
+H.264 on the existing binary, and check production selection, worker
+gates, asset caching, controls, content and real release evidence
+before promotion. Do not replace the 2 MiB core globally, generalize
+to every high-rate input or raise the existing 5.42 GB file cap.
+Replay without generating any media: `node scripts/report-avc-wide.mjs --check`
+and `node scripts/report-avc-wide-recovery.mjs --check`.
+
 ## MP4 → IVF · 406 public profiles
 
 [Public picker](evidence/2026-12-21T15-39-09-241Z-mp4-ivf-picker.json) · [VP9](evidence/2026-12-21T15-16-51-434Z-mp4-to-ivf-stress.html) · [AV1](evidence/2026-12-21T15-24-15-224Z-mp4-to-ivf-stress.html).

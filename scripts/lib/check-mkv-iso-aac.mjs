@@ -316,9 +316,10 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
   }
   report.jobs = [];
   const rounds = report.isoRounds ?? 1;
+  const lateRecovery = Boolean(report.slotRecovery || report.wideRecovery);
   assert.ok(rounds === 1 || rounds === 3);
   const sequence = report.writePair ? report.writePair.order.map(() => "save") : offline ? ["online", "offline"] :
-    reference || report.slotRecovery ? ["fresh", "cancel", "save", "reject", "save"] : Array(rounds).fill("save");
+    reference || lateRecovery ? ["fresh", "cancel", "save", "reject", "save"] : Array(rounds).fill("save");
   const extensions = report.avcMp4 ? ["mp4"] : ["mov", "3gp"];
   for (const [index, action] of sequence.entries()) for (const input of report.inputs) for (const extension of extensions) {
     const round = index + 1;
@@ -379,14 +380,14 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
     assert.match(job.plan, /copy.*AAC/is);
     const button = page.getByTestId("convert-button");
     assert.ok(await button.isEnabled());
-    if (report.slotRecovery && action === "reject") job.rejectAt = await armLateWrite(page,baseURL);
+    if (lateRecovery && action === "reject") job.rejectAt = await armLateWrite(page,baseURL,Boolean(report.wideRecovery));
     if (action === "offline") await offline.checkPhase(extension + " ready");
     await drain();
     let seen = samples.length;
     job.start = Date.now();
     try {
       await button.click({ timeout: 10000 });
-      if (action === "cancel" && !report.slotRecovery) {
+      if (action === "cancel" && !lateRecovery) {
         const observed = await page.waitForFunction(() => {
           const s = window.__WITHIN_TEST__.getState();
           const saved = (s.metrics?.outputBytes ?? 0) - (s.metrics?.queuedBytes ?? 0);
@@ -421,7 +422,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
               throw new Error("Scaled AVC full process tree exceeded 250 MiB");
             }
           }
-          if (report.slotRecovery && action === "cancel" && !job.acknowledged && job.state === "running" &&
+          if (lateRecovery && action === "cancel" && !job.acknowledged && job.state === "running" &&
               job.metrics?.outputBytes >= slotContent.threshold) {
             job.acknowledged = job.metrics.outputBytes;
             job.cancelAt = Date.now();
@@ -446,7 +447,8 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
           return true;
         }, name);
         assert.ok(job.emptyOrAbsent);
-        if (report.slotRecovery) checkLateStop(job);
+        if (lateRecovery) checkLateStop(job);
+        if (report.wideRecovery) assert.ok(job.metrics.outputBytes<5389027555);
         continue;
       }
       assert.equal(job.state, "complete", job.error ?? "Conversion incomplete");
@@ -534,11 +536,11 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
       job.cleanupAboveIdleMiB = (job.after.privateBytes - report.loaded.privateBytes) / 1048576;
       assert.ok(job.cleanupAboveIdleMiB <= 96);
       if (job.memory) assert.equal(job.memory.unavailableSamples, 0);
-      if (report.slotRecovery) console.log(JSON.stringify({phase:"cleanup",round,action,state:job.state,
+      if (lateRecovery) console.log(JSON.stringify({phase:"cleanup",round,action,state:job.state,
         acknowledged:job.metrics?.outputBytes,peakMiB:job.memory?.incrementalPrivateMiB,cleanupMiB:job.cleanupAboveIdleMiB}));
     }
   }
   const completed = report.jobs.filter(j => j.state === "complete");
-  assert.equal(completed.length, (reference || report.slotRecovery ? 3 : sequence.length) * report.inputs.length * extensions.length);
+  assert.equal(completed.length, (reference || lateRecovery ? 3 : sequence.length) * report.inputs.length * extensions.length);
   assert.deepEqual(completed.flatMap(j => j.validation.errors.map(error => j.fixture + ":" + j.extension + ": " + error)), []);
 }

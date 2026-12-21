@@ -1,5 +1,37 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **Private H.264 MKV → MP4 high-rate timing and repeat gate.**
+[Three repeats](evidence/2026-12-21T16-08-46-352Z-avc-wide.html) · [JSON](evidence/2026-12-21T16-08-46-352Z-avc-wide.json) · [CSV](evidence/2026-12-21T16-08-46-352Z-avc-wide.csv) ·
+[Recovery](evidence/2026-12-21T16-22-50-243Z-avc-wide-recovery.html) · [JSON](evidence/2026-12-21T16-22-50-243Z-avc-wide-recovery.json) · [CSV](evidence/2026-12-21T16-22-50-243Z-avc-wide-recovery.csv).
+
+The prior [2 MiB probe](evidence/2026-12-21T10-53-55-483Z-mkv-avc-mp4-scale.html)
+wrote zero bytes. The earlier [5,000,000-byte probe](evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4-scale.html)
+saved once in 69.281 s, then exceeded the active memory limit on the next
+attempt. Both older failures stand. The new private path keeps the 2 s
+analysis bound, fixed 32 MiB Wasm and current 256 KiB single-output-slot
+pipeline, with that wider probe only for inspected AVC openings. The
+[short control](evidence/2026-12-21T16-04-44-915Z-mkv-avc-mp4.json) passed after a
+[read-only preflight timeout](evidence/2026-12-21T16-03-39-531Z-mkv-avc-mp4.json)
+before Chrome launch. No profile or service exclusions.
+
+| Windows headless Chrome 159.0.8154.110 | Engine time for complete files | Peak above blank | Worst cleanup over loaded | Active samples |
+| --- | --- | ---: | ---: | ---: |
+| Three saves in one tab | 75.000 / 107.403 / 149.561 s | 164.844 MiB | 26.023 MiB | 5,365 |
+| Fresh save, cancel, save, rejected write, save | 74.159 / 66.894 / 71.507 s | 180.914 MiB | 48.504 MiB | 7,413 |
+
+Same synthetic 318 s MKV, 5,388,722,601 B, H.264 720p25 QP17 and
+stereo 48 kHz AAC. Six 5,389,027,555 B MP4s matched the original
+independent decode reference byte for byte. Each session's first save
+had a fresh full decode, compressed payload and timing comparison:
+7,950 pictures, 14,908 AAC packets, 1,024-sample trim. Verified 1,590
+seek entries per track (323 beyond 4 GiB) and full hashes on repeats.
+Interrupted at 4,322,390,068 and 4,295,003,341 acknowledged bytes;
+both partials removed and both subsequent saves exact. No missing
+readings. Whole-session peaks outside conversions +347.289/+366.453 MiB,
+not substituted for the specified active measurement. No forbidden
+requests; owned outputs, fixtures and profiles removed. No speed,
+native-dialog, HEVC, near-10 GB or public admission claim.
+
 2026-12-21 UTC **HEVC MP4: rejected banked packing, retained the serial slot.**
 [Full comparison](evidence/2026-12-21T15-52-36-100Z-mkv-hevc-mp4-packed-writer-pair-summary.html) · [JSON](evidence/2026-12-21T15-52-36-100Z-mkv-hevc-mp4-packed-writer-pair-summary.json) · [CSV](evidence/2026-12-21T15-52-36-100Z-mkv-hevc-mp4-packed-writer-pair-summary.csv) ·
 [trial code](https://github.com/tanishqbaweja/fileconverter/commit/cb07fa20906932bfaf41f7f5020c8c80b79253fc).

@@ -104,15 +104,16 @@ const hevcMp4 = !!packedHevc || !!hevcMp4Series || hevcMp4Original || process.ar
 const journaled = hevcScale || hevcMp4Original || longVideo || originalFlac || (hevcMov && !hevcSeries);
 const videoFlac = originalFlac || flacRecovery || mp4FlacOnly || process.argv[2] === "--video-flac";
 const releaseScale = process.argv[2] === "--avc-mp4-release-scale";
-const avcProbe = releaseScale ? "release5gb" : /^--avc-mp4-probe-(control|candidate|5gb|picker|slot5gb|slot5gb-recovery|slot10gb|wide-control|wide-series)$/.exec(process.argv[2] ?? "")?.[1];
-const wideAvc = avcProbe === "wide-series" || avcProbe === "wide-control";
+const avcProbe = releaseScale ? "release5gb" : /^--avc-mp4-probe-(control|candidate|5gb|picker|slot5gb|slot5gb-recovery|slot10gb|wide-control|wide-series|wide-recovery)$/.exec(process.argv[2] ?? "")?.[1];
+const wideRecovery = avcProbe === "wide-recovery";
+const wideAvc = wideRecovery || avcProbe === "wide-series" || avcProbe === "wide-control";
 const avcQuery = wideAvc ? isoQuery + "&mkv-direct=avc-wide" : isoQuery;
 const avcPicker = avcProbe === "picker";
 const avcWritePair = process.argv[2] === "--avc-mp4-write-ab";
 const slotRecovery = releaseScale || avcProbe === "slot5gb-recovery";
 const nearTen = avcProbe === "slot10gb";
 const slotScale = nearTen || slotRecovery || avcProbe === "slot5gb";
-const avcScale = slotScale || avcProbe === "5gb" || avcProbe === "wide-series";
+const avcScale = slotScale || avcProbe === "5gb" || avcProbe === "wide-series" || wideRecovery;
 const probeBuild = avcProbe === "candidate" || avcProbe === "5gb" || wideAvc;
 const avcMp4 = avcWritePair || !!avcProbe || /^--avc-mp4-(?:quality|stress|recovery=\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z:[a-f0-9]{64})$/.test(process.argv[2] ?? "");
 const isoVariable = process.argv[2] === "--iso-clock-vfr" || process.argv[2] === "--avc-mp4-quality";
@@ -397,6 +398,14 @@ try {
     }
     const wideGate = wideAvc && avcScale ? await import("./lib/avc-wide-reference.mjs") : null;
     const wideProof = await wideGate?.wideReference();
+    if (wideRecovery) {
+      const { inspectWide } = await import("./report-avc-wide.mjs");
+      const series = await inspectWide();
+      assert.ok(series.passed && !series.publicApproval && series.rows.length===3);
+      report.wideRecovery={file:series.receipt,pin:series.receiptSha256};
+      for (const file of ["scripts/report-avc-wide.mjs","scripts/lib/mkv-avc-slot-recovery.mjs","scripts/lib/chromium-burst-role-witness.mjs"])
+        report.sourcePins[file] = sha(await readFile(path.join(root,file)));
+    }
     if (wideGate) {
       for (const file of ["scripts/lib/avc-wide-reference.mjs","scripts/report-mkv-avc-scale.mjs",
         "scripts/lib/mkv-worker-lifetimes.mjs","scripts/lib/cdp-realm-memory.mjs",
@@ -447,7 +456,10 @@ try {
             report.sourcePins[loader] = sha(await readFile(path.join(root, loader)));
             const { stageAvcProbe } = await import("./lib/stage-avc-probe.mjs");
             report.staged = await stageAvcProbe(root, runtime, report.staged, avcScale && !wideAvc, wideAvc);
-            if (wideGate) report.wideReference = wideGate.checkWideSource(report,wideProof);
+            if (wideGate) {
+              report.wideReference = wideGate.checkWideSource(report,wideProof);
+              if (wideRecovery) await wideGate.requireWideSeries(report);
+            }
           }
           if (slotRecovery) {
             const { checkSlotReference } = await import("./lib/mkv-avc-slot-recovery.mjs");
@@ -479,7 +491,7 @@ try {
       if (slotScale) report.scope = "Shipped 2 MiB probe, 256 KiB slot, synthetic 5.42 GB H.264 + AAC. Private exact-size admission. No HEVC, high-rate or release approval.";
       if (nearTen) report.scope = "Private near-10 GB H.264/AAC synthetic. Released 256 KiB output slot. Exact-size admission; no HEVC or release approval.";
       if (releaseScale) report.scope = "Production dist H.264 and AAC MKV to MP4, public per-file limit, automatic plan. Headless directory adapter; no exact-size exception.";
-      if (slotRecovery) report.scope += " Fresh save, cancellation and destination rejection beyond 4 GiB, each followed by a full recovery save in the same tab.";
+      if (slotRecovery || wideRecovery) report.scope += " Fresh save, cancellation and destination rejection beyond 4 GiB, each followed by a full recovery save in the same tab.";
       if (avcWritePair) {
         report.scope = "H.264 MP4 alternating one-slot vs current async copy. Same page build, input, browser session, one outstanding 256 KiB write. Not scale or release evidence.";
         report.writePair = { order: ["current","slot","slot","current","current","slot","slot","current"],

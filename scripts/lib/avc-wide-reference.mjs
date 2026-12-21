@@ -39,7 +39,7 @@ export async function wideReference() {
 }
 
 export function checkWideSource(r,{control,previous,reference}) {
-  assert.equal(r.probeTrial,"wide-series");
+  assert.equal(r.probeTrial,r.wideRecovery ? "wide-recovery" : "wide-series");
   assert.equal(Number(r.inputs[0].facts.format.size),5388722601);
   assert.deepEqual(r.inputs,previous.inputs);
   assert.deepEqual(r.browser,control.browser);
@@ -49,4 +49,19 @@ export function checkWideSource(r,{control,previous,reference}) {
       "scripts/lib/mkv-avc-scale.mjs","scripts/lib/stage-avc-probe.mjs","scripts/lib/stage-mkv-iso-clock.mjs",
       "scripts/lib/opfs-output-validation-backing.mjs"].includes(key)) assert.equal(r.sourcePins[key],pin,key);
   return reference;
+}
+
+export async function requireWideSeries(r) {
+  const ref={file:"evidence/2026-12-21T16-08-46-352Z-mkv-avc-mp4.json",pin:"4e08fdca58cd8852859306f5af8da6a2aeb4fb5f35b9ba7edef34f06948e34e0"};
+  assert.deepEqual(r.wideRecovery,ref);
+  const series=await read(ref);
+  assert.equal(series.status,"passed-mkv-avc-probe-wide-series");
+  for (const key of ["staged","wideReference","browser","inputs"]) assert.deepEqual(r[key],series[key],key);
+  assert.notEqual(r.runtime,series.runtime);
+  if (r.browserBirth) assert.notEqual(r.browserBirth.createdAt,series.browserBirth.createdAt);
+  for (const [file,hash] of Object.entries(series.sourcePins)) {
+    if (["scripts/check-mkv-publication-hold.mjs","scripts/lib/avc-wide-reference.mjs",
+      "scripts/lib/check-mkv-iso-aac.mjs"].includes(file)) continue;
+    assert.equal(r.sourcePins[file],hash,file);
+  }
 }

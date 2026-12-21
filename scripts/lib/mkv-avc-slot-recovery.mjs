@@ -84,9 +84,9 @@ export function rejectLateWrite({origin,threshold}) {
   return threshold;
 }
 
-export async function armLateWrite(page,baseURL) {
+export async function armLateWrite(page,baseURL,wide=false) {
   const origin = new URL(baseURL).origin;
-  assert.equal(page.url(), origin+"/?test=1&directory=1");
+  assert.equal(page.url(), origin+"/?test=1&directory=1"+(wide ? "&mkv-direct=avc-wide" : ""));
   const workers = page.workers().filter(w=>workerRole(w.url(),origin)==="conversion");
   assert.equal(workers.length,1);
   const threshold = slotContent.threshold;

@@ -16,11 +16,11 @@ const file = "evidence/2026-12-21T16-08-46-352Z-mkv-avc-mp4.json";
 export const prefix = file.replace("-mkv-avc-mp4.json","-avc-wide");
 const pin = "4e08fdca58cd8852859306f5af8da6a2aeb4fb5f35b9ba7edef34f06948e34e0";
 
-export function checkWideJob(job, previous) {
+export function checkWideJob(job, previous, freshSession=false) {
   const m=job.terminalMetrics ?? job.metrics;
   const input=m.audioInputTransport, output=m.mkvOutputTransfer;
   assert.equal(job.id,"mkv-to-mp4-avc");
-  assert.equal(job.action,"save");
+  assert.equal(job.action,freshSession && job.round===1 ? "fresh" : "save");
   assert.match(job.startupNotice,/first 3 H.264 blocks fill the 2 MiB/);
   assert.ok(job.selection.productionInputElementUsed && !job.selection.contentPayloadsSent);
   assert.equal(job.selection.selectedFileBytes,5388722601);
@@ -124,11 +124,11 @@ export async function inspectWide() {
     loadedMiB:idle/MiB,rows,session,failures:r.failures};
 }
 
-export function wideFiles(data) {
+export function wideFiles(data,stem=prefix,kind="repeat") {
   const fmt = n => Number.isFinite(n) ? n.toFixed(2) : "—";
   const csv = ["second,whole_tree_above_blank_MiB,active_above_blank_MiB,valid,unavailable",
     ...data.session.timeline.map(t=>[t.second,t.peakMiB,t.activeMiB,t.samples,t.unavailable].join(","))].join("\n")+"\n";
-  const rows=data.rows.map(r=>`<tr><th>${r.round}</th><td>${r.verified?"Verified":"Not saved"}</td>
+  const rows=data.rows.map(r=>`<tr><th>${r.round}</th><td>${r.verified?"Verified":r.outcome==="cancelled"?"Cancelled":r.outcome==="write rejected"?"Write rejected":"Not saved"}</td>
 <td>${r.outputBytes.toLocaleString("en-US")}</td><td>${r.verified?fmt(r.engineMs/1000):"—"}</td>
 <td>${fmt(r.inputMiBps)}</td><td>${fmt(r.peakMiB)}</td><td>${fmt(r.cleanupMiB)}</td>
 <td>${r.valid} / ${r.unavailable}</td></tr>`).join("");
@@ -143,7 +143,7 @@ export function wideFiles(data) {
 <style>body{margin:2.5rem auto;max-width:1050px;padding:0 1rem;color:#192f42;font:16px/1.5 system-ui}
 th,td{border-bottom:1px solid #bfccd8;text-align:left;padding:.55rem}
 table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse}h1{line-height:1.1}a{color:#06756d}div{overflow:auto}</style>
-<main><h1>High-rate H.264 and AAC · ${data.passed?"repeat passed":"repeat gate failed"}</h1>
+<main><h1>High-rate H.264 and AAC · ${kind} ${data.passed?"passed":"gate failed"}</h1>
 <p>Private browser stream copy · 5,388,722,601 bytes, 318 seconds. 5,000,000-byte timing probe,
 32 MiB fixed Wasm, one 256 KiB write at a time. No public expansion.</p>
 <div><table><thead><tr><th>Run</th><th>Result</th><th>Bytes written</th><th>Engine s</th>
@@ -154,8 +154,8 @@ All Chromium processes included. Cleanup is relative to loaded idle. A partial f
 ${bars}<path d="M0 ${max-250}H${ticks.length}" stroke="#a82034" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
 <p>One-second peaks above blank. Teal: active jobs. Grey: whole session. Red: 250 MiB limit.
 Session peak +${fmt(data.session.peak.incrementMiB)} MiB. ${data.session.sampleCount} readings, ${data.session.missing} missing.</p>
-<p>All generated files and owned profile removed. <a href="${file.split("/").pop()}">Raw report</a> ·
-<a href="${prefix.split("/").pop()}.json">Summary</a> · <a href="${prefix.split("/").pop()}.csv">Timeline</a></p></main></html>\n`;
+<p>All generated files and owned profile removed. <a href="${data.receipt.split("/").pop()}">Raw report</a> ·
+<a href="${stem.split("/").pop()}.json">Summary</a> · <a href="${stem.split("/").pop()}.csv">Timeline</a></p></main></html>\n`;
   return {json:JSON.stringify(data,null,2)+"\n",csv,html};
 }
 
