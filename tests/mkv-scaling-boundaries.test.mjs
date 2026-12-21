@@ -3,7 +3,8 @@ import test from "node:test";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { createOwnedRuntimeScratch } from "../scripts/lib/owned-runtime-scratch.mjs";
-import { bindOpfsOutputValidationBacking, bindProtectedMkvOutputValidationBacking, bindScalingMkvOutputValidationBacking } from "../scripts/lib/opfs-output-validation-backing.mjs";
+import { bindOpfsOutputValidationBacking, bindProtectedMkvOutputValidationBacking, bindScalingMkvOutputValidationBacking,
+  bindNearTenAvcOutput, bindScaledAvcOutput } from "../scripts/lib/opfs-output-validation-backing.mjs";
 import { inspectMkvMp4TimelineBoxes } from "../scripts/lib/mkv-mp4-timeline-boxes.mjs";
 
 test("explicit scaling binding plans only three 4KiB probes above 32-bit offsets; no sparse/media file or conversion is fabricated", async () => {
@@ -27,6 +28,31 @@ test("explicit scaling binding plans only three 4KiB probes above 32-bit offsets
     assert.equal(evaluations, 0);
     await assert.rejects(bindScalingMkvOutputValidationBacking(page, profile, "within-test-scaled-hevc.mp4", size), error => error === abort);
     assert.equal(evaluations, 1);
+  } finally { await runtime.close(); }
+});
+
+test("near-10 GB AVC validator has a separate extent, name and three small probes", async () => {
+  const runtime = await createOwnedRuntimeScratch("avc-scale-boundary-");
+  try {
+    const directory = path.join(runtime.directory,"profile");
+    await mkdir(directory);
+    const n = 10_055_000_000, name = "within-test-near-ten-avc.mp4";
+    let calls = 0;
+    const stop = new Error("stop before media access");
+    const page = {evaluate:async (_,opts)=>{
+      calls++;
+      assert.equal(opts.name,name);
+      assert.equal(opts.sampleBytes,4096);
+      assert.deepEqual(opts.ranges,[0,(n-4096)/2,n-4096]);
+      throw stop;
+    }};
+    for (const bytes of [9_899_999_999,10_300_000_001,NaN,n+.5])
+      await assert.rejects(async()=>bindNearTenAvcOutput(page,directory,name,bytes));
+    await assert.rejects(bindNearTenAvcOutput(page,directory,"within-test-scaled-avc.mp4",n));
+    await assert.rejects(bindScaledAvcOutput(page,directory,"within-test-scaled-avc.mp4",n));
+    assert.equal(calls,0);
+    await assert.rejects(bindNearTenAvcOutput(page,directory,name,n),e=>e===stop);
+    assert.equal(calls,1);
   } finally { await runtime.close(); }
 });
 

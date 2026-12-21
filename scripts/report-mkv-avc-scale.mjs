@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
-import { trialPolicy, slotSeed, checkSlotStart } from "./lib/mkv-avc-scale.mjs";
+import { trialPolicy, slotSeed, checkSlotStart, nearTenName, nearTenSeconds, nearTenPreflight } from "./lib/mkv-avc-scale.mjs";
 import { readArchivedGitSource } from "../tests/helpers/archived-git-source.mjs";
 import { summarizeProtectedWindow } from "./lib/mkv-protected-repeat-contract.mjs";
 import { reconcileChromiumBirths } from "./lib/reconcile-chromium-births.mjs";
@@ -110,6 +110,15 @@ export function slotTrace(r,samples) {
   return { sampleCount:samples.length, missing, peak, bursts, timeline:[...intervals.values()] };
 }
 
+export async function verifiedSlotRecovery() {
+  const file = "evidence/2026-12-21T12-11-01-710Z-mkv-avc-mp4.json";
+  const pin = "b6e2bcb778dcbc8e0bd1d4ef0e6fcc9bf4aae5029e9e3f80d156c14f2fda23f5";
+  const proof = await scaleProof(file,pin);
+  assert.ok(proof.recovery && proof.passed && proof.rows.length===5 && !proof.recovered);
+  assert.equal(proof.session.missing,0);
+  return {file,pin,point:proof.comparison[1]};
+}
+
 async function compareSlotScale(r,rows) {
   const { checkedSeries,slotRefs } = await import("./report-mkv-avc-mp4.mjs");
   assert.deepEqual(r.releaseProof,slotRefs);
@@ -131,6 +140,16 @@ async function compareSlotScale(r,rows) {
       medianSeconds:median, throughputMiBps:bytes/MiB/median };
   };
   const points = [point(release.source.bytes,release.runs)];
+  if (r.probeTrial==="slot10gb") {
+    const control = await verifiedSlotRecovery();
+    assert.deepEqual(r.scaleReference,control);
+    points.push(control.point);
+    const prior = JSON.parse(await read(control.file));
+    assert.deepEqual(r.inputs[0].seedRecipe,prior.inputs[0].seedRecipe);
+    assert.deepEqual(r.inputs[0].slotControl,prior.inputs[0].slotControl);
+    assert.deepEqual(r.browser,prior.browser);
+    assert.deepEqual(r.staged.build,prior.staged.build);
+  }
   const completed = rows.filter(row=>row.verified && !row.missing);
   if (completed.length) points.push(point(Number(r.inputs[0].facts.format.size),
     completed.map(s=>({...s,incrementalPrivateMiB:s.peakMiB,peakQueuedBytes:s.peakQueued}))));
@@ -186,7 +205,7 @@ function checkCompleted(r, job) {
   for (const key of ["maxReadChunkBytes","maxWriteChunkBytes","peakQueuedBytes"]) assert.ok(m[key] > 0 && m[key] <= 262144);
   const lifecycle = m.mkvInputLifecycle;
   assert.ok(lifecycle.opened && lifecycle.opened === lifecycle.released && !lifecycle.releaseFailures);
-  if (r.probeTrial === "slot5gb" || r.probeTrial === "slot5gb-recovery") {
+  if (["slot5gb","slot5gb-recovery","slot10gb"].includes(r.probeTrial)) {
     const transfer = m.mkvOutputTransfer;
     assert.deepEqual(transfer.avcSlot, {capacityBytes:262144, allocations:1, released:true});
     assert.ok(!transfer.slotWorker && !transfer.borrowedBytes && transfer.pipeline.readsDuringWrite > 0);
@@ -292,7 +311,8 @@ export async function scaleProof(file, pin) {
   // Replay the exact byte-limit policy used in each of the separate trials.
   const policyPath = "lib/mkv-iso-clock-qualification.ts";
   const recovery = r.probeTrial === "slot5gb-recovery";
-  const slot = recovery || r.probeTrial === "slot5gb";
+  const nearTen = r.probeTrial === "slot10gb";
+  const slot = recovery || nearTen || r.probeTrial === "slot5gb";
   if (recovery) {
     assert.deepEqual(r.slotRecovery,slotContent);
     await checkSlotReference(r);
@@ -308,13 +328,24 @@ export async function scaleProof(file, pin) {
   const revision = slot ? "d32042a8557b6b2c2011830868e47da471590f5e" : "d1a71bf5a73338f599debff4b5443a0ad686358f";
   const policy = readArchivedGitSource(revision, policyPath,
     r.sourcePins[policyPath]).toString();
-  assert.equal(sha(trialPolicy(policy, bytes)), r.staged.trialPolicySha256);
+  assert.equal(sha(trialPolicy(policy, bytes, nearTen)), r.staged.trialPolicySha256);
   if (slot) {
     const control = input.slotControl;
+    if (nearTen) {
+      assert.equal(input.name,nearTenName);
+      assert.ok(input.nearTen && r.availableBytes>=32*1024**3);
+      assert.equal(r.trialStorage.length,r.jobs.length);
+      for (const s of r.trialStorage) assert.deepEqual(s,nearTenPreflight(s,bytes));
+      if (r.jobs[0].validation?.index) {
+        const index = r.jobs[0].validation.index;
+        assert.equal(index.fragments,2*nearTenSeconds);
+        for (const t of index.tracks) assert.ok(t.entries===index.fragments && t.above8GiB>0 && t.last>=2**33);
+      }
+    }
     assert.equal(control.seedHash,slotSeed.sha256);
     assert.equal(control.digest,slotSeed.control);
     assert.equal(control.firstEightBytes,checkSlotStart(control.packets));
-    assert.equal(input.seconds,slotSeed.seconds);
+    assert.equal(input.seconds,nearTen ? nearTenSeconds : slotSeed.seconds);
     assert.equal(input.seedBytes,slotSeed.seedBytes);
     assert.equal(input.seedRecipe[input.seedRecipe.indexOf("-qp")+1],slotSeed.qp);
     assert.ok(bytes >= 5400000000 && r.staged.directReleaseAssets);
@@ -370,7 +401,7 @@ export async function scaleProof(file, pin) {
     if (j.memory) assert.deepEqual(j.memory, summarizeProtectedWindow(samples, { start: j.start, end }, blank));
     const m = j.metrics;
     return { round: j.round, state: j.cleanup.terminalState ?? j.state, verified, outputBytes: m.outputBytes, elapsedMs: m.elapsedMs,
-      ...(recovery ? slotJobFacts(r,j) : {}),
+      ...(recovery || nearTen ? slotJobFacts(r,j) : {}),
       ...(slot ? {reads:m.audioInputTransport?.readCalls, acknowledged:m.mkvOutputTransfer?.pipeline.completed,
         overlap:m.mkvOutputTransfer?.pipeline.readsDuringWrite, slotBytes:m.mkvOutputTransfer?.avcSlot.capacityBytes,
         slotReleased:(j.terminalMetrics ?? m).mkvOutputTransfer?.avcSlot.released} : {}),
@@ -379,10 +410,10 @@ export async function scaleProof(file, pin) {
       peakSequence: peak.sequence, peakAt: peak.timestamp, maxRead: m.maxReadChunkBytes,
       maxWrite: m.maxWriteChunkBytes, peakQueued: m.peakQueuedBytes, peakPending: m.peakPendingOperations };
   });
-  if (recovery && !r.failures.length) {
-    assert.deepEqual(r.jobs.map(j=>j.action),actions);
+  if ((recovery || nearTen) && !r.failures.length) {
+    assert.deepEqual(r.jobs.map(j=>j.action),recovery ? actions : ["save","save","save"]);
     assert.equal(r.conversions,3);
-    assert.equal(r.slotWorkers.phases.length,16);
+    assert.equal(r.slotWorkers.phases.length,recovery ? 16 : 10);
     for (const [i,row] of rows.entries()) {
       const j = r.jobs[i];
       assert.equal(row.stopped,true);
@@ -390,7 +421,7 @@ export async function scaleProof(file, pin) {
       assert.equal(j.cleanupAboveIdleMiB,row.cleanupMiB);
       assert.equal(row.state,j.state);
       if (row.interruption) checkLateStop(j);
-      else assert.equal(j.validation.sha256,slotContent.output);
+      else if (recovery) assert.equal(j.validation.sha256,slotContent.output);
     }
   }
   const passed = rows.length === (recovery ? 5 : 3) && rows.every(j => (j.verified || j.interruption) && j.peakMiB <= 250 && j.cleanupMiB <= 96 && !j.missing)
@@ -402,6 +433,7 @@ export async function scaleProof(file, pin) {
   return { file, pin, passed, publicAcceptance: false, ...(trial ? { probeBytes: 5000000 } : {}), ...(burst ? { burst } : {}),
     ...(recovered ? {recovered} : {}),
     ...(recovery ? {recovery:slotContent} : {}),
+    ...(nearTen ? {nearTen:true,storage:r.trialStorage,reference:r.scaleReference} : {}),
     ...(slot ? {slotBytes:262144, session:slotTrace(r,samples), comparison:await compareSlotScale(r,rows)} : {}),
     browser: r.browser.version, bytes, seconds: input.seconds,
     sha256: input.sha256, blankMiB: blank / MiB, idleMiB: idle / MiB, rows, failures: r.failures,
@@ -414,7 +446,7 @@ export function renderScale(report) {
   const csv = [keys.join(","), ...rows.map(j => keys.map(k => j[k] ?? "").join(","))].join("\n") + "\n";
   const fmt = n => n.toFixed(2);
   const memory = n => Number.isFinite(n) ? fmt(n/MiB) : "Unavailable";
-  const recoveryDetails = report.recovery ? `<h2>Recovery and worker cleanup</h2>
+  const recoveryDetails = report.recovery || report.nearTen ? `<h2>Recovery and worker cleanup</h2>
 <p>Sampled JavaScript heap while writing, not the process-tree peak. Storage after removing
 the browser destination is in bytes. A missing reading is not zero.</p>
 <section><table><thead><tr><th>Attempt</th><th>State</th><th>Writes acknowledged</th>
@@ -424,13 +456,14 @@ the browser destination is in bytes. A missing reading is not zero.</p>
 <td>${j.storageAfter ?? "Unavailable"}</td></tr>`).join("")}</tbody></table></section>` : "";
   const html = `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Within · 5 GB AVC scaling</title>
+<title>Within · ${report.nearTen ? 10 : 5} GB AVC scaling</title>
 <style>body{margin:3rem auto;padding:0 1rem;max-width:64rem;color:#16334a;font:16px/1.55 system-ui}
 table{border-collapse:collapse;min-width:100%;font-variant-numeric:tabular-nums}section{overflow:auto}
 th,td{padding:.6rem;text-align:left;border-bottom:1px solid #cee}meter{width:10rem}a{color:#056550}</style>
 <main><p>Within · Headless Windows Chrome ${report.browser} · Private trial</p>
 <h1>H.264 MKV → MP4 · ${report.recovered ? "three verified saves, original cleanup gate failed" : report.passed ? "three verified saves" : "repeat gate failed"}</h1>
-${report.recovery ? `<p>Fresh browser, same tab throughout. Cancel safely and a one-shot rejection by the browser file stream after 4 GiB, each followed by a full save. Interruption rows show acknowledged bytes only, not playable outputs. <a href="${report.recovery.file.slice(9)}">Earlier decoded control</a>.</p>` : ""}<p>${report.bytes.toLocaleString("en-US")} bytes · ${report.seconds} seconds · H.264 at 25 fps and stereo AAC.
+${report.nearTen ? `<p>Same video pattern and audio settings as the <a href="${report.reference.file.slice(9)}">5.42 GB comparison</a>. A partial write is not a saved output.
+${report.index ? "Seek entries beyond 8 GiB by track: "+report.index.tracks.map(t=>t.above8GiB).join(", ")+ "." : "No verified 8 GiB index."}</p>` : ""}${report.recovery ? `<p>Fresh browser, same tab throughout. Cancel safely and a one-shot rejection by the browser file stream after 4 GiB, each followed by a full save. Interruption rows show acknowledged bytes only, not playable outputs. <a href="${report.recovery.file.slice(9)}">Earlier decoded control</a>.</p>` : ""}<p>${report.bytes.toLocaleString("en-US")} bytes · ${report.seconds} seconds · H.264 at 25 fps and stereo AAC.
 The loopback build admitted this exact input size. It used the ${report.probeBytes ? "private 5,000,000-byte probe" : "shipped MP4 engine"} and a browser file handle.
 No HEVC, re-encoding, public limit change or native picker claim.</p>
 ${report.recovered ? `<p>The original cleanup check could handle only 10,000 samples. Both the original and later process inventories confirm all ${report.recovered.observedPids} observed browser identities exited. <a href="${report.recovered.file.slice(9)}">Post-run deletion receipt</a>. The failed status stands.</p>` : ""}<p>Stable blank: ${fmt(report.blankMiB)} MiB. Loaded: ${fmt(report.idleMiB)} MiB.

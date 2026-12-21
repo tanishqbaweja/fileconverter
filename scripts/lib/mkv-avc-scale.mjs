@@ -14,11 +14,26 @@ const run = promisify(execFile);
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
 const policy = "lib/mkv-iso-clock-qualification.ts";
 export const trialName = "within-test-scaled-avc.mkv";
+export const nearTenName = "within-test-near-ten-avc.mkv";
+export const nearTenSeconds = 2048;
+
+// One extra duration of the same pinned GOP, not another bit-rate, encoder
+// or probe. The browser adapter must have enough quota for the MP4 plus
+// headroom; it cannot rely on free space on the host alone.
+export function nearTenPreflight({usage,quota},inputBytes) {
+  assert.ok(Number.isSafeInteger(inputBytes) && inputBytes>=10_000_000_000 && inputBytes<10_150_000_000);
+  assert.ok(Number.isSafeInteger(usage) && usage===0 && Number.isSafeInteger(quota));
+  const minimum = 10_300_000_000 + 256*1048576;
+  assert.ok(quota-usage >= minimum,"Insufficient browser storage for the 10 GB trial");
+  return {usage,quota,minimum};
+}
 
 // Read only the box headers and the bounded MP4 index. A wrapping 32-bit
 // implementation may produce a plausible first hour and a corrupt tail.
-export async function inspectScaleIndex(reader, size) {
-  assert.ok(Number.isSafeInteger(size) && size > 2 ** 32 && size <= 6 * 1024 ** 3);
+export async function inspectScaleIndex(reader, size, nearTen = false) {
+  assert.equal(typeof nearTen,"boolean");
+  assert.ok(Number.isSafeInteger(size) && (nearTen ? size >= 9_900_000_000 && size <= 10_300_000_000 :
+    size > 2 ** 32 && size <= 6 * 1024 ** 3));
   const moofs = new Set(), header = Buffer.alloc(8), digest = createHash("sha256");
   let at = 0, count = 0, trailer, previous;
   while (at < size) {
@@ -54,15 +69,20 @@ export async function inspectScaleIndex(reader, size) {
     assert.equal(trailer.readUInt8(pos + 8), 1);
     assert.equal(trailer.readUInt32BE(pos + 16), 0);
     assert.ok(n && n <= moofs.size && length === 24 + n * 19 && pos + length <= end);
-    let last = -1, above4GiB = 0;
+    let last = -1, above4GiB = 0, above8GiB = 0;
     for (let i = 0; i < n; ++i) {
       const offset = Number(trailer.readBigUInt64BE(pos + 32 + i * 19));
       assert.ok(offset > last && moofs.has(offset), "Missing, wrapped or unordered movie fragment");
       if (offset >= 2 ** 32) ++above4GiB;
+      if (offset >= 2 ** 33) ++above8GiB;
       last = offset;
     }
     assert.ok(above4GiB > 0);
-    tracks.push({ id: trailer.readUInt32BE(pos + 12), entries: n, above4GiB, last });
+    if (nearTen) {
+      assert.equal(n,moofs.size,"Every video and audio fragment needs a seek entry");
+      assert.ok(above8GiB > 0,"No seek entry found beyond 8 GiB");
+    }
+    tracks.push({ id: trailer.readUInt32BE(pos + 12), entries: n, above4GiB, ...(nearTen ? {above8GiB} : {}), last });
     pos += length;
   }
   assert.deepEqual(tracks.map(t => t.id), [1, 2]);
@@ -91,11 +111,12 @@ export function checkSlotStart(packets) {
   return firstEight;
 }
 
-export async function generateAvcScale(runtime, startupOnly = false, slot = false) {
+export async function generateAvcScale(runtime, startupOnly = false, slot = false, nearTen = false) {
+  assert.ok(typeof nearTen==="boolean" && (!nearTen || slot));
   assert.ok(!slot || !startupOnly);
   const { directory, env } = runtime;
   const disk = await statfs(directory);
-  assert.ok(disk.bavail * disk.bsize >= 24 * 1024 ** 3);
+  assert.ok(disk.bavail * disk.bsize >= (nearTen ? 32 : 24) * 1024 ** 3);
   const options = { cwd: directory, env, windowsHide: true, timeout: 480000, maxBuffer: 65536 };
   const ffmpeg = async args => {
     const { stderr } = await run("ffmpeg", ["-v", "error", "-nostdin", "-n", ...args], options);
@@ -112,7 +133,7 @@ export async function generateAvcScale(runtime, startupOnly = false, slot = fals
   try {
     const seedBytes = (await lstat(seedFile)).size;
     assert.ok(seedBytes > 2 ** 22 && seedBytes < 32 * 1048576);
-    const seconds = startupOnly ? 2 : slot ? slotSeed.seconds : Math.ceil(5350000000 / seedBytes) + 1;
+    const seconds = startupOnly ? 2 : nearTen ? nearTenSeconds : slot ? slotSeed.seconds : Math.ceil(5350000000 / seedBytes) + 1;
     const makeRecipe = (seconds, name) => ["-stream_loop", String(seconds - 1), "-i", seed, "-f", "lavfi", "-i",
       "aevalsrc=0.25*sin(440*2*PI*t)|0.4*sin(740*2*PI*t):s=48000:d=" + seconds,
       "-map", "0:v", "-map", "1:a", "-map_metadata", "-1", "-c:v", "copy",
@@ -136,17 +157,20 @@ export async function generateAvcScale(runtime, startupOnly = false, slot = fals
         slotControl = {seedHash, digest, packets, firstEightBytes:checkSlotStart(packets)};
       } finally { await unlink(short); }
     }
-    const recipe = makeRecipe(seconds,trialName);
+    const name = nearTen ? nearTenName : trialName;
+    const recipe = makeRecipe(seconds,name);
     await ffmpeg(recipe);
-    const file = path.join(directory, trialName), bytes = (await lstat(file)).size;
-    assert.ok(startupOnly ? bytes > 8 * 1048576 && bytes <= 64 * 1048576 : bytes >= 5350000000 && bytes < 5550000000);
+    const file = path.join(directory, name), bytes = (await lstat(file)).size;
+    assert.ok(startupOnly ? bytes > 8 * 1048576 && bytes <= 64 * 1048576 :
+      nearTen ? bytes >= 10_000_000_000 && bytes < 10_150_000_000 : bytes >= 5350000000 && bytes < 5550000000);
     console.log(JSON.stringify({ phase: "source-validation", bytes, seconds }));
-    const input = { name: trialName, fixture: startupOnly ? "synthetic-720p-startup" : "synthetic-720p-stereo-5gb",
+    const input = { name, fixture: startupOnly ? "synthetic-720p-startup" : "synthetic-720p-stereo-5gb",
       seedBytes, seedRecipe, recipe, seconds, sha256: await hashLocalFile(file), stress: true, scaled: !startupOnly };
     if (slot) {
       assert.ok(bytes >= 5400000000);
       input.slotControl = slotControl;
-      input.fixture = "synthetic-720p-slot-5gb";
+      input.fixture = nearTen ? "synthetic-720p-slot-10gb" : "synthetic-720p-slot-5gb";
+      if (nearTen) input.nearTen = true;
     } else if (!startupOnly) {
       assert.equal(input.sha256, "91893be1bef895ec3e6023a2b0fcd1fa1a0d229e04d80481ab41b03f6baa790b");
     } else {
@@ -167,15 +191,17 @@ export async function generateAvcScale(runtime, startupOnly = false, slot = fals
   } finally { await unlink(seedFile); }
 }
 
-export function trialPolicy(source, size) {
-  assert.ok(Number.isSafeInteger(size) && size >= 5350000000 && size < 5550000000);
+export function trialPolicy(source, size, nearTen = false) {
+  assert.equal(typeof nearTen,"boolean");
+  assert.ok(Number.isSafeInteger(size) && (nearTen ? size >= 10_000_000_000 && size < 10_150_000_000 :
+    size >= 5350000000 && size < 5550000000));
   const before = "f.size > AVC_MP4_LIMIT";
   assert.equal(source.split(before).length, 2);
   assert.match(source, /const AVC_MP4_LIMIT = 163_327_853;/);
   return source.replace(before, "(" + before + " && f.size !== " + size + ")");
 }
 
-export async function buildAvcTrial(root, runtime, size) {
+export async function buildAvcTrial(root, runtime, size, nearTen = false) {
   const { directory, env } = runtime;
   assert.equal(path.dirname(directory), path.join(root, "work"));
   assert.equal(await realpath(directory), directory);
@@ -196,7 +222,7 @@ export async function buildAvcTrial(root, runtime, size) {
     const info = await lstat(src);
     assert.ok(info.isFile() && (total += info.size) <= 512 * 1048576);
     await mkdir(path.dirname(dest), { recursive: true });
-    if (name === policy) await writeFile(dest, trialPolicy(await readFile(src, "utf8"), size), { flag: "wx" });
+    if (name === policy) await writeFile(dest, trialPolicy(await readFile(src, "utf8"), size,nearTen), { flag: "wx" });
     else await copyFile(src, dest);
     pins[name] = await hashLocalFile(dest);
   }

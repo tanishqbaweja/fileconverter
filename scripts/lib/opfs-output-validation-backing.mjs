@@ -65,6 +65,12 @@ export function bindScalingMkvOutputValidationBacking(page, profileDirectory, en
 export function bindScaledWebmOutput(page, profileDirectory, entryName, expectedBytes) {
   return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 6 * 1024 ** 3, "within-test-scale-vp8.webm");
 }
+// The near-10 GB H.264 trial has its own exact name and envelope. Keep
+// the smaller limits intact, including the 6 GiB gate for 5 GB trials.
+export function bindNearTenAvcOutput(page, profileDirectory, entryName, expectedBytes) {
+  assert.ok(expectedBytes >= 9_900_000_000);
+  return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 10_300_000_000, "within-test-near-ten-avc.mp4");
+}
 export function bindScaledAvcOutput(page, profileDirectory, entryName, expectedBytes) {
   assert.ok(expectedBytes > 2 ** 32);
   return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 6 * 1024 ** 3, "within-test-scaled-avc.mp4");

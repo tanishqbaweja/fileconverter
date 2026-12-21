@@ -1,5 +1,18 @@
 # Remaining work audit
 
+2026-12-21 UTC T-07 — 10 GB scale harness ready, no new public
+size claim. 2,048 s of the identical QP31 GOP and stereo 48 kHz
+AAC settings. Requires replay of the full pinned 5.42 GB recovery
+receipt, 32 GiB host disk, per-attempt browser quota and zero prior
+storage. Distinct validator name/extent, three 4 KiB samples plus
+whole-file hash, decode, packet and edit comparisons; 64-bit seek
+entries required in every fragment and beyond 8 GiB on both tracks.
+Old 6 GiB validator still rejects this input. 418 regression checks
+and lint passed, no change to the application, probe or memory gate.
+Original retained SHA-256 31f36695…b9db34 and byte count rechecked
+after the 5.42 GB run. Do not substitute this preparation for a live
+browser result.
+
 2026-12-21 UTC M-03/T-07 — [5.42 GB recovery](evidence/2026-12-21T12-11-01-710Z-mkv-avc-mp4.json)
 passed. Fresh save plus both recoveries matching the full decoded control.
 Cancel after 4,301,230,315 B, injected rejection at 4,295,080,088 B.

@@ -6,7 +6,7 @@ import { gunzipSync } from "node:zlib";
 import { replay } from "../scripts/lib/mkv-iso-clock-replay.mjs";
 import { avcProbeSource } from "../scripts/lib/mkv-avc-mp4-build.mjs";
 import test from "node:test";
-import { inspectScaleIndex, trialPolicy } from "../scripts/lib/mkv-avc-scale.mjs";
+import { inspectScaleIndex, nearTenPreflight, trialPolicy } from "../scripts/lib/mkv-avc-scale.mjs";
 import { AVC_MP4_LIMIT, mkvAvcSizeProblem } from "../lib/mkv-iso-clock-qualification.ts";
 
 const read = name => readFile(new URL("../" + name, import.meta.url), "utf8");
@@ -126,6 +126,18 @@ test("scaled AVC trial is one exact exception in a separate build; no public thr
   assert.throws(() => trialPolicy(source + source, 5350000000));
 });
 
+test("near-10 GB trial needs independent disk quota and cannot widen other trial sizes", async () => {
+  const source = await read("lib/mkv-iso-clock-qualification.ts");
+  const size = 10055000000, quota = 10*1024**3;
+  assert.ok(nearTenPreflight({usage:0,quota},size).minimum>size);
+  for (const estimate of [{quota},{usage:0},{usage:1,quota},{usage:0,quota:size}])
+    assert.throws(()=>nearTenPreflight(estimate,size));
+  assert.throws(()=>trialPolicy(source,size));
+  assert.throws(()=>trialPolicy(source,5420421371,true));
+  assert.ok(trialPolicy(source,size,true).includes("f.size !== "+size));
+  assert.ok(mkvAvcSizeProblem([{size}]));
+});
+
 // Metadata-reader unit test only. No placeholder media or disk allocation.
 function indexExample(offset) {
   const boxes = new Map();
@@ -170,4 +182,43 @@ test("AVC MP4 index checks 64-bit fragment starts on both tracks; wrapped or int
   assert.deepEqual(result.tracks.map(t => [t.above4GiB, t.last]), [[1, 4294967392], [1, 4294967392]]);
   await assert.rejects(indexExample(96), /wrapped/);
   await assert.rejects(indexExample(4294967393), /Missing/);
+});
+
+test("near 10 GB requires complete 64-bit video AND audio indexes across the second 32-bit boundary", async () => {
+  // Unit-level box headers only. The reader has no simulated media bytes.
+  const metadata = new Map();
+  let at = 0;
+  const box = (name,n,payload=Buffer.alloc(8)) => {
+    payload.writeUInt32BE(n); payload.write(name,4); metadata.set(at,payload); at+=n;
+  };
+  box("ftyp",32); box("moov",64);
+  const offsets = [];
+  for (let i=0;i<10;i++) {
+    offsets.push(at);
+    box("moof",64); box("mdat",1_000_000_000-64);
+  }
+  const trackBytes = 24 + 19*offsets.length;
+  const trailer = Buffer.alloc(8 + 2*trackBytes + 16);
+  for (let track=0;track<2;track++) {
+    const start = 8+track*trackBytes;
+    trailer.writeUInt32BE(trackBytes,start);
+    trailer.write("tfra",start+4);
+    trailer[start+8]=1;
+    trailer.writeUInt32BE(track+1,start+12);
+    trailer.writeUInt32BE(offsets.length,start+20);
+    offsets.forEach((o,i)=>trailer.writeBigUInt64BE(BigInt(o),start+32+i*19));
+  }
+  trailer.writeUInt32BE(16,trailer.length-16);
+  trailer.write("mfro",trailer.length-12);
+  trailer.writeUInt32BE(trailer.length,trailer.length-4);
+  box("mfra",trailer.length,trailer);
+  const reader = {read(buf,start,count,pos) {
+    assert.ok(count===8 || count===trailer.length);
+    return { bytesRead:metadata.get(pos).copy(buf,start,0,count) };
+  }};
+  await assert.rejects(inspectScaleIndex(reader,at));
+  const result = await inspectScaleIndex(reader,at,true);
+  assert.deepEqual(result.tracks.map(t=>[t.above4GiB,t.above8GiB,t.last]),[[5,1,9000000096],[5,1,9000000096]]);
+  trailer.writeBigUInt64BE(BigInt(offsets[9] % (2**32)),8+trackBytes+32+9*19);
+  await assert.rejects(inspectScaleIndex(reader,at,true),/wrapped/);
 });

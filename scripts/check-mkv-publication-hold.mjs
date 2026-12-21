@@ -93,11 +93,12 @@ const hevcSeries = /^--hevc-mov-(repeats|recovery)$/.exec(process.argv[2] ?? "")
 const hevcMov = !!hevcSeries || process.argv[2] === "--hevc-mov";
 const journaled = longVideo || originalFlac || (hevcMov && !hevcSeries);
 const videoFlac = originalFlac || flacRecovery || mp4FlacOnly || process.argv[2] === "--video-flac";
-const avcProbe = /^--avc-mp4-probe-(control|candidate|5gb|picker|slot5gb|slot5gb-recovery)$/.exec(process.argv[2] ?? "")?.[1];
+const avcProbe = /^--avc-mp4-probe-(control|candidate|5gb|picker|slot5gb|slot5gb-recovery|slot10gb)$/.exec(process.argv[2] ?? "")?.[1];
 const avcPicker = avcProbe === "picker";
 const avcWritePair = process.argv[2] === "--avc-mp4-write-ab";
 const slotRecovery = avcProbe === "slot5gb-recovery";
-const slotScale = slotRecovery || avcProbe === "slot5gb";
+const nearTen = avcProbe === "slot10gb";
+const slotScale = nearTen || slotRecovery || avcProbe === "slot5gb";
 const avcScale = slotScale || avcProbe === "5gb";
 const probeBuild = avcProbe === "candidate" || avcProbe === "5gb";
 const avcMp4 = avcWritePair || !!avcProbe || /^--avc-mp4-(?:quality|stress|recovery=\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z:[a-f0-9]{64})$/.test(process.argv[2] ?? "");
@@ -297,6 +298,11 @@ try {
       const proof = await checkedSeries(slotRefs,true,true);
       assert.ok(proof.passed && proof.source.bytes === 163327853);
       report.releaseProof = slotRefs;
+      if (nearTen) {
+        const { verifiedSlotRecovery } = await import("./report-mkv-avc-scale.mjs");
+        report.scaleReference = await verifiedSlotRecovery();
+        assert.ok(report.availableBytes >= 32 * 1024 ** 3);
+      }
       if (slotRecovery) {
         for (const file of ["scripts/lib/mkv-avc-slot-recovery.mjs", "scripts/lib/reconcile-chromium-births.mjs"])
           report.sourcePins[file] = sha(await readFile(path.join(root,file)));
@@ -309,7 +315,7 @@ try {
       for (const file of ["scripts/lib/mkv-worker-lifetimes.mjs","scripts/lib/cdp-realm-memory.mjs"])
         report.sourcePins[file] = sha(await readFile(path.join(root,file)));
     }
-    report.inputs = avcProbe ? await prepareScaleAac(runtime, !avcScale, slotScale) :
+    report.inputs = avcProbe ? await prepareScaleAac(runtime, !avcScale, slotScale,nearTen) :
       await prepareIsoAac(root, runtime, isoVariable, !!isoStress, isoOffline, avcMp4);
     if (isoVariable) {
       for (const file of ["mkv-gap-aware-video-fidelity", "mkv-complex-presentation-timeline", "mkv-complex-fidelity",
@@ -345,7 +351,7 @@ try {
             "scripts/lib/mkv-protected-repeat-contract.mjs", "scripts/lib/bounded-native-lines.mjs"])
             report.sourcePins[file] = sha(await readFile(path.join(root, file)));
           const { buildAvcTrial } = await import("./lib/mkv-avc-scale.mjs");
-          report.staged = avcScale ? await buildAvcTrial(root, runtime, Number(report.inputs[0].facts.format.size)) :
+          report.staged = avcScale ? await buildAvcTrial(root, runtime, Number(report.inputs[0].facts.format.size),nearTen) :
             await stageAvcMp4(root);
           if (probeBuild) {
             const loader = "scripts/lib/stage-avc-probe.mjs";
@@ -380,6 +386,7 @@ try {
         "H.264 high-rate startup regression. Two synthetic GOPs only, not scale or release proof: " + avcProbe;
       if (avcPicker) report.scope = "Public high-rate timing warning, explicit choice, actual rejection and recovery of normal selection. No successful conversion or scale claim.";
       if (slotScale) report.scope = "Shipped 2 MiB probe, 256 KiB slot, synthetic 5.42 GB H.264 + AAC. Private exact-size admission. No HEVC, high-rate or release approval.";
+      if (nearTen) report.scope = "Private near-10 GB H.264/AAC synthetic. Released 256 KiB output slot. Exact-size admission; no HEVC or release approval.";
       if (slotRecovery) report.scope += " Fresh save, cancellation and destination rejection beyond 4 GiB, each followed by a full recovery save in the same tab.";
       if (avcWritePair) {
         report.scope = "H.264 MP4 alternating one-slot vs current async copy. Same page build, input, browser session, one outstanding 256 KiB write. Not scale or release evidence.";

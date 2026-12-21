@@ -12,8 +12,8 @@ import { settleTree } from "./protected-mkv-mov.mjs";
 import { summarizeProtectedWindow } from "./mkv-protected-repeat-contract.mjs";
 import { selectOwnedLocalBrowserFile } from "./select-owned-local-browser-file.mjs";
 import { cancelBrowserConversionBeforeCleanup } from "./cancel-browser-conversion-before-cleanup.mjs";
-import { assertOpfsOutputValidationBackingUnchanged, bindOpfsOutputValidationBacking, bindLargeAudioOutputValidationBacking, bindScaledAvcOutput } from "./opfs-output-validation-backing.mjs";
-import { generateAvcScale, inspectScaleIndex } from "./mkv-avc-scale.mjs";
+import { assertOpfsOutputValidationBackingUnchanged, bindOpfsOutputValidationBacking, bindLargeAudioOutputValidationBacking, bindScaledAvcOutput, bindNearTenAvcOutput } from "./opfs-output-validation-backing.mjs";
+import { generateAvcScale, inspectScaleIndex, nearTenPreflight } from "./mkv-avc-scale.mjs";
 import { armLateWrite, checkLateStop, checkSlotReference, slotContent } from "./mkv-avc-slot-recovery.mjs";
 import { readMkvMp4TimelineBoxes } from "./mkv-mp4-timeline-boxes.mjs";
 import { boundedNativeLines, parseCompactAacPacket } from "./bounded-native-lines.mjs";
@@ -94,8 +94,8 @@ async function stressSource(runtime) {
   return [{ name, recipe, fixture: "synthetic-720p-stereo", sha256: await hashFile(file), facts, stress: true }];
 }
 
-export async function prepareScaleAac(runtime, startupOnly = false, slot = false) {
-  const input = await generateAvcScale(runtime, startupOnly, slot);
+export async function prepareScaleAac(runtime, startupOnly = false, slot = false, nearTen = false) {
+  const input = await generateAvcScale(runtime, startupOnly, slot, nearTen);
   const facts = await inspect(runtime, path.join(runtime.directory, input.name), true);
   assert.deepEqual(facts.codecs, ["h264", "aac"]);
   const [v, a] = facts.streams;
@@ -136,10 +136,10 @@ export async function prepareIsoAac(root, runtime, variable = false, stress = fa
 
 // Read serialized sizes, not payloads. Every tfra absolute position must
 // point to a real moof, including entries for the secondary soundtrack.
-async function checkIndexes(file, size, scaled = false) {
+async function checkIndexes(file, size, scaled = false, nearTen = false) {
   const reader = await open(file, "r"), moofs = new Set(), headers = [];
   try {
-    if (scaled) return await inspectScaleIndex(reader, size);
+    if (scaled) return await inspectScaleIndex(reader, size, nearTen);
     const data = Buffer.alloc(8);
     for (let at = 0; at < size;) {
       assert.ok(headers.length < 512);
@@ -221,7 +221,7 @@ async function validate(job, runtime, input, source, file) {
     assert.ok(Math.abs(Number(v.format.duration) - Number(input.facts.format.duration)) < 0.05);
     v.sha256 = await hashFile(file);
   }
-  v.index = await checkIndexes(file, Number(v.format.size), input.scaled);
+  v.index = await checkIndexes(file, Number(v.format.size), input.scaled, input.nearTen);
   assert.deepEqual(v.index.tracks.map(t => t.id), v.timeline.tracks.map(t => t.id));
   v.errors = [];
   const opts = options(runtime);
@@ -314,7 +314,14 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
     const round = index + 1;
     if (slotMonitor) {
       const disk = await statfs(runtime.directory);
-      assert.ok(disk.bavail * disk.bsize >= 12 * 1024 ** 3);
+      assert.ok(disk.bavail * disk.bsize >= (input.nearTen ? 20 : 12) * 1024 ** 3);
+      if (input.nearTen) {
+        const estimate = await page.evaluate(async () => {
+          const {usage,quota} = await navigator.storage.estimate();
+          return {usage,quota};
+        });
+        (report.trialStorage ??= []).push(nearTenPreflight(estimate,Number(input.facts.format.size)));
+      }
       const origin = await page.evaluate(() => performance.timeOrigin);
       report.tabOrigin ??= origin;
       assert.equal(origin, report.tabOrigin);
@@ -439,7 +446,8 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
       assert.deepEqual([m.peakPendingOperations, m.queuedBytes, m.pendingOperations], [1, 0, 0]);
       for (const k of ["maxReadChunkBytes", "maxWriteChunkBytes", "peakQueuedBytes"])
         assert.ok(m[k] > 0 && m[k] <= 262144);
-      const bind = input.scaled ? bindScaledAvcOutput : input.stress ? bindLargeAudioOutputValidationBacking : bindOpfsOutputValidationBacking;
+      const bind = input.nearTen ? bindNearTenAvcOutput : input.scaled ? bindScaledAvcOutput :
+        input.stress ? bindLargeAudioOutputValidationBacking : bindOpfsOutputValidationBacking;
       if (input.scaled) console.log(JSON.stringify({ phase: "saved", round, bytes: m.outputBytes, engineMs: m.elapsedMs }));
       const binding = await bind(page, profile, name, m.outputBytes);
       job.binding = binding.proof;
@@ -452,7 +460,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
           const sha256 = await hashFile(binding.file);
           assert.equal(sha256, control.validation.sha256);
           assert.deepEqual(await readMkvMp4TimelineBoxes(binding.file, input.scaled ? { scalingPrefix: true } : { sustained: true }), control.validation.timeline);
-          assert.deepEqual(await checkIndexes(binding.file, m.outputBytes, input.scaled), control.validation.index);
+          assert.deepEqual(await checkIndexes(binding.file, m.outputBytes, input.scaled, input.nearTen), control.validation.index);
           job.validation = { sha256, identicalToDecodedControl: true, timelineAndIndexVerified: true, errors: [] };
         } else await validate(job, runtime, input, source, binding.file);
         if (offline) {
