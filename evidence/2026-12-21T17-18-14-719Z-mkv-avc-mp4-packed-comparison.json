@@ -1,0 +1,289 @@
+{
+  "file": "evidence/2026-12-21T17-18-14-719Z-mkv-avc-mp4.json",
+  "digest": "8fc5098bc87f74cce1731ac55cd2e39547985ceefb9b5f0951cbf391eba79805",
+  "browser": "159.0.8154.110",
+  "publicApproval": false,
+  "source": "a18cf065ec6f5cefd81d1fc45a049f4908760edb8b47668854e5ff0d98a89a5e",
+  "output": "7a376068ac12f4fd6ba66eef2c98c266e3b0bb0ba69116b2983838be6f51c03f",
+  "blankMiB": 324.70703125,
+  "loadedMiB": 369.84765625,
+  "trace": {
+    "runtimeMs": 207687,
+    "valid": 3276,
+    "missing": 0,
+    "blankMiB": 324.70703125,
+    "peakAfterBlankMiB": 364.92578125,
+    "jobs": [
+      {
+        "job": 1,
+        "valid": 35,
+        "unavailable": 0,
+        "peakSequence": 342,
+        "incrementalMiB": 139.421875,
+        "overLimitSamples": 0,
+        "largestNewChildAtPeakMiB": null
+      },
+      {
+        "job": 2,
+        "valid": 21,
+        "unavailable": 0,
+        "peakSequence": 718,
+        "incrementalMiB": 127.4375,
+        "overLimitSamples": 0,
+        "largestNewChildAtPeakMiB": null
+      },
+      {
+        "job": 3,
+        "valid": 20,
+        "unavailable": 0,
+        "peakSequence": 1092,
+        "incrementalMiB": 137.4375,
+        "overLimitSamples": 0,
+        "largestNewChildAtPeakMiB": null
+      },
+      {
+        "job": 4,
+        "valid": 45,
+        "unavailable": 0,
+        "peakSequence": 1467,
+        "incrementalMiB": 142.08984375,
+        "overLimitSamples": 0,
+        "largestNewChildAtPeakMiB": null
+      },
+      {
+        "job": 5,
+        "valid": 30,
+        "unavailable": 0,
+        "peakSequence": 1801,
+        "incrementalMiB": 156.7890625,
+        "overLimitSamples": 0,
+        "largestNewChildAtPeakMiB": null
+      },
+      {
+        "job": 6,
+        "valid": 21,
+        "unavailable": 0,
+        "peakSequence": 2234,
+        "incrementalMiB": 156.7734375,
+        "overLimitSamples": 0,
+        "largestNewChildAtPeakMiB": null
+      },
+      {
+        "job": 7,
+        "valid": 20,
+        "unavailable": 0,
+        "peakSequence": 2577,
+        "incrementalMiB": 155.859375,
+        "overLimitSamples": 0,
+        "largestNewChildAtPeakMiB": null
+      },
+      {
+        "job": 8,
+        "valid": 36,
+        "unavailable": 0,
+        "peakSequence": 2952,
+        "incrementalMiB": 164.9140625,
+        "overLimitSamples": 0,
+        "largestNewChildAtPeakMiB": null
+      }
+    ],
+    "children": [
+      {
+        "pid": 40156,
+        "creationFileTime": "134423473007140845",
+        "ageAtBirthMs": 180266,
+        "role": null,
+        "origin": "unknown",
+        "peak": {
+          "sequence": 2857,
+          "processMiB": 284.9921875,
+          "treeAboveBlankMiB": 364.92578125,
+          "job": null
+        },
+        "activePeak": null
+      }
+    ]
+  },
+  "wins": 4,
+  "medianPercent": 49.8129299551904,
+  "speedScreenPassed": true,
+  "slotPeak": 164.9140625,
+  "packedPeak": 156.7734375,
+  "memoryOK": true,
+  "fewerWrites": true,
+  "slotMedianMs": 1986.7875000238419,
+  "packedMedianMs": 996.6475000083447,
+  "pairs": [
+    {
+      "first": "slot",
+      "slot": 1940.4650000333786,
+      "packed": 993.2549999952316,
+      "improvementPercent": 48.81355757624351
+    },
+    {
+      "first": "packed",
+      "slot": 2790.4500000476837,
+      "packed": 979.8100000023842,
+      "improvementPercent": 64.88702539068463
+    },
+    {
+      "first": "slot",
+      "slot": 1844.0750000476837,
+      "packed": 1209.864999949932,
+      "improvementPercent": 34.391768235096315
+    },
+    {
+      "first": "packed",
+      "slot": 2033.1100000143051,
+      "packed": 1000.0400000214577,
+      "improvementPercent": 50.81230233413729
+    }
+  ],
+  "advance": true,
+  "rows": [
+    {
+      "round": 1,
+      "writer": "slot",
+      "inputBytes": 163327853,
+      "outputBytes": 163338156,
+      "elapsedMs": 1940.4650000333786,
+      "wallMs": 2216,
+      "MiBps": 80.27023345290752,
+      "callbacks": 649,
+      "completed": 649,
+      "blocked": 648,
+      "overlappedReads": 616,
+      "reads": 625,
+      "peakQueued": 262144,
+      "incrementalPrivateMiB": 139.421875,
+      "cleanupMiB": -2.30859375,
+      "activeReadings": 35
+    },
+    {
+      "round": 2,
+      "writer": "packed",
+      "inputBytes": 163327853,
+      "outputBytes": 163338156,
+      "elapsedMs": 993.2549999952316,
+      "wallMs": 1265,
+      "MiBps": 156.8193249071218,
+      "callbacks": 649,
+      "completed": 162,
+      "blocked": 161,
+      "overlappedReads": 156,
+      "reads": 625,
+      "peakQueued": 1048576,
+      "incrementalPrivateMiB": 127.4375,
+      "cleanupMiB": 1.54296875,
+      "activeReadings": 21
+    },
+    {
+      "round": 3,
+      "writer": "packed",
+      "inputBytes": 163327853,
+      "outputBytes": 163338156,
+      "elapsedMs": 979.8100000023842,
+      "wallMs": 1266,
+      "MiBps": 158.9712072335417,
+      "callbacks": 649,
+      "completed": 162,
+      "blocked": 161,
+      "overlappedReads": 156,
+      "reads": 625,
+      "peakQueued": 1048576,
+      "incrementalPrivateMiB": 137.4375,
+      "cleanupMiB": 19.265625,
+      "activeReadings": 20
+    },
+    {
+      "round": 4,
+      "writer": "slot",
+      "inputBytes": 163327853,
+      "outputBytes": 163338156,
+      "elapsedMs": 2790.4500000476837,
+      "wallMs": 2832,
+      "MiBps": 55.81951963203562,
+      "callbacks": 649,
+      "completed": 649,
+      "blocked": 648,
+      "overlappedReads": 616,
+      "reads": 625,
+      "peakQueued": 262144,
+      "incrementalPrivateMiB": 142.08984375,
+      "cleanupMiB": 17.8046875,
+      "activeReadings": 45
+    },
+    {
+      "round": 5,
+      "writer": "slot",
+      "inputBytes": 163327853,
+      "outputBytes": 163338156,
+      "elapsedMs": 1844.0750000476837,
+      "wallMs": 1899,
+      "MiBps": 84.46596724962262,
+      "callbacks": 649,
+      "completed": 649,
+      "blocked": 648,
+      "overlappedReads": 616,
+      "reads": 625,
+      "peakQueued": 262144,
+      "incrementalPrivateMiB": 156.7890625,
+      "cleanupMiB": 15.0703125,
+      "activeReadings": 30
+    },
+    {
+      "round": 6,
+      "writer": "packed",
+      "inputBytes": 163327853,
+      "outputBytes": 163338156,
+      "elapsedMs": 1209.864999949932,
+      "wallMs": 1261,
+      "MiBps": 128.7429412094088,
+      "callbacks": 649,
+      "completed": 162,
+      "blocked": 161,
+      "overlappedReads": 156,
+      "reads": 625,
+      "peakQueued": 1048576,
+      "incrementalPrivateMiB": 156.7734375,
+      "cleanupMiB": 9.12109375,
+      "activeReadings": 21
+    },
+    {
+      "round": 7,
+      "writer": "packed",
+      "inputBytes": 163327853,
+      "outputBytes": 163338156,
+      "elapsedMs": 1000.0400000214577,
+      "wallMs": 1261,
+      "MiBps": 155.75534834259963,
+      "callbacks": 649,
+      "completed": 162,
+      "blocked": 161,
+      "overlappedReads": 156,
+      "reads": 625,
+      "peakQueued": 1048576,
+      "incrementalPrivateMiB": 155.859375,
+      "cleanupMiB": 35.44921875,
+      "activeReadings": 20
+    },
+    {
+      "round": 8,
+      "writer": "slot",
+      "inputBytes": 163327853,
+      "outputBytes": 163338156,
+      "elapsedMs": 2033.1100000143051,
+      "wallMs": 2199,
+      "MiBps": 76.61246984116922,
+      "callbacks": 649,
+      "completed": 649,
+      "blocked": 648,
+      "overlappedReads": 616,
+      "reads": 625,
+      "peakQueued": 262144,
+      "incrementalPrivateMiB": 164.9140625,
+      "cleanupMiB": 36.03515625,
+      "activeReadings": 36
+    }
+  ]
+}

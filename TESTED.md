@@ -1,5 +1,15 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **H.264 MKV → MP4 · private grouped writes.**
+[Comparison](evidence/2026-12-21T17-18-14-719Z-mkv-avc-mp4-packed-comparison.html) · [data](evidence/2026-12-21T17-18-14-719Z-mkv-avc-mp4-packed-comparison.json) · [CSV](evidence/2026-12-21T17-18-14-719Z-mkv-avc-mp4-packed-comparison.csv) · [receipt](evidence/2026-12-21T17-18-14-719Z-mkv-avc-mp4.json).
+Single-session ABBAABBA in headless Windows Chrome. Eight independent
+decodes and hashes identical. 649 → 162 destination writes on 163 MB,
+four paired wins (49.81% median time reduction); peak +164.91 → +156.77 MiB.
+This is stream copy, not re-encoding. Checked with
+`node scripts/report-avc-packed-comparison.mjs --check`, 51 focused tests
+and 406 public evidence entries. All trial outputs and profiles removed.
+Only the local comparison arm used the 1 MiB write slot.
+
 2026-12-21 UTC **Production H.264 MKV → MP4: wide timing probe.**
 [Release graph](evidence/2026-12-21T16-51-32-452Z-avc-wide-release.html) · [JSON](evidence/2026-12-21T16-51-32-452Z-avc-wide-release.json) · [CSV](evidence/2026-12-21T16-51-32-452Z-avc-wide-release.csv) ·
 [raw](evidence/2026-12-21T16-51-32-452Z-mkv-avc-mp4.json) · [offline](evidence/2026-12-21T16-47-15-921Z-mkv-avc-mp4.json) · [non-Docker build](evidence/2026-12-21-avc-wide-ci.json).

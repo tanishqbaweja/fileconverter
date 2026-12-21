@@ -23,6 +23,7 @@ import { complexMkvFixture, bframeMkvFixture, positiveBFrameMkvFixture, assertBF
 import { compareMkvGapAwareVideoPackets } from "./mkv-gap-aware-video-fidelity.mjs";
 import { validateComplexFragmentedTimeline } from "./mkv-complex-presentation-timeline.mjs";
 import { isoQuery } from "./stage-mkv-iso-clock.mjs";
+import { checkPackedOutput, groupedQuery } from "./avc-packed-output.mjs";
 
 const options = runtime => ({ cwd: runtime.directory, env: runtime.env, windowsHide: true, timeout: 30000, maxBuffer: 131072 });
 async function inspect(runtime, input, scaled = false) {
@@ -343,8 +344,11 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
     const job = { round, action, fixture: input.fixture, extension, id: report.avcMp4 ? "mkv-to-mp4-avc" : "mkv-to-" + extension };
     if (report.writePair) {
       job.writer = report.writePair.order[index];
-      assert.ok(report.avcMp4 && input.stress && !input.scaled && ["slot","current"].includes(job.writer));
-      await page.goto(baseURL + isoQuery + (job.writer === "current" ? "&mkv-direct=avc-baseline" : ""));
+      const writers=report.writePair.packed ? ["slot","packed"] : ["slot","current"];
+      assert.ok(report.avcMp4 && input.stress && !input.scaled && writers.includes(job.writer));
+      const url=baseURL+isoQuery+(job.writer==="packed" ? groupedQuery : job.writer==="current" ? "&mkv-direct=avc-baseline" : "");
+      await page.goto(url);
+      assert.equal(page.url(),url);
     }
     report.jobs.push(job);
     await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
@@ -462,7 +466,8 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
       report.conversions++;
       const m = job.metrics;
       if (report.avcMp4) {
-        if (job.writer !== "current") {
+        if (job.writer === "packed") checkPackedOutput(m);
+        else if (job.writer !== "current") {
           const transfer = m.mkvOutputTransfer, pipe = transfer.pipeline;
           assert.deepEqual(transfer.avcSlot, {capacityBytes:262144, allocations:1, released:true});
           assert.equal(transfer.copiedBytes, m.outputBytes);
@@ -479,8 +484,10 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
         assert.deepEqual([m.audioInputTransport.peakInFlight, m.audioInputTransport.inFlight], [1, 0]);
       }
       assert.deepEqual([m.peakPendingOperations, m.queuedBytes, m.pendingOperations], [1, 0, 0]);
-      for (const k of ["maxReadChunkBytes", "maxWriteChunkBytes", "peakQueuedBytes"])
-        assert.ok(m[k] > 0 && m[k] <= 262144);
+      if (job.writer!=="packed") {
+        for (const k of ["maxReadChunkBytes", "maxWriteChunkBytes", "peakQueuedBytes"])
+          assert.ok(m[k] > 0 && m[k] <= 262144);
+      }
       const bind = input.nearTen ? bindNearTenAvcOutput : input.scaled ? bindScaledAvcOutput :
         input.stress ? bindLargeAudioOutputValidationBacking : bindOpfsOutputValidationBacking;
       if (input.scaled) console.log(JSON.stringify({ phase: "saved", round, bytes: m.outputBytes, engineMs: m.elapsedMs }));

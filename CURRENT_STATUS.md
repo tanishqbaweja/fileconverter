@@ -4,6 +4,13 @@ Updated 2026-12-21 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## H.264 ordinary rate · private speed trial
+
+[Grouped writes](evidence/2026-12-21T17-18-14-719Z-mkv-avc-mp4-packed-comparison.html) cut median paired engine time by 49.81% on the
+163 MB control. Next gate: same 5.42 GB fixture, three saves with late
+cancel and rejection, full Windows census. Not a 10 GB result. Public
+writer and ceilings unchanged.
+
 ## H.264 high-rate MP4 · production route passed
 
 [Release](evidence/2026-12-21T16-51-32-452Z-avc-wide-release.html) · [Public picker and offline conversion](evidence/2026-12-21T16-47-15-921Z-mkv-avc-mp4.json) · [Source rebuild](evidence/2026-12-21-avc-wide-ci.json).

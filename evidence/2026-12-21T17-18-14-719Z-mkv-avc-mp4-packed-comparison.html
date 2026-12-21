@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>H.264 destination write grouping</title>
+<style>body{max-width:67rem;margin:3rem auto;padding:0 1rem;color:#193248;font:16px/1.5 system-ui}
+th,td{border-bottom:1px solid #cdd7dd;padding:.55rem;text-align:left}table{font-variant-numeric:tabular-nums;border-collapse:collapse;width:100%}
+div{overflow:auto}a{color:#056553}</style><main>
+<h1>MKV to MP4 · grouped writes pass speed screen</h1>
+<p>163,327,853 bytes in, 163,338,156 bytes out. Eight full H.264 + AAC packet copies.
+Same Chrome 159.0.8154.110, fixed 32 MiB Wasm and 256 KiB AVIO. One pending write maximum.
+The normal slot is 256 KiB; packing uses one local 1 MiB slot.</p>
+<p>Grouped writes won 4/4 pairs. Median paired time reduction: 49.81%.
+Requires three wins, 5% median reduction, fewer writes and no worse maximum memory.
+No claim for multi-gigabyte files or public release.</p>
+<div><table><thead><tr><th>Run</th><th>Writer</th><th>Writes</th><th>Engine time (s)</th>
+<th>MiB/s</th><th>Peak Δ MiB</th><th>Cleanup Δ MiB</th></tr></thead><tbody>
+<tr><td>1</td><td>slot</td><td>649</td><td>
+<meter min="0" max="2790.4500000476837" value="1940.4650000333786"></meter>
+1.940</td><td>80.3</td>
+<td>139.42</td><td>-2.31</td></tr><tr><td>2</td><td>packed</td><td>162</td><td>
+<meter min="0" max="2790.4500000476837" value="993.2549999952316"></meter>
+0.993</td><td>156.8</td>
+<td>127.44</td><td>1.54</td></tr><tr><td>3</td><td>packed</td><td>162</td><td>
+<meter min="0" max="2790.4500000476837" value="979.8100000023842"></meter>
+0.980</td><td>159.0</td>
+<td>137.44</td><td>19.27</td></tr><tr><td>4</td><td>slot</td><td>649</td><td>
+<meter min="0" max="2790.4500000476837" value="2790.4500000476837"></meter>
+2.790</td><td>55.8</td>
+<td>142.09</td><td>17.80</td></tr><tr><td>5</td><td>slot</td><td>649</td><td>
+<meter min="0" max="2790.4500000476837" value="1844.0750000476837"></meter>
+1.844</td><td>84.5</td>
+<td>156.79</td><td>15.07</td></tr><tr><td>6</td><td>packed</td><td>162</td><td>
+<meter min="0" max="2790.4500000476837" value="1209.864999949932"></meter>
+1.210</td><td>128.7</td>
+<td>156.77</td><td>9.12</td></tr><tr><td>7</td><td>packed</td><td>162</td><td>
+<meter min="0" max="2790.4500000476837" value="1000.0400000214577"></meter>
+1.000</td><td>155.8</td>
+<td>155.86</td><td>35.45</td></tr><tr><td>8</td><td>slot</td><td>649</td><td>
+<meter min="0" max="2790.4500000476837" value="2033.1100000143051"></meter>
+2.033</td><td>76.6</td>
+<td>164.91</td><td>36.04</td></tr>
+</tbody></table></div><p>All Chrome processes measured relative to stable blank; cleanup relative to loaded idle.
+Every output independently decoded and removed. <a href="2026-12-21T17-18-14-719Z-mkv-avc-mp4.json">Receipt</a> ·
+<a href="2026-12-21T17-18-14-719Z-mkv-avc-mp4-packed-comparison.json">Analysis</a> · <a href="2026-12-21T17-18-14-719Z-mkv-avc-mp4-packed-comparison.csv">Timings</a></p></main></html>

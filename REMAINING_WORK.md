@@ -1,5 +1,37 @@
 # Remaining work audit
 
+2026-12-21 UTC P-08 — [private writer comparison](evidence/2026-12-21T17-18-14-719Z-mkv-avc-mp4-packed-comparison.html)
+passed 4/4, median paired −49.813%, 649 → 162 writes, medians
+1,986.788 → 996.648 ms, worst active +164.914 → +156.773 MiB.
+3,276/3,276 samples; maximum cleanup Δ +36.036 MiB. All eight
+matched the independently decoded reference including full hashes,
+packet proofs, edits and clocks. All outputs, Chrome and runtime
+removed. Next: grouped writes on the SAME 5,420,421,371 B ordinary
+source with three saves and two late interruptions. No change to
+the public profile or larger-file permission.
+
+2026-12-21 UTC P-08 — `--avc-mp4-packed-ab` active. Same app, page
+build, browser, QP/streams and verified ordinary 32 MiB AVC Wasm,
+one session with ABBAABBA order. Old slot vs grouped writes; each
+source 163,327,853 B SHA-256 a18cf065…a89a5e, expected 163,338,156 B
+7a376068…51c03f with exact 1,800-frame video and 3,376 AAC packets.
+Pre-launch 49 focused checks, TS, production build, syntax and affected
+lint passed. Screen only; no permission for 10 GB until content, speed,
+full tree, current-range scale and recovery are qualified.
+
+2026-12-21 UTC P-08/T-03 — distinct AVC write grouping experiment.
+The interrupted 10.055 GB QP31 AVC [receipt](evidence/2026-12-21T12-36-57-240Z-mkv-avc-mp4.json)
+shows 31,613 writes and 29,952 blocked handoffs; three 5.42 GB saves
+had 20,978 writes each. The 163 MB AVC comparison had 649 writes and
+only 625 reads vs 624 minimum. Change only handoff grouping in a
+localhost-only arm: same 256 KiB AVIO callbacks, read policy and
+single fixed 32 MiB engine, one 1 MiB packed MKV slot instead of
+the 256 KiB per-callback slot. Not the rejected HEVC reader, split
+slot or higher-rate engine. No change to public admission or budgets.
+Require ≥3/4 paired wins, ≥5% median time reduction, lower write count,
+no increase to worst active peak and all outputs independently correct
+before scale. No claim this fixes the independent service spike.
+
 2026-12-21 UTC T-10/M-03 — [hosted verification](evidence/2026-12-21-avc-wide-release-ci.json)
 passed d6b95ffa. 5/5 planner cases, 3,617 portable passes (4 skips),
 25/25 privacy/offline/hosting tests. 406 public evidence entries,
