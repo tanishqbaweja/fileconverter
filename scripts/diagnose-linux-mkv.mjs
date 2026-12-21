@@ -6,6 +6,8 @@ import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { createReadStream } from "node:fs";
 import { copyFile, lstat, readFile, readdir, realpath, statfs, writeFile } from "node:fs/promises";
+import { gzipSync } from "node:zlib";
+import { hashLocalFile, linuxScalePlan, prepareLinuxScale } from "./lib/linux-mkv-scale.mjs";
 import { createServer } from "node:net";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -29,6 +31,8 @@ import { cancelBrowserConversionBeforeCleanup } from "./lib/cancel-browser-conve
 assert.equal(process.platform, "linux");
 assert.equal(process.argv.length, 2);
 assert.notEqual(process.getuid(), 0);
+const size = process.env.WITHIN_LINUX_MKV_TEST ?? "small";
+const scale = size === "small" ? null : await linuxScalePlan(size);
 const root = path.resolve(import.meta.dirname, "..");
 const MiB = 1048576;
 const portal = "/?test=1&directory=1&mkv-direct=pipeline";
@@ -36,6 +40,7 @@ const report = { platform: "linux", browser: "standard headless Google Chrome", 
   windowsAcceptance: false, release: false, privateEngine: true, syntheticOnly: true, gpuRequested: false,
   samples: 0, requests: 0, denied: 0, missing: 0, failures: [] };
 const samples = [];
+report.scale = scale;
 const runtime = await createOwnedRuntimeScratch("mkv-static-delivery-");
 const { directory, env } = runtime;
 const source = path.join(directory, "within-test-scaled-hevc.mkv");
@@ -46,8 +51,8 @@ async function sha(file) {
   for await (const chunk of createReadStream(file, { highWaterMark: 65536 })) hash.update(chunk);
   return hash.digest("hex");
 }
-const run = async (program, args) => (await promisify(execFile)(program, args, {
-  cwd: directory, env, windowsHide: true, maxBuffer: 65536, timeout: 90000,
+const run = async (program, args, timeout = 90000) => (await promisify(execFile)(program, args, {
+  cwd: directory, env, windowsHide: true, maxBuffer: 65536, timeout,
 })).stdout.trim();
 
 async function independent(file) {
@@ -104,9 +109,6 @@ async function closeOwned() {
 async function pilot() {
   const disk = await statfs(directory);
   assert.ok(disk.bavail * disk.bsize > 2048 * MiB);
-  await copyFile(path.join(root, seed.file), source, 1);
-  assert.equal((await lstat(source)).size, seed.bytes);
-  assert.equal(await sha(source), seed.sha256);
   const validatorPath = path.join(process.env.TMPDIR, "validator");
   assert.equal(await realpath(validatorPath), validatorPath);
   report.validatorHead = await run("git", ["-C", validatorPath, "rev-parse", "HEAD"]);
@@ -115,8 +117,14 @@ async function pilot() {
     assert.equal(await run("which", [binary]), path.join(validatorPath, binary));
     report[binary] = (await run(binary, ["-version"])).split("\n")[0];
   }
-  report.input = await independent(source);
-  assert.ok(report.input.format.includes("matroska"));
+  if (scale) await prepareLinuxScale(scale, source, run, report);
+  else {
+    await copyFile(path.join(root, seed.file), source, 1);
+    assert.equal((await lstat(source)).size, seed.bytes);
+    assert.equal(await sha(source), seed.sha256);
+    report.input = await independent(source);
+    assert.ok(report.input.format.includes("matroska"));
+  }
   const staged = await stagePrivateMkvStaticPackage({ root, directory });
   // Linux Wrangler can default to the dual-stack name localhost. Bind
   // only this owned copy's dev server to the required IPv4 loopback.
@@ -164,6 +172,11 @@ async function pilot() {
       error = new Error(sample.failure ?? "Missing sequence"); return;
     }
     samples.push(sample);
+    if (report.start && !report.end && !report.cutoff && sample.elapsedMs >= report.start &&
+        (sample.sampleError || sample.privateBytes - report.blank.privateBytes > 250 * MiB)) {
+      report.cutoff = sample;
+      error = new Error("Missing or over-limit active sample");
+    }
     sampler.postMessage(true);
   });
   let cdpPort;
@@ -201,21 +214,28 @@ async function pilot() {
     .waitFor({ state: "attached", timeout: 10000 });
   await page.getByTestId("format-select").selectOption("mkv-to-mp4");
   const start = Date.now();
+  report.start = start;
   try {
     await page.getByTestId("convert-button").click({ timeout: 10000 });
-    const final = await page.waitForFunction(() => {
+    const state = () => page.evaluate(() => {
       const s = window.__WITHIN_TEST__.getState();
       return ["complete", "error", "cancelled"].includes(s.jobState)
         ? { state: s.jobState, metrics: s.metrics, names: s.batchOutputNames } : null;
-    }, undefined, { timeout: 60000 });
+    });
+    let result;
+    do {
+      live();
+      assert.ok(Date.now() - start < (scale ? 600000 : 60000));
+      await delay(scale ? 300 : 20);
+      result = await state();
+    } while (!result);
     const end = Date.now();
-    const result = await final.jsonValue();
-    await final.dispose();
+    report.end = end;
     const m = report.metrics = result.metrics;
     assert.equal(result.state, "complete");
     assert.deepEqual(result.names, ["within-test-scaled-hevc.mp4"]);
     assert.equal(wanted.size, 0);
-    assert.equal(m.inputBytes, seed.bytes);
+    assert.equal(m.inputBytes, scale?.sourceBytes ?? seed.bytes);
     assert.deepEqual([m.peakPendingOperations, m.pendingOperations, m.queuedBytes], [1, 0, 0]);
     assert.ok(m.peakWasmMemoryBytes > 0 && m.peakWasmMemoryBytes <= 64 * MiB);
     for (const n of [m.peakQueuedBytes, m.maxWriteChunkBytes, m.maxReadChunkBytes]) assert.ok(n > 0 && n <= MiB);
@@ -224,19 +244,26 @@ async function pilot() {
     assert.equal(transfer.pipeline.completedBytes, transfer.copiedBytes);
     const binding = await bindScalingMkvOutputValidationBacking(page, profile, result.names[0], m.outputBytes);
     try {
-      report.output = await independent(binding.file);
-      assert.ok(report.output.format.split(",").includes("mp4"));
-      assert.deepEqual(report.output.streams, report.input.streams);
-      assert.deepEqual(report.output.payloads, report.input.payloads);
-      assert.equal(report.output.pcm, report.input.pcm);
-      const options = { cwd: directory, env };
-      report.audio = await compareMkvSustainedAac(probeMkvSustainedAac(source, options),
-        probeMkvSustainedAac(binding.file, options));
-      assert.deepEqual([report.audio.packets, report.audio.initialSkipSamples], [564, 1024]);
-      report.video = await compareMkvVideoPackets(probeMkvVideoPackets(source, 0, options),
-        probeMkvVideoPackets(binding.file, 0, options), { sourceIndex: 0, outputIndex: 0 });
-      assert.equal(report.video.packets, 288);
-      report.outputSha256 = await sha(binding.file);
+      if (scale) {
+        assert.equal(m.outputBytes, scale.outputBytes);
+        report.outputSha256 = await hashLocalFile(binding.file);
+        assert.equal(report.outputSha256, scale.outputSha256);
+        report.completeByteMatch = true;
+      } else {
+        report.output = await independent(binding.file);
+        assert.ok(report.output.format.split(",").includes("mp4"));
+        assert.deepEqual(report.output.streams, report.input.streams);
+        assert.deepEqual(report.output.payloads, report.input.payloads);
+        assert.equal(report.output.pcm, report.input.pcm);
+        const options = { cwd: directory, env };
+        report.audio = await compareMkvSustainedAac(probeMkvSustainedAac(source, options),
+          probeMkvSustainedAac(binding.file, options));
+        assert.deepEqual([report.audio.packets, report.audio.initialSkipSamples], [564, 1024]);
+        report.video = await compareMkvVideoPackets(probeMkvVideoPackets(source, 0, options),
+          probeMkvVideoPackets(binding.file, 0, options), { sourceIndex: 0, outputIndex: 0 });
+        assert.equal(report.video.packets, 288);
+        report.outputSha256 = await sha(binding.file);
+      }
     } finally { await assertOpfsOutputValidationBackingUnchanged(binding); }
     live();
     assert.ok(samples.at(-1).elapsedMs > end);
@@ -246,7 +273,9 @@ async function pilot() {
     report.memory = summarizeProtectedWindow(samples, { start, end }, report.blank.privateBytes);
     assert.equal(report.memory.unavailableSamples, 0);
   } finally {
-    await cancelBrowserConversionBeforeCleanup(page);
+    report.cleanup = await cancelBrowserConversionBeforeCleanup(page);
+    report.end ??= Date.now();
+    if (!report.metrics) report.metrics = await page.evaluate(() => window.__WITHIN_TEST__.getState().metrics);
     report.outputRemoved = await page.evaluate(async () => {
       const store = await navigator.storage.getDirectory();
       for await (const [name, handle] of store.entries()) {
@@ -260,7 +289,7 @@ async function pilot() {
   report.after = await settleTree(live, samples);
   report.cleanupAboveLoadedMiB = (report.after.privateBytes - report.loaded.privateBytes) / MiB;
   assert.ok(report.cleanupAboveLoadedMiB <= 96);
-  assert.equal(await sha(source), seed.sha256);
+  assert.equal(await hashLocalFile(source), scale?.sourceSha256 ?? seed.sha256);
   live();
 }
 
@@ -285,6 +314,18 @@ finally {
   report.sampleErrors = [...new Set(samples.map(s => s.sampleError).filter(Boolean))].slice(0, 8);
   report.firstBad = samples.find(s => s.sampleError) ?? null;
   report.lastGood = samples.findLast(s => !s.sampleError) ?? null;
+  if (scale && process.env.GITHUB_ACTIONS === "true") {
+    const ci = process.env.TMPDIR;
+    assert.equal(path.dirname(ci), path.join(root, "work"));
+    assert.match(path.basename(ci), /^ci-[a-zA-Z0-9]{6}$/);
+    const packed = gzipSync(JSON.stringify(samples));
+    assert.ok(packed.length <= 16 * MiB);
+    report.nativeSha256 = createHash("sha256").update(packed).digest("hex");
+    await writeFile(path.join(ci, "linux-mkv-native.json.gz"), packed, { flag: "wx" });
+  }
   report.pilotPassed = !report.failures.length;
+  if (scale && process.env.GITHUB_ACTIONS === "true") {
+    await writeFile(path.join(process.env.TMPDIR, "linux-mkv-report.json"), JSON.stringify(report) + "\n", { flag: "wx" });
+  }
   console.log("LINUX_MKV_PILOT " + JSON.stringify(report));
 }

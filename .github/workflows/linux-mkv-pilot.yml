@@ -12,8 +12,13 @@ permissions:
 jobs:
   pilot:
     runs-on: ubuntu-24.04
-    timeout-minutes: 14
+    timeout-minutes: 32
+    strategy:
+      fail-fast: false
+      matrix:
+        size: ${{ fromJSON(contains(github.event.head_commit.message, '[linux-mkv-scale]') && '["5gb","near10gb"]' || '["small"]') }}
     env:
+      WITHIN_LINUX_MKV_TEST: ${{ matrix.size }}
       WRANGLER_SEND_METRICS: "false"
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
@@ -49,6 +54,16 @@ jobs:
           echo "$validator" >> "$GITHUB_PATH"
       - run: npm run build
       - run: node scripts/diagnose-linux-mkv.mjs
+      - name: Retain only compressed process measurements for synthetic scale checks
+        if: always() && matrix.size != 'small' && env.TMPDIR != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-mkv-native-${{ matrix.size }}
+          path: |
+            ${{ env.TMPDIR }}/linux-mkv-native.json.gz
+            ${{ env.TMPDIR }}/linux-mkv-report.json
+          if-no-files-found: error
+          retention-days: 1
       - name: Remove owned runtime
         if: always()
         env:

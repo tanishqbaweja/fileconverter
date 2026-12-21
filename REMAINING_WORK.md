@@ -1,5 +1,25 @@
 # Remaining work audit
 
+2026-12-21 UTC A-09/T-03 — CPU runners: require 18/28 GiB disk,
+2 GiB available RAM, the authenticated Linux pilot, exact native
+engine and prior full independent source/output decodes for 5.35/9.51 GB.
+Generate the public synthetic input inside each runner. Require full
+source and output SHA-256 equality. Stop on incomplete or over-limit
+active tree readings, retain numeric process reports only. Both pinned
+content plans, ten tests, lint and YAML passed locally. Two parallel
+single-save diagnostics, not Windows repeats or a release.
+
+2026-12-21 UTC T-03/A-09/T-04 — [Linux pilot](evidence/2026-12-21-linux-mkv-pilot.json)
+passed [50698557494](https://github.com/tanishqbaweja/fileconverter/actions/runs/50698557494).
+HEVC and AAC payloads, packet clocks, 1,024 priming samples, decoded PCM,
+288 video and 563 decoded audio frames matched using pinned 7e3781e3ca.
+Peak private resident delta 84.309 MiB, cleanup +4.984. Four valid active
+samples, 11 unavailable outside conversion of 312 total; no missing rows
+during the job. 15 allowed app requests, none denied. All scratch and
+output removed. Not Windows acceptance. Avoid repeating preflight-only
+runs. Compare Linux scale outputs to independently validated Windows
+bytes, never to source extension or size alone.
+
 2026-12-21 UTC A-09/T-03/T-04 — [short-scratch pilot 50697999611](https://github.com/tanishqbaweja/fileconverter/actions/runs/50697999611)
 connected to Chrome 158, read the 13-process startup tree, converted
 the 5,945,271 B synthetic MKV into a 5,948,960 B MP4. Video 288 frames

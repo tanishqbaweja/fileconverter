@@ -6,7 +6,7 @@ import { linuxTreeSample } from "./linux-chromium-memory.mjs";
 const seen = new Set();
 let sequence = 0, outstanding = 0;
 const timer = setInterval(() => {
-  if (outstanding >= 32 || sequence >= 3600) {
+  if (outstanding >= 32 || sequence >= 9600) {
     clearInterval(timer);
     parentPort.postMessage({ failure: "Sampler capacity exceeded" });
     return;

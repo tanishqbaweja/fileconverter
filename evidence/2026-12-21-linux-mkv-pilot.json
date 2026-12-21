@@ -1,0 +1,725 @@
+{
+  "schemaVersion": 1,
+  "scope": "Synthetic Linux CPU diagnostics only. No Windows private-commit or release acceptance. All failures retained. No user media uploaded.",
+  "accounting": "100 ms Linux smaps_rollup private resident, complete tree with birth-bracketed reads. Swapped or incomplete readings are null. Active window peak minus stable blank; no substitutions.",
+  "references": [
+    "https://docs.kernel.org/filesystems/proc.html",
+    "https://man7.org/linux/man-pages/man7/unix.7.html",
+    "https://github.com/chromium/chromium/blob/main/chrome/browser/process_singleton_posix.cc#L295-L297"
+  ],
+  "attempts": [
+    {
+      "run": 50696826420,
+      "commit": "565c85c43e5f6b07581a92282d034ef191037f8c",
+      "job": 156436450286,
+      "url": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50696826420",
+      "source": {
+        "format": "matroska,webm",
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "hevc",
+            "width": 1280,
+            "height": 720,
+            "nb_read_frames": "288"
+          },
+          {
+            "index": 1,
+            "codec_name": "aac",
+            "sample_rate": "48000",
+            "channels": 1,
+            "nb_read_frames": "564"
+          }
+        ],
+        "payloads": [
+          "5e6f785adac7ccd13935aed7a5653640f7b5b5f52c2aa4b8756be1153e37fd25",
+          "548c22684f4175fa249ed958f37bc9f12bba0eacc85e431535f9a7a3983d92fc"
+        ]
+      },
+      "requests": 0,
+      "denied": 0,
+      "samples": 0,
+      "missing": 0,
+      "distinctErrors": [],
+      "failures": [
+        "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ 'localhost'\n- '127.0.0.1'"
+      ],
+      "ownedScratchRemoved": true,
+      "pilotPassed": false
+    },
+    {
+      "run": 50697102500,
+      "commit": "373ffd09bbae14fc86c6df31b2593e46b2c18295",
+      "job": 156437312397,
+      "url": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50697102500",
+      "chrome": "Google Chrome 158.0.8127.88",
+      "originalBind": "localhost",
+      "source": {
+        "format": "matroska,webm",
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "hevc",
+            "width": 1280,
+            "height": 720,
+            "nb_read_frames": "288"
+          },
+          {
+            "index": 1,
+            "codec_name": "aac",
+            "sample_rate": "48000",
+            "channels": 1,
+            "nb_read_frames": "564"
+          }
+        ],
+        "payloads": [
+          "5e6f785adac7ccd13935aed7a5653640f7b5b5f52c2aa4b8756be1153e37fd25",
+          "548c22684f4175fa249ed958f37bc9f12bba0eacc85e431535f9a7a3983d92fc"
+        ]
+      },
+      "requests": 0,
+      "denied": 0,
+      "samples": 7,
+      "missing": 5,
+      "distinctErrors": [
+        "ERR_ASSERTION"
+      ],
+      "failures": [
+        "Error: Complete process tree unavailable: ERR_ASSERTION"
+      ],
+      "serverClosed": true,
+      "ownedBrowserClosed": true,
+      "ownedScratchRemoved": true,
+      "pilotPassed": false
+    },
+    {
+      "run": 50697428846,
+      "commit": "8ad340216630e41082a1368a83cb1c467860f9c9",
+      "job": 156438358683,
+      "url": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50697428846",
+      "chrome": "Google Chrome 158.0.8127.88",
+      "originalBind": "localhost",
+      "source": {
+        "format": "matroska,webm",
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "hevc",
+            "width": 1280,
+            "height": 720,
+            "nb_read_frames": "288"
+          },
+          {
+            "index": 1,
+            "codec_name": "aac",
+            "sample_rate": "48000",
+            "channels": 1,
+            "nb_read_frames": "564"
+          }
+        ],
+        "payloads": [
+          "5e6f785adac7ccd13935aed7a5653640f7b5b5f52c2aa4b8756be1153e37fd25",
+          "548c22684f4175fa249ed958f37bc9f12bba0eacc85e431535f9a7a3983d92fc"
+        ]
+      },
+      "requests": 0,
+      "denied": 0,
+      "samples": 82,
+      "missing": 73,
+      "firstBad": {
+        "sequence": 10,
+        "timestamp": "2026-12-20T23:56:57.972Z",
+        "elapsedMs": 1797811017972,
+        "nativeElapsedMs": 17,
+        "processes": null,
+        "privateBytes": null,
+        "rssBytes": null,
+        "swapBytes": null,
+        "sampleError": "second census: Tree changed"
+      },
+      "lastGood": {
+        "sequence": 9,
+        "timestamp": "2026-12-20T23:56:57.872Z",
+        "elapsedMs": 1797811017872,
+        "nativeElapsedMs": 17,
+        "processes": [
+          {
+            "pid": 3848,
+            "parentPid": 3794,
+            "group": 3848,
+            "session": 3848,
+            "startTicks": 29189,
+            "zombie": false,
+            "privateBytes": 21983232,
+            "rssBytes": 81379328,
+            "swapBytes": 0
+          },
+          {
+            "pid": 3859,
+            "parentPid": 3848,
+            "group": 3848,
+            "session": 3848,
+            "startTicks": 29252,
+            "zombie": false,
+            "privateBytes": 16797696,
+            "rssBytes": 80564224,
+            "swapBytes": 0
+          },
+          {
+            "pid": 3860,
+            "parentPid": 3848,
+            "group": 3848,
+            "session": 3848,
+            "startTicks": 29254,
+            "zombie": false,
+            "privateBytes": 16900096,
+            "rssBytes": 80318464,
+            "swapBytes": 0
+          }
+        ],
+        "privateBytes": 55681024,
+        "rssBytes": 242262016,
+        "swapBytes": 0,
+        "sampleError": null
+      },
+      "distinctErrors": [
+        "second census: Tree changed",
+        "initial census: Browser root absent or replaced"
+      ],
+      "failures": [
+        "Error: Complete process tree unavailable: initial census: Browser root absent or replaced"
+      ],
+      "serverClosed": true,
+      "ownedBrowserClosed": true,
+      "ownedScratchRemoved": true,
+      "pilotPassed": false
+    },
+    {
+      "run": 50697783557,
+      "job": 156439500038,
+      "commit": "e5704b264e20c9335dbe00f9df75d8d22c99ec60",
+      "preflight": {
+        "conversion": false,
+        "cpuOnly": true,
+        "connected": false,
+        "scratchRemoved": true,
+        "beforeCleanup": {
+          "code": null,
+          "signal": "SIGABRT"
+        },
+        "rootAbsent": true,
+        "causes": [
+          "FATAL:"
+        ]
+      }
+    },
+    {
+      "run": 50697999611,
+      "head": "037308e3e9144d1f195d908af17967e61675d5ea",
+      "job": 156440153846,
+      "url": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50697999611",
+      "preflight": {
+        "conversion": false,
+        "cpuOnly": true,
+        "connected": true,
+        "scratchRemoved": true,
+        "socketPathBudget": 47,
+        "browser": "Chrome/158.0.8127.88",
+        "visible": 13,
+        "beforeCleanup": {
+          "code": null,
+          "signal": null
+        },
+        "rootAbsent": true,
+        "causes": [],
+        "fatalLocation": null
+      },
+      "platform": "linux",
+      "browser": "standard headless Google Chrome",
+      "version": "Google Chrome 158.0.8127.88",
+      "privateResidentOnly": true,
+      "windowsAcceptance": false,
+      "release": false,
+      "privateEngine": true,
+      "syntheticOnly": true,
+      "gpuRequested": false,
+      "samples": 187,
+      "requests": 15,
+      "denied": 0,
+      "missing": 5,
+      "sampleErrors": [
+        "second census: Tree changed",
+        "owned 4003:22738: ENOENT",
+        "owned 4172:23644: ENOENT"
+      ],
+      "failures": [
+        "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n... Skipped lines\n\n  [\n    {\n      codec_name: 'hevc',\n      height: 720,\n      index: 0,\n...\n      index: 1,\n+     nb_read_frames: '563',\n-     nb_read_frames: '564',\n      sample_rate: '48000'\n    }\n  ]"
+      ],
+      "input": {
+        "format": "matroska,webm",
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "hevc",
+            "width": 1280,
+            "height": 720,
+            "nb_read_frames": "288"
+          },
+          {
+            "index": 1,
+            "codec_name": "aac",
+            "sample_rate": "48000",
+            "channels": 1,
+            "nb_read_frames": "564"
+          }
+        ],
+        "payloads": [
+          "5e6f785adac7ccd13935aed7a5653640f7b5b5f52c2aa4b8756be1153e37fd25",
+          "548c22684f4175fa249ed958f37bc9f12bba0eacc85e431535f9a7a3983d92fc"
+        ]
+      },
+      "output": {
+        "format": "mov,mp4,m4a,3gp,3g2,mj2",
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "hevc",
+            "width": 1280,
+            "height": 720,
+            "nb_read_frames": "288"
+          },
+          {
+            "index": 1,
+            "codec_name": "aac",
+            "sample_rate": "48000",
+            "channels": 1,
+            "nb_read_frames": "563"
+          }
+        ],
+        "payloads": [
+          "5e6f785adac7ccd13935aed7a5653640f7b5b5f52c2aa4b8756be1153e37fd25",
+          "548c22684f4175fa249ed958f37bc9f12bba0eacc85e431535f9a7a3983d92fc"
+        ]
+      },
+      "metrics": {
+        "inputBytes": 5945271,
+        "outputBytes": 5948960,
+        "elapsedMs": 208.87999999997555,
+        "peakPendingOperations": 1,
+        "peakQueuedBytes": 1031369,
+        "maxWriteChunkBytes": 1031369,
+        "maxReadChunkBytes": 262144,
+        "peakWasmMemoryBytes": 25165824,
+        "sharedArrayBufferBytes": 25165828,
+        "activeWorkerCount": 1,
+        "mkvOutputTransfer": {
+          "strategy": "copy",
+          "copiedBytes": 5948960,
+          "borrowedBytes": 0,
+          "pipeline": {
+            "submitted": 8,
+            "completed": 8,
+            "completedBytes": 5948960,
+            "readsDuringWrite": 18,
+            "blockedHandoffs": 7
+          }
+        }
+      },
+      "blank": {
+        "stable": true,
+        "privateBytes": 215838720,
+        "spreadBytes": 1368064,
+        "rssBytes": 1593774080,
+        "firstTimestamp": "2026-12-21T00:02:55.282Z",
+        "lastTimestamp": "2026-12-21T00:02:58.299Z",
+        "sampleCount": 12,
+        "minimumElapsedMs": 8000
+      },
+      "loaded": {
+        "stable": true,
+        "privateBytes": 253943808,
+        "spreadBytes": 2764800,
+        "rssBytes": 1699565568,
+        "firstTimestamp": "2026-12-21T00:03:03.925Z",
+        "lastTimestamp": "2026-12-21T00:03:06.853Z",
+        "sampleCount": 12,
+        "minimumElapsedMs": 8000
+      },
+      "outputRemoved": true,
+      "profileRemoved": true,
+      "serverClosed": true,
+      "ownedBrowserClosed": true,
+      "ownedScratchRemoved": true,
+      "pilotPassed": false
+    }
+  ],
+  "pilot": {
+    "run": 50698557494,
+    "head": "4d6126232fee9aa7747ead17289c5d1726fcfddc",
+    "job": 156441904644,
+    "url": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50698557494",
+    "preflight": {
+      "conversion": false,
+      "cpuOnly": true,
+      "connected": true,
+      "scratchRemoved": true,
+      "socketPathBudget": 47,
+      "browser": "Chrome/158.0.8127.88",
+      "visible": 13,
+      "beforeCleanup": {
+        "code": null,
+        "signal": null
+      },
+      "rootAbsent": true,
+      "causes": [],
+      "fatalLocation": null
+    },
+    "platform": "linux",
+    "browser": "standard headless Google Chrome",
+    "version": "Google Chrome 158.0.8127.88",
+    "privateResidentOnly": true,
+    "windowsAcceptance": false,
+    "release": false,
+    "privateEngine": true,
+    "syntheticOnly": true,
+    "gpuRequested": false,
+    "samples": 312,
+    "requests": 15,
+    "denied": 0,
+    "missing": 11,
+    "sampleErrors": [
+      "second census: Tree changed",
+      "owned 8199:27081: ENOENT",
+      "owned 8234:27365: ENOENT",
+      "owned 8271:27373: ENOENT",
+      "owned 8376:28262: ENOENT",
+      "owned 8308:27390: ENOENT"
+    ],
+    "failures": [],
+    "ffmpeg": "ffmpeg version git-2026-02-11-7e3781e Copyright (c) 2000-2026 the FFmpeg developers",
+    "ffprobe": "ffprobe version git-2026-02-11-7e3781e Copyright (c) 2007-2026 the FFmpeg developers",
+    "validatorHead": "7e3781e3ca8a9f5cc6ba14e05cc5fd12498bbaa9",
+    "input": {
+      "format": "matroska,webm",
+      "streams": [
+        {
+          "index": 0,
+          "codec_name": "hevc",
+          "width": 1280,
+          "height": 720,
+          "nb_read_frames": "288",
+          "nb_read_packets": "288"
+        },
+        {
+          "index": 1,
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 1,
+          "nb_read_frames": "563",
+          "nb_read_packets": "564"
+        }
+      ],
+      "payloads": [
+        "5e6f785adac7ccd13935aed7a5653640f7b5b5f52c2aa4b8756be1153e37fd25",
+        "548c22684f4175fa249ed958f37bc9f12bba0eacc85e431535f9a7a3983d92fc"
+      ],
+      "pcm": "f6b1427ff75243707d90be4ce9ac7ace5bbbfaddac5ae1cdea26224d363fa94b"
+    },
+    "output": {
+      "format": "mov,mp4,m4a,3gp,3g2,mj2",
+      "streams": [
+        {
+          "index": 0,
+          "codec_name": "hevc",
+          "width": 1280,
+          "height": 720,
+          "nb_read_frames": "288",
+          "nb_read_packets": "288"
+        },
+        {
+          "index": 1,
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 1,
+          "nb_read_frames": "563",
+          "nb_read_packets": "564"
+        }
+      ],
+      "payloads": [
+        "5e6f785adac7ccd13935aed7a5653640f7b5b5f52c2aa4b8756be1153e37fd25",
+        "548c22684f4175fa249ed958f37bc9f12bba0eacc85e431535f9a7a3983d92fc"
+      ],
+      "pcm": "f6b1427ff75243707d90be4ce9ac7ace5bbbfaddac5ae1cdea26224d363fa94b"
+    },
+    "outputSha256": "5da24424197c9635e3babdd1cc5fc3f9a125a9ad2e91e410c29766e51d3e8f53",
+    "video": {
+      "packets": 288,
+      "comparableDts": 286,
+      "unavailableSourceDts": 2,
+      "comparableDurations": 288,
+      "maximumPtsDeltaUs": 0,
+      "maximumDtsDeltaUs": 0,
+      "maximumDurationDeltaUs": 1000,
+      "sourceMinimumPtsUs": 0,
+      "outputMinimumPtsUs": 0,
+      "packetBytesIdentical": true,
+      "maximumRetainedPacketPair": 2
+    },
+    "audio": {
+      "packets": 564,
+      "initialSkipSamples": 1024,
+      "trailingDiscardSamples": 0,
+      "unavailableSourceDuration": 1,
+      "maximumPtsErrorSeconds": 0.00033300000000124896,
+      "maximumDtsErrorSeconds": 0.00033300000000124896,
+      "maximumDurationErrorSeconds": 0.0009999999999999974,
+      "packetBytesIdentical": true
+    },
+    "metrics": {
+      "inputBytes": 5945271,
+      "outputBytes": 5948960,
+      "elapsedMs": 271.2400000000489,
+      "peakPendingOperations": 1,
+      "peakQueuedBytes": 1031369,
+      "maxWriteChunkBytes": 1031369,
+      "maxReadChunkBytes": 262144,
+      "peakWasmMemoryBytes": 25165824,
+      "sharedArrayBufferBytes": 25165828,
+      "activeWorkerCount": 1,
+      "mkvOutputTransfer": {
+        "strategy": "copy",
+        "copiedBytes": 5948960,
+        "borrowedBytes": 0,
+        "pipeline": {
+          "submitted": 8,
+          "completed": 8,
+          "completedBytes": 5948960,
+          "readsDuringWrite": 18,
+          "blockedHandoffs": 7
+        }
+      }
+    },
+    "blank": {
+      "stable": true,
+      "privateBytes": 217382912,
+      "spreadBytes": 1372160,
+      "rssBytes": 1610649600,
+      "firstTimestamp": "2026-12-21T00:08:19.059Z",
+      "lastTimestamp": "2026-12-21T00:08:22.083Z",
+      "sampleCount": 12,
+      "minimumElapsedMs": 8000
+    },
+    "loaded": {
+      "stable": true,
+      "privateBytes": 257310720,
+      "spreadBytes": 2998272,
+      "rssBytes": 1718300672,
+      "firstTimestamp": "2026-12-21T00:08:27.914Z",
+      "lastTimestamp": "2026-12-21T00:08:30.932Z",
+      "sampleCount": 12,
+      "minimumElapsedMs": 8000
+    },
+    "activeSamples": 4,
+    "memory": {
+      "start": 1797811711244,
+      "end": 1797811711640,
+      "validSamples": 4,
+      "unavailableSamples": 0,
+      "peak": {
+        "sequence": 179,
+        "timestamp": "2026-12-21T00:08:31.534Z",
+        "elapsedMs": 1797811711534,
+        "nativeElapsedMs": 72,
+        "processes": [
+          {
+            "pid": 8062,
+            "parentPid": 7992,
+            "group": 8062,
+            "session": 8062,
+            "startTicks": 27038,
+            "zombie": false,
+            "privateBytes": 103059456,
+            "rssBytes": 248864768,
+            "swapBytes": 0
+          },
+          {
+            "pid": 8073,
+            "parentPid": 8062,
+            "group": 8062,
+            "session": 8062,
+            "startTicks": 27042,
+            "zombie": false,
+            "privateBytes": 745472,
+            "rssBytes": 99405824,
+            "swapBytes": 0
+          },
+          {
+            "pid": 8074,
+            "parentPid": 8062,
+            "group": 8062,
+            "session": 8062,
+            "startTicks": 27042,
+            "zombie": false,
+            "privateBytes": 155648,
+            "rssBytes": 100114432,
+            "swapBytes": 0
+          },
+          {
+            "pid": 8076,
+            "parentPid": 8074,
+            "group": 8062,
+            "session": 8062,
+            "startTicks": 27046,
+            "zombie": false,
+            "privateBytes": 266240,
+            "rssBytes": 20320256,
+            "swapBytes": 0
+          },
+          {
+            "pid": 8098,
+            "parentPid": 8073,
+            "group": 8062,
+            "session": 8062,
+            "startTicks": 27047,
+            "zombie": false,
+            "privateBytes": 11513856,
+            "rssBytes": 94818304,
+            "swapBytes": 0
+          },
+          {
+            "pid": 8107,
+            "parentPid": 8062,
+            "group": 8062,
+            "session": 8062,
+            "startTicks": 27048,
+            "zombie": false,
+            "privateBytes": 23756800,
+            "rssBytes": 127709184,
+            "swapBytes": 0
+          },
+          {
+            "pid": 8119,
+            "parentPid": 8076,
+            "group": 8062,
+            "session": 8062,
+            "startTicks": 27051,
+            "zombie": false,
+            "privateBytes": 1560576,
+            "rssBytes": 56123392,
+            "swapBytes": 0
+          },
+          {
+            "pid": 8152,
+            "parentPid": 8076,
+            "group": 8062,
+            "session": 8062,
+            "startTicks": 27056,
+            "zombie": false,
+            "privateBytes": 18743296,
+            "rssBytes": 133877760,
+            "swapBytes": 0
+          },
+          {
+            "pid": 8188,
+            "parentPid": 8076,
+            "group": 8062,
+            "session": 8062,
+            "startTicks": 27078,
+            "zombie": false,
+            "privateBytes": 8540160,
+            "rssBytes": 103960576,
+            "swapBytes": 0
+          },
+          {
+            "pid": 8194,
+            "parentPid": 8076,
+            "group": 8062,
+            "session": 8062,
+            "startTicks": 27079,
+            "zombie": false,
+            "privateBytes": 8417280,
+            "rssBytes": 103337984,
+            "swapBytes": 0
+          },
+          {
+            "pid": 8197,
+            "parentPid": 8076,
+            "group": 8062,
+            "session": 8062,
+            "startTicks": 27079,
+            "zombie": false,
+            "privateBytes": 9302016,
+            "rssBytes": 107843584,
+            "swapBytes": 0
+          },
+          {
+            "pid": 8307,
+            "parentPid": 8076,
+            "group": 8062,
+            "session": 8062,
+            "startTicks": 27389,
+            "zombie": false,
+            "privateBytes": 90624000,
+            "rssBytes": 253153280,
+            "swapBytes": 0
+          },
+          {
+            "pid": 8308,
+            "parentPid": 8076,
+            "group": 8062,
+            "session": 8062,
+            "startTicks": 27390,
+            "zombie": false,
+            "privateBytes": 12435456,
+            "rssBytes": 120688640,
+            "swapBytes": 0
+          },
+          {
+            "pid": 8329,
+            "parentPid": 8076,
+            "group": 8062,
+            "session": 8062,
+            "startTicks": 27396,
+            "zombie": false,
+            "privateBytes": 10883072,
+            "rssBytes": 112082944,
+            "swapBytes": 0
+          },
+          {
+            "pid": 8342,
+            "parentPid": 8076,
+            "group": 8062,
+            "session": 8062,
+            "startTicks": 27911,
+            "zombie": false,
+            "privateBytes": 5783552,
+            "rssBytes": 107368448,
+            "swapBytes": 0
+          }
+        ],
+        "privateBytes": 305786880,
+        "rssBytes": 1789669376,
+        "swapBytes": 0,
+        "sampleError": null
+      },
+      "incrementalPrivateMiB": 84.30859375
+    },
+    "after": {
+      "stable": true,
+      "privateBytes": 262537216,
+      "spreadBytes": 4939776,
+      "rssBytes": 1625645056,
+      "firstTimestamp": "2026-12-21T00:08:41.864Z",
+      "lastTimestamp": "2026-12-21T00:08:44.879Z",
+      "sampleCount": 12,
+      "minimumElapsedMs": 8000
+    },
+    "cleanupAboveLoadedMiB": 4.984375,
+    "outputRemoved": true,
+    "profileRemoved": true,
+    "serverClosed": true,
+    "ownedBrowserClosed": true,
+    "ownedScratchRemoved": true,
+    "pilotPassed": true
+  }
+}
