@@ -1,5 +1,12 @@
 # Remaining work audit
 
+2026-12-21 UTC A-08 — [Initial standby diagnostic](evidence/2026-12-21T04-08-13-995Z-mkv-transfer-lifetime.json)
+stopped after one correct save. All three workers retired, no worker
+realm at cleanup, but the CDP heap sampler also returns the live page.
+Require exactly that page with no worker identity, zero handles and
+every target closed. No memory gate change; retain the original failure.
+All disposable runtime, output and observed browser births gone.
+
 2026-12-21 UTC A-08/T-07 — The private MKV transfer arm now
 releases the completed worker and OPFS lease, retains only the idle
 coordinator and uses its existing one-request restart path. No

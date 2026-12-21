@@ -1349,7 +1349,9 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
           await lifetimes.capture(result.cases.length + "-cleanup");
           const check = lifetimes.record.phases.at(-1);
           assert.deepEqual(check.readers, []);
-          assert.deepEqual(check.realms, []);
+          // Active realm sampling includes the still-open converter page.
+          // No worker (even one without a measured heap) may remain.
+          assert.deepEqual(check.realms.map(r => [r.type, r.role, r.worker]), [["page", "page", null]]);
           for (const list of [lifetimes.record.targets, lifetimes.record.playwright]) {
             assert.equal(list.length, result.cases.length * 3);
             assert.ok(list.every(t => t.closed >= t.born && t.closed <= check.startedAt));
