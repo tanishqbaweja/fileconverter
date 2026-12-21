@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { copyFile, lstat } from "node:fs/promises";
+import { copyFile, lstat, open } from "node:fs/promises";
+import { inspectSeekableMp4Timeline } from "./mkv-mp4-timeline-boxes.mjs";
 import { setTimeout as wait } from "node:timers/promises";
 import path from "node:path";
 import { VP9_MP4_ID } from "../../lib/webm-vp9-mp4.ts";
@@ -99,7 +100,21 @@ export async function checkVp9({page,profile,runtime,report,samples,drain}) {
     try {
       const after=await inspect(runtime,binding.file);
       job.validation=after.summary;
+      const fd=await open(binding.file,"r");
+      try {
+        job.timeline=await inspectSeekableMp4Timeline(async (offset,size)=>{
+          const b=Buffer.alloc(size);
+          assert.equal((await fd.read(b,0,size,offset)).bytesRead,size);
+          return b;
+        },m.outputBytes);
+      } finally {await fd.close();}
       checkContent(before,after);
+      assert.equal(job.timeline.movie.timeScale,48000);
+      assert.deepEqual(job.timeline.tracks.map(t=>t.kind),["vide","soun"]);
+      const audio=job.timeline.tracks[1];
+      assert.equal(audio.timeScale,48000);
+      assert.deepEqual(audio.edits,[{segmentDurationTicks:"96000",mediaTimeTicks:"312",mediaRateInteger:1,mediaRateFraction:0}]);
+      assert.equal(after.summary.streams[1].tags?.language,before.summary.streams[1].tags?.language);
       job.verified=true;
     }finally{await assertOpfsOutputValidationBackingUnchanged(binding);}
   }finally{

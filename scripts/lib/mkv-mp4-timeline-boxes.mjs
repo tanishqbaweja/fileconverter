@@ -6,6 +6,14 @@ import path from "node:path";
 const LIMIT = 8 * 1024 * 1024;
 const SUSTAINED_LIMIT = 256 * 1024 * 1024;
 export async function inspectMkvMp4TimelineBoxes(reader, size, { sustained = false, protectedPrefix = false, scalingPrefix = false } = {}) {
+  return inspectTimeline(reader,size,sustained,protectedPrefix,scalingPrefix,false);
+}
+
+export async function inspectSeekableMp4Timeline(reader,size) {
+  return inspectTimeline(reader,size,true,false,false,true);
+}
+
+async function inspectTimeline(reader,size,sustained,protectedPrefix,scalingPrefix,seekable) {
   assert.equal(typeof sustained, "boolean");
   assert.equal(typeof protectedPrefix, "boolean");
   assert.equal(typeof scalingPrefix, "boolean");
@@ -78,7 +86,14 @@ export async function inspectMkvMp4TimelineBoxes(reader, size, { sustained = fal
     }
     tracks.push({ id, kind, ...(await duration(find(media, "mdhd"))), editListPresent: !!edts, edits, firstFragmentDecodeTimeTicks: null });
   }
-  const fragments = roots.filter(box => box.type === "moof"); assert.ok(fragments.length && tracks.length);
+  const fragments = roots.filter(box => box.type === "moof");
+  assert.ok(tracks.length);
+  if (seekable) {
+    assert.equal(fragments.length,0);
+    assert.equal(roots[0].type,"ftyp");
+    const data=find(roots,"mdat");
+    assert.ok(data.end>data.payload && data.end<=find(roots,"moov").payload-8);
+  } else assert.ok(fragments.length);
   for (const moof of fragments.slice(0, 32)) {
     for (const traf of (await children(moof)).filter(box => box.type === "traf")) {
       const content = await children(traf), id = (await field(find(content, "tfhd"), 4, 4)).readUInt32BE();

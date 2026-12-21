@@ -12,16 +12,16 @@ import { copyPrivateMkvSite, verifyStaticAsset } from "./mkv-static-package.mjs"
 const sha=bytes=>createHash("sha256").update(bytes).digest("hex");
 const archives=[
   [
-    17468586249,
-    "private-mkv-webm-vp9-mp4-repeat-50869959889",
-    "sha256:67d46187a5b8a0a8c331bceb1c4e5a07cd7381fe610d47f5c0ffb05f513844ae",
-    301678
+    17468562089,
+    "private-mkv-webm-vp9-mp4-repeat-50872217891",
+    "sha256:9fc47ac57559922753aec4dfc495a5e6d82f4a12d3ba1b52165fe32325d309b6",
+    302130
   ],
   [
-    17466014724,
-    "private-mkv-webm-vp9-mp4-50869959889",
-    "sha256:fe76650a6504643c8c998df80f0bb98ee5dabae04d8f53bc1bbb8abdb23ba441",
-    301678
+    17467024769,
+    "private-mkv-webm-vp9-mp4-50872217891",
+    "sha256:8f111d0ab18513be17497dbfe6b5ec4b4674b3e010d1b83825a9222fa2f962ec",
+    302130
   ]
 ];
 const stem="within-webm-vp9-mp4";
@@ -29,8 +29,8 @@ const dir="engines/remux-qualification/";
 const names=["LICENSE.LGPLv2.1","config_components.h",stem+".mjs",stem+".wasm"];
 export async function verifyVp9Build(build) {
   const read=name=>readFile(new URL("../../media/ffmpeg/"+name,import.meta.url),"utf8");
-  assert.equal(build.head,"de7d86389c6ceb2c27ce8f6a9319d0dc5d2dc433");
-  assert.equal(build.run,"50869959889");
+  assert.equal(build.head,"f2b6cfa86ca2b04291d8e9183e089736ec5f21ba");
+  assert.equal(build.run,"50872217891");
   assert.equal(build.publicAcceptance,false);
   assert.equal(build.wrapper,sha(webmMp4Source(await read("within_remux.c"),await read("webm-vp9-mp4.inc"))));
   assert.equal(build.muxer,"769cb679dc3addd6677d77348c076755aa8ae1797a0f4929012e73fa09deef89");

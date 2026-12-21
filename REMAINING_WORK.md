@@ -1,5 +1,29 @@
 # Remaining work audit
 
+2026-12-21 UTC M-04 — [revised VP9+Opus control](evidence/2026-12-21T18-47-11-309Z-webm-vp9-mp4.json)
+**rejected**, 96,088 B MP4, +115.570 MiB peak, +3.266 cleanup.
+All 149 packets and decoded video match. Edit is exactly 312/96000
+at 48 kHz but native MP4 playback included 648 extra PCM samples.
+Independent source decoder with skip_manual and atrim=start_sample=312
+gives 4328fc17…02ffd (observed output), adding end_sample=96312 gives
+f53efc45…93af0 (correct). Keep decoded PCM equality mandatory.
+Next private alternative: copy VP9 unchanged, decode Opus then encode
+ALAC with the same full signed 16-bit reference; no price in video
+quality, explicit audio conversion required. No public approval.
+
+2026-12-21 UTC M-04 — [revised build](evidence/2026-12-21-webm-vp9-mp4-superframe-build.json)
+both CPU jobs and bounded archive verification passed. Same FFmpeg,
+muxer, heap, components and input. Only vp9_sample changed in the
+native source. Test same VP9/Opus file and require the 312-tick edit
+at 48 kHz, 96,000 ticks of playable audio and full decoded hashes.
+
+2026-12-21 UTC M-04 — f2b6cfa8 direct VP9 predicate check
+`node scripts/check-vp9-superframes.mjs` passed all 28 indexed
+layouts plus bad sizes, ordering and keyframe controls. 90 focused
+tests and lint passed with separate nonfragmented table reader.
+Existing fragmented MP4 assertions still require fragments. Second
+CPU matrix 50872217891 in progress.
+
 2026-12-21 UTC M-04 — [first control](evidence/2026-12-21T18-40-40-140Z-webm-vp9-mp4.json)
 failed safely at 27,665 output bytes, +110.398 MiB active. Real file
 contains three VP9 superframes starting at 458, 875 and 1,292 ms;
