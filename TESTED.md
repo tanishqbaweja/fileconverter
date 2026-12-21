@@ -1,5 +1,74 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **Private cooperative writer passed the full Windows original, 3 + 1**.
+[Report](evidence/2026-12-21T01-52-54-732Z-mkv-transfer-original-repeats.html) ·
+[CSV](evidence/2026-12-21T01-52-54-732Z-mkv-transfer-original-repeats.csv) ·
+[Job data](evidence/2026-12-21T01-52-54-732Z-mkv-transfer-original-repeats.json).
+18f03e46, standard headless Chrome 159.0.8154.110, production page and
+worker, private corrected core, real file handle via the picker adapter.
+The same original 2,958,573,265 B MKV produced 2,962,151,594 B MP4s
+whose SHA-256 matched the previously fully decoded reference. Stream
+copy, not compression or another full decode. No speed advantage proven.
+
+| Session / save | Worker s | Valid / active | Peak over blank MiB | Job cleanup over loaded MiB |
+| --- | ---: | ---: | ---: | ---: |
+| 1 / 1 | 46.417 | 425/425 | 157.047 | 37.254 |
+| 1 / 2 | 30.934 | 286/286 | 199.410 | 58.219 |
+| 1 / 3 | 20.141 | 185/185 | 173.406 | 38.320 |
+| 2 / 1 | 53.840 | 492/492 | 154.008 | 9.598 |
+
+Each job returned its one transferred slot 4,740 times; peak pending
+operations 1, maximum read 256 KiB and write 1 MiB. Both sessions used
+their original blank and loaded memory baselines. Every file worker
+closed, no forbidden requests, all four outputs, profiles and scratch
+removed. Original SHA-256 unchanged. Wider scale and release remain open.
+Replay the original archives without media or conversion:
+`node scripts/report-mkv-pipeline.mjs evidence/2026-12-21T01-52-54-732Z-mkv-transfer-original-repeats.json`.
+
+2026-12-21 UTC **Linux cooperative shutdown: cancelled, not a save**.
+[Report](evidence/2026-12-21T01-43-19Z-mkv-cooperative-series.html) ·
+[Raw job](evidence/2026-12-21T01-43-19Z-mkv-cooperative-series-transfer.json).
+Linux CPU job 50709341518, 5be1fc8b. During the first 9.51 GB input,
+tick 612 failed three successive whole-tree reads (process exit,
+membership change, membership change; 110 ms total). The monitor
+recorded 439/440 active ticks, with a highest observed 163.797 MiB
+over blank. This is not proof of the peak. The application cancelled
+after 7,323 acknowledged writes. Partial output deleted, no complete
+hash, no accepted time, no cleanup delta and no second save. The
+inspector, converter and file writer all closed. Replay without media
+using `node scripts/report-linux-mkv-writer-pair.mjs --check --cooperative`.
+
+2026-12-21 UTC **Private MKV converter retirement on Windows**.
+[Control](evidence/2026-12-21T01-33-53-745Z-mkv-transfer-lifetime.json) ·
+[Self-close](evidence/2026-12-21T01-38-02-557Z-mkv-transfer-lifetime.json) ·
+[Recovery](evidence/2026-12-21T01-40-18-358Z-mkv-transfer-small.json) ·
+[Served writer check](evidence/2026-12-21T01-47-49-604Z-mkv-transfer-small.json).
+Chrome 159.0.8154.110, same headless build settings, no services
+disabled, one original blank and loaded baseline per session.
+All six same-tab MP4s decoded fully and matched the reference hash.
+The control left two old converter targets and the newly booted idle
+converter after the third save. The old targets did not answer heap
+queries; do not treat their heap usage as zero, or assume a live heap.
+With global-scope close after the terminal reply, all nine used workers
+closed (three inspectors, three writers, three converters). Each cleanup
+showed just one new idle converter. The page still terminates its worker.
+
+| Same-tab 11.89 MB diagnostic | Converter times (ms) | Whole-tree peak (MiB) | Three cleanup deltas (MiB) |
+| --- | --- | ---: | --- |
+| Page termination | 290 / 296 / 439 | 138.426 | 22.590 / 10.594 / 51.805 |
+| Also close converter scope | 994 / 841 / 984 | 128.063 | 0.406 / −8.773 / −13.898 |
+
+Debugger sessions perturb these timings. Without worker heap attachment,
+the cooperative recovery run took 276/233/277 ms for successful saves,
+179.156 MiB peak and +36.465 MiB final cleanup with no missing readings.
+The additional served-asset check observed all five file workers start
+and close, including positive-write cancellation and injected rejection.
+One of 282 readings in its broad test window was unavailable. All owned
+scratch and files were removed. Replay via
+`node --test tests/mkv-worker-lifetime-evidence.test.mjs`. This does not
+establish speed, full-size Windows coverage or a causal explanation of
+the earlier 9.51 GB result.
+
 2026-12-21 UTC **Transferred-slot same-tab repeats: rejected**.
 [Graph](evidence/2026-12-21T01-15-38Z-mkv-transfer-series.html) ·
 [Process births](evidence/2026-12-21T01-15-38Z-mkv-transfer-series.json) ·

@@ -80,6 +80,7 @@ import { CORRECTED_DIRECT_MKV_BORROW_QUERY_VALUE, CORRECTED_DIRECT_MKV_WINDOW_QU
 import { CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE } from "../lib/mkv-corrected-direct-qualification.ts";
 import { assertPipelineProgress, readPipelineMkvRecovery } from "./lib/mkv-current-production-recovery.mjs";
 import { requirePipelineOriginal } from "./lib/mkv-pipeline-original.mjs";
+import { requireTransferredOriginal, transferOriginalReceipt } from "./lib/mkv-transfer-original.mjs";
 import { pipeline5Gb, requirePipeline5Gb } from "./lib/mkv-pipeline-5gb.mjs";
 
 assert.equal(process.platform, "win32");
@@ -102,9 +103,10 @@ const transferSmall = transferLifetime || process.argv[2] === "--mkv-transfer-sm
 const pipelineSmall = transferSmall || process.argv[2] === "--mkv-pipeline-small-cache";
 const pipelineAb = /^--mkv-(?:pipeline-original-(?:ab|repeats)|transfer-original-repeats)=(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
 const transferOriginal = !!pipelineAb && process.argv[2].startsWith("--mkv-transfer-original-repeats=");
-const transferWriter = transferSmall || transferOriginal;
+const transferScale = /^--mkv-transfer-scale-5gb-repeats=(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
+const transferWriter = transferSmall || transferOriginal || !!transferScale;
 const pipelineRepeats = transferOriginal || (!!pipelineAb && process.argv[2].startsWith("--mkv-pipeline-original-repeats="));
-const pipelineScale = /^--mkv-pipeline-scale-(?:5gb|near10gb)-repeats=(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
+const pipelineScale = transferScale || /^--mkv-pipeline-scale-(?:5gb|near10gb)-repeats=(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
 const pipelineNear = !!pipelineScale && process.argv[2].startsWith("--mkv-pipeline-scale-near10gb-repeats=");
 const pipelineCheck = pipelineSmall || !!pipelineAb || !!pipelineScale;
 if (pipelineCheck) assert.equal(process.argv.length, 5, "Only installed Chrome and the exact native core");
@@ -131,11 +133,11 @@ if (borrowWriteAb) assert.ok(unsharedJspi && headerProductionStaticSuspensionAb,
 if (headerProductionStaticSuspensionAb) assert.ok(braveQualification && jspiArtifact, "The matched diagnostic requires installed Brave and an exact hosted JSPI build");
 if (traceSuspensionCleanup) assert.ok(headerProductionStaticSuspensionAb && jspiArtifact, "Cleanup trace requires the sustained private JSPI harness");
 if (inputWindowAb) assert.ok(headerProductionStaticSuspensionAb && jspiArtifact, "Input-window comparison requires the sustained private JSPI harness");
-const originalReceipt = !pipelineNear && pipelineScale && { file: `evidence/${pipelineScale[1]}-mkv-pipeline-original-repeats.json`, sha256: pipelineScale[2] };
+const originalReceipt = !pipelineNear && !transferScale && pipelineScale && { file: `evidence/${pipelineScale[1]}-mkv-pipeline-original-repeats.json`, sha256: pipelineScale[2] };
 const priorPipeline = originalReceipt && await requirePipelineOriginal(originalReceipt.file, originalReceipt.sha256);
-const pipelineRecovery = pipelineNear ? pipelineScale : pipelineAb;
+const pipelineRecovery = transferScale || (pipelineNear ? pipelineScale : pipelineAb);
 const boundSmallRecovery = priorPipeline ? { file: priorPipeline.file, sha256: priorPipeline.sha256 }
-  : pipelineRecovery ? { file: `evidence/${pipelineRecovery[1]}-mkv-${transferOriginal ? "transfer" : "pipeline"}-small.json`, sha256: pipelineRecovery[2] }
+  : pipelineRecovery ? { file: `evidence/${pipelineRecovery[1]}-mkv-${transferWriter ? "transfer" : "pipeline"}-small.json`, sha256: pipelineRecovery[2] }
   : edgeQualification ? currentEdgeMkvProductionRecovery : braveQualification ? currentBraveMkvProductionRecovery : currentMkvProductionRecovery;
 const inspectQualificationBrowser = edgeQualification ? async () => {
   const timeoutMs = headerProductionStaticRepeats ? 15000 : 5000, start = Date.now();
@@ -739,7 +741,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
           assert.ok(built.includes(asset), "The converter must reference the exact nested writer");
           const file = path.join(root, "dist/client", asset.slice(1));
           result.fileWorker = { asset, sha256: await hashFile(file), bytes: (await lstat(file)).size };
-          if (transferOriginal) assert.deepEqual(result.fileWorker, baseline.productionDirectRecoveryReference.fileWorker);
+          if (transferOriginal || transferScale) assert.deepEqual(result.fileWorker, baseline.productionDirectRecoveryReference.fileWorker);
         }
         if (headerProductionDirectOriginal) assert.equal(workerSha256, baseline.productionDirectRecoveryReference.workerSha256);
         if (headerProductionDirectScaling) assert.equal(workerSha256, baseline.productionDirectRecoveryReference.workerSha256);
@@ -1332,7 +1334,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       if (repeatJobs || transferLifetime) {
         await drain();
         row.memory = summarizeProtectedWindow(samples, row.conversionWindow, result.blank.privateBytes);
-        if (transferOriginal) assert.equal(row.memory.unavailableSamples, 0);
+        if (transferOriginal || transferScale) assert.equal(row.memory.unavailableSamples, 0);
         row.cleanupStable = await guard(stable(drain, samples));
         if (lifetimes) await lifetimes.capture(result.cases.length + "-cleanup");
         row.cleanupAboveIdleMiB = (row.cleanupStable.privateBytes - result.loaded.privateBytes) / mib;
@@ -1617,7 +1619,9 @@ try {
   if (borrowedSmall || borrowWriteAb) sourceFiles.push("lib/conversion-protocol.ts");
   if (pipelineCheck) {
     const styles = [...assets].filter(name => /^\/assets\/[\w-]+\.css$/.test(name));
-    if (transferWriter) sourceFiles.push("workers/mkv-transfer.worker.ts");
+    if (transferWriter) sourceFiles.push("workers/mkv-transfer.worker.ts", "scripts/lib/mkv-transfer-original.mjs");
+    if (transferScale) sourceFiles.push(transferOriginalReceipt.file, "scripts/lib/mkv-protected-copy-contract.mjs",
+      "scripts/lib/mpeg2-original-gate.mjs", "scripts/lib/mkv-protected-repeat-contract.mjs");
     if (transferLifetime) sourceFiles.push("scripts/lib/mkv-worker-lifetimes.mjs", "scripts/lib/cdp-realm-memory.mjs");
     assert.equal(styles.length, 1);
     sourceFiles.push("app/globals.css", "dist/client" + styles[0], "lib/conversion-protocol.ts", "workers/mkv-output-pipeline.ts",
@@ -1701,6 +1705,10 @@ try {
     if (pipelineAb || pipelineScale) {
       report.productionDirectRecoveryReference = readPipelineMkvRecovery(recoveryBytes, candidate.proof, report.sourcePins,
         boundSmallRecovery, await inspectInstalledChromePin());
+      if (transferScale) {
+        assert.equal(report.sourcePins[transferOriginalReceipt.file], transferOriginalReceipt.sha256);
+        report.pipelineOriginalReference = await requireTransferredOriginal(report);
+      }
       if (pipelineNear) {
         assert.equal(report.sourcePins[pipeline5Gb.file], pipeline5Gb.sha256);
         const small = JSON.parse(recoveryBytes);
@@ -1723,7 +1731,7 @@ try {
       report.productionDirectRecoveryReference = readCurrentMkvProductionRecovery(recoveryBytes, candidate.proof, report.sourcePins);
     }
     assertMkvRecoveryPage(await readBuiltMkvConverterPage(root), report.productionDirectRecoveryReference);
-    if (transferOriginal) {
+    if (transferOriginal || transferScale) {
       const fileWorker = report.productionDirectRecoveryReference.fileWorker;
       assert.ok(fileWorker && assets.has(fileWorker.asset));
       assert.equal(await hashFile(path.join(root, "dist/client", fileWorker.asset.slice(1))), fileWorker.sha256);

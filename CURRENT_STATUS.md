@@ -6,7 +6,42 @@ specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complet
 
 ## Large MKV → MP4 • new output worker, still private
 
-**Do not ship or rerun unchanged.** The [three-save test](evidence/2026-12-21T01-15-38Z-mkv-transfer-series.html)
+**Windows original passed 3 + 1.** [Report](evidence/2026-12-21T01-52-54-732Z-mkv-transfer-original-repeats.html) ·
+[Receipts](evidence/2026-12-21T01-52-54-732Z-mkv-transfer-original-repeats.json) ·
+[CSV](evidence/2026-12-21T01-52-54-732Z-mkv-transfer-original-repeats.csv). Chrome 159.0.8154.110, headless,
+18f03e46. The actual 2,958,573,265 B original produced the exact
+2,962,151,594 B independently validated MP4 four times. All 1,388
+active process-tree readings present. Highest incremental private
+memory 199.410 MiB, largest job cleanup +58.219 MiB. This is a remux,
+not a new full decode, re-encode, native picker test or speed claim.
+Do not repeat the original on this build.
+
+Next: 5.35 GB Windows repeats of the transferred writer. The new
+`--mkv-transfer-scale-5gb-repeats=<small-stamp>:<small-sha256>` driver
+requires a fresh `--mkv-transfer-small-cache` receipt from this updated
+harness and the pinned original above. Same core for both modes:
+`43691831594 0e2f2caa924413a1edc81c23c49c027dd952fec8`. Authenticate
+the production sources, served writer, original raw archives, browser
+and memory checks before generating scale data. The older same-thread
+5.35 GB evidence does **not** certify this writer.
+
+**Latest change:** the converter requests shutdown after its terminal
+reply. On Windows, the [same-page control](evidence/2026-12-21T01-33-53-745Z-mkv-transfer-lifetime.json)
+left two unresponsive old targets; the [changed worker](evidence/2026-12-21T01-38-02-557Z-mkv-transfer-lifetime.json)
+left only its new idle replacement after each small save. This is
+observed worker closure, not proof that a specific memory leak is fixed.
+The [Windows recovery check](evidence/2026-12-21T01-47-49-604Z-mkv-transfer-small.json)
+also matched the exact served nested worker and all five close events.
+
+The changed [Linux trial](evidence/2026-12-21T01-43-19Z-mkv-cooperative-series.html)
+at 5be1fc8b cancelled its first save at 7,254,869,146 bytes. Active
+tick 612 was unavailable: a process exited and both fresh censuses
+saw the tree change. The three reads took 110 ms in a 100 ms window.
+All 3 dedicated targets closed during cancellation. No MP4, completion
+time or cleanup delta qualified. Do not repeat that implementation or
+extend the sampling window. No Windows scope follows from Linux.
+
+**Prior implementation, do not ship or rerun unchanged.** The [three-save test](evidence/2026-12-21T01-15-38Z-mkv-transfer-series.html)
 on cbc43c71 completed three exact copies of the reference MP4 in a single
 Linux Chrome tab (38.990/49.672/44.705 s, stream copy). Peaks stayed
 below 250 MiB; cleanup above the same loaded baseline reached
@@ -37,6 +72,7 @@ same-page repeat. Replay without media:
 node scripts/report-linux-mkv-writer-pair.mjs --check
 node scripts/report-linux-mkv-writer-pair.mjs --check --repeat
 node scripts/report-linux-mkv-writer-pair.mjs --check --series
+node scripts/report-linux-mkv-writer-pair.mjs --check --cooperative
 ```
 
 ## Previous large MKV → MP4 • full Linux output verified, release held

@@ -17,8 +17,11 @@ Use [the current checkpoint](CURRENT_STATUS.md) and the
   +96 allowed). No release, Windows retest or service exclusion.
   The [single-slot writer repeat](evidence/2026-12-21T01-15-38Z-mkv-transfer-series.html)
   also failed: all three 9.51 GB saves were byte-exact and under the
-  active limit, but the third settled at +125.574 MiB. Investigate
-  renderer retention before another scale test. Do not expose this path.
+  active limit, but the third settled at +125.574 MiB. A follow-up
+  retired old worker targets on small inputs. Its [large test](evidence/2026-12-21T01-43-19Z-mkv-cooperative-series.html)
+  stopped on one missing active reading. The [new Windows original](evidence/2026-12-21T01-52-54-732Z-mkv-transfer-original-repeats.html)
+  passed three saves plus a fresh session under 250/96 MiB. This
+  worker still needs 5.35 GB and near-10 GB Windows qualification.
 - **B02–B05:** The [H.264 encoder trials](evidence/2026-12-20T21-30-06-833Z-software-avc-comparison.html)
   missed the quality threshold. Existing public packet copy, video-only
   encoding and separate audio extraction do not provide a lossless MP4

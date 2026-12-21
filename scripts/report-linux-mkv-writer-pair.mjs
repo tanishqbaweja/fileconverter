@@ -12,9 +12,12 @@ import { medianObservation } from "./lib/linux-mkv-roles.mjs";
 import { summarizeProtectedWindow } from "./lib/mkv-protected-repeat-contract.mjs";
 
 const MiB = 1048576;
-const burst = process.argv[3] === "--series";
+const cooperative = process.argv[3] === "--cooperative";
+const burst = cooperative || process.argv[3] === "--series";
 const repeat = burst || process.argv[3] === "--repeat";
-const [run, head, base] = burst
+const [run, head, base] = cooperative
+  ? [50709341518, "5be1fc8bd2b22ea490bafef19d33f770eeb6689a", "2026-12-21T01-43-19Z-mkv-cooperative-series"]
+  : burst
   ? [50706273210, "cbc43c71444379aab1d383e587737cbf31bdf6b6", "2026-12-21T01-15-38Z-mkv-transfer-series"]
   : repeat
   ? [50704141178, "d240df3ceefd9c4fe9d66fca5afb64534f04b3bb", "2026-12-21T00-56-33Z-mkv-writer-repeat"]
@@ -175,7 +178,16 @@ for (const writer of names) {
   assert.equal(r.reference.hash, "89da822b68ad7d532883ff0a22b2faab291e9ce28395dcf50fb5435c8d8091e7");
   assert.equal(sha(await readFile(new URL("../evidence/2026-12-21T00-48-22Z-mkv-writer-pair.json", import.meta.url))), r.reference.hash);
   assert.equal(r.pilotPassed, meta.conclusion === "success");
-  if (r.pilotPassed || burst) assert.equal(r.jobs.length, 3);
+  if (r.pilotPassed || (burst && !cooperative)) assert.equal(r.jobs.length, 3);
+  if (cooperative) {
+    const prior = r.cooperativeShutdown;
+    assert.equal(prior.recoveryPath, "evidence/2026-12-21T01-40-18-358Z-mkv-transfer-small.json");
+    const bytes = await readFile(new URL("../" + prior.recoveryPath, import.meta.url));
+    assert.equal(sha(bytes), prior.digest);
+    assert.equal(prior.digest, "86192a8052bb871eed9942699bb5299c551bd5948c76c21e40b4dd28df346163");
+    assert.equal(prior.sourceSha256, JSON.parse(bytes).sourcePins["workers/conversion.worker.ts"]);
+    assert.ok(r.workerLifetimes.passive && r.workerLifetimes.stopped && !r.workerLifetimes.overflow);
+  }
   for (const [i, job] of r.jobs.entries()) {
     assert.equal(job.index, i);
     assert.equal(job.pageStart, r.jobs[0].pageStart);
@@ -186,6 +198,26 @@ for (const writer of names) {
     analyze({ ...r, ...job, phases: { ...r.phases, ...job.phases }, pilotPassed: !interrupted,
       failures: interrupted ? r.failures : [] }, samples, "save-" + (i + 1), true);
   }
+}
+
+function retiredWorkers(r) {
+  const { targets, playwright, phases, maximumWorkers } = r.workerLifetimes;
+  assert.equal(maximumWorkers, 16);
+  const checkpoint = phases.find(s => s.phase === (r.index + 1) + "-cleanup");
+  if (!checkpoint) return null;
+  assert.ok(checkpoint.startedAt >= r.end && checkpoint.completedAt >= checkpoint.startedAt);
+  const counts = rows => {
+    assert.ok(rows.length <= maximumWorkers);
+    const active = rows.filter(x => x.born <= checkpoint.startedAt && (x.closed === null || x.closed > checkpoint.startedAt));
+    const completed = rows.filter(x => x.born <= checkpoint.startedAt && x.closed !== null && x.closed <= checkpoint.startedAt);
+    return { active: active.map(w => w.role), retired: completed.length };
+  };
+  for (const w of checkpoint.realms) {
+    assert.ok(!w.available && w.usedJSHeapBytes === null);
+    if (w.worker !== null) assert.equal(targets.find(t => t.id === w.worker)?.role, w.role);
+  }
+  return { browser: counts(targets), playwright: counts(playwright),
+    liveWorkerIds: checkpoint.realms.map(w => w.worker), handleIds: checkpoint.readers };
 }
 
 function analyze(r, samples, writer, candidate) {
@@ -224,7 +256,7 @@ function analyze(r, samples, writer, candidate) {
     assert.equal(t.copiedBytes, m.outputBytes);
   }
   if (r.memory) assert.deepEqual(summarizeProtectedWindow(samples, { start: r.start, end: r.end }, blank.privateBytes), r.memory);
-  if (r.pilotPassed || burst) {
+  if (r.pilotPassed || (burst && (!cooperative || (after && cleanupMiB > 96)))) {
     // The third save finished and matched, but failed the separate idle gate.
     // Recheck its entire active window too, not just the two passing jobs.
     assert.ok(r.completeByteMatch && r.memory && after && peakMiB <= 250);
@@ -252,6 +284,7 @@ function analyze(r, samples, writer, candidate) {
       pendingPeak: m.peakPendingOperations, outputRemoved: r.outputRemoved } : {}) });
   details.push({ writer, chrome: r.version, root: birth(r.birth), sourceSha256: r.sourceSha256, outputSha256: r.outputSha256 ?? null,
     processes, cleanupVerified: r.ownedScratchRemoved && r.profileRemoved && r.outputRemoved,
+    ...(cooperative ? { retirement: retiredWorkers(r) } : {}),
     failures: r.failures.map(e => e.split("    at ")[0].trim()) });
   const begin = repeat ? r.start - 500 : loaded.elapsedMs;
   timeline[writer] = samples.filter(s => s.elapsedMs >= begin && s.elapsedMs <= (after?.elapsedMs ?? r.end))
@@ -265,7 +298,7 @@ const columns = Object.keys(rows[0]);
 const csv = [columns.join(","), ...rows.map(r => columns.map(k => r[k]).join(","))].join("\n") + "\n";
 const fmt = (value, digits = 2) => typeof value === "number" ? value.toFixed(digits) : "—";
 const colors = repeat ? ["#056768", "#ad4a12", "#5c4fad"] : ["#ad4a12", "#056768"];
-const title = repeat ? "same-session transfer results" : "writer comparison";
+const title = cooperative ? "cooperative shutdown" : repeat ? "same-session transfer results" : "writer comparison";
 const chart = () => {
   const series = Object.values(timeline).flat();
   const width = Math.ceil(Math.max(...series.map(p => p[0]))), min = Math.floor(Math.min(...series.map(p => p[0])));
@@ -297,7 +330,13 @@ ${rows.map(r => `<tr><td><a href="${base}-${repeat ? "transfer" : r.writer}.json
 <h2>Private resident memory above blank (MiB)</h2>
 ${rows.map((r,i) => `<span style="color:${colors[i]}">● ${r.writer[0].toUpperCase() + r.writer.slice(1)}</span>`).join(" · ")} · Seconds from start through cleanup; missing readings break the line.
 ${chart()}
-<h2>Largest process changes after cleanup</h2>
+${cooperative ? `<h2>Worker retirement at cleanup</h2>
+<p>The converter now closes itself after replying. The page still owns termination.
+Before closing the browser we compared its dedicated-worker targets with Playwright handles.
+One new idle converter is expected. This diagnostic did not attach to worker heaps.</p>
+<div class="scroll"><table><tr><th>Save</th><th>Closed targets</th><th>Closed handles</th><th>Live targets</th><th>Live handles</th></tr>
+${details.map(({ writer, retirement: r }) => `<tr><td>${writer}</td><td>${r?.browser.retired ?? "—"}</td><td>${r?.playwright.retired ?? "—"}</td><td>${r?.liveWorkerIds.length ?? "—"}</td><td>${r?.handleIds.length ?? "—"}</td></tr>`).join("")}</table></div>
+` : ""}<h2>Largest process changes after cleanup</h2>
 <p>MiB relative to loaded idle. The job's peak includes all processes. A role is shown only after a matching process birth on both sides of a browser query.</p>
 <div class="scroll"><table><tr><th>Writer</th><th>Role</th><th>PID:start</th><th>Clean Δ</th><th>Dirty Δ</th><th>Total Δ</th></tr>
 ${details.map(d => [...(d.processes ?? [])].sort((a,b) => Math.abs(b.deltaMiB)-Math.abs(a.deltaMiB)).slice(0,4)

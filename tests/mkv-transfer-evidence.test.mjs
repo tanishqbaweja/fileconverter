@@ -54,3 +54,21 @@ test("same-tab transfer: three exact MP4s below the active cap cannot override f
     assert.ok(d.cleanupVerified);
   }
 });
+test("cooperative trial failed closed on process churn; partial writes must not count as a save", async () => {
+  const base = "evidence/2026-12-21T01-43-19Z-mkv-cooperative-series";
+  const bytes = await readFile(base + ".json");
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), "5de22a1ca96736084225f529fb72ca0a47a266ae3bfb168e348aa10a3b3e610a");
+  const report = JSON.parse(await readFile(base + "-transfer.json"));
+  const rows = replay("--cooperative");
+  assert.equal(rows.length, 1);
+  const [r] = rows, [job] = report.jobs;
+  assert.deepEqual([r.passed, r.missing, r.outputBytes, r.workerMs, r.cleanupMiB], [false, 1, null, null, null]);
+  assert.equal(job.cleanup.terminalState, "cancelled");
+  assert.ok(job.outputRemoved && report.ownedScratchRemoved && report.profileRemoved && report.serverClosed);
+  assert.ok(report.workerLifetimes.passive && report.workerLifetimes.targets.every(t => t.closed >= t.born));
+  assert.deepEqual([job.cutoff.sequence, job.cutoff.attemptSpanMs], [612, 110]);
+  for (const s of [job.cutoff, job.cutoff.failedRetry, job.cutoff.finalAttempt]) {
+    assert.ok(s.sampleError);
+    assert.deepEqual([s.privateBytes, s.rssBytes, s.processes], [null, null, null]);
+  }
+});

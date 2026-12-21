@@ -3162,6 +3162,26 @@ above the original loaded baseline. The last save exceeded the 96 MiB
 cleanup limit. Replay the receipts without recreating the files:
 `node scripts/report-linux-mkv-writer-pair.mjs --check --series`.
 
+The [worker lifetime control](evidence/2026-12-21T01-33-53-745Z-mkv-transfer-lifetime.json)
+and [shutdown trial](evidence/2026-12-21T01-38-02-557Z-mkv-transfer-lifetime.json)
+track actual worker creation and closure across three small saves
+without reloading. The private converter now calls `close()` after
+settling the destination and posting its final response. The owning
+page retains its termination fallback. In Chrome 159 only the new
+idle worker remained after each trial save. These small diagnostics
+do not establish large-file or native-picker support.
+
+The [full Windows original](evidence/2026-12-21T01-52-54-732Z-mkv-transfer-original-repeats.html)
+then passed three same-session saves and one fresh-session save in
+headless Chrome 159. The private remux preserved the HEVC/AAC streams:
+2,958,573,265 bytes in, 2,962,151,594 bytes out. Each complete output
+matched the previously decoded MP4 by SHA-256. Peak incremental private
+memory was 199.410 MiB, with at most 58.219 MiB remaining above loaded
+idle after each job. All four outputs were removed. The changed
+[near-10 GB Linux attempt](evidence/2026-12-21T01-43-19Z-mkv-cooperative-series.html)
+cancelled partway through its first save when a whole-tree reading
+was unavailable. Neither result qualifies a public HEVC/AAC MP4 route.
+
 **Raw H.264 → MP4 timing.** An Annex B video has no container timestamps.
 The MP4 option uses the nominal progressive sequence clock and assumes
 constant frame intervals. A missing or unsuitable clock or reordered

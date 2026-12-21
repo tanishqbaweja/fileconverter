@@ -1,0 +1,62 @@
+{
+  "head": "5be1fc8bd2b22ea490bafef19d33f770eeb6689a",
+  "run": 50709341518,
+  "archive": {
+    "job": 156476035485,
+    "conclusion": "failure",
+    "artifact": 17400046233,
+    "sha256": "87fbc35fcff49246763bbf086f5f9e36c3495e3f14abd3ef49174645232ef863",
+    "receipts": {
+      "transfer.json": "8dc35a2a04a088b6743d0ebea2680cbf5d9f981e672daa6249cef26658c08b54",
+      "transfer-native.json.gz": "b299ed2cc3feef3f9928d3f8044362878934172558b3f7f0afa59c9d3c3772a8"
+    }
+  },
+  "privateOnly": true,
+  "windowsAcceptance": false,
+  "publicAcceptance": false,
+  "scope": "Transferred slot in one Linux Chrome session, using the same blank and loaded baseline for all saves. Stop at first failure.",
+  "rows": [
+    {
+      "writer": "save-1",
+      "passed": false,
+      "inputBytes": 9507509956,
+      "outputBytes": null,
+      "workerMs": null,
+      "MiBps": null,
+      "loadedMiB": 38.63671875,
+      "peakMiB": 163.796875,
+      "activeAboveLoadedMiB": 125.16015625,
+      "rssPeakMiB": 1692.33203125,
+      "cleanupMiB": null,
+      "active": 440,
+      "missing": 1,
+      "retries": 1,
+      "queue": 1032667,
+      "writes": 7323,
+      "wasm": 25165824,
+      "shared": 25165828,
+      "workers": 2,
+      "thirdReads": 0,
+      "elapsedWindowMs": 43909,
+      "maxRead": 262144,
+      "maxWrite": 1032667,
+      "pendingPeak": 1,
+      "outputRemoved": true
+    }
+  ],
+  "details": [
+    {
+      "writer": "save-1",
+      "chrome": "Google Chrome 158.0.8127.88",
+      "root": "8218:94817",
+      "sourceSha256": "d137ddebdac4307f00c80e6887e7ae052fe74d8aecd29e074b23f50c8919a2b1",
+      "outputSha256": null,
+      "processes": null,
+      "cleanupVerified": true,
+      "retirement": null,
+      "failures": [
+        "Error: Missing or over-limit active sample"
+      ]
+    }
+  ]
+}

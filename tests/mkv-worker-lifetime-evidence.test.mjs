@@ -5,8 +5,24 @@ import test from "node:test";
 import { gunzipSync } from "node:zlib";
 import { summarizeProtectedWindow } from "../scripts/lib/mkv-protected-repeat-contract.mjs";
 import { readPipelineMkvRecovery } from "../scripts/lib/mkv-current-production-recovery.mjs";
+import { requireTransferredOriginal, transferOriginalReceipt } from "../scripts/lib/mkv-transfer-original.mjs";
 
 const sha = b => createHash("sha256").update(b).digest("hex");
+test("full original three plus one all pass; no transfer of evidence to a different file writer or validator", async () => {
+  const bytes = await readFile(transferOriginalReceipt.file);
+  assert.equal(sha(bytes), transferOriginalReceipt.sha256);
+  const r = JSON.parse(bytes);
+  assert.deepEqual(await requireTransferredOriginal(r), transferOriginalReceipt);
+  const jobs = r.arms.flatMap(a => a.cases);
+  assert.deepEqual(jobs.map(j => j.memory.validSamples), [425, 286, 185, 492]);
+  assert.ok(jobs.every(j => j.metrics.mkvOutputTransfer.slotWorker.returned === 4740 &&
+    j.metrics.outputBytes === 2962151594 && j.validation.fullVideoDecodeInheritedThroughWholeOutputIdentity));
+  const changed = structuredClone(r);
+  changed.productionDirectRecoveryReference.fileWorker.sha256 = "1".repeat(64);
+  await assert.rejects(requireTransferredOriginal(changed));
+  for (const file of ["workers/mkv-transfer.worker.ts", "scripts/lib/mkv-protected-repeat-contract.mjs"])
+    await assert.rejects(requireTransferredOriginal({ ...r, sourcePins: { ...r.sourcePins, [file]: "2".repeat(64) } }));
+});
 async function verifySmallSession(file, digest) {
   const bytes = await readFile(file);
   assert.equal(sha(bytes), digest);
