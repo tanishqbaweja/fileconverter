@@ -1,5 +1,15 @@
 # Remaining work audit
 
+2026-12-21 UTC A-08/T-07 — The private MKV transfer arm now
+releases the completed worker and OPFS lease, retains only the idle
+coordinator and uses its existing one-request restart path. No
+pre-start or initial baseline change. Standby is visible separately
+from ready; failed/cancelled jobs still take the full recovery path.
+85 local passes, one kernel-only skip. Build passed. Updated one
+stale test type for standby; TypeScript, lint, diff and public evidence
+(403 profiles) passed. No new large work until three checked same-tab
+saves, zero idle targets and interrupted-save recovery are verified.
+
 2026-12-21 UTC A-08/A-09/T-03 — [Linux region diagnostic](evidence/2026-12-21T03-58-05Z-mkv-renderer-regions.html)
 rejected: second cleanup exceeded the 96 MiB limit by 4.105 MiB.
 692/692 active samples, 1,509 total, zero unavailable. Two correct

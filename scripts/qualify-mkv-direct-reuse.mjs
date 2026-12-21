@@ -967,7 +967,10 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
     }, protectedMode);
     const remove = name => page.evaluate(async name => (await navigator.storage.getDirectory()).removeEntry(name), name);
     await open(); result.loaded = await stable(drain, samples);
-    if (lifetimes) await lifetimes.capture("loaded");
+    if (lifetimes) {
+      await lifetimes.capture("loaded");
+      assert.equal(lifetimes.record.phases[0].readers.length, 1);
+    }
     if (headerProtectedRetention || headerProductionStaticRetention) {
       const debugPath = (await readFile(path.join(profile, "DevToolsActivePort"), "utf8")).trim().split(/\r?\n/)[1];
       assert.match(debugPath, /^\/devtools\/browser\/[a-f0-9-]+$/);
@@ -992,6 +995,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
         if (result.cases.length) {
           assert.equal(row.pageStart, result.cases[0].pageStart);
           await guard(page.waitForFunction(() => window.__WITHIN_TEST__?.getState().jobState === "idle"));
+          assert.equal(await page.evaluate(() => window.__WITHIN_TEST__.getState().workerStatus), "standby");
         }
       }
       if (inspectStaticMedia || pipelineCheck) {
@@ -1075,6 +1079,11 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
       if (lifetimes) await lifetimes.capture(result.cases.length + "-terminal");
       if (traceInputLifecycle || headerProductionStaticSuspensionAb) row.inputLifecycleWindow.terminalObservedAt = Date.now();
       const state = await page.evaluate(() => window.__WITHIN_TEST__.getState()); row.state = state.jobState; row.metrics = state.metrics;
+      if (transferWriter && row.state === "complete") {
+        row.terminalWorker = state.workerStatus;
+        assert.equal(row.terminalWorker, "standby");
+        assert.equal(await page.getByText("Conversion worker starts on demand", { exact: true }).count(), 1);
+      }
       if (traceInputLifecycle || headerProductionStaticSuspensionAb) {
         const life = row.metrics?.mkvInputLifecycle;
         assert.ok(life && life.opened > 0 && life.released === life.opened && life.releaseFailures === 0, "Every opened worker BYOB reader must release");
@@ -1336,7 +1345,16 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
         row.memory = summarizeProtectedWindow(samples, row.conversionWindow, result.blank.privateBytes);
         if (transferOriginal || transferScale) assert.equal(row.memory.unavailableSamples, 0);
         row.cleanupStable = await guard(stable(drain, samples));
-        if (lifetimes) await lifetimes.capture(result.cases.length + "-cleanup");
+        if (lifetimes) {
+          await lifetimes.capture(result.cases.length + "-cleanup");
+          const check = lifetimes.record.phases.at(-1);
+          assert.deepEqual(check.readers, []);
+          assert.deepEqual(check.realms, []);
+          for (const list of [lifetimes.record.targets, lifetimes.record.playwright]) {
+            assert.equal(list.length, result.cases.length * 3);
+            assert.ok(list.every(t => t.closed >= t.born && t.closed <= check.startedAt));
+          }
+        }
         row.cleanupAboveIdleMiB = (row.cleanupStable.privateBytes - result.loaded.privateBytes) / mib;
         assert.ok(row.cleanupAboveIdleMiB <= 96, "Protected repeat cleanup exceeded unchanged 96 MiB gate");
         if (headerProductionDirectOriginal || headerProductionStaticRepeats) console.log(JSON.stringify({ status: "direct-job-validated-output-removed", session: report.arms.length,
@@ -1618,6 +1636,7 @@ try {
     "media/ffmpeg/build-libraries.sh", "media/ffmpeg/build-remux.sh", "media/ffmpeg/reproduce-nondocker.sh", "media/ffmpeg/mkv-h264-probe-decoder-candidate.mjs");
   if (borrowedSmall || borrowWriteAb) sourceFiles.push("lib/conversion-protocol.ts");
   if (pipelineCheck) {
+    if (transferWriter) sourceFiles.push("lib/staged-worker-coordinator.ts");
     const styles = [...assets].filter(name => /^\/assets\/[\w-]+\.css$/.test(name));
     if (transferWriter) sourceFiles.push("workers/mkv-transfer.worker.ts", "scripts/lib/mkv-transfer-original.mjs");
     if (transferScale) sourceFiles.push(transferOriginalReceipt.file, "scripts/lib/mkv-protected-copy-contract.mjs",

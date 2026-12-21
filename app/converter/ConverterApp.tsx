@@ -130,7 +130,7 @@ interface TestBridge {
     batchCompleted: number;
     batchTotal: number;
     startupCleanupComplete: boolean;
-    workerStatus: "starting" | "ready" | "error";
+    workerStatus: "starting" | "ready" | "standby" | "error";
     capabilities: BrowserCapabilities | null;
   };
 }
@@ -487,6 +487,7 @@ export function ConverterApp() {
   );
   const [startupCleanupComplete, setStartupCleanupComplete] = useState(false);
   const [workerReady, setWorkerReady] = useState(false);
+  const [workerStandby, setWorkerStandby] = useState(false);
   const [workerFailed, setWorkerFailed] = useState(false);
   const workerRef = useRef<Worker | null>(null);
   const jobIdRef = useRef<string | null>(null);
@@ -826,6 +827,7 @@ export function ConverterApp() {
       releaseOpfsActivityRef.current = null;
       retired.terminate();
       if (workerRef.current === retired) workerRef.current = null;
+      setWorkerStandby(false);
       setWorkerReady(false);
       const restart = () => {
         releaseOpfs?.();
@@ -867,6 +869,7 @@ export function ConverterApp() {
       worker.onmessage = async (event: MessageEvent<WorkerResponse>) => {
         const message = event.data;
         if (message.type === "ready") {
+          setWorkerStandby(false);
           setWorkerReady(true);
           setWorkerFailed(false);
           return;
@@ -923,7 +926,17 @@ export function ConverterApp() {
                 : `Saved ${batch.files.length} files`,
             );
             setJobState("complete");
-            replaceWorker(worker);
+            if (batch.correctedDirectMkvTransfer) {
+              // The selected handle is closed. Keep only the coordinator,
+              // just as between FFmpeg batch items. Its next start queues
+              // one request and forwards a cancellation during bootstrap.
+              worker.retireCompletedItem();
+              cancellationSignalRef.current = null;
+              releaseOpfsActivityRef.current?.();
+              releaseOpfsActivityRef.current = null;
+              setWorkerReady(false);
+              setWorkerStandby(true);
+            } else replaceWorker(worker);
           } else {
             setOpfsName(message.opfsName ?? null);
             setPhase("Saved");
@@ -1102,7 +1115,8 @@ export function ConverterApp() {
       batchCompleted,
       batchTotal: batchFiles.length,
       startupCleanupComplete,
-      workerStatus: workerFailed ? "error" : workerReady ? "ready" : "starting",
+      workerStatus: workerFailed ? "error" : workerReady ? "ready" :
+        workerStandby && jobState !== "running" ? "standby" : "starting",
       capabilities,
     };
   }, [
@@ -1125,6 +1139,7 @@ export function ConverterApp() {
     automaticRouteNotice,
     workerFailed,
     workerReady,
+    workerStandby,
   ]);
 
   useEffect(() => {
@@ -1553,8 +1568,9 @@ export function ConverterApp() {
     }
   }
   const uniqueMissingCapabilities = [...new Set(missingCapabilities)];
-  const featureReady = Boolean(capabilities && workerReady && uniqueMissingCapabilities.length === 0);
-  const workerStarting = Boolean(capabilities?.workers && !workerReady && !workerFailed);
+  const onDemand = workerStandby && jobState !== "running" && !workerFailed;
+  const featureReady = Boolean(capabilities && (workerReady || onDemand) && uniqueMissingCapabilities.length === 0);
+  const workerStarting = Boolean(capabilities?.workers && !workerReady && !workerFailed && !onDemand);
 
   const capabilityItems: [string, boolean][] = capabilities
     ? [
@@ -1565,7 +1581,7 @@ export function ConverterApp() {
             ? capabilities.directoryAccess
             : capabilities.fileSystemAccess,
         ],
-        ["Conversion worker running", capabilities.workers && workerReady],
+        [onDemand ? "Conversion worker starts on demand" : "Conversion worker running", capabilities.workers && (workerReady || onDemand)],
         ["Wasm core validated", capabilities.wasm],
         ...(mediaProfile
           ? ([["Wasm SIMD validated", capabilities.wasmSimd]] as [string, boolean][])

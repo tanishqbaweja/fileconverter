@@ -257,7 +257,7 @@ interface TestState {
   batchCompleted: number;
   batchTotal: number;
   startupCleanupComplete: boolean;
-  workerStatus: "starting" | "ready" | "error";
+  workerStatus: "starting" | "ready" | "standby" | "error";
 }
 
 async function currentState(): Promise<TestState> {
