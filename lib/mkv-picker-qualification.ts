@@ -1,5 +1,28 @@
 import type { ConversionProfile } from "./capability-registry.ts";
 import { CORRECTED_DIRECT_MKV_PROFILE } from "./mkv-corrected-direct-qualification.ts";
+import { AVC_MP4_ID, HEVC_MP4_ID, privateHevcMp4Preview } from "./mkv-iso-clock-qualification.ts";
+import type { MediaSourceInspection } from "./media-source-inspection.ts";
+import { privateHevcSourceProblem } from "./media-conversion-plan.ts";
+
+// The picked-file trial has no directory fallback or test bridge. It cannot
+// inherit the AVC profile's range or silently replace a public batch route.
+export function withHevcPicker(
+  published: readonly ConversionProfile[], files: readonly Pick<Blob, "size">[],
+  inspections: readonly (MediaSourceInspection | null)[] | null,
+): readonly ConversionProfile[] {
+  const avc = published.find(p => p.id === AVC_MP4_ID && p.public && !p.publicationHold &&
+    p.input === "mkv" && p.output === "mp4" && p.route === "stream-copy" && p.engine === "ffmpeg-remux" &&
+    p.automatedTestStatus === "passed");
+  if (!avc || files.length !== 1 || inspections?.length !== 1 || !Number.isSafeInteger(files[0].size) ||
+      files[0].size <= 0 || privateHevcSourceProblem(inspections[0], "MP4") ||
+      published.some(p => p.id === HEVC_MP4_ID)) return published;
+  const profile = privateHevcMp4Preview(avc);
+  return [...published, { ...profile, metadataLimitations: [
+    ...profile.metadataLimitations,
+    "Writes a fragmented MP4 directly to the selected file. Expect a file about the size of the input. No re-encoding.",
+    "Players may ignore forced track flags. A single track may become the default for its type.",
+  ] }];
+}
 
 // A separate production build can exercise the ordinary picker with the
 // candidate. No query, persisted preference or test bridge enables it.

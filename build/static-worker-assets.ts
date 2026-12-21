@@ -2,6 +2,7 @@ import { lstat, readFile, readdir, realpath, writeFile } from "node:fs/promises"
 import { resolve, relative, sep } from "node:path";
 import type { Plugin } from "vite";
 import { CORRECTED_DIRECT_MKV_CORE } from "../lib/mkv-corrected-direct-qualification.ts";
+import { HEVC_MP4_BASE } from "../lib/mkv-iso-clock-qualification.ts";
 
 const marker = "/* STATIC_PATHS */ null";
 export function pinStaticPaths(template: string, paths: string[]) {
@@ -17,7 +18,7 @@ export function pinStaticPaths(template: string, paths: string[]) {
   return template.replace(marker, () => JSON.stringify([...paths].sort()));
 }
 
-export async function emitStaticWorker(root: string, output: string, picker: boolean) {
+export async function emitStaticWorker(root: string, output: string, picker: boolean | "hevc") {
   const dir = resolve(root, "dist/client");
   const canonical = (v: string) => process.platform === "win32" ? v.toLowerCase() : v;
   if (canonical(resolve(root, output)) !== canonical(dir) || canonical(await realpath(dir)) !== canonical(dir))
@@ -43,11 +44,12 @@ export async function emitStaticWorker(root: string, output: string, picker: boo
   }
   await Promise.all([scan(resolve(dir, "assets")), scan(resolve(dir, "engines"))]);
   // Only the isolated picked-file package stages these two extra resources.
-  if (picker) names.push(CORRECTED_DIRECT_MKV_CORE.module, CORRECTED_DIRECT_MKV_CORE.wasm);
+  if (picker === "hevc") names.push(HEVC_MP4_BASE + ".mjs", HEVC_MP4_BASE + ".wasm");
+  else if (picker) names.push(CORRECTED_DIRECT_MKV_CORE.module, CORRECTED_DIRECT_MKV_CORE.wasm);
   await writeFile(target, pinStaticPaths(template, names));
 }
 
-export function staticWorkerAssets(picker: boolean): Plugin {
+export function staticWorkerAssets(picker: boolean | "hevc"): Plugin {
   let root = process.cwd();
   return {
     name: "within-static-worker-assets",

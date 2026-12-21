@@ -14,7 +14,7 @@ import { AVC_MP4_ID, AVC_MP4_LARGE_THRESHOLD, HEVC_MP4_ID, isMkvIsoCopy, mkvAvcS
 import { MKV_MPEG4_AAC_PROFILE, privateMkvMpeg4Preview } from "../../lib/mkv-mpeg4-aac-qualification";
 import { MKV_HEVC_ID, mkvHevcSizeProblem } from "../../lib/mkv-hevc-limit";
 import { MP4_IVF_LABEL, mp4IvfCodec, mp4IvfProblem } from "../../lib/mp4-ivf";
-import { addMkvPickerCandidate, localMkvPicker } from "../../lib/mkv-picker-qualification";
+import { addMkvPickerCandidate, localMkvPicker, withHevcPicker } from "../../lib/mkv-picker-qualification";
 import { MKV_TRANSPORT_ID, mkvTransportSizeProblem } from "../../lib/mkv-transport-limit";
 import { MKV_WEBM_COPY_ID, mkvWebmCopyProblem } from "../../lib/mkv-webm-limit";
 import { avcWebmSizeProblem, isAvcWebm } from "../../lib/avc-webm";
@@ -144,6 +144,7 @@ interface TestBridge {
 type TestBridgeState = ReturnType<TestBridge["getState"]>;
 
 declare const __WITHIN_LOCAL_MKV_PICKER__: boolean;
+declare const __WITHIN_LOCAL_HEVC_PICKER__: boolean;
 
 interface ActiveBatch {
   files: File[];
@@ -536,6 +537,8 @@ export function ConverterApp() {
   const testBorrowedDirectMkv = requestedDirectMkv === CORRECTED_DIRECT_MKV_BORROW_QUERY_VALUE;
   const mkvPicker = __WITHIN_LOCAL_MKV_PICKER__ &&
     localMkvPicker(true, typeof window === "undefined" ? undefined : window.location);
+  const hevcPicker = __WITHIN_LOCAL_HEVC_PICKER__ &&
+    localMkvPicker(true, typeof window === "undefined" ? undefined : window.location);
   const testMkvTransfer = testDirectoryMode && requestedDirectMkv === "pipeline-transfer";
   const testMkvPipeline = requestedDirectMkv === CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE || testMkvTransfer;
   const testMkvMpeg4Aac = testDirectoryMode && requestedDirectMkv === "mpeg4-aac";
@@ -591,6 +594,7 @@ export function ConverterApp() {
     const base = availableProfiles(inputFormat);
     const available = testHevcMov ? base.map(privateHevcMovPreview) :
       testHevcMp4 ? base.map(privateHevcMp4Preview) :
+      hevcPicker && inputFormat === "mkv" ? withHevcPicker(base, batchFiles, inspections) :
       testMkvMpeg4Aac ? base.map(privateMkvMpeg4Preview) : base;
     return available.filter(profile =>
       (profile.id !== AVC_MP4_ID || avcMp4Eligible) &&
@@ -601,7 +605,7 @@ export function ConverterApp() {
       !(transportSizeProblem && profile.id === MKV_TRANSPORT_ID) &&
       !(avcSizeProblem && isAvcWebm(profile.id)) &&
       !(hevcSizeProblem && profile.id === MKV_HEVC_ID));
-  }, [availableProfiles, inputFormat, movProblem, hevcSizeProblem, transportSizeProblem, avcSizeProblem, webmCopyProblem, subripTooLarge, testMkvMpeg4Aac, testHevcMov, testHevcMp4, avcMp4Eligible, ivfCompatible, ivfLimit, testMode]);
+  }, [availableProfiles, inputFormat, movProblem, hevcSizeProblem, transportSizeProblem, avcSizeProblem, webmCopyProblem, subripTooLarge, testMkvMpeg4Aac, testHevcMov, testHevcMp4, avcMp4Eligible, ivfCompatible, ivfLimit, testMode, hevcPicker, batchFiles, inspections]);
   const requestedProfile = useMemo(() => {
     if (requestedRoute.id === null && inputFormat === "mkv" && mediaBatch && inspections)
       return initialMkvBatchProfile(profiles, inspections, batchFiles);
@@ -909,6 +913,19 @@ export function ConverterApp() {
         mpeg2CodeSlot,
       );
       workerRef.current = worker;
+      const retireDirect = () => {
+        // No staging file or saver remains. Keep just the coordinator;
+        // the next request starts a clean worker and forwards cancellation.
+        worker.retireCompletedItem();
+        cancellationSignalRef.current = null;
+        releaseOpfsActivityRef.current?.();
+        releaseOpfsActivityRef.current = null;
+        setWorkerReady(false);
+        setWorkerStandby(true);
+      };
+      const pickedHevc = (batch: ActiveBatch | null) => Boolean(batch?.destinationHandle &&
+        batch.files.length === 1 && batch.profile.id === HEVC_MP4_ID && !batch.testMode &&
+        batch.privateIsoClock === "hevc-mp4-packed");
       worker.onmessage = async (event: MessageEvent<WorkerResponse>) => {
         const message = event.data;
         if (message.type === "ready") {
@@ -969,17 +986,8 @@ export function ConverterApp() {
                 : `Saved ${batch.files.length} files`,
             );
             setJobState("complete");
-            if (batch.correctedDirectMkvTransfer) {
-              // The selected handle is closed. Keep only the coordinator,
-              // just as between FFmpeg batch items. Its next start queues
-              // one request and forwards a cancellation during bootstrap.
-              worker.retireCompletedItem();
-              cancellationSignalRef.current = null;
-              releaseOpfsActivityRef.current?.();
-              releaseOpfsActivityRef.current = null;
-              setWorkerReady(false);
-              setWorkerStandby(true);
-            } else replaceWorker(worker);
+            if (batch.correctedDirectMkvTransfer || (pickedHevc(batch) && !message.opfsName)) retireDirect();
+            else replaceWorker(worker);
           } else {
             setOpfsName(message.opfsName ?? null);
             setPhase("Saved");
@@ -1006,7 +1014,8 @@ export function ConverterApp() {
               : "Cancelled",
           );
           setJobState("cancelled");
-          replaceWorker(worker, staleOpfsName);
+          if (pickedHevc(batch) && !staleOpfsName) retireDirect();
+          else replaceWorker(worker, staleOpfsName);
         } else {
           const batch = activeBatchRef.current;
           const staleOpfsName = activeOpfsNameRef.current;
@@ -1024,7 +1033,8 @@ export function ConverterApp() {
           }
           setPhase("Stopped safely");
           setJobState("error");
-          replaceWorker(worker, staleOpfsName);
+          if (pickedHevc(batch) && !staleOpfsName) retireDirect();
+          else replaceWorker(worker, staleOpfsName);
         }
       };
       worker.onerror = async (event) => {
@@ -1459,6 +1469,7 @@ export function ConverterApp() {
       ...(testMkvMpeg4Aac && selectedProfile.id === MKV_MPEG4_AAC_PROFILE ? { privateMkvMpeg4Aac: true } : {}),
       ...(testHevcMov && selectedProfile.id === "mkv-to-mov" ? { privateIsoClock: "hevc-mov" as const } : {}),
       ...(testHevcMp4 && selectedProfile.id === HEVC_MP4_ID ? { privateIsoClock: requestedDirectMkv } : {}),
+      ...(hevcPicker && selectedProfile.id === HEVC_MP4_ID ? { privateIsoClock: "hevc-mp4-packed" as const } : {}),
       ...(requestedDirectMkv === "avc-baseline" && selectedProfile.id === AVC_MP4_ID ? { privateIsoClock: "avc-baseline" as const } : {}),
       outputNames: batchOutputNames(files, selectedProfile),
       destinationHandle,
@@ -2102,7 +2113,12 @@ export function ConverterApp() {
             <ConversionError message={error} />
           ) : null}
 
-          {file && mkvPicker && inputFormat === "mkv" ? (
+          {file && hevcPicker && profiles.some(p => p.id === HEVC_MP4_ID) ? (
+            <div className="honesty-note" role="status" data-testid="private-hevc-picker">
+              <strong>Private HEVC to MP4 check</strong>
+              <span>Select HEVC stream copy explicitly. Long saves exceeded the 250 MiB memory limit in Chrome.</span>
+            </div>
+          ) : file && mkvPicker && inputFormat === "mkv" ? (
             <div className="honesty-note" role="status" data-testid="private-mkv-picker">
               <strong>Private MKV to MP4 check</strong>
               <span>Choose the corrected writer explicitly. HEVC to MP4 copy is still on hold.</span>

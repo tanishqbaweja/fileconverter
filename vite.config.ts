@@ -52,11 +52,13 @@ export default defineConfig(async ({ command }) => {
   const { cloudflare } = await import("@cloudflare/vite-plugin");
   const localSvgQualification = process.env.WITHIN_LOCAL_SVG_QUALIFICATION === "1";
   const localMkvPicker = command === "build" && process.env.WITHIN_LOCAL_MKV_PICKER === "1";
+  const hevcPicker = command === "build" && process.env.WITHIN_LOCAL_MKV_PICKER === "hevc";
 
   return {
     define: {
       __WITHIN_LOCAL_SVG_QUALIFICATION__: JSON.stringify(localSvgQualification),
       __WITHIN_LOCAL_MKV_PICKER__: JSON.stringify(localMkvPicker),
+      __WITHIN_LOCAL_HEVC_PICKER__: JSON.stringify(hevcPicker),
     },
     server: isCodexSeatbeltSandbox
       ? { watch: { useFsEvents: false, usePolling: true } }
@@ -65,7 +67,7 @@ export default defineConfig(async ({ command }) => {
       vinext(),
       sites(),
       svgQualificationAssets(localSvgQualification),
-      staticWorkerAssets(localMkvPicker),
+      staticWorkerAssets(hevcPicker ? "hevc" : localMkvPicker),
       cloudflare({
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
         config: localBindingConfig,

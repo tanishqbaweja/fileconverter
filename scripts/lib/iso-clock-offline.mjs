@@ -20,7 +20,7 @@ export function auditStaticKeys(entries, assets, origin, allowedEngines) {
   return paths;
 }
 
-async function staticKeys(page, assets, origin, expected) {
+export async function staticKeys(page, assets, origin, expected) {
   const entries = await page.evaluate(async () => {
     const keys = await caches.keys();
     if (keys.length !== 1 || !keys[0].startsWith("within-shell-")) throw new Error("Unexpected cache inventory");
@@ -31,9 +31,9 @@ async function staticKeys(page, assets, origin, expected) {
   return auditStaticKeys(entries, assets, origin, expected);
 }
 
-async function verifyCacheBody(page, asset, origin) {
+export async function verifyCacheBody(page, asset, origin) {
   const avc = /^engines\/avc-webm\/within-avc-webm-solo\.(mjs|wasm)$/.test(asset.relative);
-  if (!avc) assert.match(asset.relative, /^engines\/(?:(?:mkv-iso\/within-mkv-iso-clock|mkv-aac\/within-mkv-aac|mkv-avc-mp4\/within-mkv-avc-mp4)\.(?:mjs|wasm)|mkv-avc-mp4\/within-mkv-avc-mp4-wide\.wasm)$/);
+  if (!avc) assert.match(asset.relative, /^engines\/(?:(?:mkv-iso\/within-mkv-iso-clock|mkv-aac\/within-mkv-aac|mkv-avc-mp4\/within-mkv-avc-mp4|remux-qualification\/within-mkv-hevc-mp4)\.(?:mjs|wasm)|mkv-avc-mp4\/within-mkv-avc-mp4-wide\.wasm)$/);
   assert.ok(asset.bytes > 0 && asset.bytes <= (avc ? 4 : 2) * 1048576);
   const reader = await page.evaluateHandle(async url => {
     const response = await caches.match(url);

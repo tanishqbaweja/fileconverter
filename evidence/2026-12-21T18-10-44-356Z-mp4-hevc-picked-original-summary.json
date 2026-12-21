@@ -1,0 +1,70 @@
+{
+  "file": "evidence/2026-12-21T18-10-44-356Z-mp4-hevc-picked-original.json",
+  "pin": "db794dd39bead0865503c5939a1c0b589e30ba70e88271e991d94690368560b7",
+  "passed": true,
+  "publicApproval": false,
+  "sourceBytes": 2958573265,
+  "sha256": "31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34",
+  "output": {
+    "file": "evidence/2026-12-21T13-52-20-176Z-mkv-hevc-mp4-original.json",
+    "pin": "4aac3aa69d5753910b146b4b7bab0b02449d08e511996f9ecda1c12f82931baf",
+    "bytes": 2962295958,
+    "sha256": "8ea3ec717b010684df6a1de9d4e0a6b0ad68364fd242c12d9424daa93b12bf6a"
+  },
+  "browser": "159.0.8154.110",
+  "blankMiB": 314.11328125,
+  "loadedMiB": 386.4765625,
+  "session": {
+    "sampleCount": 792,
+    "missing": 0,
+    "peak": {
+      "sequence": 601,
+      "timestamp": "2026-12-21T18:12:24.4488440Z",
+      "incrementMiB": 188.578125,
+      "activeRound": 1,
+      "rssMiB": 885.95703125
+    },
+    "bursts": []
+  },
+  "rows": [
+    {
+      "action": "save",
+      "stopped": true,
+      "interruption": false,
+      "firstObservedBytes": 11530606,
+      "interruptionBytes": null,
+      "discarded": null,
+      "workerHeap": 1287916,
+      "pageHeap": 6404764,
+      "cancelLatencyMs": null,
+      "acknowledgedBytes": 2962295958,
+      "stop": null,
+      "siteBytes": 1313451,
+      "fileStorage": 0,
+      "round": 1,
+      "state": "complete",
+      "verified": true,
+      "observedBytes": 2962295958,
+      "wallMs": 18284,
+      "engineMs": 18096.475000023842,
+      "MiBps": 155.9151898937757,
+      "activeSamples": 294,
+      "peakMiB": 188.578125,
+      "peakSequence": 601,
+      "overLimit": 0,
+      "deltaFromLoadedMiB": 116.21484375,
+      "peakRssMiB": 925.5,
+      "cleanupMiB": 39.4609375,
+      "wasm": 25165824,
+      "sab": 4,
+      "peakQueued": 1048576,
+      "peakPending": 1,
+      "reads": 11290,
+      "maxRead": 262144,
+      "maxWrite": 1048576,
+      "writes": 2908,
+      "slotReleased": true
+    }
+  ],
+  "failures": []
+}

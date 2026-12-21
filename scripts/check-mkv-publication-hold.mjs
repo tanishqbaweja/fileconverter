@@ -124,8 +124,12 @@ const isoClock = !!avcProbe || isoOffline || !!isoStress || isoVariable || proce
 const avcHigh = process.argv[2] === "--software-avc-high-quality-4m";
 const avc = avcHigh ? "quality" : /^--software-avc-(quality|realtime)(?:-4m)?$/.exec(process.argv[2] ?? "")?.[1];
 const pickerDual = process.argv[2] === "--mp4-picker-dual";
+const pickedScale = process.argv[2] === "--mp4-hevc-picked-5gb";
+const pickedHevc = pickedScale || process.argv[2] === "--mp4-hevc-picked";
+const pickedGate = pickedHevc ? await import("./lib/check-hevc-picked-file.mjs") : null;
+let pickedPrior;
 const pickerPrivacy = pickerDual || process.argv[2] === "--mp4-picker-privacy";
-const mkvPicker = pickerPrivacy || process.argv[2] === "--mp4-picker";
+const mkvPicker = pickedHevc || pickerPrivacy || process.argv[2] === "--mp4-picker";
 const privateSite = (slotScale && !releaseScale) || mkvPicker || mpeg4 || videoFlac || hevcMov || hevcMp4 || avc;
 const isoAac = isoClock || process.argv[2] === "--iso-aac";
 const webmScale = /^--webm-scale-(control|5gb)$/.exec(process.argv[2] ?? "")?.[1];
@@ -138,7 +142,8 @@ const mobile = mp4Ivf === "av1-recovery" ? "recovery" : mp4Ivf || /^--3gp-m4v-(c
 const extraction = mp4Ivf === "av1-recovery" ? "mp4-ivf-av1" : mp4Ivf ? "mp4-ivf" : "3gp-m4v";
 const chapters = egress || process.argv[2] === "--media-chapters";
 const videoCheck = !!mobile || mkvPicker || chapters || avc || hevcMov || hevcMp4 || isoAac || videoFlac || elementary || mediaBatch || mpeg4 || !!subrip || !!webmScale;
-const suffix = avcMp4 ? "-mkv-avc-mp4" : pickerDual ? "-mp4-picker-dual" : mobile ? "-" + extraction + "-" + mobile : pickerPrivacy ? "-mp4-picker-privacy" : mkvPicker ? "-mkv-mp4-picker" : raw ? "-mkv-raw-" + raw : trialOriginal ? "-mkv-aac-" + (recovery ? "recovery" : fresh ? "clean" : "original") :
+const suffix = pickedHevc ? "-mp4-hevc-picked-" + (pickedScale ? "5gb" : "original") :
+  avcMp4 ? "-mkv-avc-mp4" : pickerDual ? "-mp4-picker-dual" : mobile ? "-" + extraction + "-" + mobile : pickerPrivacy ? "-mp4-picker-privacy" : mkvPicker ? "-mkv-mp4-picker" : raw ? "-mkv-raw-" + raw : trialOriginal ? "-mkv-aac-" + (recovery ? "recovery" : fresh ? "clean" : "original") :
   aacOffline ? "-mkv-aac-offline" : aacChoice ? "-mkv-aac-choice" : egress ? "-media-egress" : chapters ? "-media-chapters" : avcWebm ? "-avc-webm-" + avcWebm : avc ? "-software-avc" : webmScale ? "-webm-scale-" + webmScale :
   isoAac ? "-mkv-iso-aac" : originalFlac ? "-video-flac-original" : videoFlac ? "-video-flac" : subrip ? "-mkv-subrip-" + subrip : fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
   packedHevc ? "-mkv-hevc-mp4-packed-" + packedHevc :
@@ -166,7 +171,7 @@ async function drain() {
       if (samples.length > 256) samples.splice(0, samples.length - 256);
       return;
     }
-    assert.ok(samples.length + batch.samples.length <= (avcScale || hevcScaleSeries ? 30000 : 10000));
+    assert.ok(samples.length + batch.samples.length <= (avcScale || hevcScaleSeries || pickedScale ? 30000 : 10000));
     samples.push(...batch.samples);
   }).finally(() => { draining = null; });
   return draining;
@@ -240,7 +245,17 @@ try {
       for (const file of ["scripts/lib/mkv-dual-track.mjs", "scripts/lib/mkv-mp4-timeline-boxes.mjs", "lib/m4v-configuration.ts"])
         report.sourcePins[file] = sha(await readFile(path.join(root, file)));
     }
-    await preparePicker(root, runtime, report, { syntheticOnly: pickerPrivacy, dual: pickerDual });
+    if (pickedGate) {
+      for (const file of ["scripts/lib/check-hevc-picked-file.mjs","build/static-worker-assets.ts",
+        "lib/mkv-iso-clock-qualification.ts","lib/staged-worker-coordinator.ts","public/sw.js","scripts/lib/iso-clock-offline.mjs",
+        "scripts/lib/stage-hevc-mp4.mjs","scripts/lib/hevc-mp4-cache.mjs","scripts/lib/mkv-static-package.mjs",
+        "scripts/lib/hevc-mp4-original-evidence.mjs","scripts/lib/check-hevc-mp4.mjs","scripts/lib/mkv-large-scaling.mjs",
+        "scripts/lib/check-hevc-mp4-scale-series.mjs","scripts/lib/hevc-mp4-scale-evidence.mjs",
+        "scripts/lib/mkv-mp4-timeline-boxes.mjs","scripts/lib/mkv-avc-scale.mjs","workers/random-access-destination.ts",
+        "scripts/lib/cdp-realm-memory.mjs","scripts/lib/reliable-readonly-preflight.mjs","workers/mkv-input-reader-lifecycle.ts"])
+        report.sourcePins[file] = sha(await readFile(path.join(root,file)));
+      pickedPrior = await pickedGate.prepareHevcPicker(root,runtime,report,pickedScale);
+    } else await preparePicker(root, runtime, report, { syntheticOnly: pickerPrivacy, dual: pickerDual });
   } else if (mobile) {
     report.scope = "3GP to MPEG-4 Part 2 elementary stream, headless directory adapter: " + mobile;
     for (const file of ["scripts/lib/check-mobile-video.mjs", "lib/media-source-inspection.ts", "lib/m4v-configuration.ts", "scripts/lib/windows-census-monitor.mjs"])
@@ -591,6 +606,7 @@ try {
   }
   if (privateSite || isoClock || avcWebm) {
     report.served = shippedWide ? await (await import("./lib/check-avc-wide-release.mjs")).verifyWideRelease(server.baseURL,report.staged,widePicker) :
+      pickedGate ? await pickedGate.verifyPickedHevc(server.baseURL, report) :
       mkvPicker ? await verifyPicker(server.baseURL, report) :
       hevcMp4 ? await verifyHevcMp4(server.baseURL,report.staged) :
       await (avcWebm ? verifyAvcWebm : avc ? verifyAvc : isoClock || hevcMov ? verifyIsoClock : videoFlac ? verifyVideoFlac : verifyMpeg4)(server.baseURL, report.staged);
@@ -722,8 +738,9 @@ try {
         assert.deepEqual(report.forbiddenRequests, []);
         assert.equal(report.pageTraffic.unexpected, 0);
       };
-      await checkMkvPicker({ runtime, page, browser, profile, report, samples, drain: check, original,
-        origin: server.baseURL, debugPort });
+      const runPicker = pickedGate ? pickedGate.checkPickedHevc : checkMkvPicker;
+      await runPicker({ runtime, page, browser, profile, report, samples, drain: check, original,
+        origin: server.baseURL, debugPort, prior: pickedPrior, assets });
       assert.ok(report.pageTraffic.reads > 0 && report.pageTraffic.unexpected === 0);
       report.status = pickerPrivacy ? "passed-private-mp4-picker-privacy" : "passed-private-mkv-mp4-picked-file";
     } else if (mobile) {
@@ -1078,6 +1095,8 @@ finally {
   if (mkvPicker && report.failures.length) report.status = "failed-private-mkv-mp4-picked-file";
   if (pickerPrivacy && report.failures.length) report.status = "failed-private-mp4-picker-privacy";
   if (pickerDual) report.status = report.failures.length ? "failed-private-mp4-picker-dual" : "passed-private-mp4-picker-dual";
+  if (pickedHevc) report.status = (report.failures.length ? "failed" : "passed") + "-private-mp4-hevc-picked-" +
+    (pickedScale ? "5gb" : "original");
   if (avcMp4) report.status = (report.failures.length ? "failed" : "passed") + "-release-mkv-avc-mp4-" + (isoStress || "quality");
   if (avcProbe) report.status = (report.failures.length ? "failed" : "passed") + "-mkv-avc-probe-" + avcProbe;
   if (releaseScale) report.status = (report.failures.length ? "failed" : "passed") + "-release-mkv-avc-mp4-scale";
