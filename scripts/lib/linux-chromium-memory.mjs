@@ -34,6 +34,19 @@ export function procMemory(text, details = false) {
 
 const birth = p => p.pid + ":" + p.startTicks;
 
+// Diagnostic only. These are overlapping fields (PSS is proportional,
+// not private memory). Missing optional data cannot change the tree sum.
+export function procBacking(text) {
+  const fields = { Anonymous: null, Pss_Anon: null, Pss_File: null, Pss_Shmem: null, AnonHugePages: null };
+  const seen = new Set();
+  for (const [, key, count] of text.matchAll(/^(Anonymous|Pss_Anon|Pss_File|Pss_Shmem|AnonHugePages):[ \t]+(\d+) kB$/gm)) {
+    const bytes = Number(count) * 1024;
+    fields[key] = !seen.has(key) && Number.isSafeInteger(bytes) ? bytes : null;
+    seen.add(key);
+  }
+  return fields;
+}
+
 export function descendants(root, census, seen) {
   const index = new Map(census.map(p => [p.pid, p]));
   assert.equal(index.size, census.length);
@@ -78,7 +91,7 @@ function census() {
 // directly on the file pool, without a separate async stat and buffer
 // allocation for every process. Never retain a descriptor across samples.
 // Each slot is exclusive until EOF, including when the first read is short.
-export function scheduledRollups(io = { openSync, read, closeSync }) {
+export function scheduledRollups(io = { openSync, read, closeSync }, backing = false) {
   const pool = [];
   let allocated = 0;
   const priority = new Map();
@@ -105,7 +118,9 @@ export function scheduledRollups(io = { openSync, read, closeSync }) {
           if (!n) break;
           length += n;
         }
-        return procMemory(buffer.toString("utf8", 0, length), true);
+        const text = buffer.toString("utf8", 0, length);
+        const values = procMemory(text, true);
+        return backing ? { ...values, backing: procBacking(text) } : values;
       } finally {
         pool.push(buffer);
         if (fd !== undefined) io.closeSync(fd);

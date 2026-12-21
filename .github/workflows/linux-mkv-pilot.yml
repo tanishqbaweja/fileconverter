@@ -7,6 +7,7 @@ on:
       - "scripts/diagnose-linux-mkv.mjs"
       - "scripts/linux-chromium-startup.mjs"
       - "scripts/lib/linux-chromium-*.mjs"
+      - "scripts/lib/linux-renderer-regions.mjs"
 permissions:
   contents: read
 jobs:
@@ -54,6 +55,9 @@ jobs:
       - run: node --test tests/linux-chromium-memory.test.mjs
       - name: Check sandboxed Chrome launch and tree visibility before installing dependencies
         run: node scripts/linux-chromium-startup.mjs
+      - name: Validate the renderer mapping diagnostic against this kernel
+        if: contains(github.event.head_commit.message, '[region-profile]')
+        run: node --test tests/linux-renderer-regions.test.mjs
       - run: npm ci
       - name: Require the small headless transfer and release checks
         if: contains(github.event.head_commit.message, '[slot-pair]') || contains(github.event.head_commit.message, '[slot-repeat]')
@@ -87,6 +91,7 @@ jobs:
         id: control
         env:
           WITHIN_MKV_WRITER: ${{ contains(github.event.head_commit.message, '[slot-repeat]') && 'repeat' || 'control' }}
+          WITHIN_MKV_REGIONS: ${{ contains(github.event.head_commit.message, '[region-profile]') && '1' || '0' }}
         run: node scripts/diagnose-linux-mkv.mjs
       - name: Compare transferred ownership on the same runner with a fresh browser
         if: ${{ !cancelled() && contains(github.event.head_commit.message, '[slot-pair]') && matrix.size == 'near10gb' && (steps.control.outcome == 'success' || steps.control.outcome == 'failure') }}

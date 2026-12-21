@@ -16,6 +16,7 @@ import { Worker } from "node:worker_threads";
 import { chromium } from "playwright";
 import { linuxIdentity } from "./lib/linux-chromium-memory.mjs";
 import { linuxRoleWitness, medianObservation } from "./lib/linux-mkv-roles.mjs";
+import { observeRegions } from "./lib/linux-renderer-regions.mjs";
 import { normalizeHeapUsage } from "./lib/cdp-realm-memory.mjs";
 import { observeMkvWorkerLifetimes } from "./lib/mkv-worker-lifetimes.mjs";
 import { compareMkvVideoPackets, probeMkvVideoPackets } from "./lib/mkv-streaming-video-fidelity.mjs";
@@ -42,13 +43,15 @@ const writer = process.env.WITHIN_MKV_WRITER ?? "control";
 assert.ok(["control", "transfer", "repeat"].includes(writer));
 const transferred = writer !== "control";
 const repeated = writer === "repeat";
+const backing = process.env.WITHIN_MKV_REGIONS === "1";
+if (backing) assert.ok(repeated && size === "near10gb");
 const portal = "/?test=1&directory=1&mkv-direct=" + (transferred ? "pipeline-transfer" : "pipeline");
 const reportPrefix = transferred ? "linux-mkv-transfer-" : "linux-mkv-";
 const report = { platform: "linux", browser: "standard headless Google Chrome", privateResidentOnly: true,
   windowsAcceptance: false, release: false, privateEngine: true, syntheticOnly: true, gpuRequested: false,
   samples: 0, requests: 0, denied: 0, missing: 0, failures: [] };
 const samples = [];
-let activeJob, lifetimes;
+let activeJob, lifetimes, regions;
 report.scale = scale;
 report.writer = writer;
 report.phases = {};
@@ -236,13 +239,14 @@ async function pilot() {
   assert.equal(born.session, born.pid);
   report.birth = born;
   sampler = new Worker(new URL("./lib/linux-chromium-sampler.mjs", import.meta.url),
-    { workerData: { root: born, scheduled: repeated } });
+    { workerData: { root: born, scheduled: repeated, backing } });
   sampler.on("error", e => { error = e; });
   sampler.on("message", sample => {
     if (sample.failure || sample.sequence !== samples.length + 1) {
       error = new Error(sample.failure ?? "Missing sequence"); return;
     }
     samples.push(sample);
+    regions?.observe(sample, activeJob);
     if (activeJob?.start && !activeJob.cutoff && sample.elapsedMs >= activeJob.start &&
         (!activeJob.end || sample.elapsedMs <= activeJob.end) &&
         (sample.sampleError || sample.privateBytes - report.blank.privateBytes > 250 * MiB)) {
@@ -286,6 +290,11 @@ async function pilot() {
   await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
   report.loaded = await settleTree(live, samples);
   await capture("loaded", medianObservation(samples, report.loaded));
+  if (backing) {
+    regions = observeRegions(born, medianObservation(samples, report.loaded), report.phases.loaded.witness);
+    report.rendererRegions = regions.record;
+    report.rendererRegions.helperSha256 = await sha(path.join(root, "scripts/lib/linux-renderer-regions.mjs"));
+  }
   if (repeated) report.jobs = [];
   for (let index = 0; index < (repeated ? 3 : 1); index++) {
     if (index) {
@@ -398,6 +407,7 @@ async function save(profile, wanted, report) {
     assert.ok(report.outputRemoved);
   }
   report.after = await settleTree(live, samples);
+  regions?.settled(medianObservation(samples, report.after));
   await capture("after", medianObservation(samples, report.after), report);
   report.cleanupAboveLoadedMiB = (report.after.privateBytes - report.loaded.privateBytes) / MiB;
   assert.ok(report.cleanupAboveLoadedMiB <= 96);
@@ -410,6 +420,7 @@ try { await pilot(); }
 catch (e) { fail(e); }
 finally {
   try { await sampler?.terminate(); } catch (e) { fail(e); }
+  try { await regions?.close(); } catch (e) { fail(e); }
   try { await lifetimes?.close(); } catch (e) { fail(e); }
   try { await closeOwned(); } catch (e) { fail(e); }
   try { await browser?.close(); } catch (e) { fail(e); }
