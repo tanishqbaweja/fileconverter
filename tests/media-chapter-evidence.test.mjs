@@ -45,11 +45,58 @@ async function verifyReceipt(file, digest) {
   return { report: r, windows };
 }
 
+test("compiled service worker blocks submissions before network, and cached remux works after server closure", async () => {
+  const { report: r, windows } = await verifyReceipt("evidence/2026-12-21T09-05-44-737Z-media-egress.json",
+    "4d1874471ca781c75d0b033af723faac400df477d1358d219e78dc1ea474c933");
+  assert.equal(r.status, "passed-media-egress");
+  assert.ok(r.controlled && r.serverStopped && !r.originalBefore);
+  assert.equal(r.conversions, 3);
+  assert.deepEqual(r.jobs.map(j => j.ext), ["mkv", "mkv", "ts"]);
+  assert.ok(r.engineResponses.length && r.engineResponses.every(x => x.viaServiceWorker && x.status === 200));
+  assert.ok(windows.every(w => w.validSamples && !w.unavailableSamples && w.incrementalPrivateMiB <= 250));
+  assert.equal(r.memoryDiagnostic.missingSamples, 1);
+  assert.ok(r.jobs.every(j => j.cleanupMiB <= 96));
+  const e = r.egress;
+  assert.ok(e.pass && !e.playwrightRouting && !e.hasSelectedFiles && e.listenersClosed);
+  assert.equal(e.workerSha256, r.sourcePins["dist/client/sw.js"]);
+  assert.deepEqual(e.uncontrolled, [204,200,200]);
+  assert.deepEqual(e.before, { write:1, query:1, unlisted:1, head:0, script:0, foreign:1 });
+  assert.deepEqual(e.probes.blocked, Array(9).fill(true));
+  assert.deepEqual(e.after, { ...e.before, head:1, script:1 });
+  assert.ok(e.probes.beaconQueued && e.probes.clean && e.probes.caches === 1 && e.probes.head === 200);
+  assert.deepEqual(e.probes.keys, ["/","/THIRD_PARTY_NOTICES.txt","/icon.svg","/manifest.webmanifest"]);
+});
+
 test("the first correct MKV still exceeds the full-process budget", async () => {
   const { report, windows } = await verifyReceipt("evidence/2026-12-21T02-41-01-184Z-media-chapters.json",
     "1bf1bd653c04ed6372c6144d7a9de5266ad8b3d3e07e6b746d2bb44737b9ea8b");
   assert.equal(report.status, "failed-media-chapters");
   assert.equal(windows[0].incrementalPrivateMiB, 259.4296875);
+});
+
+test("controlled private MKV picker sees no denied attempts and caches only shipped resources", async () => {
+  const raw = await readFile("evidence/2026-12-21T09-09-35-151Z-mp4-picker-privacy.json");
+  assert.equal(sha(raw), "e2b93366f75007ede52a3f2c59bad79ac0e76b0e52cbf8fac187efe37c153d48");
+  const r = JSON.parse(raw);
+  assert.equal(r.status, "passed-private-mp4-picker-privacy");
+  assert.ok(r.controlled && r.syntheticOnly && !r.originalBefore && r.headless);
+  assert.notEqual(r.publicWorkerDigest, r.privateWorkerDigest);
+  assert.equal(r.publicWorkerDigest, "9e99af305599503b994c1c4c986b5605ffa429f58fb4b03ac40296941e67603c");
+  assert.deepEqual(r.forbiddenRequests, []);
+  assert.deepEqual(r.pageErrors, []);
+  assert.deepEqual(r.pageTraffic, { reads: 15, unexpected: 0, controlledEngineResponses: 2 });
+  assert.deepEqual(r.cache, { count: 8, invalid: 0 });
+  assert.equal(r.jobs.length, 1);
+  const [job] = r.jobs;
+  assert.equal(job.outputSha256, "19adadcc74ba2a2acde01de262303ba2dcc43035de371999160c115eb7d750e9");
+  assert.equal(job.binding.logicalBytes, 11894121);
+  const packed = await readFile(r.archive.file);
+  assert.equal(sha(packed), r.archive.sha256);
+  const rows = JSON.parse(gunzipSync(packed, { maxOutputLength: 16 * 1048576 }));
+  const { start, end } = job;
+  assert.deepEqual(deriveScalingRepeatWindow(rows, { start, end }, r.blank.privateBytes), job.memory);
+  assert.ok(!job.memory.unavailableSamples && job.memory.incrementalPrivateMiB <= 250 && job.cleanupMiB <= 96);
+  assert.ok(job.outputRemoved && r.ownedRuntimeRemoved && r.birthCleanup.allObservedBirthsAbsent);
 });
 
 test("three fresh production sessions: explicit MKV switch, two chapter representations and server-stopped TS exclusion", async () => {

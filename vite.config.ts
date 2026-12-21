@@ -3,6 +3,7 @@ import { defineConfig } from "vite";
 import hostingConfig from "./.openai/hosting.json";
 import { sites } from "./build/sites-vite-plugin";
 import { svgQualificationAssets } from "./build/svg-qualification-assets";
+import { staticWorkerAssets } from "./build/static-worker-assets";
 
 const SITE_CREATOR_PLACEHOLDER_DATABASE_ID =
   "00000000-0000-4000-8000-000000000000";
@@ -50,11 +51,12 @@ export default defineConfig(async ({ command }) => {
   // Wrangler snapshots its log path while the Cloudflare plugin is imported.
   const { cloudflare } = await import("@cloudflare/vite-plugin");
   const localSvgQualification = process.env.WITHIN_LOCAL_SVG_QUALIFICATION === "1";
+  const localMkvPicker = command === "build" && process.env.WITHIN_LOCAL_MKV_PICKER === "1";
 
   return {
     define: {
       __WITHIN_LOCAL_SVG_QUALIFICATION__: JSON.stringify(localSvgQualification),
-      __WITHIN_LOCAL_MKV_PICKER__: JSON.stringify(command === "build" && process.env.WITHIN_LOCAL_MKV_PICKER === "1"),
+      __WITHIN_LOCAL_MKV_PICKER__: JSON.stringify(localMkvPicker),
     },
     server: isCodexSeatbeltSandbox
       ? { watch: { useFsEvents: false, usePolling: true } }
@@ -63,6 +65,7 @@ export default defineConfig(async ({ command }) => {
       vinext(),
       sites(),
       svgQualificationAssets(localSvgQualification),
+      staticWorkerAssets(localMkvPicker),
       cloudflare({
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
         config: localBindingConfig,

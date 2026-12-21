@@ -1,10 +1,13 @@
-const CACHE_NAME = "within-shell-v41";
+const CACHE_NAME = "within-shell-v42";
+// Vite supplies exact filenames, never user-controlled URL prefixes.
+const buildPaths = /* STATIC_PATHS */ null;
 const APP_SHELL = [
   "/",
   "/icon.svg",
   "/manifest.webmanifest",
   "/THIRD_PARTY_NOTICES.txt",
 ];
+const staticPaths = new Set([...APP_SHELL, "/og.png", "/sw.js", ...(buildPaths ?? [])]);
 
 function isSvgQualificationAsset(pathname) {
   let decoded;
@@ -45,22 +48,37 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
-  if (
-    request.method !== "GET" ||
-    url.origin !== self.location.origin ||
-    url.searchParams.get("test") === "1" ||
-    url.searchParams.has("timed-text-picker") ||
-    url.pathname === "/test-validator.html" ||
-    isSvgQualificationAsset(url.pathname)
-  ) {
+  // A bare return allows normal networking. Only bypass the cache for
+  // deliberate local navigation or the separate static validator.
+  if (!["GET", "HEAD"].includes(request.method) || url.origin !== self.location.origin ||
+      url.username || url.password) {
+    event.respondWith(Response.error());
     return;
   }
+  const local = ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname);
+  if (local && request.mode === "navigate" && url.pathname === "/" &&
+      (url.searchParams.get("test") === "1" || url.searchParams.get("timed-text-picker") === "1")) return;
+  if (url.search || url.hash) {
+    event.respondWith(Response.error());
+    return;
+  }
+  if (url.pathname === "/test-validator.html") return;
+  if (isSvgQualificationAsset(url.pathname)) {
+    if (local && ["/engines/svg/resvg.wasm", "/engines/svg/build-manifest.json"].includes(url.pathname)) return;
+    event.respondWith(Response.error());
+    return;
+  }
+  if (!staticPaths.has(url.pathname)) {
+    if (!local || buildPaths !== null) event.respondWith(Response.error());
+    return; // Unbundled development requests are not cacheable.
+  }
+  if (request.method === "HEAD") return;
 
   event.respondWith(
-    caches.match(request).then(async (cached) => {
+    caches.match(request, { cacheName: CACHE_NAME }).then(async (cached) => {
       if (cached) return cached;
       try {
-        const response = await fetch(request);
+        const response = await fetch(request, { redirect: "error" });
         if (response.ok) {
           if (url.pathname.startsWith("/engines/") && url.pathname.endsWith(".wasm")) {
             // Cache the static engine once, then let the compiler consume
@@ -76,7 +94,7 @@ self.addEventListener("fetch", (event) => {
             }
             // The cache can be evicted during the handoff. Retry the
             // original same-origin static GET at most once, without a tee.
-            if (response.bodyUsed || response.body?.locked) return fetch(request);
+            if (response.bodyUsed || response.body?.locked) return fetch(request, { redirect: "error" });
             return response;
           }
           const cache = await caches.open(CACHE_NAME);
@@ -85,7 +103,7 @@ self.addEventListener("fetch", (event) => {
         return response;
       } catch (error) {
         if (request.mode === "navigate") {
-          const fallback = await caches.match("/");
+          const fallback = await caches.match("/", { cacheName: CACHE_NAME });
           if (fallback) return fallback;
         }
         throw error;

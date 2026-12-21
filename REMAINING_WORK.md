@@ -1,5 +1,40 @@
 # Remaining work audit
 
+2026-12-21 UTC P-02/T-07 — [Private MKV picker](evidence/2026-12-21T09-09-35-151Z-mp4-picker-privacy.json)
+on synthetic input only, Chrome 159.0.8154.110. Service worker
+controlled before file selection, 15 expected page reads, no
+unexpected requests, both assets via service worker, 8/8 cache
+paths in the build, exact 11,894,121 B output, +165.941 MiB,
++13.773 cleanup. Output and owned runtime removed. Normal build
+restored and its digest matches the egress probe (no private engine).
+Original never accessed. 91 targeted tests, TS, explicit lint, diff,
+release Wasm and 403-profile audits passed. First two denied POSTs
+remain unattributable. No route promotion.
+
+2026-12-21 UTC P-02/U-06 — [Compiled SW egress and offline remux](evidence/2026-12-21T09-05-44-737Z-media-egress.json).
+Chrome 159.0.8154.110. Unrouted isolated listener controls accepted
+synthetic POSTs and query/unlisted GETs before install. Nine fetches
+rejected and one queued beacon absent at both listeners after control;
+positive HEAD arrived, only 4 shell cache keys. Separate normal context
+remuxed two MKVs and one TS (server closed), all independently matched
+48 video and 95 AAC packets. 11/11 active samples, +196.328 MiB max,
+one unavailable non-active native reading. No original used; all owned
+outputs, processes, scratch and listeners gone. This proves controlled-
+page behaviour, not the historical source of two POST attempts.
+
+2026-12-21 UTC P-02/U-06 — Previously the service worker's
+non-GET guard returned without respondWith, leaving the browser free
+to send the request; arbitrary same-origin GETs could reach caches.
+Added build-indexed asset paths, local rejection of body-bearing
+methods, foreign origins, data queries and unknown URLs, and scoped
+cache reads (v42). Synthetic no-cache/no-body tests include exact
+private and normal build inventories. Production build passed with
+133 asset and engine paths (no qualification assets), 10/10 tests,
+TS, explicit lint of ignored build helper, diff clean. Not proof
+of the two prior denied POSTs' origin or initial page-load coverage.
+Next: verify the compiled worker with a counting loopback listener,
+then real online/offline media behind the normal network guard.
+
 2026-12-21 UTC T-07/M-03 — [Picked-file flow passed](evidence/2026-12-21T08-45-58-198Z-mkv-mp4-picker.json)
 in local Chrome 159.0.8154.110. No test mode or app bridge.
 Private production page, exact previously verified worker binaries.

@@ -32,11 +32,8 @@ async function build(root, runtime, enabled) {
   assert.equal(data.includes(marker), enabled, "Unexpected picker code in the built bundle");
   return page;
 }
-export async function preparePicker(root, runtime, report) {
-  const proof = await auditPipelineOriginal(originalProof, "f61d3609e4b47e6f3b3851427c80f18255a72673d58d74ef205115d44c870d17");
-  assert.ok(proof.passed && proof.jobs.length === 4);
-  const ref = proof.report.arms[0].cases[0];
-  assert.deepEqual(proof.report.originalBefore, report.originalBefore);
+export async function preparePicker(root, runtime, report, { syntheticOnly = false } = {}) {
+  report.syntheticOnly = syntheticOnly;
   const bytes = await readFile(path.join(root, small));
   assert.equal(createHash("sha256").update(bytes).digest("hex"), "c7567132d63a1496fba6f43b1f9d7d492a3e9296a797a0d7fb55d96633699e3a");
   const previous = JSON.parse(bytes), [arm] = previous.arms, fixture = arm.cases[0];
@@ -44,9 +41,16 @@ export async function preparePicker(root, runtime, report) {
   report.references = [
     { file: small, inputBytes: previous.fixture.bytes, inputSha256: previous.fixture.sha256,
       outputBytes: fixture.metrics.outputBytes, outputSha256: fixture.validation.outputSha256 },
-    { file: originalProof, inputBytes: report.originalBefore.bytes, inputSha256: report.originalBefore.sha256,
-      outputBytes: ref.metrics.outputBytes, outputSha256: ref.validation.outputSha256 },
   ];
+  if (syntheticOnly) assert.equal(report.originalBefore, undefined);
+  else {
+    const proof = await auditPipelineOriginal(originalProof, "f61d3609e4b47e6f3b3851427c80f18255a72673d58d74ef205115d44c870d17");
+    assert.ok(proof.passed && proof.jobs.length === 4);
+    const ref = proof.report.arms[0].cases[0];
+    assert.deepEqual(proof.report.originalBefore, report.originalBefore);
+    report.references.push({ file: originalProof, inputBytes: report.originalBefore.bytes, inputSha256: report.originalBefore.sha256,
+      outputBytes: ref.metrics.outputBytes, outputSha256: ref.validation.outputSha256 });
+  }
   for (const [file, hash] of Object.entries(previous.sourcePins)) {
     if (!/^(lib|app|workers)\//.test(file) || file === "app/converter/ConverterApp.tsx") continue;
     assert.equal(await hashLocalFile(path.join(root, file)), hash, file);
@@ -63,6 +67,18 @@ export async function preparePicker(root, runtime, report) {
     report.publicPage = await build(root, runtime, false);
   }
   assert.notEqual(report.pickerPage.sha256, report.publicPage.sha256);
+  const sw = path.join(runtime.directory, "site/client/sw.js");
+  const shipped = path.join(root, "dist/client/sw.js");
+  const local = await readFile(sw, "utf8");
+  const standard = await readFile(shipped, "utf8");
+  const engines = Object.values(report.staged.layout).filter(p => /\.(mjs|wasm)$/.test(p));
+  assert.equal(engines.length, 2);
+  for (const asset of engines) {
+    assert.ok(local.includes(JSON.stringify("/"+asset)) && !standard.includes(asset));
+  }
+  report.privateWorkerDigest = await hashLocalFile(sw);
+  report.publicWorkerDigest = await hashLocalFile(shipped);
+  assert.notEqual(report.privateWorkerDigest, report.publicWorkerDigest);
   const input = path.join(root, seed.file);
   assert.equal(await hashLocalFile(input), seed.sha256);
   const target = path.join(runtime.directory, "within-test-scaled-hevc.mkv");
@@ -133,6 +149,9 @@ export async function checkMkvPicker({ runtime, page, browser, profile, report, 
       } });
     });
     report.loaded = await settleTree(drain, samples);
+    await page.waitForFunction(() => navigator.serviceWorker.controller?.scriptURL === location.origin + "/sw.js",
+      undefined, { timeout: 10000 });
+    report.controlled = true;
     await watch.capture("loaded");
     for (const [index, reference] of report.references.entries()) {
       await drain();
@@ -223,5 +242,20 @@ export async function checkMkvPicker({ runtime, page, browser, profile, report, 
     }
     for (const asset of report.served.filter(a => /\.(?:mjs|wasm)$/.test(a.relative)))
       assert.ok(report.engineRequests.includes("/" + asset.relative));
+    const script = await readFile(path.join(runtime.directory, "site/client/sw.js"), "utf8");
+    const pinned = JSON.parse(/^const buildPaths = (\[.*\]);$/m.exec(script)[1]);
+    report.cache = await page.evaluate(async paths => {
+      const names = await caches.keys();
+      if (names.length !== 1) throw new Error("Unexpected service worker cache inventory");
+      const requests = await (await caches.open(names[0])).keys();
+      if (requests.length > 256) throw new Error("Unexpected cache size");
+      return { count: requests.length, invalid: requests.filter(req => {
+        const url = new URL(req.url);
+        return req.method !== "GET" || url.origin !== location.origin || url.search || url.hash ||
+          !["/", "/manifest.webmanifest", "/THIRD_PARTY_NOTICES.txt", "/icon.svg", "/og.png"].includes(url.pathname) &&
+          !paths.includes(url.pathname);
+      }).length };
+    }, pinned);
+    assert.ok(report.cache.count > 0 && report.cache.invalid === 0);
   } finally { await watch.close(); }
 }

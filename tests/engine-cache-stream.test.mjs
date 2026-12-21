@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { runInNewContext } from "node:vm";
+import { pinStaticPaths } from "../build/static-worker-assets.ts";
 
-const code = await readFile("public/sw.js", "utf8");
+const code = pinStaticPaths(await readFile("public/sw.js", "utf8"), ["/engines/remux/within-remux.wasm"]);
 const origin = "https://converter.invalid";
 
 function setup(fault) {

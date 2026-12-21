@@ -61,21 +61,23 @@ test("service worker refuses to consult any cache for SVG qualification assets a
   const handlers = new Map(), deleted = [], consulted = [];
   const code = await readFile("public/sw.js", "utf8");
   runInNewContext(code, {
-    URL, Promise,
+    URL, Promise, Response,
     self: { location: { origin: "https://converter.invalid" }, clients: { claim() {} },
       addEventListener(name, fn) { handlers.set(name, fn); } },
-    caches: { keys: async () => ["within-shell-v35", "within-shell-v36", "within-shell-v37", "within-shell-v38", "within-shell-v39", "within-shell-v40", "within-shell-v41", "unrelated"],
+    caches: { keys: async () => ["within-shell-v35", "within-shell-v36", "within-shell-v37", "within-shell-v38", "within-shell-v39", "within-shell-v40", "within-shell-v41", "within-shell-v42", "unrelated"],
       async delete(key) { deleted.push(key); },
       async match(request) { consulted.push(request.url); return "cached static asset"; } },
   });
   let activation;
   handlers.get("activate")({ waitUntil(value) { activation = value; } });
   await activation;
-  assert.deepEqual(deleted, ["within-shell-v35", "within-shell-v36", "within-shell-v37", "within-shell-v38", "within-shell-v39", "within-shell-v40"]);
+  assert.deepEqual(deleted, ["within-shell-v35", "within-shell-v36", "within-shell-v37", "within-shell-v38", "within-shell-v39", "within-shell-v40", "within-shell-v41"]);
   for (const pathname of ["/engines/svg/resvg.wasm", "/engines%2fsvg/resvg.wasm", "/engines/SVG/build-manifest.json",
     "/other%2f..%2fengines%2fsvg/resvg.wasm", "/?timed-text-picker=1"]) {
+    let result;
     handlers.get("fetch")({ request: { url: "https://converter.invalid" + pathname, method: "GET" },
-      respondWith() { assert.fail("Qualification request reached service-worker cache"); } });
+      respondWith(value) { result = value; } });
+    assert.equal((await result).type, "error");
   }
   assert.deepEqual(consulted, []);
   let response;
