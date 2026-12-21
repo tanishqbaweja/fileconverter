@@ -36,7 +36,7 @@ export async function checkHevcMovRepeats(context, recovery) {
 }
 
 export async function checkHevcIsoSeries({ page, profile, report, samples, drain, original, baseURL }, recovery,
-  { file, pin, prior, query, name, profileId, bind, checkSlot, scale }) {
+  { file, pin, prior, query, name, profileId, bind, checkSlot, scale, writerPair }) {
   if (scale) {
     assert.ok(!recovery && report.packedHevc === "5gb-series" && profileId === "mkv-to-mp4-hevc");
     assert.equal(name, "within-test-scaled-hevc.mp4");
@@ -47,14 +47,20 @@ export async function checkHevcIsoSeries({ page, profile, report, samples, drain
   report.decodeReference = { file, pin, bytes: prior.metrics.outputBytes, sha256: prior.validation.sha256 };
   report.loaded = await settleTree(drain, samples);
   report.jobs = [];
-  const plan = scale ? ["save", "cancel", "save", "reject", "save"] :
+  if (writerPair) assert.ok(!recovery && !scale && mp4 && writerPair.length === 4);
+  const plan = writerPair ? writerPair.map(()=>"save") : scale ? ["save", "cancel", "save", "reject", "save"] :
     recovery ? ["cancel", "save", "reject", "save"] : ["save", "save", "save"];
   const stopAfter = scale ? 2**32 : 16 * MiB;
   for (const [index, action] of plan.entries()) {
+    if (writerPair && index) await page.goto(baseURL + writerPair[index].query);
     if (recovery && index >= 2)
       await page.goto(baseURL + query + (action === "reject" ? "&fault=write" : ""));
     await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
     const job = { action, selection: scale ? await scale.select(page) : await selectExactLocalOriginal(page, original) };
+    if (writerPair) {
+      assert.equal(page.url(),baseURL+writerPair[index].query);
+      job.writer = writerPair[index].writer;
+    }
     report.jobs.push(job);
     await page.getByTestId("media-inspection-status").getByText(/These stream facts came from bounded local header reads/).waitFor({ state: "attached" });
     await page.getByTestId("format-select").selectOption(profileId);
@@ -71,6 +77,7 @@ export async function checkHevcIsoSeries({ page, profile, report, samples, drain
     });
     job.storageBefore = await storage();
     assert.ok(job.storageBefore.quota - job.storageBefore.usage > (scale ? 6 : 4) * 1024 ** 3);
+    const firstAsset = report.engineRequests.length;
     await drain();
     job.start = Date.now();
     try {
@@ -125,7 +132,12 @@ export async function checkHevcIsoSeries({ page, profile, report, samples, drain
       }
       assert.equal(job.state, "complete", job.error ?? "Incomplete HEVC stream copy");
       assert.deepEqual(state.batchOutputNames, [name]);
-      if (mp4) checkSlot(m);
+      if (writerPair) {
+        const base="/engines/remux-qualification/within-mkv-hevc-mp4";
+        job.engines=report.engineRequests.slice(firstAsset);
+        assert.deepEqual(job.engines,[base+".mjs",base+(job.writer==="1m"?"-native":"")+".wasm"]);
+      }
+      if (mp4) checkSlot(m,job.writer);
       assert.equal(state.opfsName, null);
       report.conversions++;
       assert.deepEqual([m.activeWorkerCount, m.sharedArrayBufferBytes, m.peakWasmMemoryBytes], [1, 4, 24 * MiB]);
@@ -177,5 +189,5 @@ export async function checkHevcIsoSeries({ page, profile, report, samples, drain
         peakMiB: job.memory.incrementalPrivateMiB, workerMs: job.metrics?.elapsedMs }));
     }
   }
-  assert.equal(report.conversions, recovery ? 2 : 3);
+  assert.equal(report.conversions, writerPair ? 4 : recovery ? 2 : 3);
 }

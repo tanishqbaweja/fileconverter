@@ -1,0 +1,183 @@
+{
+  "headSha": "e2046fb1370973d6b44434d28ed54100a148da25",
+  "conclusion": "success",
+  "jobs": [
+    {
+      "name": "mkv-iso-clock (hevc-mp4-native)",
+      "url": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50862236494/job/156986851883",
+      "conclusion": "success",
+      "steps": [
+        "Set up job",
+        "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+        "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+        "Own repository-local runtime scratch",
+        "Verify the audio clock and video copy wrapper",
+        "Install build prerequisites",
+        "Activate exact non-Docker Emscripten SDK",
+        "Compile CPU-only engine",
+        "Retain private engine and build proof only",
+        "Remove owned SDK, compiled files and candidate package",
+        "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+        "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+        "Complete job"
+      ]
+    },
+    {
+      "name": "mkv-iso-clock (hevc-mp4-native-repeat)",
+      "url": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50862236494/job/156986852318",
+      "conclusion": "success",
+      "steps": [
+        "Set up job",
+        "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+        "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+        "Own repository-local runtime scratch",
+        "Verify the audio clock and video copy wrapper",
+        "Install build prerequisites",
+        "Activate exact non-Docker Emscripten SDK",
+        "Compile CPU-only engine",
+        "Retain private engine and build proof only",
+        "Remove owned SDK, compiled files and candidate package",
+        "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+        "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+        "Complete job"
+      ]
+    }
+  ],
+  "archives": [
+    {
+      "id": 17464451695,
+      "name": "private-mkv-hevc-mp4-native-50862236494",
+      "digest": "sha256:d62d9bcef1dd588d3006a00830a5d095e7319f2360d9176c38c9d85dbb66593c"
+    },
+    {
+      "id": 17464418168,
+      "name": "private-mkv-hevc-mp4-native-repeat-50862236494",
+      "digest": "sha256:ffeb6af0eb107a249fa700ce7b79fd29bf91a82118a3ca5ca499b81d5e068154"
+    }
+  ],
+  "build": {
+    "head": "e2046fb1370973d6b44434d28ed54100a148da25",
+    "run": "50862236494",
+    "sdk": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.4 (fe5be6afdff43ad58860d821fcc8572a23f92d19)\nCopyright (C) 2026 the Emscripten authors (see AUTHORS.txt)\nThis is free and open source software under the MIT license.\nThere is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n",
+    "release": "464beb5e7bf0c311e68b45ae2f04e9cc2af88851abb4082231742a74d97b524c",
+    "config": [
+      "--cc=emcc",
+      "--cxx=em++",
+      "--ar=emar",
+      "--ranlib=emranlib",
+      "--nm=emnm",
+      "--arch=wasm",
+      "--target-os=none",
+      "--enable-cross-compile",
+      "--disable-everything",
+      "--disable-autodetect",
+      "--disable-programs",
+      "--disable-doc",
+      "--disable-debug",
+      "--disable-network",
+      "--disable-devices",
+      "--disable-avdevice",
+      "--disable-avfilter",
+      "--enable-avformat",
+      "--enable-avcodec",
+      "--enable-avutil",
+      "--disable-swscale",
+      "--enable-swresample",
+      "--enable-demuxer=matroska",
+      "--enable-parser=hevc,aac",
+      "--enable-bsf=aac_adtstoasc",
+      "--enable-muxer=mp4",
+      "--disable-pthreads",
+      "--disable-w32threads",
+      "--disable-os2threads",
+      "--disable-asm",
+      "--disable-runtime-cpudetect",
+      "--disable-iconv",
+      "--disable-zlib",
+      "--disable-bzlib",
+      "--disable-lzma",
+      "--extra-cflags=-O3 -fno-math-errno -msimd128",
+      "--extra-ldflags=-O3"
+    ],
+    "link": [
+      "specialist.c",
+      "-I.",
+      "-DWITHIN_VIDEO_THREADS=1",
+      "-DWITHIN_AVIO_OUTPUT_BUFFER_SIZE=1048576",
+      "libavformat/libavformat.a",
+      "libavcodec/libavcodec.a",
+      "libswresample/libswresample.a",
+      "libavutil/libavutil.a",
+      "-O3",
+      "-flto",
+      "-msimd128",
+      "-sMALLOC=emmalloc",
+      "-sFILESYSTEM=0",
+      "-sMODULARIZE=1",
+      "-sEXPORT_ES6=1",
+      "-sENVIRONMENT=worker",
+      "-sASSERTIONS=0",
+      "-sWASM_BIGINT=1",
+      "-sJSPI=1",
+      "-sJSPI_EXPORTS=[\"within_remux\"]",
+      "-sJSPI_IMPORTS=[\"within_input_read\",\"within_output_write\",\"within_output_truncate\",\"within_output_flush\",\"within_output_rotate\"]",
+      "-sALLOW_MEMORY_GROWTH=0",
+      "-sIMPORTED_MEMORY=1",
+      "-sINITIAL_MEMORY=25165824",
+      "-sMAXIMUM_MEMORY=25165824",
+      "-sSTACK_SIZE=1048576",
+      "-sEXPORTED_FUNCTIONS=[\"_within_remux\"]",
+      "-sEXPORTED_RUNTIME_METHODS=[\"ccall\"]",
+      "-Wl,--no-entry",
+      "-o",
+      "../package/within-mkv-hevc-mp4.mjs"
+    ],
+    "files": {
+      "within-mkv-hevc-mp4.wasm": {
+        "sha256": "f33935fcac07c54aca5e253c490da072b2d940c36d9695e292eafa4b7a893eaa",
+        "bytes": 757016
+      },
+      "within-mkv-hevc-mp4.mjs": {
+        "sha256": "2a594e2c1585ccd731ef02802dc202c1ceba566dedfd80353f0249f456f996e7",
+        "bytes": 22848
+      },
+      "LICENSE.LGPLv2.1": {
+        "sha256": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30",
+        "bytes": 26517
+      },
+      "config_components.h": {
+        "sha256": "cb5e7a96d74175f70f311e0062a215d14633ec3ec010f4b23dc6291d776282bf",
+        "bytes": 75831
+      }
+    },
+    "patches": {
+      "libavformat/matroskadec.c": {
+        "parentSha256": "45261fc3f0bc3f3cce0395966eeadfdacc4779d97fb4b31d2ae490a2ce99e093",
+        "generatedSha256": "4aabbf70e250dbb3f3538abe27ae1e6030b336e794a055e846488437c9d4c1ee",
+        "exactReversal": true,
+        "onlyHevcHeaderParsingPolicyChanged": true,
+        "decodedPicturesAdded": false,
+        "probeBoundsChanged": false,
+        "startupBoundsChanged": false,
+        "wasmBoundsChanged": false,
+        "upstream": "https://github.com/FFmpeg/FFmpeg/blob/n8.1.2/libavformat/matroskadec.c#L2828"
+      },
+      "libavcodec/hevc/parser.c": {
+        "parentSha256": "cc826ccb51e7aaa1d8c478ad8d2d6b1f09fd326da1aab55649d549d5fabaed34",
+        "generatedSha256": "9f8f39654688c25e02deb95793b7128fbb4b68e3073a392ac795a232154e3752",
+        "exactReversal": true,
+        "metadataOnly": true,
+        "maximumReorderDepth": 16,
+        "hevcDecoderAdded": false,
+        "upstreamParser": "https://github.com/FFmpeg/FFmpeg/blob/n8.1.2/libavcodec/hevc/parser.c",
+        "upstreamDecoderMetadata": "https://github.com/FFmpeg/FFmpeg/blob/n8.1.2/libavcodec/hevc/hevcdec.c#L316"
+      }
+    },
+    "wrapper": "d487aa05d9087c6f5b09326ac70f5eeeea1a4a725c6dc634a28462c9e6f10cda",
+    "muxer": "f927c6e1919a17186cade3b67565f4f418c3247b464e92f4f0a9eaeafdac1d6e",
+    "header": "c818a5337b0ee7d9d6644fe9db46777ae150008a37e34173bbda6fc06fe3a712",
+    "heapBytes": 25165824,
+    "publicAcceptance": false
+  },
+  "pin": "1b93569eb7572e5876f1073e4b8011e6ef1fdcab18308abf2e697b147f74ee47"
+}

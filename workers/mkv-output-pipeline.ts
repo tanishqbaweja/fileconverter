@@ -10,6 +10,7 @@ export function createMkvOutputPipeline(
   writer: RandomAccessDestination,
   metrics: ConversionMetrics,
   checkActive: () => void,
+  nativeHevc = false,
 ) {
   const transfer = metrics.mkvOutputTransfer;
   const stats = transfer?.pipeline;
@@ -23,6 +24,7 @@ export function createMkvOutputPipeline(
   let failure: { reason: unknown } | undefined;
   let handingOff = false;
   const local = transfer.localPackedSlot;
+  if (nativeHevc && !local) throw new Error("Native HEVC AVIO requires the local packed MP4 writer.");
   if (local && (!writer.mkvSlot || writer.additionalWorkerCount || transfer.avcSlot ||
       transfer.slotWorker || local.capacityBytes !== capacity || local.released || local.allocations))
     throw new Error("Invalid local packed MP4 writer.");
@@ -91,8 +93,9 @@ export function createMkvOutputPipeline(
     async write(position: number, source: Uint8Array<ArrayBuffer>): Promise<number> {
       const bytes = source.byteLength;
       if (handingOff) throw new Error("Overlapping native MKV callbacks are not allowed.");
-      if (bytes === 0 || bytes > (local ? AVC_SLOT_BYTES : capacity) || !Number.isSafeInteger(position) ||
+      if (bytes === 0 || bytes > (local && !nativeHevc ? AVC_SLOT_BYTES : capacity) || !Number.isSafeInteger(position) ||
           position < 0 || !Number.isSafeInteger(position + bytes)) throw new RangeError("Invalid MKV output extent.");
+      if (local) transfer.nativeCallbackPeak = Math.max(transfer.nativeCallbackPeak ?? 0, bytes);
       handingOff = true;
       try {
         if (pending) { stats.blockedHandoffs++; await pending; }

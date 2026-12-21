@@ -1,5 +1,35 @@
 # Remaining work audit
 
+2026-12-21 UTC M-03/P-08 — [HEVC output AVIO comparison](evidence/2026-12-21T17-54-36-265Z-mkv-hevc-mp4-packed-native-pair-summary.html)
+rejected. The larger native buffer reduced crossings 13,431 → 5,193
+but increased splits 1,336 → 2,214. Browser writes 2,908 → 2,859.
+Worker times ABBA 18.481 / 52.187 / 17.372 / 16.535 s, both
+comparisons slower (+182.38%, +5.06%). BYOB wait 1.04–1.22 s each;
+cannot attribute 52 s to input or infer a cause from these counters.
+Original unchanged. Four full 2,962,295,958 B SHA-identical results
+including matching edits, all removed, browser and scratch gone.
+2,917/2,917 full-tree samples, peak active +154.410 MiB, cleanup
+≤+49.028. Fixed duplicate helper name in offline replay before writing
+the report. No 5.35 GB or 10 GB advance. Do not re-test native output,
+split banks, larger input or JS write grouping as speed candidates.
+
+2026-12-21 UTC P-08 — [double-build proof](evidence/2026-12-21-hevc-native-output-ci.json)
+both GitHub CPU-only jobs passed, same 757,016 B Wasm f33935fc…893eaa,
+build 1b93569e…74ee47. Verified the fetched archives, full metadata,
+same loader, 384 fixed private pages, only output macro and resulting
+binary changed from the reference. Preflight confirmed the actual reader,
+writer, observer and binding code pins. Run one full-source ABBA with
+`--hevc-mp4-packed-native-pair`. No user media or output sent to CI.
+
+2026-12-21 UTC P-08 — HEVC native-output build e2046fb1,
+[CPU matrix](https://github.com/tanishqbaweja/fileconverter/actions/runs/50862236494).
+Build recipe tested 7/7 and parsed with js-yaml (yaml unavailable).
+Local private path build, TypeScript, scoped lint and 70/70 focused
+checks passed. Includes >8 GiB offset across a full 1 MiB slot with
+a withheld acknowledgement, suffix byte retention and hard limits.
+Canonical original verified 2,958,573,265 B 31f36695…b9db34.
+No converted output or speed result yet.
+
 2026-12-21 UTC M-03/P-08 — new HEVC MP4 native-output test only.
 The original packed session issued 13,431 asynchronous Wasm callbacks
 to complete 2,908 browser writes. Test reducing native crossings before

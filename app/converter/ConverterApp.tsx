@@ -540,7 +540,8 @@ export function ConverterApp() {
   const testMkvPipeline = requestedDirectMkv === CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE || testMkvTransfer;
   const testMkvMpeg4Aac = testDirectoryMode && requestedDirectMkv === "mpeg4-aac";
   const testHevcMov = testDirectoryMode && requestedDirectMkv === "hevc-mov";
-  const testHevcMp4 = testDirectoryMode && (requestedDirectMkv === "hevc-mp4" || requestedDirectMkv === "hevc-mp4-packed");
+  const testHevcMp4 = testDirectoryMode && (requestedDirectMkv === "hevc-mp4" ||
+    requestedDirectMkv === "hevc-mp4-packed" || requestedDirectMkv === "hevc-mp4-native");
   const testCorrectedDirectMkv = testDirectoryMode && (requestedDirectMkv === "1" || testWindowedDirectMkv || testBorrowedDirectMkv || testMkvPipeline);
   const testCleanupMode =
     testMode &&

@@ -192,7 +192,8 @@ export async function runMediaRemux({
   const hevcMov = privateIsoClock === "hevc-mov";
   const avcSlot = profileId === AVC_MP4_ID && privateIsoClock !== "avc-baseline";
   if (wideAvc && !avcSlot) throw new Error("Invalid H.264 probe route.");
-  const packedHevc = privateIsoClock === "hevc-mp4-packed";
+  const nativeHevc = privateIsoClock === "hevc-mp4-native";
+  const packedHevc = privateIsoClock === "hevc-mp4-packed" || nativeHevc;
   const hevcMp4 = privateIsoClock === "hevc-mp4" || packedHevc;
   if ((profileId === HEVC_MP4_ID) !== hevcMp4)
     throw new Error("Private HEVC MP4 cannot substitute for any other writer.");
@@ -555,7 +556,7 @@ export async function runMediaRemux({
   };
 
   const pipeline = (correctedDirectMkv || hevcMov || mp4Slot) && metrics.mkvOutputTransfer?.pipeline
-    ? createMkvOutputPipeline(writable, metrics, assertActive) : undefined;
+    ? createMkvOutputPipeline(writable, metrics, assertActive, nativeHevc) : undefined;
   const bridge: RemuxBridge = {
     inputSize: file.size,
     copyOutput: writable.requiresOwnedWriteBuffer,
@@ -709,7 +710,7 @@ export async function runMediaRemux({
       assertBoundedChunk(
         source.byteLength,
         "Output write",
-        packedHevc ? MAX_AVIO_CHUNK : maximumOutputWriteBytes,
+        packedHevc && !nativeHevc ? MAX_AVIO_CHUNK : maximumOutputWriteBytes,
       );
       if (!Number.isSafeInteger(offset) || offset < 0) {
         throw new Error(`FFmpeg requested an invalid output offset: ${offset}.`);
@@ -870,7 +871,7 @@ export async function runMediaRemux({
     smallCore ? MKV_AAC_BASE + ".wasm" :
     avcWebm ? avcWebm + ".wasm" :
     hevcMov ? HEVC_MOV_BASE + ".wasm" :
-    hevcMp4 ? HEVC_MP4_BASE + ".wasm" :
+    hevcMp4 ? HEVC_MP4_BASE + (nativeHevc ? "-native.wasm" : ".wasm") :
     profileId === AVC_MP4_ID ? (wideAvc ? AVC_WIDE_BASE : AVC_MP4_BASE) + ".wasm" :
     isoClock ? ISO_CLOCK_BASE + ".wasm" :
     videoFlac ? VIDEO_FLAC_BASE + ".wasm" :

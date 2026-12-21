@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>HEVC packet copy · Native MP4 buffer comparison</title>
+<style>body{max-width:68rem;margin:3rem auto;padding:0 1rem;color:#183041;font:16px/1.55 system-ui}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:9px;text-align:left;border-bottom:1px solid #acbdc6}
+h1{line-height:1.15}a{color:#076963}div{overflow:auto}</style><main>
+<h1>HEVC native output: 1 MiB not retained</h1>
+<p>Same 2,958,573,265-byte source, Chrome session, 24 MiB fixed Wasm, 256 KiB input and single 1 MiB output slot.
+Control: 256 KiB native output. Candidate: 1 MiB native output. No re-encoding.</p>
+<p>Time saved per order: -182.38% and -5.06%.
+Requires ≥5% in both orders, fewer callbacks and no increase in worst active peak.
+All four MP4s matched the decoded reference by SHA-256 and timeline. No release or larger-file claim.</p>
+<div><table><thead><tr><th>Run</th><th>Callbacks</th><th>Writes</th><th>Splits</th><th>Waits</th><th>Engine s</th>
+<th>Peak Δ MiB</th><th>Cleanup Δ MiB</th></tr></thead><tbody><tr><td>256k 1</td><td>13431</td>
+<td>2908</td><td>1336</td><td>2907</td>
+<td><meter min="0" max="52.187" value="18.481"></meter> 18.481</td>
+<td>145.816</td><td>34.855</td></tr><tr><td>1m 2</td><td>5193</td>
+<td>2859</td><td>2214</td><td>2858</td>
+<td><meter min="0" max="52.187" value="52.187"></meter> 52.187</td>
+<td>140.547</td><td>12.25</td></tr><tr><td>1m 3</td><td>5193</td>
+<td>2859</td><td>2214</td><td>2858</td>
+<td><meter min="0" max="52.187" value="17.372"></meter> 17.372</td>
+<td>151.898</td><td>43.238</td></tr><tr><td>256k 4</td><td>13431</td>
+<td>2908</td><td>1336</td><td>2907</td>
+<td><meter min="0" max="52.187" value="16.535"></meter> 16.535</td>
+<td>154.41</td><td>49.027</td></tr></tbody></table></div>
+<p>All Chrome processes counted against stable blank. Limit +250 MiB. Cleanup ≤96 MiB above loaded idle.
+Each output removed. No original or output media in this report.</p>
+<p><a href="2026-12-21T17-54-36-265Z-mkv-hevc-mp4-packed-native-pair.json">Receipt</a> · <a href="2026-12-21T17-54-36-265Z-mkv-hevc-mp4-packed-native-pair-summary.json">Analysis</a> ·
+<a href="2026-12-21T17-54-36-265Z-mkv-hevc-mp4-packed-native-pair-summary.csv">Timeline</a> · <a href="2026-12-21-hevc-native-output-ci.json">Build proof</a></p></main></html>
