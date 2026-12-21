@@ -1,5 +1,34 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **Native MPEG-TS buffering rejected for the full MKV.**
+[Graph](evidence/2026-12-21T05-27-52-815Z-mpeg-ts-native-buffered.html) ·
+[CSV](evidence/2026-12-21T05-27-52-815Z-mpeg-ts-native-buffered.csv) ·
+[Raw report](evidence/2026-12-21T05-27-52-815Z-mpeg-ts-native-buffered.json) ·
+[CPU build](https://github.com/tanishqbaweja/fileconverter/actions/runs/50734831478).
+Private 24 MiB fixed JSPI engine, 598,937-byte Wasm, no decoders or
+encoders, no network protocols. One build from the pinned FFmpeg
+8.1.2 libraries, 256 KiB AVIO, known-DTS HEVC startup, AAC copy.
+The two wrappers differ only in the buffered version setting
+`flush_packets = 0` before header writing. Explicit final flush, error
+checks and truncate are still required. The browser fetched the pinned
+buffered variant in an isolated production build; no shipping change.
+
+Normal Windows Chrome 159 headless. 2,615,672,832 bytes acknowledged
+in 9,978 full native callbacks and file writes. 9,413 reads using one
+BYOB allocation, one pending write at most. There were no short writes
+before the stop. This is partial output, not a validated remux or
+evidence of faster conversion. The unbuffered variant was built but
+not run after the first arm failed. No same-input speed ratio.
+
+All 3,025 samples present, 2,453 active, 14 over 250 MiB.
+Peak +403.887 MiB including a 284.918 MiB Chrome model service,
+identified between ticks 2826 and 2827 and born at +180.792 seconds.
+The earlier +146.605 MiB high is not the acceptance value. Cancelled
+normally, four readers released, zero remaining writes, cleanup
++12.613 MiB above loaded idle. No forbidden requests, original unchanged,
+partial file and isolated runtime removed. 207 focused tests passed.
+Replay offline: `node scripts/report-transport-census.mjs --check --buffered`.
+
 2026-12-21 UTC **Full Windows census · MKV → MPEG-TS repeat rejected**.
 [Graph](evidence/2026-12-21T05-09-53-140Z-mpeg-ts-census.html) ·
 [Active CSV](evidence/2026-12-21T05-09-53-140Z-mpeg-ts-census.csv) ·

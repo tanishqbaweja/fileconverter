@@ -6,6 +6,13 @@ specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complet
 
 ## MKV → MPEG-TS • faster direct writer, unchanged tested maximum
 
+**Native flush experiment closed.** The [24 MiB private candidate](evidence/2026-12-21T05-27-52-815Z-mpeg-ts-native-buffered.html)
+delivered 9,978 full 256 KiB writes for 2.62 GB of partial output.
+Chrome reached +403.887 MiB including the on-device model process.
+No successful speed, fidelity, or size claim. Do not retry the packet
+pair or the same service-timed variants. The public ceiling is unchanged.
+Replay: `node scripts/report-transport-census.mjs --check --buffered`.
+
 [Full input and interruption comparison](evidence/2026-12-21T04-47-30-509Z-mpeg-ts-repeats-comparison.html) ·
 [Evidence replay](scripts/report-mkv-transport.mjs).
 One verified 3.134 GB transport stream in 119.652 s, 182.035 MiB,

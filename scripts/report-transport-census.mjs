@@ -3,22 +3,27 @@ import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
-import { replayTransport } from "./lib/mkv-transport-replay.mjs";
+import { replayTransport, jobsIn } from "./lib/mkv-transport-replay.mjs";
 import { replayChromiumBurstRoles, sameChromiumBirth } from "./lib/replay-chromium-burst-role.mjs";
 import { censusSource } from "./lib/windows-memory-census-source.mjs";
 
-const prefix = "evidence/2026-12-21T05-09-53-140Z-mpeg-ts-census";
-const digest = "af1dd2f8c512609eaec34e84ba8617bc91044211598d348b069f48ba01017b0c";
+const args = process.argv.slice(2);
+const check = args.includes("--check"), buffered = args.includes("--buffered");
+assert.deepEqual(args, [...(check ? ["--check"] : []), ...(buffered ? ["--buffered"] : [])]);
+const prefix = buffered ? "evidence/2026-12-21T05-27-52-815Z-mpeg-ts-native-buffered" :
+  "evidence/2026-12-21T05-09-53-140Z-mpeg-ts-census";
+const digest = buffered ? "6d951b40595ea2c64bbff66d180ff49bef9670a15633a3c0efb72f944ff0f955" :
+  "af1dd2f8c512609eaec34e84ba8617bc91044211598d348b069f48ba01017b0c";
 const r = await replayTransport(prefix, digest);
 const root = path.resolve(import.meta.dirname, "..");
 const raw = gunzipSync(await readFile(path.join(root, r.archive.file)), { maxOutputLength: 32 * 1048576 });
 const rows = JSON.parse(raw);
 assert.equal(r.status, "failed-original-mpeg-ts");
-assert.equal(r.repeats.length, 1);
+assert.equal(jobsIn(r).length, 1);
 assert.equal(r.conversions, 0);
 assert.equal(r.observer.generatedSha256, (await censusSource()).generatedSha256);
 assert.equal(r.privateBuild.sourceDigest, "c02de0ab78c1899862ab4a74191512f77528dce752892da9484bee03221533e0");
-const [job] = r.repeats;
+const [job] = jobsIn(r);
 const { peak } = job.memory;
 const roles = replayChromiumBurstRoles(r.burstRoleWitness, rows);
 const largest = peak.processes.reduce((a, b) => a.privateBytes > b.privateBytes ? a : b);
@@ -29,13 +34,15 @@ const elapsed = row => (Date.parse(row.timestamp) - job.start) / 1000;
 const active = rows.filter(s => Date.parse(s.timestamp) >= job.start && Date.parse(s.timestamp) <= job.end);
 assert.ok(rows.every(s => s.processes && s.privateBytes > 0));
 const over = active.filter(s => s.privateBytes - r.blank.privateBytes > 250 * MiB);
-assert.deepEqual([rows.length, active.length, over.length], [2991, 2485, 11]);
-assert.equal(peak.privateBytes - r.blank.privateBytes, 426.25 * MiB);
-assert.equal(largest.privateBytes, 285.74609375 * MiB);
+assert.deepEqual([rows.length, active.length, over.length], buffered ? [3025, 2453, 14] : [2991, 2485, 11]);
+assert.equal(peak.privateBytes - r.blank.privateBytes, (buffered ? 403.88671875 : 426.25) * MiB);
+assert.equal(largest.privateBytes, (buffered ? 284.91796875 : 285.74609375) * MiB);
 const m = job.terminalMetrics;
 assert.equal(job.cleanup.terminalState, "cancelled");
 assert.deepEqual([m.queuedBytes, m.pendingOperations, m.mkvInputLifecycle.opened, m.mkvInputLifecycle.released], [0, 0, 4, 4]);
-assert.deepEqual(m.transportWrites, { capacityBytes: 262144, nativeWrites: 466778, destinationWrites: 9443, acknowledgedBytes: 2321565752 });
+assert.deepEqual(m.transportWrites, buffered
+  ? { capacityBytes: 262144, nativeWrites: 9978, destinationWrites: 9978, acknowledgedBytes: 2615672832 }
+  : { capacityBytes: 262144, nativeWrites: 466778, destinationWrites: 9443, acknowledgedBytes: 2321565752 });
 const fmt = v => v.toFixed(3);
 const serviceBytes = s => s.processes.find(p => sameChromiumBirth(p, largest))?.privateBytes;
 const csv = ["sequence,time_from_click_s,tree_private_bytes,tree_rss_bytes,over_blank_bytes,over_idle_bytes,model_service_bytes_when_present",
@@ -61,26 +68,24 @@ ${plot(visible.filter(s => serviceBytes(s) !== undefined), s => serviceBytes(s) 
 const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>MKV → MPEG-TS • Windows census</title>
 <style>body{font:16px/1.6 system-ui;color:#172637;max-width:950px;margin:36px auto;padding:0 20px}
 svg{width:100%;background:#f3f7f8}a{color:#065f83}h2{margin-bottom:5px}</style>
-<h1>MKV → MPEG-TS · cancelled at 426.250 MiB</h1>
-<p>Windows Chrome 159, private pre-limit production build. The first of three planned saves
-stopped after 2,321,565,752 bytes were acknowledged. No completed file or speed claim.</p>
+<h1>MKV → MPEG-TS · cancelled at ${fmt(job.memory.incrementalPrivateMiB)} MiB</h1>
+<p>Windows Chrome 159, private pre-limit production build. ${buffered ? "The fixed 24 MiB native buffering trial (9,978 AVIO calls, 9,978 writes)" : "The first of three planned saves"}
+stopped after ${m.transportWrites.acknowledgedBytes.toLocaleString("en-US")} bytes were acknowledged. No completed file or speed claim.</p>
 <p><strong style="color:#065f83">Blue:</strong> all Chrome private memory minus the original stable blank.
 <strong style="color:#b66906">Amber:</strong> model service private memory while observed, already included in blue.
 Dashed red: 250 MiB limit. Times from click.</p>
-<h2>All 2,485 active samples · MiB</h2>${graph(Infinity)}
+<h2>All ${active.length.toLocaleString("en-US")} active samples · MiB</h2>${graph(Infinity)}
 <h2>Last second · MiB</h2>${graph(1)}
-<p>The largest process at peak was Chrome’s on-device model service (285.746 MiB), PID ${largest.pid}.
+<p>The largest process at peak was Chrome’s on-device model service (${fmt(largest.privateBytes / MiB)} MiB), PID ${largest.pid}.
 Birth ${largest.creationFileTime} matched observations ${role.nativeBefore} and ${role.nativeAfter} around the CDP reply.
 It was born ${fmt((Date.parse(largest.createdAt) - Date.parse(r.browserBirth.createdAt)) / 1000)} s after Chrome.
 No service was disabled or removed from the calculation.</p>
-<p>2,991 full-session samples, zero gaps. Blank ${fmt(r.blank.privateBytes / MiB)} MiB;
+<p>${rows.length.toLocaleString("en-US")} full-session samples, zero gaps. Blank ${fmt(r.blank.privateBytes / MiB)} MiB;
 loaded ${fmt(r.loaded.privateBytes / MiB)} MiB; peak ${fmt(peak.privateBytes / MiB)} MiB;
-cleanup +${fmt(job.cleanupAboveIdleMiB)} MiB above loaded. 11 over-limit samples.
+cleanup +${fmt(job.cleanupAboveIdleMiB)} MiB above loaded. ${over.length} over-limit samples.
 4/4 readers released. Output and scratch removed. Original MKV unchanged.</p>
 <p><a href="${path.basename(prefix)}.json">Full report</a> · <a href="${path.basename(prefix)}.csv">Active samples</a></p>
 </html>\n`;
-const check = process.argv[2] === "--check";
-assert.equal(process.argv.length, check ? 3 : 2);
 for (const [ext, text] of Object.entries({ html, csv })) {
   const name = path.join(root, prefix + "." + ext);
   if (check) assert.equal(await readFile(name, "utf8"), text);

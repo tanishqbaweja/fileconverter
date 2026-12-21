@@ -1,5 +1,39 @@
 # Remaining work audit
 
+2026-12-21 UTC P-08/M-03 — [Native buffering graph](evidence/2026-12-21T05-27-52-815Z-mpeg-ts-native-buffered.html)
+and CSV, both census replays and earlier transport report verified.
+207/207 focused tests, scoped lint and diff checks passed.
+Independent post-run original SHA-256 exact. No live media, no
+browser profile, download or build scratch left by this experiment.
+Historical profile exception below is unrelated. Close the native
+flush experiment; do not repeat to race Chrome startup.
+
+2026-12-21 UTC P-08/M-03 — [Full original buffered TS](evidence/2026-12-21T05-27-52-815Z-mpeg-ts-native-buffered.json)
+**rejected**. 9,978 AVIO calls = 9,978 acknowledged block writes
+(2,615,672,832 B in progress, not a save). 24 MiB fixed JSPI,
+266,276 B shared; only one 256 KiB pending. Complete coverage
+3,025/3,025, 2,453 active. +146.605 MiB before model child birth,
++403.887 MiB whole-job peak with child (+180.792 s, 284.918 MiB).
+14 readings exceeded 250. Normal cancellation, 4/4 readers released,
+empty queue, +12.613 MiB cleanup. Original hash exact and no forbidden
+requests. Isolated package and partial output removed. No packet arm,
+no speed or fidelity claim, no public change. Do not rerun this pair.
+
+2026-12-21 UTC P-08/M-03 — [Build 50734831478](https://github.com/tanishqbaweja/fileconverter/actions/runs/50734831478)
+passed. Artifact 17410545729; manifest SHA-256 bfa98725a4169114c3e84e00a2fc342475d8568201b3206ce597666eb301bf33.
+Both Wasm binaries 598,937 B, private 24 MiB fixed heap, JSPI,
+no network, no linked encoders or decoders. Paired browser worker
+derived and syntax checked (ed59b83f…). No media in CI. Lint,
+disk and physical/virtual preflight passed. Proceed to full original.
+
+2026-12-21 UTC P-08/M-03 — Hosted CPU build 50734831478
+at 52d64ccd started. Browser harness now records the exact
+private engine requests and requires a fixed unshared heap and
+ceil(output/262144) writes in the buffered arm. Direct writer and
+public ceiling unchanged. 17/17 harness, previous control, role
+and release tests plus lint and graph replay passed. No new
+measured throughput yet.
+
 2026-12-21 UTC P-08/M-03 — **6/6** native recipe and clock
 tests, syntax, lint and diff checks passed. One non-Docker CPU
 build compiles both JSPI variants from the same FFmpeg 8.1.2 libraries

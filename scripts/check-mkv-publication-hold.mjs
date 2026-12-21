@@ -62,9 +62,10 @@ const fresh = /^--m4a-clean=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64
 const recovery = process.argv[2] === "--m4a-recovery";
 const fullM4a = !!fresh || recovery || process.argv[2] === "--m4a-original";
 const transportRecovery = process.argv[2] === "--mpeg-ts-recovery";
-const censusTrial = process.argv[2] === "--mpeg-ts-census";
-const transportRepeats = censusTrial || process.argv[2] === "--mpeg-ts-repeats";
-const transport = transportRepeats || transportRecovery || process.argv[2] === "--mpeg-ts-original";
+const nativeArm = /^--mpeg-ts-native-(packet|buffered)$/.exec(process.argv[2] ?? "")?.[1];
+const censusTrial = !!nativeArm || process.argv[2] === "--mpeg-ts-census";
+const transportRepeats = (censusTrial && !nativeArm) || process.argv[2] === "--mpeg-ts-repeats";
+const transport = !!nativeArm || transportRepeats || transportRecovery || process.argv[2] === "--mpeg-ts-original";
 if (transport && !censusTrial && (conversionProfiles.find(p => p.id === "mkv-to-mpeg-ts" && isPublishedProfile(p))?.maxTestedBytes ?? 0) < 2958573265)
   throw new Error("The protected MKV exceeds the enforced MPEG-TS input limit. Replay scripts/report-mkv-transport.mjs --check instead.");
 const fullCopy = fullM4a || transport;
@@ -98,7 +99,7 @@ const videoCheck = chapters || avc || hevcMov || isoAac || videoFlac || elementa
 const suffix = chapters ? "-media-chapters" : avcWebm ? "-avc-webm-" + avcWebm : avc ? "-software-avc" : webmScale ? "-webm-scale-" + webmScale :
   isoAac ? "-mkv-iso-aac" : originalFlac ? "-video-flac-original" : videoFlac ? "-video-flac" : subrip ? "-mkv-subrip-" + subrip : fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
   hevcMov ? "-mkv-hevc-mov" + (hevcSeries ? "-" + hevcSeries : "") : longVideo ? "-mkv-mpeg4-original" : mpeg4 ? "-mkv-mpeg4-aac-" + (mpeg4Recovery ? "recovery-" : "") + decisions :
-  censusTrial ? "-mpeg-ts-census" : transportRepeats ? "-mpeg-ts-repeats" : transportRecovery ? "-mpeg-ts-recovery" : transport ? "-mpeg-ts-original" :
+  nativeArm ? "-mpeg-ts-native-" + nativeArm : censusTrial ? "-mpeg-ts-census" : transportRepeats ? "-mpeg-ts-repeats" : transportRecovery ? "-mpeg-ts-recovery" : transport ? "-mpeg-ts-original" :
   m4a ? "-m4a-batch" : mediaBatch ? "-media-batch" : elementary ? "-elementary-video" : runMov ? "-mkv-original-mov" : "-mkv-publication-ui";
 const original = path.join(root, "test.mkv");
 const report = { schemaVersion: 1, startedAt: new Date().toISOString(), scope: "Unmodified production public/private selector and catalogue only; no conversion or memory acceptance",
@@ -134,6 +135,7 @@ try {
   if (transport) report.scope = "One public HEVC/AAC MKV to MPEG-TS copy. Headless directory adapter, not repeat, release or playback-equivalence acceptance.";
   if (transportRepeats) report.scope = "Same-session HEVC/AAC MKV to MPEG-TS copies. Headless directory adapter. Not playback-equivalence or release acceptance.";
   if (censusTrial) report.scope = "Private pre-limit production build repeat. Same source and writer, 50 ms Windows census. Not public release or playback-equivalence acceptance.";
+  if (nativeArm) report.scope = "Private 24 MiB HEVC/AAC MPEG-TS " + nativeArm + " arm. Full original, unchanged direct writer, 50 ms Windows census; not public acceptance.";
   if (fullM4a) report.scope = "Full original MKV AAC extraction. One independent complete PCM and packet comparison; subsequent jobs require full-file identity. Not video output.";
   if (recovery) report.scope = "Cancel after real output, recover, reject a write and recover on the full original. Content proof via identical output bytes.";
   if (mediaBatch) report.scope = "Public batch selection and blocked/successful production directory conversions; not stress or native picker acceptance.";
@@ -258,7 +260,9 @@ try {
         "windows-memory-census.cs", "windows-tree-monitor.cs", "windows-process-birth-proof.cs", "windows-tree-monitor-birth-aware.ps1",
         "persistent-chromium-memory.mjs", "birth-aware-memory-observer-source.mjs"])
         report.sourcePins["scripts/lib/" + name] = sha(await readFile(path.join(root, "scripts/lib", name)));
-      report.privateBuild = await stageTransportCensus(root, runtime);
+      if (nativeArm) for (const name of ["stage-transport-native.mjs", "mkv-transport-native.mjs", "mkv-iso-clock-build.mjs"])
+        report.sourcePins["scripts/lib/" + name] = sha(await readFile(path.join(root, "scripts/lib", name)));
+      report.privateBuild = await stageTransportCensus(root, runtime, nativeArm);
       assert.equal(report.privateBuild.sourceDigest, "c02de0ab78c1899862ab4a74191512f77528dce752892da9484bee03221533e0");
     }
     report.source = await describeTransportPayloads(runtime, original, false);
@@ -344,6 +348,11 @@ try {
   }
   server = await startOwnedProductionTestServer({ root, directory: runtime.directory, env: runtime.env, port: await port(), useOwnedMkvPackage: privateSite || censusTrial });
   report.serverLaunch = server.launchRecord;
+  if (nativeArm) {
+    const { verifyNativeTransport } = await import("./lib/stage-transport-native.mjs");
+    report.served = await verifyNativeTransport(server.baseURL, report.privateBuild.native);
+    report.engineRequests = [];
+  }
   if (privateSite || isoClock || avcWebm) {
     report.served = await (avcWebm ? verifyAvcWebm : avc ? verifyAvc : isoClock || hevcMov ? verifyIsoClock : videoFlac ? verifyVideoFlac : verifyMpeg4)(server.baseURL, report.staged);
     report.engineRequests = [];
@@ -383,7 +392,7 @@ try {
       isoClock && (request.url() === server.baseURL + isoQuery ||
       report.isoRecovery && request.url() === server.baseURL + isoQuery + "&fault=write") || mpeg4 && (request.url() === server.baseURL + specialistQuery ||
       mpeg4Recovery && request.url() === server.baseURL + specialistQuery + "&fault=write");
-    if ((privateSite || isoClock || avcWebm) && report.served.some(f => request.url() === server.baseURL + "/" + f.relative))
+    if ((privateSite || isoClock || avcWebm || nativeArm) && report.served.some(f => request.url() === server.baseURL + "/" + f.relative))
       report.engineRequests.push(new URL(request.url()).pathname);
     if (++report.requests > 256 || !(kind === "browser-local" || kind === "app-static" && (specialistPage || recoveryPage || isCompatibilityStaticPath(request.url(), server.baseURL, assets)))) {
       if (report.forbiddenRequests.length < 16) report.forbiddenRequests.push({ method: request.method(), urlSha256: sha(request.url()) });
@@ -464,6 +473,7 @@ try {
         report.status = "passed-mkv-subrip-" + subrip;
       } else if (transport) {
         await checkOriginalTransportStream({ runtime, page, profile, report, samples, drain, original, baseURL: server.baseURL, transportRecovery, transportRepeats });
+        if (nativeArm) for (const asset of report.served) assert.ok(report.engineRequests.includes("/" + asset.relative));
         report.status = transportRepeats ? "passed-original-mpeg-ts-repeats-not-acceptance" :
           transportRecovery ? "passed-original-mpeg-ts-recovery-not-acceptance" : "passed-single-original-mpeg-ts-not-acceptance";
       } else if (fullM4a) {

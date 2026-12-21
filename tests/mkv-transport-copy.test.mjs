@@ -2,6 +2,31 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { verifyTransportCopy } from "../scripts/lib/check-original-mpeg-ts.mjs";
 import { replayTransport as replay } from "../scripts/lib/mkv-transport-replay.mjs";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
+import { createHash } from "node:crypto";
+import { selectTransportEngine } from "../scripts/lib/stage-transport-native.mjs";
+
+test("fully grouped native blocks do not qualify the failed private JSPI arm", async () => {
+  const r = await replay("evidence/2026-12-21T05-27-52-815Z-mpeg-ts-native-buffered",
+    "6d951b40595ea2c64bbff66d180ff49bef9670a15633a3c0efb72f944ff0f955");
+  assert.equal(r.status, "failed-original-mpeg-ts");
+  assert.equal(r.conversions, 0);
+  const job = r.transport;
+  assert.equal(job.cleanup.terminalState, "cancelled");
+  assert.deepEqual([job.memory.validSamples, job.memory.unavailableSamples, job.memory.incrementalPrivateMiB],
+    [2453, 0, 403.88671875]);
+  assert.equal(r.observer.sequence, 3025);
+  assert.deepEqual(job.terminalMetrics.transportWrites,
+    { capacityBytes: 262144, nativeWrites: 9978, destinationWrites: 9978, acknowledgedBytes: 2615672832 });
+  const native = r.privateBuild.native;
+  assert.equal(native.arm, "buffered");
+  assert.equal(native.proof.wrappers.buffered, "5fb9efd20aaea74910baf719ddd062e97fe8b72738d3e3a9e3411c4d10d3a74b");
+  assert.match(r.failures[0], /Chrome process tree exceeded 250 MiB/);
+  const source = readArchivedGitSource(native.head, "workers/media-remux.ts", native.parentWorker).toString();
+  const selected = selectTransportEngine(source);
+  assert.equal(createHash("sha256").update(selected).digest("hex"), native.selectedWorker);
+  assert.doesNotMatch(source, /within-ts-native/);
+});
 
 test("a rejected write and acknowledged cancellation recover to one verified full transport stream", async () => {
   const r = await replay("evidence/2026-12-21T04-41-58-863Z-mpeg-ts-recovery",

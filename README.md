@@ -613,6 +613,13 @@ make a sample unavailable; they are never filled from a neighbor.
 The normal observer and all previous reports remain unchanged. Run
 `node scripts/report-transport-census.mjs --check` for offline replay.
 
+The separate [native buffering experiment](evidence/2026-12-21T05-27-52-815Z-mpeg-ts-native-buffered.html)
+reduced browser callbacks to one per 256 KiB before cancellation.
+The full-tree peak remained above the limit (403.887 MiB). That
+private engine is not shipped. The result does not establish completed
+conversion speed or media fidelity. Reproduce the recorded graph and
+checks with `node scripts/report-transport-census.mjs --check --buffered`.
+
 **H.264 MKV → MOV and 3GP.** These two routes load the separate
 `mkv-iso` engine lazily. They need WebAssembly JSPI, SIMD and BYOB
 streams. A single worker reads up to 256 KiB at a time and awaits each

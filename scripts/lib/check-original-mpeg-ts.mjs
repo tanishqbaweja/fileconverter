@@ -146,7 +146,17 @@ async function runTransport({ runtime, page, profile, report, samples, drain, or
     }
     assert.equal(job.state, "complete", job.error ?? "Incomplete transport stream");
     assert.equal(writes.acknowledgedBytes, job.metrics.outputBytes);
-    assert.ok(writes.destinationWrites > 0 && writes.nativeWrites > writes.destinationWrites);
+    if (report.privateBuild?.native) {
+      assert.equal(job.metrics.peakWasmMemoryBytes, 24 * MiB);
+      assert.ok(job.metrics.sharedArrayBufferBytes > 0 && job.metrics.sharedArrayBufferBytes < MiB);
+    }
+    if (report.privateBuild?.native?.arm === "buffered") {
+      // Full AVIO blocks followed by one tail. No extra short data flushes,
+      // and no JS batching benefit required when the native side does it.
+      const blocks = Math.ceil(job.metrics.outputBytes / 262144);
+      assert.ok(blocks > 1);
+      assert.deepEqual([writes.nativeWrites, writes.destinationWrites], [blocks, blocks]);
+    } else assert.ok(writes.destinationWrites > 0 && writes.nativeWrites > writes.destinationWrites);
     assert.deepEqual(state.batchOutputNames, ["test.ts"]);
     assert.equal(state.opfsName, null);
     job.warnings = state.warnings;

@@ -16,7 +16,7 @@ async function hashFile(file) {
   return h.digest("hex");
 }
 
-export async function stageTransportCensus(root, runtime) {
+export async function stageTransportCensus(root, runtime, nativeArm = null) {
   const { directory, env } = runtime;
   assert.equal(path.dirname(directory), path.join(root, "work"));
   assert.equal(await realpath(directory), directory);
@@ -61,6 +61,11 @@ export async function stageTransportCensus(root, runtime) {
     if (name.startsWith("scripts/") || name.startsWith("media/") || name.startsWith("evidence/")) continue;
     assert.equal(pins[name], expected, name);
   }
+  let native = null;
+  if (nativeArm) {
+    const { bindNativeTransport } = await import("./stage-transport-native.mjs");
+    native = await bindNativeTransport(root, candidate, runtime, nativeArm, pins["workers/media-remux.ts"]);
+  }
   const preload = pathToFileURL(path.join(root, "scripts/lib/hidden-unit-subprocesses.mjs")).href;
   await exec(process.execPath, [path.join(root, "node_modules/vinext/dist/cli.js"), "build"], {
     cwd: candidate, windowsHide: true, env: { ...env, NODE_OPTIONS: "--import=" + preload,
@@ -73,7 +78,10 @@ export async function stageTransportCensus(root, runtime) {
   await rename(path.join(candidate, "dist"), site);
   for (const name of ["engines/remux/within-remux.wasm", "engines/remux/within-remux.mjs"])
     assert.equal(await hashFile(path.join(site, "client", name)), pins["public/" + name]);
+  if (native) for (const item of native.assets)
+    assert.equal(await hashFile(path.join(site, "client", item.relative)), item.sha256);
   return { previous, reference: { file, sha256: sha(bytes) }, privateOnly: true,
+    ...(native ? { native } : {}),
     productionDistReplaced: false, files: list.length, copiedBytes, sourceDigest: sha(JSON.stringify(pins)),
     matchedSources: Object.fromEntries(Object.keys(sourcePins).filter(k => pins[k]).map(k => [k, pins[k]])) };
 }
