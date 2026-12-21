@@ -15,6 +15,10 @@ Use [the current checkpoint](CURRENT_STATUS.md) and the
   now verifies all 9,512,261,399 bytes against the full independent decode
   reference. Linux active memory passed; cleanup failed (+99.402 MiB vs
   +96 allowed). No release, Windows retest or service exclusion.
+  The [single-slot writer repeat](evidence/2026-12-21T01-15-38Z-mkv-transfer-series.html)
+  also failed: all three 9.51 GB saves were byte-exact and under the
+  active limit, but the third settled at +125.574 MiB. Investigate
+  renderer retention before another scale test. Do not expose this path.
 - **B02–B05:** The [H.264 encoder trials](evidence/2026-12-20T21-30-06-833Z-software-avc-comparison.html)
   missed the quality threshold. Existing public packet copy, video-only
   encoding and separate audio extraction do not provide a lossless MP4

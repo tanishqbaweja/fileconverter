@@ -1,0 +1,142 @@
+{
+  "scope": "Hosted production build, portable tests and public privacy/offline regression. No public MKV approval, stress, or manual browser claim.",
+  "archiveSha256": "099d6dfaf64062b161c78e9351dc04c911a0a4dfead61c3a7114d1200013318b",
+  "artifactId": 17397463210,
+  "file": "verify-results.json",
+  "reportSha256": "8aa050b977e67db0a7241704c4e52d0615613a11a6d0d0796a73808fc8f4eb0e",
+  "stats": {
+    "startTime": "2026-12-21T01:02:30.633Z",
+    "duration": 41675.649,
+    "expected": 25,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "categories": {
+    "privacy-offline.spec.ts": 22,
+    "static-host-policy.spec.ts": 1,
+    "svg-publication-gate.spec.ts": 2
+  },
+  "jobs": [
+    {
+      "job": 156460235786,
+      "run": 50704318849,
+      "head": "d240df3ceefd9c4fe9d66fca5afb64534f04b3bb",
+      "conclusion": "success",
+      "steps": [
+        [
+          "Set up job",
+          "success"
+        ],
+        [
+          "Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Prepare repository-owned CI runtime",
+          "success"
+        ],
+        [
+          "Run actions/setup-node@v4",
+          "success"
+        ],
+        [
+          "Run npm ci",
+          "success"
+        ],
+        [
+          "Run npx playwright install --with-deps chromium",
+          "success"
+        ],
+        [
+          "Audit public route evidence",
+          "success"
+        ],
+        [
+          "Audit complete unit inventory (private qualification not executed here)",
+          "success"
+        ],
+        [
+          "Run npm run lint",
+          "success"
+        ],
+        [
+          "Run npx tsc --noEmit --incremental false",
+          "success"
+        ],
+        [
+          "Run npm test",
+          "success"
+        ],
+        [
+          "Audit the staged release WebAssembly memory declarations",
+          "success"
+        ],
+        [
+          "Run network privacy and offline browser tests",
+          "success"
+        ],
+        [
+          "Verify the release omits localhost SVG qualification bytes",
+          "success"
+        ],
+        [
+          "Retain compact verification results",
+          "success"
+        ],
+        [
+          "Remove owned CI runtime",
+          "success"
+        ],
+        [
+          "Post Run actions/setup-node@v4",
+          "success"
+        ],
+        [
+          "Post Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Complete job",
+          "success"
+        ]
+      ]
+    }
+  ],
+  "portable": {
+    "summary": {
+      "success": true,
+      "counts": {
+        "tests": 3436,
+        "failed": 0,
+        "passed": 3432,
+        "cancelled": 0,
+        "skipped": 4,
+        "todo": 0,
+        "topLevel": 3436,
+        "suites": 0
+      },
+      "duration_ms": 81569.990275
+    },
+    "qualificationNotRun": true,
+    "suite": "portable"
+  },
+  "release": {
+    "mode": "release",
+    "staticRoot": "dist/client",
+    "workerFirst": true,
+    "engineFiles": 105,
+    "wasmFiles": 21,
+    "packagedSvg": null,
+    "nativeEngineFilesMatched": 105
+  },
+  "wasmBytes": 92104975,
+  "smallRecovery": {
+    "file": "evidence/2026-12-21T00-43-09-536Z-mkv-transfer-small.json",
+    "sha256": "58dad14e9f241036470bc2b6e9d8d4a076c811628b61da5f02b91ccd4e3bcc53"
+  },
+  "comparison": {
+    "file": "evidence/2026-12-21T00-48-22Z-mkv-writer-pair.json",
+    "sha256": "89da822b68ad7d532883ff0a22b2faab291e9ce28395dcf50fb5435c8d8091e7"
+  }
+}

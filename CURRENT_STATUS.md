@@ -6,6 +6,20 @@ specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complet
 
 ## Large MKV → MP4 • new output worker, still private
 
+**Do not ship or rerun unchanged.** The [three-save test](evidence/2026-12-21T01-15-38Z-mkv-transfer-series.html)
+on cbc43c71 completed three exact copies of the reference MP4 in a single
+Linux Chrome tab (38.990/49.672/44.705 s, stream copy). Peaks stayed
+below 250 MiB; cleanup above the same loaded baseline reached
+86.973/93.992/**125.574 MiB** (limit 96). The third save failed.
+The same renderer grew 25.496 MiB of the 31.582 MiB increase from the
+second to third cleanup. The page JS heap alone accounts for only 0.199
+MiB of growth. The monitor does not identify which worker, native
+allocation or reference was responsible. Investigate actual worker
+lifetimes and ownership before testing a different implementation.
+No forced collection, service exclusions or new baseline. The [hosted
+checks](evidence/2026-12-21-mkv-transfer-ci.json) passed on d240df3c;
+they do not replace Windows whole-tree or manual checks.
+
 [Full A/B](evidence/2026-12-21T00-48-22Z-mkv-writer-pair.html) · [First repeat attempt](evidence/2026-12-21T00-56-33Z-mkv-writer-repeat.html) · [Windows recovery](evidence/2026-12-21T00-43-09-536Z-mkv-transfer-small.json).
 On the same Linux runner and exact 9.51 GB fixture, the direct writer
 settled at +98.246 MiB (failed), the single-slot transfer worker
@@ -22,6 +36,7 @@ same-page repeat. Replay without media:
 ```text
 node scripts/report-linux-mkv-writer-pair.mjs --check
 node scripts/report-linux-mkv-writer-pair.mjs --check --repeat
+node scripts/report-linux-mkv-writer-pair.mjs --check --series
 ```
 
 ## Previous large MKV → MP4 • full Linux output verified, release held

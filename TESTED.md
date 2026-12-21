@@ -1,5 +1,31 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **Transferred-slot same-tab repeats: rejected**.
+[Graph](evidence/2026-12-21T01-15-38Z-mkv-transfer-series.html) ·
+[Process births](evidence/2026-12-21T01-15-38Z-mkv-transfer-series.json) ·
+[CSV](evidence/2026-12-21T01-15-38Z-mkv-transfer-series.csv) ·
+[CI checks](evidence/2026-12-21-mkv-transfer-ci.json).
+Linux CPU, headless Chrome 158, one tab and original baselines.
+All three synthetic HEVC/AAC MKV → MP4 **stream copies** matched the
+independently validated source and output hashes (9,507,509,956 B →
+9,512,261,399 B). No personal input, output or profile retained.
+
+| Save | Worker seconds | Active ticks present | Peak over blank, MiB | Settled over loaded, MiB | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 1 | 38.990 | 393/393 | 177.137 | 86.973 | Pass |
+| 2 | 49.672 | 503/503 | 201.043 | 93.992 | Pass |
+| 3 | 44.705 | 450/450 | 223.215 | 125.574 | Failed cleanup (>96) |
+
+Each save acknowledged 9,602 writes, one outstanding at most. No
+missing active readings. The same renderer grew 25.496 MiB between
+the second and third cleanup, compared with 208,256 B more used JS
+heap on the page. This is not proof of a worker leak. One successful
+fresh session in the A/B test below did not predict repeatability.
+Replay with `node scripts/report-linux-mkv-writer-pair.mjs --check --series`.
+The [interrupted earlier repeat](evidence/2026-12-21T00-56-33Z-mkv-writer-repeat.html)
+has no verified output and does not count. A [blank control](evidence/2026-12-21-linux-chrome-blank-census.json)
+reproduced the process turnover. Neither test changes Windows acceptance.
+
 2026-12-21 UTC **Private transferred-slot MKV → MP4**.
 [Windows recovery](evidence/2026-12-21T00-43-09-536Z-mkv-transfer-small.json) ·
 [Linux comparison](evidence/2026-12-21T00-48-22Z-mkv-writer-pair.html) ·
@@ -14,6 +40,14 @@ Transfer 39.516 s, peak 182.996 MiB, +64.012 MiB cleanup (passed).
 All active ticks accounted for (395 and 399; one immediate full
 recensus in the transfer arm). Outputs, profiles and scratch removed.
 No repeat, speedup or Windows scale acceptance follows from this pair.
+
+Looking at the same process births, the browser root's private dirty
+memory increased after save in *both* arms. The main retained renderer's
+dirty memory at 15 s vs about 19 s after completion was 76.32 → 76.32
+MiB (control), 64.42 → 47.68 MiB (transfer). The page's used JS heap
+rose by only about 2 MiB in each. These numbers are descriptive, not
+evidence that a particular allocator or collection event caused the
+difference. The tests use the unmodified stable cleanup window.
 
 [Same-page attempt](evidence/2026-12-21T00-56-33Z-mkv-writer-repeat.html):
 first job cancelled after two unavailable process-tree readings

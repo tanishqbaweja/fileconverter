@@ -3153,6 +3153,15 @@ vs 163.680 MiB). Both are single headless, synthetic observations,
 not approval to expose the held profile. Replay locally without media:
 `node scripts/report-linux-mkv-writer-pair.mjs --check`.
 
+The [same-tab follow-up](evidence/2026-12-21T01-15-38Z-mkv-transfer-series.html)
+shows why the transfer worker remains private. All three 9.51 GB
+HEVC/AAC remuxes matched the independently validated MP4, with peaks
+of 177.137, 201.043 and 223.215 MiB over blank. All outputs were
+deleted, but memory after cleanup was 86.973, 93.992 and 125.574 MiB
+above the original loaded baseline. The last save exceeded the 96 MiB
+cleanup limit. Replay the receipts without recreating the files:
+`node scripts/report-linux-mkv-writer-pair.mjs --check --series`.
+
 **Raw H.264 → MP4 timing.** An Annex B video has no container timestamps.
 The MP4 option uses the nominal progressive sequence clock and assumes
 constant frame intervals. A missing or unsuitable clock or reordered

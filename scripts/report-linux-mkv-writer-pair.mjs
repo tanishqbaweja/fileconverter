@@ -12,8 +12,11 @@ import { medianObservation } from "./lib/linux-mkv-roles.mjs";
 import { summarizeProtectedWindow } from "./lib/mkv-protected-repeat-contract.mjs";
 
 const MiB = 1048576;
-const repeat = process.argv[3] === "--repeat";
-const [run, head, base] = repeat
+const burst = process.argv[3] === "--series";
+const repeat = burst || process.argv[3] === "--repeat";
+const [run, head, base] = burst
+  ? [50706273210, "cbc43c71444379aab1d383e587737cbf31bdf6b6", "2026-12-21T01-15-38Z-mkv-transfer-series"]
+  : repeat
   ? [50704141178, "d240df3ceefd9c4fe9d66fca5afb64534f04b3bb", "2026-12-21T00-56-33Z-mkv-writer-repeat"]
   : [50703274589, "93fde998bb3879c5e30f1ac728982cc30917a0f5", "2026-12-21T00-48-22Z-mkv-writer-pair"];
 const file = suffix => new URL("../evidence/" + base + suffix, import.meta.url);
@@ -33,8 +36,13 @@ async function archive() {
     return { meta, data: Object.fromEntries(await Promise.all(parts.map(async k => [k, await readFile(file("-" + k))]))) };
   }
   const [jobs, list] = await Promise.all(["jobs", "artifacts"].map(async key => JSON.parse(await api("runs/" + run + "/" + key))[key]));
-  assert.equal(jobs.length, 1);
-  const [job] = jobs;
+  assert.equal(jobs.length, burst ? 2 : 1);
+  if (burst) {
+    const blank = jobs.find(j => j.name === "blank-census");
+    assert.ok(blank && blank.conclusion === "skipped" && blank.head_sha === head);
+  }
+  const job = jobs.find(j => j.name === "pilot (near10gb)");
+  assert.ok(job);
   assert.equal(job.head_sha, head);
   assert.equal(job.status, "completed");
   assert.equal(job.steps.find(s => s.name === "Remove owned runtime").conclusion, "success");
@@ -144,6 +152,14 @@ for (const writer of names) {
       assert.deepEqual([bad.privateBytes, bad.rssBytes, bad.processes], [null, null, null]);
       assert.equal(row.totalReadMs, row.elapsedMs + row.nativeElapsedMs - bad.elapsedMs);
       assert.ok(row.totalReadMs >= 0 && row.totalReadMs < 100);
+      if (bad.failedRetry) {
+        assert.ok(burst && Number.isFinite(row.monotonicMs) && row.monotonicMs >= 0 && row.monotonicMs < 100);
+        const second = bad.failedRetry;
+        assert.equal(second.sequence, row.sequence);
+        assert.match(second.sampleError, /^(?:second census: Tree changed|owned \d+:\d+: (?:ENOENT|ESRCH))$/);
+        assert.deepEqual([second.privateBytes, second.rssBytes, second.processes], [null, null, null]);
+        assert.ok(second.elapsedMs >= bad.elapsedMs && row.elapsedMs >= second.elapsedMs);
+      }
     }
     assert.equal(row.swapBytes, 0);
     assert.equal(map(row).size, row.processes.length);
@@ -159,7 +175,7 @@ for (const writer of names) {
   assert.equal(r.reference.hash, "89da822b68ad7d532883ff0a22b2faab291e9ce28395dcf50fb5435c8d8091e7");
   assert.equal(sha(await readFile(new URL("../evidence/2026-12-21T00-48-22Z-mkv-writer-pair.json", import.meta.url))), r.reference.hash);
   assert.equal(r.pilotPassed, meta.conclusion === "success");
-  if (r.pilotPassed) assert.equal(r.jobs.length, 3);
+  if (r.pilotPassed || burst) assert.equal(r.jobs.length, 3);
   for (const [i, job] of r.jobs.entries()) {
     assert.equal(job.index, i);
     assert.equal(job.pageStart, r.jobs[0].pageStart);
@@ -208,19 +224,32 @@ function analyze(r, samples, writer, candidate) {
     assert.equal(t.copiedBytes, m.outputBytes);
   }
   if (r.memory) assert.deepEqual(summarizeProtectedWindow(samples, { start: r.start, end: r.end }, blank.privateBytes), r.memory);
-  if (r.pilotPassed) {
-    assert.ok(r.completeByteMatch && r.memory && after && cleanupMiB <= 96 && peakMiB <= 250);
-    assert.deepEqual(r.failures, []);
+  if (r.pilotPassed || burst) {
+    // The third save finished and matched, but failed the separate idle gate.
+    // Recheck its entire active window too, not just the two passing jobs.
+    assert.ok(r.completeByteMatch && r.memory && after && peakMiB <= 250);
+    assert.equal(r.pilotPassed, cleanupMiB <= 96);
+    if (r.pilotPassed) assert.deepEqual(r.failures, []);
+    else {
+      assert.equal(r.failures.length, 1);
+      assert.match(r.failures[0], /report\.cleanupAboveLoadedMiB <= 96/);
+    }
     assert.equal(active.length, valid.length);
     assert.equal(r.activeSamples, active.length);
     assert.equal(r.activeRetries, active.filter(s => s.failedAttempt).length);
+    assert.equal(samples.some(s => s.failedAttempt?.elapsedMs >= r.start &&
+      s.failedAttempt.elapsedMs <= r.end && s.elapsedMs > r.end), false);
+    assert.equal(r.cleanup.terminalState, "complete");
   } else assert.ok(r.failures.length);
   rows.push({ writer, passed: r.pilotPassed, inputBytes: expected.sourceBytes, outputBytes: r.completeByteMatch ? m.outputBytes : null,
     workerMs: r.completeByteMatch ? m.elapsedMs : null, MiBps: r.completeByteMatch ? expected.sourceBytes / MiB * 1000 / m.elapsedMs : null,
     loadedMiB: (loaded.privateBytes - blank.privateBytes) / MiB, peakMiB, activeAboveLoadedMiB: (peak.privateBytes - loaded.privateBytes) / MiB,
     rssPeakMiB: Math.max(...valid.map(s => s.rssBytes)) / MiB, cleanupMiB, active: active.length, missing: active.length - valid.length,
     retries: active.filter(s => s.failedAttempt).length, queue: m.peakQueuedBytes, writes: t.pipeline.completed,
-    wasm: m.peakWasmMemoryBytes, shared: m.sharedArrayBufferBytes, workers: m.activeWorkerCount });
+    wasm: m.peakWasmMemoryBytes, shared: m.sharedArrayBufferBytes, workers: m.activeWorkerCount,
+    ...(burst ? { thirdReads: active.filter(s => s.failedAttempt?.failedRetry).length,
+      elapsedWindowMs: r.end - r.start, maxRead: m.maxReadChunkBytes, maxWrite: m.maxWriteChunkBytes,
+      pendingPeak: m.peakPendingOperations, outputRemoved: r.outputRemoved } : {}) });
   details.push({ writer, chrome: r.version, root: birth(r.birth), sourceSha256: r.sourceSha256, outputSha256: r.outputSha256 ?? null,
     processes, cleanupVerified: r.ownedScratchRemoved && r.profileRemoved && r.outputRemoved,
     failures: r.failures.map(e => e.split("    at ")[0].trim()) });
