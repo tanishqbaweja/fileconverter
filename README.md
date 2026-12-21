@@ -3294,6 +3294,50 @@ model service used 286.141 MiB at the peak; no processes were excluded.
 The partial output was removed. The minimum-read path is experimental
 and is not used by the public converter.
 
+On a [separate Windows CPU runner](evidence/2026-12-21T07-56-21Z-windows-mkv-5gb.html),
+the same 5,347,972,392-byte input produced four verified MP4s with
+30.129–31.397 s worker time and at most +188.211 MiB above blank.
+This was a different Windows installation, Chrome patch and application
+bundle. The longer session ended at 172.056 s, before the point where
+the model process appeared locally. This does not clear the local hold.
+
+| 5.35 GB, completed saves only | Local Windows | Hosted Windows |
+| --- | ---: | ---: |
+| Calls into the input stream per save | 20,401 | 20,401 |
+| Time waiting for those reads | 74.687 s | 0.810–0.862 s |
+| Write handoffs that found the previous write pending | 100 / 5,401 | 5,400 / 5,401 |
+| Output bytes matching the full reference | 5,350,648,699 | 5,350,648,699 |
+
+The local output and generated source shared a USB-connected volume.
+Read waits include browser scheduling and may overlap writing; they
+are not a pure disk benchmark or an extra cost to add to elapsed time.
+Neither setup split output callbacks across slots. A blocked handoff
+is a count, not a duration. The two hosts saw different bottlenecks,
+not a demonstrated software speedup. Replay the Windows series with
+`node scripts/report-windows-mkv-scale.mjs --check`.
+
+The [9.51 GB Windows series](evidence/2026-12-21T08-07-36Z-windows-mkv-near10gb.html)
+used the same installed Chrome binaries, application and two workers
+as the 5.35 GB hosted test. A fresh CPU runner produced three
+9,512,261,399-byte MP4s in one tab, then another in a clean browser.
+Each SHA-256 matched the independently decoded reference. This is a
+lossless HEVC/AAC remux, not video encoding.
+
+| Hosted Windows · three consecutive saves + one fresh | 5.35 GB | 9.51 GB |
+| --- | ---: | ---: |
+| Median worker time, consecutive saves | 30.843 s | 65.114 s |
+| Median input throughput | 165.36 MiB/s | 139.25 MiB/s |
+| Peak private memory above blank, all saves | 188.211 MiB | 161.609 MiB |
+| Highest cleanup above loaded idle | 66.930 MiB | 22.672 MiB |
+| Valid active process-tree readings | 2,438 / 2,438 | 5,319 / 5,319 |
+
+The second 9.51 GB save ran from 127.733 to 192.585 seconds after
+Chrome started. Between 180 and 181 seconds the whole tree peaked at
++144.863 MiB. The local spike did not recur on that machine. The
+runner used a real OPFS-backed file handle, not a manual external
+destination. Public availability remains unchanged. Replay with
+`node scripts/report-windows-mkv-scale.mjs --check --near`.
+
 The [three Linux CPU saves](evidence/2026-12-21T07-31-46Z-mkv-minimum-series.html)
 used the minimum reader, packed writer and on-demand restart together.
 Chrome remuxed a 9,507,509,956-byte generated MKV into a 9,512,261,399-byte

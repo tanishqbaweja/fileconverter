@@ -59,6 +59,21 @@ four stale expected header sizes. Only the test and ledger changed.
 
 ## Large MKV → MP4 • new output worker, still private
 
+**Matched hosted Windows 5.35 and 9.51 GB: 8/8 passed.**
+[Scaling and time series](evidence/2026-12-21T08-07-36Z-windows-mkv-near10gb.html) ·
+[Windows 5.35](evidence/2026-12-21T07-56-21Z-windows-mkv-5gb.html) · [9.51 GB measurements](evidence/2026-12-21T08-07-36Z-windows-mkv-near10gb.json).
+Same Chrome 159.0.8154.59, page, converter worker, file worker and
+50 ms monitor binaries across two CPU hosts. Three saves in one tab
+and one fresh Chrome per size; 7,757/7,757 active readings.
+9.51 GB peak +161.609 MiB; second save covered the local service
+event's time, but not its observed memory spike. No cross-machine
+claim. Both series use a real browser storage handle via the headless
+adapter. No external picker or headed proof. Run
+`node scripts/report-windows-mkv-scale.mjs --check --near`.
+Do not repeat either series unchanged. The local normal-service
+failure remains binding. Do not publish the timestamp-defective
+shipping binary using the private worker results.
+
 **Separate Windows 2025 CPU host:** [5.35 GB passed 3+1](evidence/2026-12-21T07-56-21Z-windows-mkv-5gb.html)
 on Chrome 159.0.8154.59, under the same 250 MiB complete-tree
 private-byte and 96 MiB cleanup limits as the local .110 failure.

@@ -1,0 +1,598 @@
+{
+  "run": "50757113410",
+  "head": "9e3c19e6487ee92d08a0295c1f490a2269b0c138",
+  "archive": {
+    "id": 17418968208,
+    "digest": "sha256:c2a6cff6e92dd98c5f484a30ca2c2a284d8945bf6a9440b978528c8c9822d601",
+    "job": 156627280956,
+    "conclusion": "success",
+    "rawSha256": "eb639c722bfd4a9af63126143a1e036fe51a0378a0b057ef8e2b0113d72c111b",
+    "packedSha256": "13e30973d644b9350f0b61326a5c4b639bb5f765d83e830c533fd289392b0c11"
+  },
+  "version": "159.0.8154.59",
+  "rows": [
+    {
+      "session": 1,
+      "save": 1,
+      "passed": true,
+      "inputBytes": 9507509956,
+      "verifiedOutputBytes": 9512261399,
+      "workerMs": 65114.13500000001,
+      "MiBps": 139.24884447921968,
+      "blankMiB": 251.4140625,
+      "loadedMiB": 35.63671875,
+      "peakMiB": 152.4609375,
+      "overLoadedMiB": 116.82421875,
+      "rssPeakMiB": 749.9765625,
+      "cleanupMiB": 3.28515625,
+      "valid": 1278,
+      "missing": 0,
+      "peakSequence": 779,
+      "startAfterLaunchMs": 20793,
+      "endAfterLaunchMs": 85986,
+      "peakAfterLaunchMs": 42823,
+      "overLimit": 0,
+      "readCalls": 36269,
+      "fileWrites": 9601,
+      "inputWaitMs": 40022.740000006044,
+      "callbacks": 9602,
+      "maximumReadBytes": 262144,
+      "maximumWriteBytes": 1035096,
+      "wasm": 25165824,
+      "shared": 25165828,
+      "queue": 1035096,
+      "peakPending": 1,
+      "workers": 2
+    },
+    {
+      "session": 1,
+      "save": 2,
+      "passed": true,
+      "inputBytes": 9507509956,
+      "verifiedOutputBytes": 9512261399,
+      "workerMs": 64719.640000000014,
+      "MiBps": 140.09762813906124,
+      "blankMiB": 251.4140625,
+      "loadedMiB": 35.63671875,
+      "peakMiB": 161.609375,
+      "overLoadedMiB": 125.97265625,
+      "rssPeakMiB": 708.19921875,
+      "cleanupMiB": 18.171875,
+      "valid": 1270,
+      "missing": 0,
+      "peakSequence": 2986,
+      "startAfterLaunchMs": 127733,
+      "endAfterLaunchMs": 192585,
+      "peakAfterLaunchMs": 158410,
+      "overLimit": 0,
+      "readCalls": 36269,
+      "fileWrites": 9601,
+      "inputWaitMs": 35930.79500000831,
+      "callbacks": 9602,
+      "maximumReadBytes": 262144,
+      "maximumWriteBytes": 1035096,
+      "wasm": 25165824,
+      "shared": 25165828,
+      "queue": 1035096,
+      "peakPending": 1,
+      "workers": 2
+    },
+    {
+      "session": 1,
+      "save": 3,
+      "passed": true,
+      "inputBytes": 9507509956,
+      "verifiedOutputBytes": 9512261399,
+      "workerMs": 75383.66000000003,
+      "MiBps": 120.27895777432288,
+      "blankMiB": 251.4140625,
+      "loadedMiB": 35.63671875,
+      "peakMiB": 157.64453125,
+      "overLoadedMiB": 122.0078125,
+      "rssPeakMiB": 518.4296875,
+      "cleanupMiB": 22.671875,
+      "valid": 1471,
+      "missing": 0,
+      "peakSequence": 5084,
+      "startAfterLaunchMs": 235858,
+      "endAfterLaunchMs": 311557,
+      "peakAfterLaunchMs": 270025,
+      "overLimit": 0,
+      "readCalls": 36269,
+      "fileWrites": 9601,
+      "inputWaitMs": 47775.94499999902,
+      "callbacks": 9602,
+      "maximumReadBytes": 262144,
+      "maximumWriteBytes": 1035096,
+      "wasm": 25165824,
+      "shared": 25165828,
+      "queue": 1035096,
+      "peakPending": 1,
+      "workers": 2
+    },
+    {
+      "session": 2,
+      "save": 1,
+      "passed": true,
+      "inputBytes": 9507509956,
+      "verifiedOutputBytes": 9512261399,
+      "workerMs": 65808.66000000003,
+      "MiBps": 137.77925364251317,
+      "blankMiB": 251.1171875,
+      "loadedMiB": 33.37890625,
+      "peakMiB": 155.8359375,
+      "overLoadedMiB": 122.45703125,
+      "rssPeakMiB": 812.640625,
+      "cleanupMiB": 2.10546875,
+      "valid": 1300,
+      "missing": 0,
+      "peakSequence": 565,
+      "startAfterLaunchMs": 18173,
+      "endAfterLaunchMs": 84161,
+      "peakAfterLaunchMs": 30447,
+      "overLimit": 0,
+      "readCalls": 36269,
+      "fileWrites": 9601,
+      "inputWaitMs": 52099.06000000576,
+      "callbacks": 9602,
+      "maximumReadBytes": 262144,
+      "maximumWriteBytes": 1035096,
+      "wasm": 25165824,
+      "shared": 25165828,
+      "queue": 1035096,
+      "peakPending": 1,
+      "workers": 2
+    }
+  ],
+  "processes": [
+    [
+      {
+        "pid": 1048,
+        "birth": "134423143369716471",
+        "role": null,
+        "privateMiB": 153.5859375,
+        "rssMiB": 205.58984375
+      },
+      {
+        "pid": 4072,
+        "birth": "134423143315033833",
+        "role": "browser",
+        "privateMiB": 92.98046875,
+        "rssMiB": 193.13671875
+      },
+      {
+        "pid": 8744,
+        "birth": "134423143326477557",
+        "role": null,
+        "privateMiB": 23.66015625,
+        "rssMiB": 61.5546875
+      },
+      {
+        "pid": 9900,
+        "birth": "134423143336013639",
+        "role": null,
+        "privateMiB": 22.98046875,
+        "rssMiB": 41.7578125
+      },
+      {
+        "pid": 2480,
+        "birth": "134423143369278150",
+        "role": null,
+        "privateMiB": 20.25,
+        "rssMiB": 42.9453125
+      },
+      {
+        "pid": 9688,
+        "birth": "134423143335837366",
+        "role": null,
+        "privateMiB": 18.83203125,
+        "rssMiB": 37.15625
+      },
+      {
+        "pid": 8312,
+        "birth": "134423143335940070",
+        "role": null,
+        "privateMiB": 18.6171875,
+        "rssMiB": 36.9921875
+      },
+      {
+        "pid": 9200,
+        "birth": "134423143322410105",
+        "role": null,
+        "privateMiB": 14.78125,
+        "rssMiB": 38.375
+      },
+      {
+        "pid": 4580,
+        "birth": "134423143422025294",
+        "role": null,
+        "privateMiB": 13.90234375,
+        "rssMiB": 28.21875
+      },
+      {
+        "pid": 6016,
+        "birth": "134423143322880796",
+        "role": null,
+        "privateMiB": 12.9453125,
+        "rssMiB": 36.25390625
+      },
+      {
+        "pid": 2008,
+        "birth": "134423143323609271",
+        "role": null,
+        "privateMiB": 8.76953125,
+        "rssMiB": 16.359375
+      },
+      {
+        "pid": 10140,
+        "birth": "134423143317391196",
+        "role": null,
+        "privateMiB": 2.5703125,
+        "rssMiB": 9.21875
+      }
+    ],
+    [
+      {
+        "pid": 1048,
+        "birth": "134423143369716471",
+        "role": null,
+        "privateMiB": 156.69921875,
+        "rssMiB": 208.58984375
+      },
+      {
+        "pid": 4072,
+        "birth": "134423143315033833",
+        "role": "browser",
+        "privateMiB": 99.87890625,
+        "rssMiB": 180.66796875
+      },
+      {
+        "pid": 8744,
+        "birth": "134423143326477557",
+        "role": null,
+        "privateMiB": 23.62890625,
+        "rssMiB": 54.6015625
+      },
+      {
+        "pid": 9900,
+        "birth": "134423143336013639",
+        "role": null,
+        "privateMiB": 22.98046875,
+        "rssMiB": 34.20703125
+      },
+      {
+        "pid": 2480,
+        "birth": "134423143369278150",
+        "role": null,
+        "privateMiB": 20.25,
+        "rssMiB": 35.30859375
+      },
+      {
+        "pid": 9688,
+        "birth": "134423143335837366",
+        "role": null,
+        "privateMiB": 18.83203125,
+        "rssMiB": 30.33203125
+      },
+      {
+        "pid": 8312,
+        "birth": "134423143335940070",
+        "role": null,
+        "privateMiB": 18.6171875,
+        "rssMiB": 30.30078125
+      },
+      {
+        "pid": 9200,
+        "birth": "134423143322410105",
+        "role": null,
+        "privateMiB": 14.51171875,
+        "rssMiB": 35.15625
+      },
+      {
+        "pid": 4580,
+        "birth": "134423143422025294",
+        "role": null,
+        "privateMiB": 13.90234375,
+        "rssMiB": 23.703125
+      },
+      {
+        "pid": 6016,
+        "birth": "134423143322880796",
+        "role": null,
+        "privateMiB": 12.4609375,
+        "rssMiB": 33.68359375
+      },
+      {
+        "pid": 2008,
+        "birth": "134423143323609271",
+        "role": null,
+        "privateMiB": 8.69140625,
+        "rssMiB": 14.80859375
+      },
+      {
+        "pid": 10140,
+        "birth": "134423143317391196",
+        "role": null,
+        "privateMiB": 2.5703125,
+        "rssMiB": 9.2109375
+      }
+    ],
+    [
+      {
+        "pid": 1048,
+        "birth": "134423143369716471",
+        "role": null,
+        "privateMiB": 148.390625,
+        "rssMiB": 169.828125
+      },
+      {
+        "pid": 4072,
+        "birth": "134423143315033833",
+        "role": "browser",
+        "privateMiB": 102.33203125,
+        "rssMiB": 114.56640625
+      },
+      {
+        "pid": 8744,
+        "birth": "134423143326477557",
+        "role": null,
+        "privateMiB": 23.45703125,
+        "rssMiB": 27.08203125
+      },
+      {
+        "pid": 9900,
+        "birth": "134423143336013639",
+        "role": null,
+        "privateMiB": 23.3125,
+        "rssMiB": 15.96484375
+      },
+      {
+        "pid": 2480,
+        "birth": "134423143369278150",
+        "role": null,
+        "privateMiB": 20.59765625,
+        "rssMiB": 16.80078125
+      },
+      {
+        "pid": 9688,
+        "birth": "134423143335837366",
+        "role": null,
+        "privateMiB": 19.1484375,
+        "rssMiB": 14.71875
+      },
+      {
+        "pid": 8312,
+        "birth": "134423143335940070",
+        "role": null,
+        "privateMiB": 18.9609375,
+        "rssMiB": 14.8984375
+      },
+      {
+        "pid": 9200,
+        "birth": "134423143322410105",
+        "role": null,
+        "privateMiB": 14.66796875,
+        "rssMiB": 19.4375
+      },
+      {
+        "pid": 4580,
+        "birth": "134423143422025294",
+        "role": null,
+        "privateMiB": 14.20703125,
+        "rssMiB": 12.69921875
+      },
+      {
+        "pid": 6016,
+        "birth": "134423143322880796",
+        "role": null,
+        "privateMiB": 12.625,
+        "rssMiB": 21.65234375
+      },
+      {
+        "pid": 2008,
+        "birth": "134423143323609271",
+        "role": null,
+        "privateMiB": 8.7890625,
+        "rssMiB": 11.3828125
+      },
+      {
+        "pid": 10140,
+        "birth": "134423143317391196",
+        "role": null,
+        "privateMiB": 2.5703125,
+        "rssMiB": 7.921875
+      }
+    ],
+    [
+      {
+        "pid": 836,
+        "birth": "134423147143673532",
+        "role": null,
+        "privateMiB": 152.0078125,
+        "rssMiB": 199.29296875
+      },
+      {
+        "pid": 8708,
+        "birth": "134423147083679258",
+        "role": "browser",
+        "privateMiB": 95.01171875,
+        "rssMiB": 194.1328125
+      },
+      {
+        "pid": 5792,
+        "birth": "134423147087487765",
+        "role": null,
+        "privateMiB": 26.2734375,
+        "rssMiB": 62.17578125
+      },
+      {
+        "pid": 8408,
+        "birth": "134423147143616737",
+        "role": null,
+        "privateMiB": 22.921875,
+        "rssMiB": 45.58984375
+      },
+      {
+        "pid": 2244,
+        "birth": "134423147089097464",
+        "role": null,
+        "privateMiB": 21.28515625,
+        "rssMiB": 39.953125
+      },
+      {
+        "pid": 828,
+        "birth": "134423147089570662",
+        "role": null,
+        "privateMiB": 19.25,
+        "rssMiB": 39.42578125
+      },
+      {
+        "pid": 2268,
+        "birth": "134423147089078238",
+        "role": null,
+        "privateMiB": 18.765625,
+        "rssMiB": 37.50390625
+      },
+      {
+        "pid": 5972,
+        "birth": "134423147086386346",
+        "role": null,
+        "privateMiB": 14.67578125,
+        "rssMiB": 38.94921875
+      },
+      {
+        "pid": 9088,
+        "birth": "134423147178427185",
+        "role": null,
+        "privateMiB": 13.88671875,
+        "rssMiB": 28.3359375
+      },
+      {
+        "pid": 8004,
+        "birth": "134423147086436195",
+        "role": null,
+        "privateMiB": 12.56640625,
+        "rssMiB": 36.66796875
+      },
+      {
+        "pid": 8620,
+        "birth": "134423147086847050",
+        "role": null,
+        "privateMiB": 7.71484375,
+        "rssMiB": 16.640625
+      },
+      {
+        "pid": 844,
+        "birth": "134423147083906080",
+        "role": null,
+        "privateMiB": 2.59375,
+        "rssMiB": 9.26953125
+      }
+    ]
+  ],
+  "launchWindows": [
+    {
+      "session": 1,
+      "lastSampleMs": 358726,
+      "activeOverLimit": 0,
+      "outsideActiveOverLimit": 0,
+      "classified": []
+    },
+    {
+      "session": 2,
+      "lastSampleMs": 131878,
+      "activeOverLimit": 0,
+      "outsideActiveOverLimit": 0,
+      "classified": []
+    }
+  ],
+  "passed": true,
+  "publicAcceptance": false,
+  "originalLocalFailureStillApplies": true,
+  "scaling": {
+    "sizes": [
+      {
+        "input": 5347972392,
+        "output": 5350648699,
+        "passed": true,
+        "attempts": 4,
+        "verified": 4,
+        "medianMs": 30842.71000000002,
+        "medianMiBps": 165.362379476385,
+        "freshMs": 31338.099999999977,
+        "peakMiB": 188.2109375,
+        "highestCleanupMiB": 66.9296875,
+        "valid": 2438,
+        "missing": 0,
+        "maxRead": 262144,
+        "maxQueue": 1035096
+      },
+      {
+        "input": 9507509956,
+        "output": 9512261399,
+        "passed": true,
+        "attempts": 4,
+        "verified": 4,
+        "medianMs": 65114.13500000001,
+        "medianMiBps": 139.24884447921968,
+        "freshMs": 65808.66000000003,
+        "peakMiB": 161.609375,
+        "highestCleanupMiB": 22.671875,
+        "valid": 5319,
+        "missing": 0,
+        "maxRead": 262144,
+        "maxQueue": 1035096
+      }
+    ],
+    "inputRatio": 1.7777784287409986,
+    "peakDifferenceMiB": -26.6015625,
+    "publicAcceptance": false,
+    "speedImprovementProven": false
+  },
+  "writingPhases": [
+    {
+      "session": 1,
+      "save": 1,
+      "progressBytes": 44655614,
+      "pageHeap": 5247980,
+      "converterHeap": 1944496,
+      "writerHeap": 452324,
+      "storageWriting": 80325626,
+      "storageTerminal": 9512261599,
+      "storageCleanup": 0
+    },
+    {
+      "session": 1,
+      "save": 2,
+      "progressBytes": 65396692,
+      "pageHeap": 6625940,
+      "converterHeap": 1688460,
+      "writerHeap": 473060,
+      "storageWriting": 98783017,
+      "storageTerminal": 9512261599,
+      "storageCleanup": 0
+    },
+    {
+      "session": 1,
+      "save": 3,
+      "progressBytes": 53506826,
+      "pageHeap": 6345084,
+      "converterHeap": 2039188,
+      "writerHeap": 453524,
+      "storageWriting": 82247210,
+      "storageTerminal": 9512261599,
+      "storageCleanup": 0
+    },
+    {
+      "session": 2,
+      "save": 1,
+      "progressBytes": 28742399,
+      "pageHeap": 5646248,
+      "converterHeap": 1515468,
+      "writerHeap": 399332,
+      "storageWriting": 34687746,
+      "storageTerminal": 9512261599,
+      "storageCleanup": 0
+    }
+  ]
+}

@@ -14,12 +14,16 @@ import { deriveScalingRepeatWindow } from "./lib/mkv-large-scaling-repeat-report
 import { checkWindow, checkSave, checkRetirement } from "./lib/windows-mkv-gates.mjs";
 import { validateNativeBatch } from "./lib/persistent-chromium-memory.mjs";
 import { replayChromiumBurstRoles, sameChromiumBirth } from "./lib/replay-chromium-burst-role.mjs";
+import { verifiedFive } from "./lib/windows-mkv-five-proof.mjs";
+import { compareWindowsSizes, renderWindowsSizes, windowsWritingPhases } from "./lib/windows-mkv-scaling-summary.mjs";
 
-const run = "50755481802", head = "0ddfcbca98bed1229e27819725a4c2c123dfce96";
-const base = "2026-12-21T07-56-21Z-windows-mkv-5gb";
+const near = process.argv[3] === "--near";
+const [run, head, base] = near
+  ? ["50757113410", "9e3c19e6487ee92d08a0295c1f490a2269b0c138", "2026-12-21T08-07-36Z-windows-mkv-near10gb"]
+  : ["50755481802", "0ddfcbca98bed1229e27819725a4c2c123dfce96", "2026-12-21T07-56-21Z-windows-mkv-5gb"];
 const file = suffix => new URL("../evidence/" + base + suffix, import.meta.url);
 const cli = process.argv[2];
-assert.ok(process.argv.length === 3 && ["--check", "--collect"].includes(cli));
+assert.ok(process.argv.length === (near ? 4 : 3) && ["--check", "--collect"].includes(cli));
 const sha = b => createHash("sha256").update(b).digest("hex");
 const MiB = 1048576;
 async function api(route) {
@@ -41,7 +45,7 @@ async function get() {
   assert.equal(job.status, "completed");
   assert.equal(job.name, "windows");
   assert.equal(job.steps.find(s => s.name === "Remove owned runtime").conclusion, "success");
-  const a = list.find(x => x.name === "windows-mkv-5gb");
+  const a = list.find(x => x.name === (near ? "windows-mkv-near10gb" : "windows-mkv-5gb"));
   assert.ok(a && !a.expired && a.workflow_run.head_sha === head);
   const zip = await api("artifacts/" + a.id + "/zip");
   assert.equal(a.size_in_bytes, zip.length);
@@ -75,7 +79,16 @@ if (!r.sessions.length) {
   process.exitCode = 1;
   throw new Error("Setup stopped before any browser session; no scale result");
 }
-const plan = await linuxScalePlan("5gb");
+const plan = await linuxScalePlan(near ? "near10gb" : "5gb");
+if (near) {
+  const prior = await verifiedFive();
+  assert.deepEqual(r.prior, prior);
+  assert.equal(prior.browser.version, r.browser.version);
+  for (const file of ["launcher", "library"]) assert.equal(prior.browser[file].sha256, r.browser[file].sha256);
+  assert.deepEqual(r.workers, prior.workers);
+  assert.equal(r.page.sha256, prior.page);
+  assert.equal(r.generator.revision, prior.generator);
+}
 assert.deepEqual(plan, r.plan);
 assert.equal(r.generator.sourceSha256, plan.sourceSha256);
 assert.equal(r.generator.probe, "fe5f8d41d50faf86054455b7a97d47b754aaf39fbe6883f4c0496767224a2629");
@@ -191,6 +204,12 @@ const columns = Object.keys(rows[0]);
 const csv = [columns.join(","), ...rows.map(x => columns.map(k => x[k]).join(","))].join("\n") + "\n";
 const summary = { run, head, archive, version: r.browser.version, rows, processes, launchWindows,
   passed: r.passed, publicAcceptance: false, originalLocalFailureStillApplies: true };
+if (near) {
+  const priorBytes = await readFile(new URL("../evidence/" + r.prior.base + ".json", import.meta.url));
+  assert.equal(sha(priorBytes), r.prior.hash);
+  summary.scaling = compareWindowsSizes(JSON.parse(priorBytes), summary);
+  summary.writingPhases = windowsWritingPhases(r);
+}
 const fmt = n => n == null ? "—" : n.toFixed(3);
 const scaleY = Math.max(270, ...rows.map(x => x.peakMiB+10));
 const scaleX = Math.max(...series.map(x => x.at(-1)[0]));
@@ -205,18 +224,19 @@ const curves = series.map((values,i) => {
   }
   return '<path d="' + d + '" fill="none" stroke="' + colors[i] + '" stroke-width="1.5"/>';
 });
-const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Windows 5.35 GB MKV → MP4</title>
+const sizeLabel = near ? "9.51 GB" : "5.35 GB";
+const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Windows ${sizeLabel} MKV → MP4</title>
 <style>body{max-width:58rem;margin:5% auto;padding:0 4%;font:16px/1.6 system-ui;color:#183545}table{width:100%;border-collapse:collapse}td,th{text-align:right;padding:7px;border-bottom:1px solid #ccc}td:first-child{text-align:left}svg{width:100%}</style>
-<h1>Windows · 5.35 GB MKV → MP4</h1>
+<h1>Windows · ${sizeLabel} MKV → MP4</h1>
 <p>Headless Chrome ${r.browser.version}, synthetic HEVC/AAC remux. No re-encoding.
 ${r.passed ? "Hosted 3+1 series passed." : "Hosted series failed."} Not a release. The separate local Windows failure remains.</p>
-<p>Verified bytes require the full SHA-256 of the <a href="${plan.file.slice("evidence/".length)}">independently decoded 259,200-frame MP4</a>.
-That reference also checks all 507,600 AAC packets, startup trim and decoded PCM.
+<p>Verified bytes require the full SHA-256 of the <a href="${plan.file.slice("evidence/".length)}">independently decoded ${plan.decodedFrames.toLocaleString("en-US")}-frame MP4</a>.
+That reference also checks all ${near ? "902,400" : "507,600"} AAC packets, startup trim and decoded PCM.
 This job checks every output byte, not another decode. A partial file is not a save.
 Time excludes input generation, validation and cleanup. Peak is above blank; cleanup is above loaded idle.</p>
 <table><tr><th>Session · save</th><th>Verified bytes</th><th>Seconds</th><th>Peak MiB</th><th>Cleanup MiB</th><th>Missing</th><th>Result</th></tr>
 ${rows.map((v,i) => `<tr><td style="color:${colors[i]}">${v.session} · ${v.save}</td><td>${v.verifiedOutputBytes ?? "—"}</td><td>${fmt(v.workerMs && v.workerMs/1000)}</td><td>${fmt(v.peakMiB)}</td><td>${fmt(v.cleanupMiB)}</td><td>${v.missing}</td><td>${v.passed ? "Pass" : "Held"}</td></tr>`).join("")}</table>
-<h2>Whole Chrome tree · private MiB above blank</h2>
+${near ? renderWindowsSizes(summary.scaling) : ""}<h2>Whole Chrome tree · private MiB above blank</h2>
 <svg viewBox="0 0 830 270" role="img" aria-label="Private memory by elapsed seconds, 250 MiB ceiling">
 <path d="M40 10V235H802" fill="none" stroke="#52606b"/>
 <text x="2" y="${y(250)}">250</text><path d="M40 ${y(250)}H802" stroke="#a13124" stroke-dasharray="7 5"/>

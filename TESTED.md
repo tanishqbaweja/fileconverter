@@ -1,5 +1,49 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **Hosted Windows CPU · 9.51 GB MKV → MP4 passed 3+1 (private).**
+[Scaling chart](evidence/2026-12-21T08-07-36Z-windows-mkv-near10gb.html) · [CSV](evidence/2026-12-21T08-07-36Z-windows-mkv-near10gb.csv) ·
+[Processes and storage](evidence/2026-12-21T08-07-36Z-windows-mkv-near10gb.json) · [Raw](evidence/2026-12-21T08-07-36Z-windows-mkv-near10gb-report.json) ·
+[50 ms readings](evidence/2026-12-21T08-07-36Z-windows-mkv-near10gb-native.json.gz) ·
+[Job](https://github.com/tanishqbaweja/fileconverter/actions/runs/50757113410).
+9e3c19e6 on a fresh Windows 2025 runner. Matched the previous 5.35 GB
+Chrome .59 launcher/DLL, app, both workers, generator revision and
+native monitor hashes before conversion. Pinned FFmpeg generated the
+9,507,509,956 B synthetic input. Each of four real browser-produced
+9,512,261,399 B MP4s matched the full SHA-256 of the independently
+decoded 460,800-frame, 902,400 AAC-packet reference. Stream copy,
+not a new transcode or four independent decodes. Worker times
+65.114 / 64.720 / 75.384 / 65.809 s; corresponding private peaks
++152.461 / 161.609 / 157.645 / 155.836 MiB. Cleanup +3.285 /
+18.172 / 22.672 / 2.105 over loaded. 5,319 active readings, none
+missing. The second job spanned 127.733–192.585 s from launch.
+All 20 samples in [180,181) s valid, max +144.863 MiB. No confirmed
+equivalent model burst. Not proof of a fix on the original host.
+
+Each save: 36,269 bounded reads (256 KiB slot), 9,601 acknowledged
+writes, peak one pending operation, at most 1,035,096 queued bytes.
+24 MiB Wasm. Page and both live worker heaps observed while writing;
+12/12 worker targets and Playwright handles retired. Storage returned
+to zero on every save. No forbidden requests. Outputs, source, profiles,
+server, browser and CI runtime cleaned. Replay without media:
+`node scripts/report-windows-mkv-scale.mjs --check --near` and
+`node --test tests/windows-mkv-near-evidence.test.mjs`.
+
+2026-12-21 UTC **5.35 GB read vs write waits · Windows, offline comparison.**
+The [local first save](evidence/2026-12-21T07-09-48-251Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json)
+and [four hosted saves](evidence/2026-12-21T07-56-21Z-windows-mkv-5gb-report.json)
+used identical 5,347,972,392 B inputs and finished 5,350,648,699 B
+MP4s. All 16 pinned application sources and the file worker matched;
+main worker and page hashes and Chrome patch did not. Same 20,401
+reads and 5,401 writes each, no split callbacks. Local browser
+read waits occupied 74.687 of 87.047 seconds (85.8%); only 100
+handoffs saw the previous write pending. Hosted read waits occupied
+0.810–0.862 s (2.58–2.80%); 5,400 handoffs saw a pending write.
+The local inputs and outputs shared the project USB volume. Includes
+browser and scheduling latency, not proof of a drive-speed limit.
+Observed peak of the second local attempt remains +368.574 MiB.
+No new conversion or media copies. Replay:
+`node --test tests/windows-mkv-scaling-summary.test.mjs`.
+
 2026-12-21 UTC **Hosted Windows CPU · 5.35 GB MKV → MP4 passed 3+1 (private).**
 [Graph](evidence/2026-12-21T07-56-21Z-windows-mkv-5gb.html) · [CSV](evidence/2026-12-21T07-56-21Z-windows-mkv-5gb.csv) ·
 [Process breakdown](evidence/2026-12-21T07-56-21Z-windows-mkv-5gb.json) · [Raw](evidence/2026-12-21T07-56-21Z-windows-mkv-5gb-report.json) ·
