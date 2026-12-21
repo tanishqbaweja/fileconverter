@@ -1,5 +1,17 @@
 # Remaining work audit
 
+2026-12-21 UTC A-09/T-03 — [serial census with bounded retry](evidence/2026-12-21-linux-mkv-near.html)
+cancelled: PID 8261 exited, 50 ms first attempt plus 58 ms second
+exceeded a 100 ms tick. Did NOT substitute the second valid reading.
+Full input matched. One unavailable active tick of ten. All cleanup
+confirmed. Active census duration median 68 ms on this runner, 54 ms
+for the previous near-10 GB attempt, 20 ms on the 5 GB runner.
+Next change: independent rollup reads on the bounded Node file pool,
+all reads drained before rescanning, no overlapping samples and a
+permanent error takes precedence over simultaneous exits. Thirteen
+tests and lint passed. Preserve the first two cancellations, no retry
+on an overage or changed memory budget, no new 5 GB job.
+
 2026-12-21 UTC T-03/A-09 — [CPU scaling comparison](evidence/2026-12-21-linux-mkv-scale.html)
 on 465cec82: 5,347,972,392 → 5,350,648,699 B MP4, 17.466 s,
 170.020 MiB private resident above blank, 176/176 active, cleanup

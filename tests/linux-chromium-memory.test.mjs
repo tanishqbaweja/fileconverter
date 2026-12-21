@@ -22,16 +22,16 @@ test("owned session includes orphans, separate child sessions and descendants bu
   assert.throws(() => descendants(root, [stat(12, 8, 200)], seen));
 });
 
-test("birth changes between censuses, denied memory and missing roots invalidate the whole tree", () => {
+test("birth changes between censuses, denied memory and missing roots invalidate the whole tree", async () => {
   const list = [root, stat(14, 12, 102)];
   const measure = (scan, memory = () => procMemory(sample.replace("5 kB", "0 kB"))) => linuxTreeSample(root, new Set(), 1, { scan, memory });
-  const result = measure(() => list);
+  const result = await measure(() => list);
   assert.equal(result.privateBytes, 86 * 1024);
   assert.equal(result.swapBytes, 0);
-  const bad = measure(() => list, () => procMemory("Rss: 512 kB\n"));
+  const bad = await measure(() => list, () => procMemory("Rss: 512 kB\n"));
   assert.match(bad.sampleError, /^owned 12:100: Incomplete smaps_rollup, fields read: Rss/);
   let i = 0;
-  for (const row of [measure(() => []), measure(() => list, () => procMemory(sample)),
+  for await (const row of [measure(() => []), measure(() => list, () => procMemory(sample)),
     measure(() => list, () => { throw new Error("denied"); }),
     measure(() => i++ ? [root, stat(14, 12, 111)] : list)]) {
     assert.ok(row.sampleError);
@@ -39,12 +39,12 @@ test("birth changes between censuses, denied memory and missing roots invalidate
   }
 });
 
-test("an exited child requires a full new read within 100 ms, with the original null recorded", () => {
+test("an exited child requires a full new read within 100 ms, with the original null recorded", async () => {
   const replacement = stat(21, 12, 120);
   const memory = { rssBytes: 80, privateBytes: 30, swapBytes: 0 };
   const reads = [];
   let scans = 0;
-  const row = linuxTreeTick(root, new Set(), 3, {
+  const row = await linuxTreeTick(root, new Set(), 3, {
     scan: () => [root, ++scans === 1 ? stat(14, 12, 102) : replacement],
     memory(pid) {
       reads.push(pid);
@@ -59,9 +59,32 @@ test("an exited child requires a full new read within 100 ms, with the original 
   assert.ok(row.totalReadMs < 100);
   for (const code of ["ENOENT", "ESRCH", "EACCES"]) {
     let count = 0;
-    const bad = linuxTreeTick(root, new Set(), 4, { scan: () => [root],
+    const bad = await linuxTreeTick(root, new Set(), 4, { scan: () => [root],
       memory() { count++; throw Object.assign(new Error("failed"), { code }); } });
     assert.equal(count, code === "EACCES" ? 1 : 2);
     assert.equal(bad.privateBytes, null);
   }
+});
+
+test("bounded concurrent reads drain every child; an exit cannot hide a denied reading", async () => {
+  const gates = [Promise.withResolvers(), Promise.withResolvers(), Promise.withResolvers()];
+  let scans = 0, issued = 0, settled = 0;
+  const row = linuxTreeTick(root, new Set(), 5, {
+    scan() { scans++; return [root, stat(14, 12, 102), stat(21, 12, 110)]; },
+    async memory() {
+      try { return await gates[issued++].promise; }
+      finally { settled++; }
+    },
+  });
+  assert.equal(issued, 3);
+  gates[0].reject(Object.assign(new Error("gone"), { code: "ENOENT" }));
+  gates[1].reject(Object.assign(new Error("denied"), { code: "EACCES" }));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(settled, 2);
+  gates[2].resolve({ rssBytes: 600, privateBytes: 420, swapBytes: 0 });
+  const result = await row;
+  assert.equal(scans, 1);
+  assert.equal(settled, 3);
+  assert.equal(result.sampleError, "owned 14:102: EACCES");
+  assert.equal(result.privateBytes, null);
 });

@@ -2,6 +2,7 @@
 // https://docs.kernel.org/filesystems/proc.html (stat + smaps_rollup).
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 
 export function procStat(text) {
   // comm can contain spaces, closing parentheses or newlines.
@@ -73,19 +74,28 @@ function census() {
 
 // Full census on each side of the reads. PID churn is an unavailable
 // sample, never a silently smaller total. Save no data on unrelated PIDs.
-export function linuxTreeSample(root, seen, sequence, sources = {}) {
+export async function linuxTreeSample(root, seen, sequence, sources = {}) {
   const started = Date.now(), timestamp = new Date(started).toISOString();
   const scan = sources.scan ?? census;
-  const memory = sources.memory ?? (pid => procMemory(readFileSync("/proc/" + pid + "/smaps_rollup", "utf8")));
+  const memory = sources.memory ?? (async pid => procMemory(await readFile("/proc/" + pid + "/smaps_rollup", "utf8")));
   let result, phase = "initial census";
   try {
     const before = descendants(root, scan(), seen);
-    const processes = before.map(p => {
-      phase = "owned " + birth(p);
-      const values = memory(p.pid);
+    // Queue just this census (at most 128, normally 12–16) on Node's
+    // bounded file pool. Drain all reads before a second census or retry.
+    const reads = await Promise.allSettled(before.map(async p => {
+      const values = await memory(p.pid);
       if (values.swapBytes !== 0) throw new Error("Swapped pages outside resident measurement");
       return { ...p, ...values };
-    });
+    }));
+    // A permanent error must not be obscured by a simultaneous exit.
+    const failed = reads.findIndex(r => r.status === "rejected" && !["ENOENT", "ESRCH"].includes(r.reason?.code));
+    const index = failed >= 0 ? failed : reads.findIndex(r => r.status === "rejected");
+    if (index >= 0) {
+      phase = "owned " + birth(before[index]);
+      throw reads[index].reason;
+    }
+    const processes = reads.map(r => r.value);
     phase = "second census";
     const after = descendants(root, scan(), seen);
     if (before.map(birth).join() !== after.map(birth).join()) throw new Error("Tree changed");
@@ -103,12 +113,12 @@ export function linuxTreeSample(root, seen, sequence, sources = {}) {
 // *one new full census* inside the same tick, never reuse any earlier
 // values. Keep the failed read as null and label the actual retry time.
 // Permissions, swapping, identity errors and measured peaks are final.
-export function linuxTreeTick(root, seen, sequence, sources) {
-  const first = linuxTreeSample(root, seen, sequence, sources);
+export async function linuxTreeTick(root, seen, sequence, sources) {
+  const first = await linuxTreeSample(root, seen, sequence, sources);
   if (!first.sampleError || first.nativeElapsedMs >= 100 ||
       !/(?:^second census: Tree changed$|^owned \d+:\d+: (?:ENOENT|ESRCH)$)/.test(first.sampleError))
     return first;
-  const second = linuxTreeSample(root, seen, sequence, sources);
+  const second = await linuxTreeSample(root, seen, sequence, sources);
   const span = second.elapsedMs + second.nativeElapsedMs - first.elapsedMs;
   if (!second.sampleError && span >= 0 && span < 100)
     return { ...second, failedAttempt: first, totalReadMs: span };

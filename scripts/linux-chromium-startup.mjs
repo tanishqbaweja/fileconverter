@@ -52,7 +52,7 @@ try {
   for (let i = 1; i <= 3; i++) {
     await delay(1000);
     assert.ok(stillOwned());
-    const row = linuxTreeSample(identity, seen, i);
+    const row = await linuxTreeSample(identity, seen, i);
     if (row.processes?.length > 1) {
       report.visible = row.processes.length;
       break;

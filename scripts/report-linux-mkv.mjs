@@ -10,12 +10,15 @@ import { unzipSync } from "fflate";
 import { linuxScalePlan } from "./lib/linux-mkv-scale.mjs";
 import { summarizeProtectedWindow } from "./lib/mkv-protected-repeat-contract.mjs";
 
-const run = 50699252099, head = "465cec82c4745e366c703e903133ce3823f6febe";
-const base = "2026-12-21-linux-mkv-scale";
+const followup = process.argv[3] === "--near";
+const [run, head, suffix, sizes] = followup
+  ? [50699887789, "9f37b7a9fb5e5cafec4d75f99ed480ba1be649a4", "near", ["near10gb"]]
+  : [50699252099, "465cec82c4745e366c703e903133ce3823f6febe", "scale", ["5gb", "near10gb"]];
+const base = "2026-12-21-linux-mkv-" + suffix;
 const url = name => new URL("../evidence/" + base + name, import.meta.url);
 const digest = b => createHash("sha256").update(b).digest("hex");
 const MiB = 1048576;
-assert.ok(process.argv.length === 3 && ["--collect", "--check"].includes(process.argv[2]));
+assert.ok(process.argv.length === (followup ? 4 : 3) && ["--collect", "--check"].includes(process.argv[2]));
 const collect = process.argv[2] === "--collect";
 async function github(endpoint) {
   assert.ok(collect);
@@ -26,7 +29,7 @@ const input = [];
 if (collect) {
   const [jobs, artifacts] = await Promise.all(["jobs", "artifacts"].map(async f =>
     JSON.parse(await github("runs/" + run + "/" + f))[f]));
-  for (const size of ["5gb", "near10gb"]) {
+  for (const size of sizes) {
     const job = jobs.find(j => j.name === "pilot (" + size + ")");
     assert.ok(job && job.head_sha === head && job.status === "completed");
     assert.equal(job.steps.find(s => s.name === "Remove owned runtime").conclusion, "success");
@@ -74,6 +77,15 @@ for (const { receipt, report, packed } of input) {
   assert.equal(samples.filter(s => s.sampleError).length, r.missing);
   for (const [i, row] of samples.entries()) {
     assert.equal(row.sequence, i + 1);
+    if (row.failedAttempt) {
+      const first = row.failedAttempt;
+      assert.ok(followup && !row.sampleError && !row.failedRetry);
+      assert.equal(first.sequence, row.sequence);
+      assert.deepEqual([first.processes, first.privateBytes, first.rssBytes], [null, null, null]);
+      assert.match(first.sampleError, /^(?:second census: Tree changed|owned \d+:\d+: (?:ENOENT|ESRCH))$/);
+      assert.equal(row.totalReadMs, row.elapsedMs + row.nativeElapsedMs - first.elapsedMs);
+      assert.ok(row.totalReadMs >= 0 && row.totalReadMs < 100);
+    }
     if (row.sampleError) {
       assert.deepEqual([row.privateBytes, row.rssBytes, row.processes], [null, null, null]);
       continue;
@@ -84,6 +96,15 @@ for (const { receipt, report, packed } of input) {
       assert.equal(row[k], row.processes.reduce((sum, p) => sum + p[k], 0));
   }
   const active = samples.filter(s => s.elapsedMs >= r.start && s.elapsedMs <= r.end);
+  const retries = active.filter(s => s.failedAttempt);
+  if (followup) {
+    assert.equal(samples.filter(s => s.failedAttempt).length, r.recoveredReads);
+    if (r.pilotPassed) {
+      assert.equal(r.activeRetries, retries.length);
+      assert.ok(!samples.some(s => s.failedAttempt?.elapsedMs >= r.start &&
+        s.failedAttempt.elapsedMs <= r.end && s.elapsedMs > r.end));
+    }
+  }
   const valid = active.filter(s => !s.sampleError);
   const peak = valid.length ? Math.max(...valid.map(s => s.privateBytes)) : null;
   const peakMiB = peak === null ? null : (peak - r.blank.privateBytes) / MiB;
@@ -116,9 +137,10 @@ for (const { receipt, report, packed } of input) {
     rssPeakMiB: valid.length ? Math.max(...valid.map(s => s.rssBytes)) / MiB : null,
     cleanupMiB: r.cleanupAboveLoadedMiB ?? null, active: active.length, missing: active.length - valid.length,
     allSamples: samples.length, allMissing: r.missing, maxQueued: m?.peakQueuedBytes ?? null,
-    wasm: m?.peakWasmMemoryBytes ?? null, removed: r.ownedScratchRemoved });
+    wasm: m?.peakWasmMemoryBytes ?? null, removed: r.ownedScratchRemoved,
+    ...(followup ? { activeRetries: retries.length, totalRetries: r.recoveredReads } : {}) });
 }
-assert.deepEqual(rows.map(r => r.size), ["5gb", "near10gb"]);
+assert.deepEqual(rows.map(r => r.size), sizes);
 const record = { head, run, windowsAcceptance: false, publicAcceptance: false,
   scope: "One private Linux CPU diagnostic per size, not Windows commit, public acceptance, or repeated testing. Only completed files with full hashes get a time.",
   receipts: input.map(i => i.receipt), rows };
@@ -135,7 +157,9 @@ const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Linux 
 ${rows.map(r => `<tr><td><a href="${base}-${r.size}.json">${r.size}</a></td><td>${r.passed ? "Passed" : "Held"}</td><td>${r.matchedOutputBytes ?? "—"}</td><td>${fmt(r.elapsedMs && r.elapsedMs / 1000)}</td><td>${fmt(r.peakMiB)} ${r.peakMiB === null ? "" : '<meter min="0" max="250" value="' + r.peakMiB + '"></meter>'}</td><td>${r.missing} / ${r.active}</td><td>${fmt(r.cleanupMiB)}</td></tr>`).join("")}
 </table><p>Cleanup is relative to loaded idle. Unknown readings are not zeros. The size labels are targets, not evidence of a completed save.
 Full-file hashes must match the independently decoded reference media. No user files or video outputs are in the reports.</p>
-<p><a href="${base}.csv">Numbers</a> · <a href="${base}.json">Provenance</a></p></html>\n`;
+${followup ? '<p>One immediate full remeasurement allowed for transient process exits or membership changes. Recovered ticks: ' +
+  rows[0].activeRetries + ' during the job, ' + rows[0].totalRetries +
+  ' overall. Each original failed reading remains null in the native receipt. <a href="2026-12-21-linux-mkv-scale.html">Previous attempt and 5 GB result</a>.</p>' : ''}<p><a href="${base}.csv">Numbers</a> · <a href="${base}.json">Provenance</a></p></html>\n`;
 if (collect) for (const { receipt, report, packed } of input) {
   await writeFile(url("-" + receipt.size + ".json"), report, { flag: "wx" });
   await writeFile(url("-" + receipt.size + "-native.json.gz"), packed, { flag: "wx" });

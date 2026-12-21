@@ -1,5 +1,29 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **Linux CPU · private HEVC + AAC MKV → MP4**.
+[Pilot and previous failures](evidence/2026-12-21-linux-mkv-pilot.json) ·
+[5.35 GB and first 9.51 GB](evidence/2026-12-21-linux-mkv-scale.html) ·
+[CSV](evidence/2026-12-21-linux-mkv-scale.csv) ·
+[JSON](evidence/2026-12-21-linux-mkv-scale.json).
+Normal headless Chrome in separate CPU-only Ubuntu jobs, synthetic media
+generated on the runners. This is stream copy, not encoding, and not a
+Windows private-commit pass. The pinned native validator independently
+matched the small file's decoded PCM, skip, packets, clocks and pictures.
+At scale the complete input and output hashes must match the archived
+independent decodes for the same exact conversion engine.
+
+5,347,972,392 B input, 5,350,648,699 B output; 17.466 s worker time
+excluding 15.490 s fixture generation and independent checking. Of 538
+process-tree samples, three unavailable before conversion; all 176 active
+readings present. Peak above stable blank 170.020 MiB private resident;
+RSS peak 1,704.137 MiB. Cleanup +61.328 MiB vs loaded idle. 24 MiB Wasm,
+one pending write, maximum queue 1,032,667 B.
+
+The first 9,507,509,956 B job stopped when a Chrome child exited mid-read.
+No result time. All inputs, outputs (including the partial), profiles
+and runtimes cleared. Replay the initial pair without media:
+`node scripts/report-linux-mkv.mjs --check`.
+
 2026-12-20 UTC **Packaged raw H.264 → VP8 and VP9 WebM**.
 [VP8](evidence/2026-12-20T23-33-50-124Z-h264-to-webm-stress.json) · [VP9](evidence/2026-12-20T23-33-50-124Z-h264-to-webm-vp9-stress.json) · [Server-off](evidence/2026-12-20T23-30-10-965Z-avc-webm-offline.json) · [Frame caps](evidence/2026-12-20T23-32-03-833Z-avc-webm-caps.json) · [Release limit](evidence/2026-12-20T23-33-50-124Z-avc-webm-limit.json).
 Chrome 159.0.8154.110, Windows, headless, browser handle adapter, CPU only.
