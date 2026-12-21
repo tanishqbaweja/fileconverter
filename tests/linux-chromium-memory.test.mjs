@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { descendants, linuxTreeSample, linuxTreeTick, procStat, procMemory } from "../scripts/lib/linux-chromium-memory.mjs";
+import { descendants, linuxTreeSample, linuxTreeTick, linuxBurstTick, procStat, procMemory } from "../scripts/lib/linux-chromium-memory.mjs";
 
 const stat = (pid, parentPid, startTicks, session = 12) =>
   procStat(pid + " (test ) xyz) S " + [parentPid, session, session, ...Array(15).fill(0), startTicks, 3].join(" "));
@@ -87,4 +87,30 @@ test("bounded concurrent reads drain every child; an exit cannot hide a denied r
   assert.equal(settled, 3);
   assert.equal(result.sampleError, "owned 14:102: EACCES");
   assert.equal(result.privateBytes, null);
+});
+
+test("a diagnostic third scan is fresh and bounded and never replaces a valid peak or a permanent error", async () => {
+  const memory = { privateBytes: 270 * 1048576, rssBytes: 300 * 1048576, swapBytes: 0 };
+  for (const [errors, expected, value] of [
+    [[], 1, memory.privateBytes], [["ENOENT"], 2, memory.privateBytes],
+    [["ESRCH", "ENOENT"], 3, memory.privateBytes],
+    [["ESRCH", "EACCES"], 2, null], [["ESRCH", "ENOENT", "ESRCH"], 3, null],
+  ]) {
+    let reads = 0;
+    const row = await linuxBurstTick(root, new Set(), 1, {
+      scan: () => [root],
+      memory() {
+        const code = errors[reads++];
+        if (code) throw Object.assign(new Error(), { code });
+        return memory;
+      },
+    });
+    assert.equal(reads, expected);
+    assert.equal(row.privateBytes, value);
+    if (value && reads === 3) {
+      assert.equal(row.failedAttempt.failedRetry.privateBytes, null);
+      assert.equal(row.failedAttempt.privateBytes, null);
+      assert.ok(row.monotonicMs < 100 && row.totalReadMs < 100);
+    }
+  }
 });

@@ -111,18 +111,32 @@ export async function linuxTreeSample(root, seen, sequence, sources = {}) {
   return { sequence, timestamp, elapsedMs: started, nativeElapsedMs: Date.now() - started, ...result };
 }
 
-// A child may exit between the /proc census and smaps_rollup. Start
-// *one new full census* inside the same tick, never reuse any earlier
-// values. Keep the failed read as null and label the actual retry time.
-// Permissions, swapping, identity errors and measured peaks are final.
+// A child may exit between the /proc census and smaps_rollup. Never
+// reuse partial observations or retry valid peaks, permission denials,
+// swap, accounting or identity errors.
+const changed = row => /^(?:second census: Tree changed|owned \d+:\d+: (?:ENOENT|ESRCH))$/.test(row.sampleError);
 export async function linuxTreeTick(root, seen, sequence, sources) {
   const first = await linuxTreeSample(root, seen, sequence, sources);
-  if (!first.sampleError || first.nativeElapsedMs >= 100 ||
-      !/(?:^second census: Tree changed$|^owned \d+:\d+: (?:ENOENT|ESRCH)$)/.test(first.sampleError))
-    return first;
+  if (first.nativeElapsedMs >= 100 || !changed(first)) return first;
   const second = await linuxTreeSample(root, seen, sequence, sources);
   const span = second.elapsedMs + second.nativeElapsedMs - first.elapsedMs;
   if (!second.sampleError && span >= 0 && span < 100)
     return { ...second, failedAttempt: first, totalReadMs: span };
   return { ...first, failedRetry: second, totalReadMs: span };
+}
+
+// Diagnostic only: assess whether the remaining part of a 100 ms tick
+// is useful during bursts of short-lived children. Retain both original
+// failed censuses, count every child again and reject late replies.
+export async function linuxBurstTick(root, seen, sequence, sources) {
+  const start = performance.now();
+  const row = await linuxTreeTick(root, seen, sequence, sources);
+  if (!row.failedRetry || !changed(row) || !changed(row.failedRetry) ||
+      row.totalReadMs >= 100 || row.totalReadMs < 0 || performance.now() - start >= 100) return row;
+  const last = await linuxTreeSample(root, seen, sequence, sources);
+  const span = last.elapsedMs + last.nativeElapsedMs - row.elapsedMs;
+  const monotonicMs = performance.now() - start;
+  if (!last.sampleError && span >= 0 && span < 100 && monotonicMs < 100)
+    return { ...last, failedAttempt: row, totalReadMs: span, monotonicMs };
+  return { ...row, finalAttempt: last, attemptSpanMs: span, monotonicMs };
 }

@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { createOwnedRuntimeScratch } from "./lib/owned-runtime-scratch.mjs";
-import { linuxIdentity, linuxTreeSample } from "./lib/linux-chromium-memory.mjs";
+import { linuxIdentity, linuxTreeSample, linuxBurstTick } from "./lib/linux-chromium-memory.mjs";
 
 assert.equal(process.platform, "linux");
 assert.notEqual(process.getuid(), 0);
@@ -60,6 +60,42 @@ try {
     report.sampleError = row.sampleError;
   }
   assert.ok(report.visible, "Cannot measure the browser tree");
+  if (process.env.WITHIN_BLANK_CENSUS === "1") {
+    // No work in the page. Observe the same startup interval where
+    // both full media controls saw simultaneous process births and exits.
+    const start = performance.now();
+    const counts = report.census = { samples: 0, firstNull: 0, secondNull: 0, unresolved: 0,
+      afterWarmup: 0, missedAfterWarmup: 0, additionalValid: 0, peakProcesses: 0, examples: [] };
+    while (performance.now() - start < 76000 && counts.samples < 800) {
+      const at = performance.now();
+      assert.ok(stillOwned());
+      const row = await linuxBurstTick(identity, seen, ++counts.samples);
+      const fromStartMs = Math.round(at - start);
+      if (row.failedAttempt || row.sampleError) counts.firstNull++;
+      if (row.failedAttempt?.failedRetry || row.failedRetry?.sampleError) counts.secondNull++;
+      if (row.sampleError) counts.unresolved++;
+      else {
+        assert.equal(row.processes.reduce((n, p) => n + p.privateBytes, 0), row.privateBytes);
+        counts.peakProcesses = Math.max(counts.peakProcesses, row.processes.length);
+      }
+      if (row.failedAttempt?.failedRetry) counts.additionalValid++;
+      if (fromStartMs >= 15000) {
+        counts.afterWarmup++;
+        if (row.sampleError) counts.missedAfterWarmup++;
+      }
+      if ((row.failedAttempt?.failedRetry || row.sampleError) && counts.examples.length < 32) {
+        const original = row.failedAttempt ?? row;
+        counts.examples.push({ fromStartMs, sequence: row.sequence, original: original.sampleError,
+          second: original.failedRetry?.sampleError ?? null, final: row.finalAttempt?.sampleError ?? null,
+          readMs: row.attemptSpanMs ?? row.totalReadMs ?? row.nativeElapsedMs,
+          monotonicMs: row.monotonicMs ?? null, privateBytes: row.privateBytes });
+      }
+      await delay(Math.max(0, 100 - (performance.now() - at)));
+    }
+    counts.elapsedMs = Math.round(performance.now() - start);
+    assert.ok(counts.elapsedMs >= 76000 && counts.afterWarmup >= 500);
+    assert.equal(counts.missedAfterWarmup, 0, "Unresolved process churn after browser startup");
+  }
 } finally {
   report.beforeCleanup = { code: child?.exitCode, signal: child?.signalCode };
   try {

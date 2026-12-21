@@ -12,14 +12,16 @@ import { medianObservation } from "./lib/linux-mkv-roles.mjs";
 import { summarizeProtectedWindow } from "./lib/mkv-protected-repeat-contract.mjs";
 
 const MiB = 1048576;
-const run = 50703274589, head = "93fde998bb3879c5e30f1ac728982cc30917a0f5";
-const base = "2026-12-21T00-48-22Z-mkv-writer-pair";
+const repeat = process.argv[3] === "--repeat";
+const [run, head, base] = repeat
+  ? [50704141178, "d240df3ceefd9c4fe9d66fca5afb64534f04b3bb", "2026-12-21T00-56-33Z-mkv-writer-repeat"]
+  : [50703274589, "93fde998bb3879c5e30f1ac728982cc30917a0f5", "2026-12-21T00-48-22Z-mkv-writer-pair"];
 const file = suffix => new URL("../evidence/" + base + suffix, import.meta.url);
 const sha = b => createHash("sha256").update(b).digest("hex");
-const names = ["control", "transfer"];
+const names = repeat ? ["transfer"] : ["control", "transfer"];
 const parts = names.flatMap(k => [k + ".json", k + "-native.json.gz"]);
 const collect = process.argv[2] === "--collect";
-assert.ok(process.argv.length === 3 && (collect || process.argv[2] === "--check"));
+assert.ok(process.argv.length === (repeat ? 4 : 3) && (collect || process.argv[2] === "--check"));
 async function api(endpoint) {
   assert.ok(collect);
   return (await promisify(execFile)("gh", ["api", "repos/tanishqbaweja/fileconverter/actions/" + endpoint],
@@ -111,12 +113,12 @@ for (const key of parts) assert.equal(sha(data[key]), meta.receipts[key]);
 for (const writer of names) {
   const r = JSON.parse(data[writer + ".json"]);
   const candidate = writer === "transfer";
-  assert.equal(r.writer, writer);
+  assert.equal(r.writer, repeat ? "repeat" : writer);
   assert.deepEqual(r.scale, expected);
   assert.ok(r.syntheticOnly && r.privateResidentOnly && r.privateEngine && !r.windowsAcceptance && !r.release && !r.gpuRequested);
   assert.ok(r.freeBytes >= expected.requiredDiskBytes && r.availablePhysicalKiB >= 2097152);
   assert.equal(r.denied, 0);
-  assert.ok(r.serverClosed && r.profileRemoved && r.ownedBrowserClosed && r.outputRemoved && r.ownedScratchRemoved);
+  assert.ok(r.serverClosed && r.profileRemoved && r.ownedBrowserClosed && r.ownedScratchRemoved);
   assert.equal(r.sourceSha256, expected.sourceSha256);
   if (first) {
     for (const k of ["version", "served", "validatorHead", "input", "sourceSha256", "selection"])
@@ -149,6 +151,29 @@ for (const writer of names) {
     for (const p of row.processes) assert.equal(p.privateBytes, p.privateCleanBytes + p.privateDirtyBytes + p.privateHugeBytes);
     for (const k of ["privateBytes", "rssBytes"]) assert.equal(row[k], row.processes.reduce((v,p) => v + p[k], 0));
   }
+  if (!repeat) {
+    analyze(r, samples, writer, candidate);
+    continue;
+  }
+  assert.ok(r.jobs.length > 0 && r.jobs.length <= 3);
+  assert.equal(r.reference.hash, "89da822b68ad7d532883ff0a22b2faab291e9ce28395dcf50fb5435c8d8091e7");
+  assert.equal(sha(await readFile(new URL("../evidence/2026-12-21T00-48-22Z-mkv-writer-pair.json", import.meta.url))), r.reference.hash);
+  assert.equal(r.pilotPassed, meta.conclusion === "success");
+  if (r.pilotPassed) assert.equal(r.jobs.length, 3);
+  for (const [i, job] of r.jobs.entries()) {
+    assert.equal(job.index, i);
+    assert.equal(job.pageStart, r.jobs[0].pageStart);
+    if (i) assert.ok(Date.parse(r.jobs[i - 1].after.lastTimestamp) < job.start);
+    assert.deepEqual(job.loaded, r.loaded);
+    assert.deepEqual(job.blank, r.blank);
+    const interrupted = !r.pilotPassed && i === r.jobs.length - 1;
+    analyze({ ...r, ...job, phases: { ...r.phases, ...job.phases }, pilotPassed: !interrupted,
+      failures: interrupted ? r.failures : [] }, samples, "save-" + (i + 1), true);
+  }
+}
+
+function analyze(r, samples, writer, candidate) {
+  assert.ok(r.outputRemoved);
   const blank = atStable(samples, r.blank), loaded = atStable(samples, r.loaded);
   const active = samples.filter(s => s.elapsedMs >= r.start && s.elapsedMs <= r.end);
   const valid = active.filter(s => !s.sampleError);
@@ -199,15 +224,19 @@ for (const writer of names) {
   details.push({ writer, chrome: r.version, root: birth(r.birth), sourceSha256: r.sourceSha256, outputSha256: r.outputSha256 ?? null,
     processes, cleanupVerified: r.ownedScratchRemoved && r.profileRemoved && r.outputRemoved,
     failures: r.failures.map(e => e.split("    at ")[0].trim()) });
-  timeline[writer] = samples.filter(s => s.elapsedMs >= loaded.elapsedMs && s.elapsedMs <= (after?.elapsedMs ?? r.end))
+  const begin = repeat ? r.start - 500 : loaded.elapsedMs;
+  timeline[writer] = samples.filter(s => s.elapsedMs >= begin && s.elapsedMs <= (after?.elapsedMs ?? r.end))
     .map(s => [(s.elapsedMs - r.start) / 1000, s.sampleError ? null : (s.privateBytes - blank.privateBytes) / MiB]);
 }
 const summary = { head, run, archive: meta, privateOnly: true, windowsAcceptance: false, publicAcceptance: false,
-  scope: "Fresh headless Linux Chrome sessions on one runner, control before transfer. A single observation per arm, not a repeat or causal speed finding.",
+  scope: repeat ? "Transferred slot in one Linux Chrome session, using the same blank and loaded baseline for all saves. Stop at first failure." :
+    "Fresh headless Linux Chrome sessions on one runner, control before transfer. A single observation per arm, not a repeat or causal speed finding.",
   rows, details };
 const columns = Object.keys(rows[0]);
 const csv = [columns.join(","), ...rows.map(r => columns.map(k => r[k]).join(","))].join("\n") + "\n";
 const fmt = (value, digits = 2) => typeof value === "number" ? value.toFixed(digits) : "—";
+const colors = repeat ? ["#056768", "#ad4a12", "#5c4fad"] : ["#ad4a12", "#056768"];
+const title = repeat ? "same-session transfer results" : "writer comparison";
 const chart = () => {
   const series = Object.values(timeline).flat();
   const width = Math.ceil(Math.max(...series.map(p => p[0]))), min = Math.floor(Math.min(...series.map(p => p[0])));
@@ -227,17 +256,17 @@ const chart = () => {
   return `<svg viewBox="0 0 830 290" role="img" aria-label="Full Linux tree private resident MiB above each blank by second relative to conversion start">
   ${[0,100,200,250].map(n => `<path d="M54 ${y(n)}H804" stroke="${n === 250 ? "#a44024" : "#d7e0e6"}"/><text x="44" y="${y(n)}" text-anchor="end">${n}</text>`).join("")}
   ${Array.from({length: Math.floor(width / 10) + 1}, (_,i) => `<text x="${x(i * 10)}" y="268" text-anchor="middle">${i * 10}s</text>`).join("")}
-  <g stroke-width="2" fill="none"><path d="${path("control")}" stroke="#ad4a12"/><path d="${path("transfer")}" stroke="#056768"/></g></svg>`;
+  <g stroke-width="2" fill="none">${rows.map((row,i) => `<path d="${path(row.writer)}" stroke="${colors[i]}"/>`).join("")}</g></svg>`;
 };
-const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>9.51 GB MKV · writer comparison</title>
+const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>9.51 GB MKV · ${title}</title>
 <style>body{font:16px/1.5 system-ui;color:#193344;margin:4% auto;max-width:970px;padding:0 18px}h1,h2{line-height:1.2}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:8px;border-bottom:1px solid #ccd7db}td:first-child,th:first-child{text-align:left}a{color:#056768}svg{width:100%;font-size:13px;fill:#415a66}.scroll{overflow:auto}</style>
-<h1>9.51 GB MKV → MP4 · writer comparison</h1>
+<h1>9.51 GB MKV → MP4 · ${title}</h1>
 <p>Lossless stream copy, not re-encoding. ${summary.scope} Not a public release or Windows private-commit result.</p>
 <div class="scroll"><table><tr><th>Writer</th><th>Hash matched B</th><th>Worker s</th><th>MiB/s</th><th>Peak MiB</th><th>Cleanup Δ MiB</th><th>Result</th></tr>
-${rows.map(r => `<tr><td><a href="${base}-${r.writer}.json">${r.writer}</a></td><td>${r.outputBytes ?? "—"}</td><td>${fmt(r.workerMs && r.workerMs/1000,3)}</td><td>${fmt(r.MiBps)}</td><td>${fmt(r.peakMiB)}</td><td>${fmt(r.cleanupMiB)}</td><td>${r.passed ? "Pass" : "Held"}</td></tr>`).join("")}</table></div>
-<p>Active limit: 250 MiB above blank. Cleanup: 96 MiB above loaded idle. Time excludes generation and independent hash validation. The slot is 1 MiB in both arms.</p>
+${rows.map(r => `<tr><td><a href="${base}-${repeat ? "transfer" : r.writer}.json">${r.writer}</a></td><td>${r.outputBytes ?? "—"}</td><td>${fmt(r.workerMs && r.workerMs/1000,3)}</td><td>${fmt(r.MiBps)}</td><td>${fmt(r.peakMiB)}</td><td>${fmt(r.cleanupMiB)}</td><td>${r.passed ? "Pass" : "Held"}</td></tr>`).join("")}</table></div>
+<p>Active limit: 250 MiB above blank. Cleanup: 96 MiB above loaded idle. Time excludes generation and independent hash validation. The slot is 1 MiB in ${repeat ? "every save" : "both arms"}.</p>
 <h2>Private resident memory above blank (MiB)</h2>
-<span style="color:#ad4a12">● Control</span> · <span style="color:#056768">● Transfer</span> · Seconds from start through cleanup; missing readings break the line.
+${rows.map((r,i) => `<span style="color:${colors[i]}">● ${r.writer[0].toUpperCase() + r.writer.slice(1)}</span>`).join(" · ")} · Seconds from start through cleanup; missing readings break the line.
 ${chart()}
 <h2>Largest process changes after cleanup</h2>
 <p>MiB relative to loaded idle. The job's peak includes all processes. A role is shown only after a matching process birth on both sides of a browser query.</p>

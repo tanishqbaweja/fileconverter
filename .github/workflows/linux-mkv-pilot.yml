@@ -10,7 +10,29 @@ on:
 permissions:
   contents: read
 jobs:
+  blank-census:
+    if: contains(github.event.head_commit.message, '[linux-tree-only]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      WITHIN_BLANK_CENSUS: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.7.0
+      - run: node scripts/ci-owned-runtime.mjs prepare
+      - run: node --test tests/linux-chromium-memory.test.mjs
+      - run: node scripts/linux-chromium-startup.mjs
+      - name: Remove owned runtime
+        if: always()
+        env:
+          NODE_DISABLE_COMPILE_CACHE: 1
+        run: node scripts/ci-owned-runtime.mjs cleanup
   pilot:
+    if: ${{ !contains(github.event.head_commit.message, '[linux-tree-only]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 32
     strategy:

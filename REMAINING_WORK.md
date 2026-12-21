@@ -1,5 +1,26 @@
 # Remaining work audit
 
+2026-12-21 UTC T-07/A-09 — [repeat attempt](evidence/2026-12-21T00-56-33Z-mkv-writer-repeat.html)
+at d240df3c aborted the first job, no second/third save. PID 8262
+disappeared between reads then the retry saw membership change at
++42.253 s (tick 604); again at 610 during cancellation. Two unavailable
+active ticks, no completion or threshold inference. 9,436 slots returned,
+worker stopped, 9,348,475,759 partial bytes deleted, server, runtime and
+profile gone. Similar churn around 60 s since Chrome launch in both
+earlier A/B sessions. Test remaining observation budget on a blank page
+before considering another job. Hosted [portable 50704318849](https://github.com/tanishqbaweja/fileconverter/actions/runs/50704318849):
+3,432 passes, four skips, 25 privacy/offline/hosting tests, 105 engine
+files and 21 Wasm modules verified. Unchanged Windows hold.
+
+2026-12-21 UTC T-03/T-07 — d240df3c repeat job 50704141178
+dispatched after verifying the pinned paired control/candidate receipt,
+22 focused checks and lint. Uses one Chrome birth, one navigation,
+original blank and loaded baselines; a fresh worker and one selected
+output at a time. Report all attempts; do not count a previous
+fresh-session save toward the three same-page saves. Portable suite
+50704318849 started separately. Protected original reverified locally
+at 2,958,573,265 B and unchanged SHA-256. No private media uploaded.
+
 2026-12-21 UTC A-09/T-03/P-08 — [same-runner 9.51 GB comparison](evidence/2026-12-21T00-48-22Z-mkv-writer-pair.html)
 in [50703274589](https://github.com/tanishqbaweja/fileconverter/actions/runs/50703274589).
 Both outputs matched the full 9,512,261,399-byte reference. Control
