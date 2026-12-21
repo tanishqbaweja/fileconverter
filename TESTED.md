@@ -1,5 +1,25 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **Private transferred writer, 5.35 GB Windows scale: failed**.
+[Report](evidence/2026-12-21T02-05-59-521Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html) ·
+[Process identity](evidence/2026-12-21T02-05-59-521Z-mkv-hevc-header-core-production-static-scale-5gb-repeats-sessions.json) ·
+[CSV](evidence/2026-12-21T02-05-59-521Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.csv) ·
+[Small recovery](evidence/2026-12-21T02-04-07-147Z-mkv-transfer-small.json) ·
+[Updated selector](evidence/2026-12-21T02-15-04-108Z-mkv-publication-ui.json).
+Headless Windows Chrome 159, normal browser services, synthetic
+5,347,972,392 B MKV, full 5,350,648,699 B MP4 reference. Stream copy.
+Save 1 matched every byte and was deleted: 94.987 s, 868 readings,
+166.625 MiB over blank, +29.352 MiB settled vs loaded idle. Save 2
+cancelled after 2,138 acknowledged writes (2,117,431,244 B); 379 active
+readings, seven over budget. Do not count the partial output or its
+time. All 1,247 readings present, peak 348.184 MiB over blank. Chrome
+model service PID 23020 matched by birth before/after role query and
+at peak: 283.582 MiB private. All processes counted. No third save,
+fresh session or larger test. Partial file, fixture, browser processes
+and profiles gone, original unchanged. The updated picker remains
+at 403 public routes. Do not replay unchanged. Verify the measurements
+without media: `node scripts/report-mkv-static-repeat.mjs evidence/2026-12-21T02-05-59-521Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json`.
+
 2026-12-21 UTC **Private cooperative writer passed the full Windows original, 3 + 1**.
 [Report](evidence/2026-12-21T01-52-54-732Z-mkv-transfer-original-repeats.html) ·
 [CSV](evidence/2026-12-21T01-52-54-732Z-mkv-transfer-original-repeats.csv) ·

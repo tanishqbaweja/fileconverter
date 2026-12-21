@@ -3182,6 +3182,15 @@ idle after each job. All four outputs were removed. The changed
 cancelled partway through its first save when a whole-tree reading
 was unavailable. Neither result qualifies a public HEVC/AAC MP4 route.
 
+The [5.35 GB Windows repeat](evidence/2026-12-21T02-05-59-521Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html)
+with this separate file worker also failed. The first MP4 matched
+the full reference in 94.987 seconds at 166.625 MiB over blank.
+Chrome hit 348.184 MiB on the second save. Its on-device model
+service used 283.582 MiB at that instant. The test counted every
+process, cancelled the job and deleted the partial file. The
+[production selector](evidence/2026-12-21T02-15-04-108Z-mkv-publication-ui.json) keeps stream copy
+unavailable and warns that MPEG-4 Part 2 output has no audio.
+
 **Raw H.264 → MP4 timing.** An Annex B video has no container timestamps.
 The MP4 option uses the nominal progressive sequence clock and assumes
 constant frame intervals. A missing or unsuitable clock or reordered

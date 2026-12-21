@@ -4408,19 +4408,20 @@ export const conversionProfiles: readonly ConversionProfile[] = (
       ],
       fidelityLimitations: [
         "The released muxer shifted source presentation timestamps in a verified HEVC/AAC fixture: video by 83 ms and audio packets by 21–83 ms. Exact source timing is not certified.",
-        "Staged output exceeded 250 MiB on the original. An earlier direct writer exceeded the limit at 5.35 GB. The latest pipeline passed the active 5.35 GB checks but failed the second 9.51 GB job.",
+        "The single-worker pipeline failed the second 9.51 GB save. The separate file worker passed four original saves but failed the second 5.35 GB save.",
       ],
       maxTestedBytes: 10_737_988_703,
       automatedTestStatus: "failed",
       public: false,
       publicationHold: {
         title: "Lossless MKV-to-MP4 is temporarily unavailable.",
-        reason: "The original muxer changed timestamps. The latest replacement reached 382.5 MiB in Chrome on the second 9.51 GB job, above the 250 MiB repeat-memory limit. The public MPEG-4 Part 2 option re-encodes video without audio. A lossless replacement remains planned.",
+        reason: "The original muxer changed timestamps. Two replacements exceeded the 250 MiB repeat-memory limit in Chrome: 382.5 MiB on the second 9.51 GB save and 348.2 MiB on the second 5.35 GB save. MPEG-4 Part 2 re-encodes video without audio. A lossless replacement remains planned.",
         evidenceFiles: [
           "evidence/2026-11-08-mkv-staged-timeline-cause.json",
           "evidence/2026-11-16T13-03-58-368Z-mkv-hevc-header-core-production-staged-original-repeats.json",
           "evidence/2026-12-11-mkv-repeat-change-headroom.json",
           "evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-sessions.json",
+          "evidence/2026-12-21T02-05-59-521Z-mkv-hevc-header-core-production-static-scale-5gb-repeats-sessions.json",
         ],
       },
     },

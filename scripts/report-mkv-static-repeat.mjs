@@ -4,7 +4,8 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
-import { assertMkvRecoveryPage, replayMkvProductionRecovery } from "./lib/mkv-current-production-recovery.mjs";
+import { assertMkvRecoveryPage, assertTransferredWriter, replayMkvProductionRecovery } from "./lib/mkv-current-production-recovery.mjs";
+import { requireTransferredOriginal } from "./lib/mkv-transfer-original.mjs";
 import { largeScalingReference, readLargeScalingReference } from "./lib/mkv-large-scaling-reference.mjs";
 import { mkvStaticSmallReference, readMkvStaticSmallReference } from "./lib/mkv-static-small-reference.mjs";
 import { burstRoleLimits } from "./lib/chromium-burst-role-witness.mjs";
@@ -37,6 +38,7 @@ assert.equal(report.fixture.bytes, expected.sourceBytes);
 const recovery = await replayMkvProductionRecovery(report, read);
 assert.deepEqual(report.productionDirectRecoveryReference, recovery);
 const pipeline = recovery.pipelineChecked === true;
+const transferred = Boolean(recovery.fileWorker);
 if (near) {
   assert.ok(pipeline && report.fixtureRuntimeRemoved);
   assert.deepEqual(report.pipeline5GbReference, pipeline5Gb);
@@ -45,7 +47,8 @@ if (near) {
 } else if (pipeline) {
   const original = report.pipelineOriginalReference;
   assert.equal(report.sourcePins[original.file], original.sha256);
-  assert.deepEqual(await requirePipelineOriginal(original.file, original.sha256), recovery);
+  if (transferred) assert.deepEqual(original, await requireTransferredOriginal(report));
+  else assert.deepEqual(await requirePipelineOriginal(original.file, original.sha256), recovery);
   assert.ok(report.fixtureRuntimeRemoved);
 }
 const served = recovery.page ? recovery : readMkvStaticSmallReference(await read(mkvStaticSmallReference.file), report.candidateBuild, recovery.workerSha256);
@@ -63,6 +66,10 @@ for (const [i, a] of report.arms.entries()) {
   assert.equal(a.staticPackage.browserResponseBodiesOverridden, 0);
   assert.equal(a.releaseWorker.sha256, recovery.workerSha256);
   if (recovery.page) assertMkvRecoveryPage(a.productionPageBinding, recovery);
+  if (transferred) {
+    assert.deepEqual(a.fileWorker, recovery.fileWorker);
+    if (passed || a.status !== "failed-not-acceptance") assertTransferredWriter(a, recovery.fileWorker);
+  }
   if (pipeline) {
     assert.equal(a.mediaInspection.sha256, recovery.inspector.sha256);
     assert.deepEqual(a.forbiddenRequests, []);
@@ -83,7 +90,7 @@ for (const [i, a] of report.arms.entries()) {
   const raw = gunzipSync(packed, { maxOutputLength: 32 * mib });
   assert.equal(sha(raw), a.archive.decodedSha256);
   const rows = JSON.parse(raw);
-  if (browserLabel === "Edge") {
+  if (browserLabel === "Edge" || transferred) {
     const failure = summarizeStaticBudgetFailure(a, rows);
     if (failure) edgeFailures.push({ session: i + 1, ...failure });
   }
@@ -127,6 +134,12 @@ for (const [i, a] of report.arms.entries()) {
     if (passed) {
       assert.equal(terminal, "complete"); assert.ok(c.outputRemoved && c.validation?.candidateGate?.passed);
       assert.ok(valid.length > 0 && delta <= 250);
+      if (transferred) {
+        assert.equal(active.length, valid.length);
+        assert.equal(c.memory.unavailableSamples, 0);
+        assert.equal(c.memory.validSamples, active.length);
+        assert.ok(c.metrics.maxReadChunkBytes > 0 && c.metrics.maxReadChunkBytes <= 262144);
+      }
       assert.equal(c.cleanupAboveIdleMiB, (c.cleanupStable.privateBytes - a.loaded.privateBytes) / mib);
       assert.ok(c.cleanupAboveIdleMiB <= 96);
     }
@@ -156,6 +169,27 @@ const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="v
 <section><table><thead><tr>${title.map(t => `<th scope="col">${t}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></section>
 ${rolesHtml}${edgeFailureHtml}<p>No substituted responses or public release acceptance. Archived report SHA-256: <code>${sha(bytes)}</code>.</p></html>\n`;
 const outputs = { ".csv": csv, ".html": html };
+if (transferred && !near) {
+  const sessions = await sessionDiagnostics(read, [report]);
+  const details = sessions.map((s, index) => {
+    const p = s.largestAtPeak;
+    const arm = report.arms[index];
+    assert.deepEqual(arm.fileWorker, recovery.fileWorker);
+    assert.equal(arm.fileWorkerBinding.sha256, recovery.fileWorker.sha256);
+    assert.equal(arm.fileWorkerBinding.bytes, recovery.fileWorker.bytes);
+    assert.equal(arm.fileWorkerEvents.created, arm.fileWorkerEvents.closed);
+    assert.ok(arm.browserCleanup.status === "owned-observed-pids-absent" || arm.birthCleanup?.allObservedBirthsAbsent);
+    return `<p>Session ${s.session}: ${s.activeOverLimitSamples} active readings exceeded 250 MiB.
+      At the highest observed point, the largest process was ${roleLabel(p.role)} (PID ${p.pid},
+      ${fmt(p.privateMiB)} MiB, created ${fmt(p.browserAgeAtBirthMs / 1000)} seconds after browser startup).
+      No process was excluded. File workers closed: ${arm.fileWorkerEvents.closed} of ${arm.fileWorkerEvents.created}.</p>`;
+  }).join("");
+  outputs["-sessions.json"] = JSON.stringify({ file, sha256: sha(bytes), sessions }, null, 2) + "\n";
+  outputs[".html"] = html.replace("<h1>Served static MKV repeat gate</h1>",
+    `<h1>5.35 GB MKV → MP4 · transferred writer</h1>
+    <p>Private stream copy. Only completed saves matching the previously decoded MP4 count.
+    The graph shows total private memory over blank. Process sizes are absolute, not increments.</p>${details}`);
+}
 if (near) {
   const original = JSON.parse(await read(report.pipelineOriginalReference.file));
   const middle = JSON.parse(await read(pipeline5Gb.file));
@@ -178,4 +212,5 @@ for (const [suffix, contents] of Object.entries(outputs)) {
   try { await writeFile(target, contents, { flag: "wx" }); }
   catch (error) { if (error.code !== "EEXIST") throw error; assert.equal(await readFile(target, "utf8"), contents); }
 }
-console.log(JSON.stringify(edgeFailures.length ? { jobs: data, peakRoles, edgeFailures } : peakRoles.length ? { jobs: data, peakRoles } : data));
+console.log(JSON.stringify(transferred ? { jobs: data, peakRoles, postCancelCensus: edgeFailures }
+  : edgeFailures.length ? { jobs: data, peakRoles, edgeFailures } : peakRoles.length ? { jobs: data, peakRoles } : data));

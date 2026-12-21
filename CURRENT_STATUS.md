@@ -6,6 +6,18 @@ specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complet
 
 ## Large MKV → MP4 • new output worker, still private
 
+**5.35 GB Windows repeat failed.** [Report](evidence/2026-12-21T02-05-59-521Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html) ·
+[Session](evidence/2026-12-21T02-05-59-521Z-mkv-hevc-header-core-production-static-scale-5gb-repeats-sessions.json) ·
+[Selector](evidence/2026-12-21T02-15-04-108Z-mkv-publication-ui.json).
+Chrome 159 on ff815dbd validated the first 5,350,648,699 B MP4 in
+94.987 s. The second save hit 348.184 MiB over blank. All 1,247
+active readings were present. The same-birth on-device model service
+alone accounted for 283.582 MiB at peak, after appearing 180.666 s
+into the session. No worker-only change guarantees the cap while
+this service runs. All outputs and scratch removed. No further 5.35
+or 9.51 GB trials with these writers, service exclusions or changes
+to the baseline. The public selector now identifies both failures.
+
 **Windows original passed 3 + 1.** [Report](evidence/2026-12-21T01-52-54-732Z-mkv-transfer-original-repeats.html) ·
 [Receipts](evidence/2026-12-21T01-52-54-732Z-mkv-transfer-original-repeats.json) ·
 [CSV](evidence/2026-12-21T01-52-54-732Z-mkv-transfer-original-repeats.csv). Chrome 159.0.8154.110, headless,
@@ -16,10 +28,10 @@ memory 199.410 MiB, largest job cleanup +58.219 MiB. This is a remux,
 not a new full decode, re-encode, native picker test or speed claim.
 Do not repeat the original on this build.
 
-Next: 5.35 GB Windows repeats of the transferred writer. The new
+Historical command for the completed, failed trial above: the
 `--mkv-transfer-scale-5gb-repeats=<small-stamp>:<small-sha256>` driver
-requires a fresh `--mkv-transfer-small-cache` receipt from this updated
-harness and the pinned original above. Same core for both modes:
+required the [fresh small receipt](evidence/2026-12-21T02-04-07-147Z-mkv-transfer-small.json)
+and the pinned original above. Same core for both modes:
 `43691831594 0e2f2caa924413a1edc81c23c49c027dd952fec8`. Authenticate
 the production sources, served writer, original raw archives, browser
 and memory checks before generating scale data. The older same-thread

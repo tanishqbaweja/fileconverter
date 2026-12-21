@@ -21,7 +21,9 @@ Use [the current checkpoint](CURRENT_STATUS.md) and the
   retired old worker targets on small inputs. Its [large test](evidence/2026-12-21T01-43-19Z-mkv-cooperative-series.html)
   stopped on one missing active reading. The [new Windows original](evidence/2026-12-21T01-52-54-732Z-mkv-transfer-original-repeats.html)
   passed three saves plus a fresh session under 250/96 MiB. This
-  worker still needs 5.35 GB and near-10 GB Windows qualification.
+  worker then [failed the 5.35 GB Windows repeat](evidence/2026-12-21T02-05-59-521Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html)
+  at 348.184 MiB. The browser model service used 283.582 MiB alone.
+  Do not rerun unchanged or move this build to 9.51 GB.
 - **B02–B05:** The [H.264 encoder trials](evidence/2026-12-20T21-30-06-833Z-software-avc-comparison.html)
   missed the quality threshold. Existing public packet copy, video-only
   encoding and separate audio extraction do not provide a lossless MP4

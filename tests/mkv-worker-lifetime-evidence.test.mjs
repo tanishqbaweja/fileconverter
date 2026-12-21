@@ -6,8 +6,35 @@ import { gunzipSync } from "node:zlib";
 import { summarizeProtectedWindow } from "../scripts/lib/mkv-protected-repeat-contract.mjs";
 import { readPipelineMkvRecovery } from "../scripts/lib/mkv-current-production-recovery.mjs";
 import { requireTransferredOriginal, transferOriginalReceipt } from "../scripts/lib/mkv-transfer-original.mjs";
+import { sessionDiagnostics } from "../scripts/lib/mkv-pipeline-comparison.mjs";
+import { deriveScalingRepeatWindow } from "../scripts/lib/mkv-large-scaling-repeat-report.mjs";
+import { replayMkvProductionRecovery } from "../scripts/lib/mkv-current-production-recovery.mjs";
 
 const sha = b => createHash("sha256").update(b).digest("hex");
+test("5.35 GB transferred writer: full tree rejects second save even with all 2,138 slots returned", async () => {
+  const name = "evidence/2026-12-21T02-05-59-521Z-mkv-hevc-header-core-production-static-scale-5gb-repeats";
+  const file = name + ".json", bytes = await readFile(file);
+  assert.equal(sha(bytes), "dbf52df5e7bdcf888192804b9cf89b405a3c209825eea62cf570f6cb5b08742f");
+  const report = JSON.parse(bytes), [arm] = report.arms;
+  assert.equal(report.status, "failed-not-acceptance");
+  assert.deepEqual(await requireTransferredOriginal(report), report.pipelineOriginalReference);
+  assert.deepEqual(await replayMkvProductionRecovery(report, readFile), report.productionDirectRecoveryReference);
+  const sessions = await sessionDiagnostics(readFile, [report]);
+  assert.deepEqual(JSON.parse(await readFile(name + "-sessions.json")), { file, sha256: sha(bytes), sessions });
+  const rows = JSON.parse(gunzipSync(await readFile(arm.archive.file), { maxOutputLength: 32 * 1048576 }));
+  const windows = arm.cases.map(c => deriveScalingRepeatWindow(rows, c.conversionWindow, arm.blank.privateBytes));
+  assert.deepEqual(windows.map(w => [w.validSamples, w.unavailableSamples, w.incrementalPrivateMiB]),
+    [[868, 0, 166.625], [379, 0, 348.18359375]]);
+  assert.ok(arm.cases[0].outputRemoved && arm.cases[0].validation.candidateGate.passed);
+  assert.equal(arm.cases[1].validation, undefined);
+  assert.equal(arm.jobCleanup.terminalState, "cancelled");
+  assert.deepEqual(arm.fileWorkerEvents, { created: 2, closed: 2 });
+  assert.deepEqual(arm.preCleanupJob.metrics.mkvOutputTransfer.slotWorker,
+    { sent: 2138, returned: 2138, stopped: true, slotBytes: 1048576 });
+  assert.ok(report.fixtureRuntimeRemoved && arm.ownedRuntimeRemoved && arm.serverCleanup.ownedRootAbsent);
+  assert.equal(arm.browserCleanup.status, "owned-observed-pids-absent");
+  assert.deepEqual(report.originalAfter, report.originalBefore);
+});
 test("full original three plus one all pass; no transfer of evidence to a different file writer or validator", async () => {
   const bytes = await readFile(transferOriginalReceipt.file);
   assert.equal(sha(bytes), transferOriginalReceipt.sha256);
