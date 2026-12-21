@@ -1,5 +1,14 @@
 # Remaining work audit
 
+2026-12-21 UTC T-03/A-09 — [preflight 50697783557](https://github.com/tanishqbaweja/fileconverter/actions/runs/50697783557)
+caught SIGABRT and Chrome FATAL before a debugging endpoint; no app
+build or media. Removed startup profile. Likely cause: projected 119–120
+byte temporary socket paths exceed [Linux sun_path](https://man7.org/linux/man-pages/man7/unix.7.html)
+and [Chromium checks](https://github.com/chromium/chromium/blob/main/chrome/browser/process_singleton_posix.cc).
+Exact original message not captured. Separate owned work/ch-XXXXXX for
+Chrome only gives 47 bytes for the suffix; unchanged launch flags, observer
+and private package directory. Scratch smoke and lint passed.
+
 2026-12-20 UTC T-03/A-09 — [birth diagnostic 50697428846](https://github.com/tanishqbaweja/fileconverter/actions/runs/50697428846)
 returned 9 valid tree readings before Chrome disappeared. First unavailable
 row: tree churn; remaining missing rows: root absent or replaced. 73/82

@@ -36,7 +36,8 @@ const report = { platform: "linux", browser: "standard headless Google Chrome", 
 const samples = [];
 const runtime = await createOwnedRuntimeScratch("mkv-static-delivery-");
 const { directory, env } = runtime;
-const profile = path.join(directory, "profile"), source = path.join(directory, "within-test-scaled-hevc.mkv");
+const source = path.join(directory, "within-test-scaled-hevc.mkv");
+let chromeRuntime;
 let server, child, born, browser, page, sampler, error;
 async function sha(file) {
   const hash = createHash("sha256");
@@ -129,10 +130,15 @@ async function pilot() {
   report.served = await verifyPrivateMkvStaticAssets(origin, staged);
   const assets = new Set((await readdir(path.join(directory, "site/client"), { recursive: true })).map(f => "/" + f));
   const executable = "/opt/google/chrome/chrome";
+  // The longer private package directory leaves too little room for
+  // Chrome's temporary socket names in a GitHub runner checkout.
+  chromeRuntime = await createOwnedRuntimeScratch("ch-");
+  const profile = path.join(chromeRuntime.directory, "p");
+  assert.ok(107 - Buffer.byteLength(chromeRuntime.directory) >= 43);
   report.version = await run(executable, ["--version"]);
   child = spawn(executable, ["--headless=new", "--remote-debugging-port=0", "--user-data-dir=" + profile,
     "--no-first-run", "--no-default-browser-check", "about:blank"],
-  { cwd: directory, env, stdio: "ignore", detached: true, windowsHide: true });
+  { cwd: chromeRuntime.directory, env: chromeRuntime.env, stdio: "ignore", detached: true, windowsHide: true });
   await once(child, "spawn");
   born = linuxIdentity(child.pid);
   assert.equal(born.session, born.pid);
@@ -243,6 +249,13 @@ finally {
   try { await sampler?.terminate(); } catch (e) { fail(e); }
   try { await closeOwned(); } catch (e) { fail(e); }
   try { await browser?.close(); } catch (e) { fail(e); }
+  try {
+    if (chromeRuntime) {
+      if (born) assert.ok(exited());
+      await chromeRuntime.close();
+      report.profileRemoved = true;
+    }
+  } catch (e) { fail(e); }
   try { if (server) report.serverClosed = (await server.close()).ownedRootAbsent; } catch (e) { fail(e); }
   try { await runtime.close(); report.ownedScratchRemoved = true; } catch (e) { fail(e); }
   report.samples = samples.length;

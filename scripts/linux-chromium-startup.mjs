@@ -11,8 +11,9 @@ import { linuxIdentity, linuxTreeSample } from "./lib/linux-chromium-memory.mjs"
 
 assert.equal(process.platform, "linux");
 assert.notEqual(process.getuid(), 0);
-const scratch = await createOwnedRuntimeScratch("linux-chrome-startup-");
-const profile = path.join(scratch.directory, "profile");
+// Keep Chromium's temporary SingletonSocket below Linux sun_path limits.
+const scratch = await createOwnedRuntimeScratch("ch-");
+const profile = path.join(scratch.directory, "p");
 const report = { conversion: false, cpuOnly: true, connected: false, scratchRemoved: false };
 let child, identity, stderr = "";
 const stillOwned = () => {
@@ -23,6 +24,8 @@ const stillOwned = () => {
   } catch (e) { if (e.code === "ENOENT") return false; throw e; }
 };
 try {
+  report.socketPathBudget = 107 - Buffer.byteLength(scratch.directory);
+  assert.ok(report.socketPathBudget >= 43, "Checkout too deep for Chrome temporary sockets");
   child = spawn("/opt/google/chrome/chrome", ["--headless=new", "--remote-debugging-port=0",
     "--user-data-dir=" + profile, "--no-first-run", "--no-default-browser-check", "about:blank"],
   { cwd: scratch.directory, env: scratch.env, detached: true, windowsHide: true, stdio: ["ignore", "ignore", "pipe"] });
@@ -70,11 +73,12 @@ try {
     report.scratchRemoved = true;
   } finally {
     // Only fixed categories from Chrome startup, never unfiltered user or launch data.
-    const categories = ["No usable sandbox", "Failed to move to new namespace", "Operation not permitted",
+    const categories = ["Socket path too long", "No usable sandbox", "Failed to move to new namespace", "Operation not permitted",
       "zygote_host_impl_linux", "Unable to open X display", "Permission denied",
       "chrome_crashpad_handler", "Failed to create", "Check failed", "FATAL:", "Trace/breakpoint trap",
       "Could not create a ProcessSingleton", "Missing X server", "error while loading shared libraries"];
     report.causes = categories.filter(c => stderr.toLowerCase().includes(c.toLowerCase()));
+    report.fatalLocation = stderr.match(/FATAL:([a-zA-Z0-9_/.-]+:\d+)/)?.[1] ?? null;
     console.log("LINUX_CHROME_STARTUP " + JSON.stringify(report));
   }
 }
