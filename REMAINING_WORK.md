@@ -1,5 +1,27 @@
 # Remaining work audit
 
+2026-12-21 UTC P-08/T-03 — **reject AVC grouping at scale**.
+[5.42 GB graph](evidence/2026-12-21T17-25-32-929Z-mkv-avc-mp4-grouped-scale.html) · [raw](evidence/2026-12-21T17-25-32-929Z-mkv-avc-mp4.json).
+Three identical valid saves; cancel at 4,332,263,572 B and rejection at
+4,295,080,088 B with full recovery after each. All 13,504 readings
+valid. Active peak +182.668 MiB; cleanup at or below idle, no storage
+left and owned runtime removed. Chrome's stock on-device model reached
+282.066 MiB only outside jobs (whole tree session Δ +348.375 MiB).
+5,245 vs 20,978 writes; median engine 112.395 s vs 95.311 s in the
+earlier same-input session, +17.92% time. Not a controlled causal
+estimate. Does not pass the speed gate. No unchanged 10 GB follow-up,
+no reason to replay either packed trial. Restore shipped code;
+retain evidence, tests and pinned replay.
+
+2026-12-21 UTC P-08/T-03 — `--avc-mp4-packed-5gb`.
+Verified preflight against the [production 5.42 GB control](evidence/2026-12-21T12-57-38-565Z-mkv-avc-mp4.json)
+and small A/B. Historical median engine 95.311 s (68.388–114.156);
+20,978 writes. Keep 20,978 AVIO callbacks, 5,420,812,642 bytes and
+exact full digest. Must lower writes and median time and pass all three
+saves, both late interruptions, 250 MiB full tree and 96 MiB cleanup.
+51 tests and scoped lint passed. No app change after the A/B.
+This is a Windows-only private comparison, not release evidence.
+
 2026-12-21 UTC P-08 — [private writer comparison](evidence/2026-12-21T17-18-14-719Z-mkv-avc-mp4-packed-comparison.html)
 passed 4/4, median paired −49.813%, 649 → 162 writes, medians
 1,986.788 → 996.648 ms, worst active +164.914 → +156.773 MiB.
