@@ -1,5 +1,31 @@
 # Remaining work audit
 
+2026-12-21 UTC T-07 — Both Linux results replayed independently,
+including the unchanged null at tick 708 and the 100.105 MiB failed
+second cleanup. 88 checks passed locally, one kernel-only skip
+(passed on runner), scoped ESLint/diff passed. Original test.mkv
+2,958,573,265 B SHA-256 unchanged. On-demand standby is restricted to
+private MKV; no large-file, timing or public profile change claimed.
+
+2026-12-21 UTC T-03/T-07 — [Standby diagnostic](evidence/2026-12-21T04-14-59Z-mkv-standby-series.html)
+FAILED at tick 708. Two process membership changes then a complete
+but late read (36+35+31=102 ms). The original tick stays null.
+546/547 active readings, observed +169.906 MiB; 9,290,948,013 B
+acknowledged in 9,378 writes before cancellation. No completed
+MP4, timing or cleanup delta. No post-save replacement behavior
+exercised at this size. Do not extend the window, add retries, or
+replay this trial unchanged. All owned data/processes removed.
+[Public privacy CI](evidence/2026-12-21-mkv-standby-ci.json) passed 25/25,
+same application revision. No route, speed or size promotion.
+
+2026-12-21 UTC T-03/A-08 — [Standby scale](https://github.com/tanishqbaweja/fileconverter/actions/runs/50726690862)
+and [privacy](https://github.com/tanishqbaweja/fileconverter/actions/runs/50726725037)
+on eae77347. Replay checks the exact 15 source pins against both
+Windows reports, original one-worker baseline and zero live targets at
+cleanup, independent of the primary memory gate. 87 checks passed,
+one platform skip, scoped ESLint and diff passed. Collect these two
+receipts once terminal; no duplicate jobs.
+
 2026-12-21 UTC T-07/A-08 — [Standby adverse checks](evidence/2026-12-21T04-12-10-767Z-mkv-transfer-small.json)
 passed. Cancellation requested at 18,869,895 B; error credited zero;
 three verified successes returned to standby. Peak +168.324 MiB over

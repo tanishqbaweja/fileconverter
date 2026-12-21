@@ -10,18 +10,21 @@ import { unzipSync } from "fflate";
 import { linuxScalePlan, verifyScaleSave } from "./lib/linux-mkv-scale.mjs";
 import { medianObservation } from "./lib/linux-mkv-roles.mjs";
 import { summarizeProtectedWindow } from "./lib/mkv-protected-repeat-contract.mjs";
-import { snapshotRecovery, readSnapshotRecovery, assertSnapshotMetrics } from "./lib/mkv-current-production-recovery.mjs";
+import { snapshotRecovery, readSnapshotRecovery, assertSnapshotMetrics, readPipelineMkvRecovery } from "./lib/mkv-current-production-recovery.mjs";
 import { loadQualifiedHeaderNativeCache } from "./lib/mkv-header-native-cache.mjs";
 import { regionAnalysis, regionTable } from "./lib/linux-renderer-analysis.mjs";
 
 const MiB = 1048576;
 const snapshot = process.argv[3] === "--snapshot";
-const regions = process.argv[3] === "--regions";
+const standby = process.argv[3] === "--standby";
+const regions = standby || process.argv[3] === "--regions";
 const scheduled = regions || snapshot || process.argv[3] === "--scheduled";
 const cooperative = scheduled || process.argv[3] === "--cooperative";
 const burst = cooperative || process.argv[3] === "--series";
 const repeat = burst || process.argv[3] === "--repeat";
-const [run, head, base] = regions
+const [run, head, base] = standby
+  ? [50726690862, "eae773479cec5e95f5962588f493d192a7a723b6", "2026-12-21T04-14-59Z-mkv-standby-series"]
+  : regions
   ? [50724727732, "7ba952462457b881def3ca39df7a7d03d3658bd2", "2026-12-21T03-58-05Z-mkv-renderer-regions"]
   : snapshot
   ? [50722354719, "a05278336edc8777afae870a6bf48194cbb0e4a2", "2026-12-21T03-36-43Z-mkv-snapshot-pair"]
@@ -229,10 +232,33 @@ for (const writer of names) {
   if (r.pilotPassed || (burst && !cooperative)) assert.equal(r.jobs.length, control ? 1 : 3);
   if (cooperative) {
     const prior = r.cooperativeShutdown;
-    assert.equal(prior.recoveryPath, snapshot ? snapshotRecovery.file : "evidence/2026-12-21T01-40-18-358Z-mkv-transfer-small.json");
+    assert.equal(prior.recoveryPath, standby ? "evidence/2026-12-21T04-12-10-767Z-mkv-transfer-small.json" :
+      snapshot ? snapshotRecovery.file : "evidence/2026-12-21T01-40-18-358Z-mkv-transfer-small.json");
     const bytes = await readFile(new URL("../" + prior.recoveryPath, import.meta.url));
     assert.equal(sha(bytes), prior.digest);
-    assert.equal(prior.digest, snapshot ? snapshotRecovery.sha256 : "86192a8052bb871eed9942699bb5299c551bd5948c76c21e40b4dd28df346163");
+    assert.equal(prior.digest, standby ? "5a02d8b1587dedf5c74b5ff91b542b649880934f8ca12739db1db40d2cc9eb62" :
+      snapshot ? snapshotRecovery.sha256 : "86192a8052bb871eed9942699bb5299c551bd5948c76c21e40b4dd28df346163");
+    if (standby) {
+      const small = JSON.parse(bytes);
+      const { lifetimeFile, lifetimeHash, pins } = r.standby;
+      assert.equal(lifetimeFile, "evidence/2026-12-21T04-10-07-565Z-mkv-transfer-lifetime.json");
+      assert.equal(lifetimeHash, "885f532143ca45a8eaf32819ef64bb3b465f0fda5cdd3d935b890c4c88eed932");
+      const life = await readFile(new URL("../" + lifetimeFile, import.meta.url));
+      assert.equal(sha(life), lifetimeHash);
+      const loaded = JSON.parse(life);
+      assert.equal(Object.keys(pins).length, 15);
+      for (const k of Object.keys(small.sourcePins).filter(k => /^(workers|lib|app)\//.test(k))) {
+        assert.equal(small.sourcePins[k], pins[k], k);
+        assert.equal(loaded.sourcePins[k], pins[k], k);
+      }
+      readPipelineMkvRecovery(bytes, (await loadQualifiedHeaderNativeCache(process.cwd())).proof, small.sourcePins,
+        { file: prior.recoveryPath, sha256: prior.digest }, small.arms[0].browser);
+      assert.equal(r.phases.loaded.readers, 1);
+      const startup = r.workerLifetimes.phases[0];
+      assert.equal(startup.phase, "loaded");
+      assert.equal(startup.readers.length, 1);
+      assert.equal(startup.realms.length, 1);
+    }
     if (snapshot) readSnapshotRecovery(bytes, (await loadQualifiedHeaderNativeCache(process.cwd())).proof, r.productionPins);
     assert.equal(prior.sourceSha256, JSON.parse(bytes).sourcePins["workers/conversion.worker.ts"]);
     assert.ok(r.workerLifetimes.passive && r.workerLifetimes.stopped && !r.workerLifetimes.overflow);
@@ -244,6 +270,14 @@ for (const writer of names) {
     assert.deepEqual(job.loaded, r.loaded);
     assert.deepEqual(job.blank, r.blank);
     const interrupted = !r.pilotPassed && i === r.jobs.length - 1;
+    if (standby && job.idleStatus !== undefined) {
+      assert.equal(job.idleStatus, "standby");
+      const idle = retiredWorkers({ ...r, ...job });
+      assert.deepEqual(idle.browser, { active: [], retired: (i+1)*3 });
+      assert.deepEqual(idle.playwright, idle.browser);
+      assert.deepEqual(idle.liveWorkerIds, []);
+      assert.deepEqual(idle.handleIds, []);
+    } else if (standby) assert.ok(interrupted);
     if (snapshot) {
       if (candidate) assertSnapshotMetrics(job.metrics);
       else assert.equal(job.metrics.mkvOutputTransfer.snapshot, undefined);
@@ -406,7 +440,7 @@ const csv = [columns.join(","), ...rows.map(r => columns.map(k => r[k]).join(","
 const fmt = (value, digits = 2) => typeof value === "number" ? value.toFixed(digits) : "—";
 const colors = snapshot ? ["#6c7583", "#056768", "#ad4a12", "#5c4fad"] :
   repeat ? ["#056768", "#ad4a12", "#5c4fad"] : ["#ad4a12", "#056768"];
-const title = regions ? "renderer memory backing" : snapshot ? "transferred buffer vs file-worker snapshot" :
+const title = standby ? "on-demand converter restart" : regions ? "renderer memory backing" : snapshot ? "transferred buffer vs file-worker snapshot" :
   scheduled ? "cooperative shutdown · scheduled process reads" :
   cooperative ? "cooperative shutdown" : repeat ? "same-session transfer results" : "writer comparison";
 const chart = () => {
@@ -455,7 +489,7 @@ ${rows.map(r => `<tr><td>${r.writer}</td><td>${r.active - r.missing} / ${r.activ
 ${regions ? regionTable(details) : ""}${cooperative ? `<h2>Worker retirement at cleanup</h2>
 <p>The converter now closes itself after replying. The page still owns termination.
 Before closing the browser we compared its dedicated-worker targets with Playwright handles.
-One new idle converter is expected. This diagnostic did not attach to worker heaps.</p>
+${standby ? "A converter runs at loaded idle, then no workers are expected between saves." : "One new idle converter is expected."} This diagnostic did not attach to worker heaps.</p>
 <div class="scroll"><table><tr><th>Save</th><th>Closed targets</th><th>Closed handles</th><th>Live targets</th><th>Live handles</th></tr>
 ${details.map(({ writer, retirement: r }) => `<tr><td>${writer}</td><td>${r?.browser.retired ?? "—"}</td><td>${r?.playwright.retired ?? "—"}</td><td>${r?.liveWorkerIds.length ?? "—"}</td><td>${r?.handleIds.length ?? "—"}</td></tr>`).join("")}</table></div>
 ` : ""}<h2>Largest process changes after cleanup</h2>

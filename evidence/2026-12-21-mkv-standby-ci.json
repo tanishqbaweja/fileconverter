@@ -1,0 +1,119 @@
+{
+  "scope": "Private standby build on eae77347. Public browser, production package, Wasm declarations and network privacy. Not a scale or Windows qualification.",
+  "run": 50726725037,
+  "job": {
+    "id": 156531157599,
+    "head": "eae773479cec5e95f5962588f493d192a7a723b6",
+    "url": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50726725037/job/156531157599",
+    "status": "completed",
+    "conclusion": "success",
+    "steps": [
+      [
+        "Set up job",
+        "success"
+      ],
+      [
+        "Run actions/checkout@v4",
+        "success"
+      ],
+      [
+        "Prepare repository-owned CI runtime",
+        "success"
+      ],
+      [
+        "Run actions/setup-node@v4",
+        "success"
+      ],
+      [
+        "Run npm ci",
+        "success"
+      ],
+      [
+        "Run npx playwright install --with-deps chromium",
+        "success"
+      ],
+      [
+        "Audit public route evidence",
+        "success"
+      ],
+      [
+        "Audit complete unit inventory (private qualification not executed here)",
+        "skipped"
+      ],
+      [
+        "Run npm run lint",
+        "skipped"
+      ],
+      [
+        "Run npx tsc --noEmit --incremental false",
+        "skipped"
+      ],
+      [
+        "Run npm test",
+        "skipped"
+      ],
+      [
+        "Build default release for isolated privacy verification",
+        "success"
+      ],
+      [
+        "Audit the staged release WebAssembly memory declarations",
+        "success"
+      ],
+      [
+        "Run network privacy and offline browser tests",
+        "success"
+      ],
+      [
+        "Run focused SVG publication browser tests",
+        "skipped"
+      ],
+      [
+        "Verify the release omits localhost SVG qualification bytes",
+        "success"
+      ],
+      [
+        "Retain compact verification results",
+        "success"
+      ],
+      [
+        "Upload verification failure evidence",
+        "skipped"
+      ],
+      [
+        "Remove owned CI runtime",
+        "success"
+      ],
+      [
+        "Post Run actions/setup-node@v4",
+        "success"
+      ],
+      [
+        "Post Run actions/checkout@v4",
+        "success"
+      ],
+      [
+        "Complete job",
+        "success"
+      ]
+    ]
+  },
+  "artifact": {
+    "id": 17407465229,
+    "archiveSha256": "2581c0327a7ad8ff440fefe9a8cc8d6ce513e9482758447599d5c16e6e192c28",
+    "reportSha256": "00cc0426d35ef144bad32946a85413538f0dc6f80aca65e56b5f82e3552e865c",
+    "stats": {
+      "startTime": "2026-12-21T04:19:49.758Z",
+      "duration": 52289.644,
+      "expected": 25,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "categories": {
+      "privacy-offline.spec.ts": 22,
+      "static-host-policy.spec.ts": 1,
+      "svg-publication-gate.spec.ts": 2
+    }
+  }
+}

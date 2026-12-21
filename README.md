@@ -3192,6 +3192,25 @@ page retains its termination fallback. In Chrome 159 only the new
 idle worker remained after each trial save. These small diagnostics
 do not establish large-file or native-picker support.
 
+A [later Linux diagnostic](evidence/2026-12-21T03-58-05Z-mkv-renderer-regions.html)
+measured 100.105 MiB above loaded idle after a second 9.51 GB remux.
+The same renderer's private V8-labelled mappings rose from 17.879 to
+43.496 MiB between cleanup observations. This is not a measurement of
+live JavaScript objects and does not prove an allocation source.
+
+The private transfer route now runs the normal worker at startup but
+leaves no idle replacement after a successful save. It releases the
+completed worker and storage lock, keeping the coordinator available
+for the next job. The next start creates a fresh worker and queues
+one start request. A cancellation during startup is forwarded when the
+worker becomes ready. A failed or cancelled job still follows the
+normal replacement and cleanup path. Public profiles are unchanged.
+See the [same-tab test](evidence/2026-12-21T04-10-07-565Z-mkv-transfer-lifetime.json)
+and [interruption recovery](evidence/2026-12-21T04-12-10-767Z-mkv-transfer-small.json).
+The [9.51 GB diagnostic](evidence/2026-12-21T04-14-59Z-mkv-standby-series.html)
+stopped before its first complete save on an unavailable active memory
+sample. The new restart behavior has not passed at that size.
+
 The [full Windows original](evidence/2026-12-21T01-52-54-732Z-mkv-transfer-original-repeats.html)
 then passed three same-session saves and one fresh-session save in
 headless Chrome 159. The private remux preserved the HEVC/AAC streams:

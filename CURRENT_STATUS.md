@@ -18,6 +18,21 @@ four stale expected header sizes. Only the test and ledger changed.
 
 ## Large MKV → MP4 • new output worker, still private
 
+**On-demand restart verified on small Windows inputs only.**
+[Same tab](evidence/2026-12-21T04-10-07-565Z-mkv-transfer-lifetime.json) ·
+[Fault recovery](evidence/2026-12-21T04-12-10-767Z-mkv-transfer-small.json) ·
+[Linux interruption](evidence/2026-12-21T04-14-59Z-mkv-standby-series.html) · [Public CI](evidence/2026-12-21-mkv-standby-ci.json).
+The private transfer path now has one worker when loaded, then none
+after success. On Windows all nine targets retired across three exact
+outputs; no navigation, no GC. Cancellation and rejected writes
+recovered in a separate check. Linux Chrome 158 never reached the first
+completed save: 546/547 active measurements, two membership changes
+and a late read (102 ms) at tick 708. The partial 9,290,948,013 B
+was deleted. The previous cleanup failure is **not** resolved by
+this result. No repeat with the same harness, service exclusions,
+extra attempts or relaxed timing. Keep the Windows scale hold in place.
+Replay: `node scripts/report-linux-mkv-writer-pair.mjs --check --standby`.
+
 [Linux renderer diagnostic](evidence/2026-12-21T03-58-05Z-mkv-renderer-regions.html) on 7ba95246:
 two exact 9,512,261,399 B saves. Save 2 failed cleanup at
 +100.105 MiB. The same renderer's V8-labelled private mappings
@@ -34,7 +49,7 @@ was slower (75.070 vs 41.789 s), with a higher peak and higher
 cleanup. Despite no per-write transfers, a renderer still grew
 51.027 MiB in 99 ms. On its second save a changing tree and a
 125 ms retry caused cancellation; this is not proof of an overage.
-The application is back at ece2085b. Do not repeat either trial.
+The writer was restored to ece2085b. Do not repeat either trial.
 Investigate renderer allocation independently of buffer ownership
 before another large job. No Windows or public qualification.
 Replay: `node scripts/report-linux-mkv-writer-pair.mjs --check --snapshot`.

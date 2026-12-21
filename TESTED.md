@@ -1,5 +1,29 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **Private MKV on-demand restart on Windows**. Chrome
+159.0.8154.110, headless. The [first assertion](evidence/2026-12-21T04-08-13-995Z-mkv-transfer-lifetime.json)
+incorrectly rejected the still-open page with zero workers. The
+[corrected check](evidence/2026-12-21T04-10-07-565Z-mkv-transfer-lifetime.json) required one page,
+no worker realms and no Playwright worker handles after each save.
+Three 11,894,121 B outputs verified in one tab; 9/9 workers closed,
+7/7 active observations; peak 110.176 MiB and cleanup −12.953,
+−30.367, −22.914 MiB relative to loaded idle. The separate
+[five-job run](evidence/2026-12-21T04-12-10-767Z-mkv-transfer-small.json)
+verified payload cancellation, a rejected write and three exact
+outputs, including recovery. 280 valid observations, one unavailable
+in the broad window. Peak 168.324 MiB; cleanup +22.855 MiB.
+No retained media or service flags. No public release.
+
+The [9.51 GB Linux attempt](evidence/2026-12-21T04-14-59Z-mkv-standby-series.html)
+on eae77347 used the same source digest, Chrome, engine and rollup
+code as the prior renderer diagnostic. It stopped at tick 708:
+two membership changes, then a complete but late read after 102 ms.
+546/547 active samples, highest observed 169.906 MiB. 9,378 writes
+acknowledged, 9,290,948,013 B removed on cancellation. No complete
+output, conversion time or cleanup result. No Windows scale credit.
+The [public build and privacy checks](evidence/2026-12-21-mkv-standby-ci.json)
+passed 25/25 with no skips or retries.
+
 2026-12-21 UTC **Renderer mapping diagnostic, cleanup rejected**.
 [Graph](evidence/2026-12-21T03-58-05Z-mkv-renderer-regions.html) · [Data](evidence/2026-12-21T03-58-05Z-mkv-renderer-regions.csv) ·
 [Measurements](evidence/2026-12-21T03-58-05Z-mkv-renderer-regions.json). Linux Chrome 158.0.8127.88,

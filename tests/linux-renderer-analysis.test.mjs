@@ -80,3 +80,32 @@ test("two exact Linux saves with six retired targets still fail the original cle
   assert.deepEqual([amount(a,"v8"),amount(b,"v8")],[17.87890625,43.49609375]);
   assert.deepEqual([amount(a,"shared-mapping"),amount(b,"shared-mapping")],[3.9921875,3.9453125]);
 });
+
+test("standby interruption before first save cannot establish a new cleanup or speed result", async () => {
+  const base = "evidence/2026-12-21T04-14-59Z-mkv-standby-series";
+  const bytes = await readFile(base + ".json");
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), "4c7aeb6b209cd5e0ac7fa5e0c7963e9edeec1f1542d379dc13a233aa43eafb97");
+  const receipt = JSON.parse(bytes);
+  const raw = JSON.parse(await readFile(base + "-transfer.json"));
+  const rows = JSON.parse(execFileSync(process.execPath, ["scripts/report-linux-mkv-writer-pair.mjs", "--check", "--standby"],
+    { windowsHide: true, encoding: "utf8", timeout: 30000, maxBuffer: 65536 }));
+  assert.deepEqual(rows, receipt.rows);
+  assert.equal(receipt.archive.conclusion, "failure");
+  assert.ok(receipt.privateOnly && !receipt.publicAcceptance && !receipt.windowsAcceptance);
+  assert.equal(rows.length, 1);
+  const [row] = rows, [job] = raw.jobs;
+  assert.deepEqual([row.passed,row.active,row.missing,row.writes], [false,547,1,9378]);
+  assert.deepEqual([row.outputBytes,row.workerMs,row.cleanupMiB,receipt.details[0].retirement], [null,null,null,null]);
+  assert.equal(job.metrics.outputBytes, 9290948013);
+  assert.equal(job.cleanup.terminalState, "cancelled");
+  assert.ok(job.outputRemoved && raw.profileRemoved && raw.ownedBrowserClosed && raw.ownedScratchRemoved && raw.serverClosed);
+  assert.ok(raw.workerLifetimes.targets.every(t => t.closed >= t.born));
+  const tick = job.cutoff;
+  assert.equal(tick.sequence, 708);
+  for (const invalid of [tick,tick.failedRetry]) {
+    assert.equal(invalid.sampleError, "second census: Tree changed");
+    assert.deepEqual([invalid.privateBytes,invalid.processes], [null,null]);
+  }
+  assert.equal(tick.attemptSpanMs, 102);
+  assert.ok(tick.monotonicMs >= 100 && tick.finalAttempt.privateBytes > 0);
+});

@@ -1,0 +1,393 @@
+{
+  "head": "eae773479cec5e95f5962588f493d192a7a723b6",
+  "run": 50726690862,
+  "archive": {
+    "job": 156531056649,
+    "conclusion": "failure",
+    "artifact": 17407116828,
+    "sha256": "ee9e578189dd8806714212a8d06cbee6a21fa959b83b5e3580bbda282153fc18",
+    "receipts": {
+      "transfer.json": "32352f582d13ee56867821cde7980ac938cbcaae62b432466bdf8eebbd72b5c4",
+      "transfer-native.json.gz": "a098177ced957e3fb5c334ccafb72479d611e652dbf5d8c5d084ff6bd19781cb"
+    }
+  },
+  "privateOnly": true,
+  "windowsAcceptance": false,
+  "publicAcceptance": false,
+  "scope": "Diagnostic only. Same tab and original baselines. The renderer probe adds measurement work; no speed or release claim.",
+  "rows": [
+    {
+      "writer": "save-1",
+      "passed": false,
+      "inputBytes": 9507509956,
+      "outputBytes": null,
+      "workerMs": null,
+      "MiBps": null,
+      "loadedMiB": 38.17578125,
+      "peakMiB": 169.90625,
+      "activeAboveLoadedMiB": 131.73046875,
+      "rssPeakMiB": 1692.7109375,
+      "cleanupMiB": null,
+      "active": 547,
+      "missing": 1,
+      "retries": 2,
+      "queue": 1032667,
+      "writes": 9378,
+      "wasm": 25165824,
+      "shared": 25165828,
+      "workers": 2,
+      "medianReadMs": 29.03476700000465,
+      "p95ReadMs": 39.13413099999889,
+      "longestReadMs": 102.07864699998754,
+      "longestStartGapMs": 162,
+      "cutShort": true,
+      "stableBlankMiB": 204.87890625,
+      "thirdReads": 1,
+      "elapsedWindowMs": 54495,
+      "maxRead": 262144,
+      "maxWrite": 1032667,
+      "pendingPeak": 1,
+      "outputRemoved": true
+    }
+  ],
+  "details": [
+    {
+      "writer": "save-1",
+      "chrome": "Google Chrome 158.0.8127.88",
+      "root": "8119:24685",
+      "sourceSha256": "d137ddebdac4307f00c80e6887e7ae052fe74d8aecd29e074b23f50c8919a2b1",
+      "outputSha256": null,
+      "processes": null,
+      "cleanupVerified": true,
+      "retirement": null,
+      "regions": {
+        "renderer": "8367:25037",
+        "error": false,
+        "busy": 0,
+        "capped": 0,
+        "loaded": {
+          "sequence": 153,
+          "at": 1797826694642,
+          "privateMiB": 39.70703125,
+          "dirtyMiB": 26.53515625,
+          "rssMiB": 164.625,
+          "Anonymous": 39.96484375,
+          "Pss_Anon": 26.41015625,
+          "Pss_File": 30.830078125,
+          "Pss_Shmem": 2.779296875,
+          "AnonHugePages": 0
+        },
+        "peak": {
+          "sequence": 393,
+          "at": 1797826718569,
+          "privateMiB": 150.26171875,
+          "dirtyMiB": 131.2109375,
+          "rssMiB": 285.328125,
+          "Anonymous": 144.28515625,
+          "Pss_Anon": 130.865234375,
+          "Pss_File": 41.3837890625,
+          "Pss_Shmem": 4.84765625,
+          "AnonHugePages": 0
+        },
+        "valid": 546,
+        "largest": {
+          "sequence": 180,
+          "at": 1797826697335,
+          "ms": 100,
+          "privateMiB": 16.76953125,
+          "dirtyMiB": 15.51171875,
+          "rssMiB": 19.2890625,
+          "nextMiB": 3.59765625,
+          "Anonymous": 14.8125,
+          "Pss_Anon": 14.8125,
+          "Pss_File": 1.375,
+          "Pss_Shmem": 1.8046875,
+          "AnonHugePages": 0
+        },
+        "largestAfterFirstSecond": {
+          "sequence": 208,
+          "at": 1797826700125,
+          "ms": 100,
+          "privateMiB": 3.28515625,
+          "dirtyMiB": 3.26953125,
+          "rssMiB": 3.28515625,
+          "nextMiB": -1.66796875,
+          "Anonymous": 2.30078125,
+          "Pss_Anon": 2.30078125,
+          "Pss_File": 0.015625,
+          "Pss_Shmem": 0.96875,
+          "AnonHugePages": 0
+        },
+        "probes": [
+          {
+            "phase": "loaded",
+            "sequence": 153,
+            "triggerMiB": 39.70703125,
+            "readDelayMs": 2204,
+            "readEndMs": 2217,
+            "mapMiB": 42.3984375,
+            "groups": [
+              {
+                "key": "partition",
+                "privateMiB": 15.20703125,
+                "dirtyMiB": 15.20703125,
+                "fromLoadedMiB": 0,
+                "largestPrivateMiB": 1.73828125
+              },
+              {
+                "key": "file-executable",
+                "privateMiB": 12.8515625,
+                "dirtyMiB": 0,
+                "fromLoadedMiB": 0,
+                "largestPrivateMiB": 12.8515625
+              },
+              {
+                "key": "v8",
+                "privateMiB": 8.984375,
+                "dirtyMiB": 8.984375,
+                "fromLoadedMiB": 0,
+                "largestPrivateMiB": 4.03125
+              },
+              {
+                "key": "shared-mapping",
+                "privateMiB": 3.484375,
+                "dirtyMiB": 2.48046875,
+                "fromLoadedMiB": 0,
+                "largestPrivateMiB": 0.46875
+              },
+              {
+                "key": "anonymous",
+                "privateMiB": 0.8984375,
+                "dirtyMiB": 0.8984375,
+                "fromLoadedMiB": 0,
+                "largestPrivateMiB": 0.5234375
+              },
+              {
+                "key": "other",
+                "privateMiB": 0.80859375,
+                "dirtyMiB": 0.33984375,
+                "fromLoadedMiB": 0,
+                "largestPrivateMiB": 0.46875
+              },
+              {
+                "key": "stack",
+                "privateMiB": 0.15625,
+                "dirtyMiB": 0.15625,
+                "fromLoadedMiB": 0,
+                "largestPrivateMiB": 0.15625
+              },
+              {
+                "key": "named-anonymous",
+                "privateMiB": 0.0078125,
+                "dirtyMiB": 0.0078125,
+                "fromLoadedMiB": 0,
+                "largestPrivateMiB": 0.00390625
+              }
+            ]
+          },
+          {
+            "phase": "active",
+            "sequence": 212,
+            "triggerMiB": 97.8203125,
+            "readDelayMs": 28,
+            "readEndMs": 43,
+            "mapMiB": 98.00390625,
+            "groups": [
+              {
+                "key": "partition",
+                "privateMiB": 37.1640625,
+                "dirtyMiB": 37.1640625,
+                "fromLoadedMiB": 21.95703125,
+                "largestPrivateMiB": 3.05859375
+              },
+              {
+                "key": "v8",
+                "privateMiB": 33.11328125,
+                "dirtyMiB": 33.11328125,
+                "fromLoadedMiB": 24.12890625,
+                "largestPrivateMiB": 11.3203125
+              },
+              {
+                "key": "file-executable",
+                "privateMiB": 18.87890625,
+                "dirtyMiB": 0,
+                "fromLoadedMiB": 6.02734375,
+                "largestPrivateMiB": 18.87890625
+              },
+              {
+                "key": "shared-mapping",
+                "privateMiB": 6.875,
+                "dirtyMiB": 5.13671875,
+                "fromLoadedMiB": 3.390625,
+                "largestPrivateMiB": 1.1953125
+              },
+              {
+                "key": "anonymous",
+                "privateMiB": 0.98046875,
+                "dirtyMiB": 0.98046875,
+                "fromLoadedMiB": 0.08203125,
+                "largestPrivateMiB": 0.5390625
+              },
+              {
+                "key": "other",
+                "privateMiB": 0.82421875,
+                "dirtyMiB": 0.34765625,
+                "fromLoadedMiB": 0.015625,
+                "largestPrivateMiB": 0.4765625
+              },
+              {
+                "key": "stack",
+                "privateMiB": 0.15625,
+                "dirtyMiB": 0.15625,
+                "fromLoadedMiB": 0,
+                "largestPrivateMiB": 0.15625
+              },
+              {
+                "key": "named-anonymous",
+                "privateMiB": 0.01171875,
+                "dirtyMiB": 0.01171875,
+                "fromLoadedMiB": 0.00390625,
+                "largestPrivateMiB": 0.0078125
+              }
+            ]
+          },
+          {
+            "phase": "active",
+            "sequence": 298,
+            "triggerMiB": 120.86328125,
+            "readDelayMs": 26,
+            "readEndMs": 47,
+            "mapMiB": 120.875,
+            "groups": [
+              {
+                "key": "v8",
+                "privateMiB": 54.47265625,
+                "dirtyMiB": 54.47265625,
+                "fromLoadedMiB": 45.48828125,
+                "largestPrivateMiB": 22.796875
+              },
+              {
+                "key": "partition",
+                "privateMiB": 41.61328125,
+                "dirtyMiB": 41.61328125,
+                "fromLoadedMiB": 26.40625,
+                "largestPrivateMiB": 3.05859375
+              },
+              {
+                "key": "file-executable",
+                "privateMiB": 18.984375,
+                "dirtyMiB": 0,
+                "fromLoadedMiB": 6.1328125,
+                "largestPrivateMiB": 18.984375
+              },
+              {
+                "key": "shared-mapping",
+                "privateMiB": 3.82421875,
+                "dirtyMiB": 1.8359375,
+                "fromLoadedMiB": 0.33984375,
+                "largestPrivateMiB": 1.1953125
+              },
+              {
+                "key": "anonymous",
+                "privateMiB": 0.98828125,
+                "dirtyMiB": 0.98828125,
+                "fromLoadedMiB": 0.08984375,
+                "largestPrivateMiB": 0.546875
+              },
+              {
+                "key": "other",
+                "privateMiB": 0.82421875,
+                "dirtyMiB": 0.34765625,
+                "fromLoadedMiB": 0.015625,
+                "largestPrivateMiB": 0.4765625
+              },
+              {
+                "key": "stack",
+                "privateMiB": 0.15625,
+                "dirtyMiB": 0.15625,
+                "fromLoadedMiB": 0,
+                "largestPrivateMiB": 0.15625
+              },
+              {
+                "key": "named-anonymous",
+                "privateMiB": 0.01171875,
+                "dirtyMiB": 0.01171875,
+                "fromLoadedMiB": 0.00390625,
+                "largestPrivateMiB": 0.0078125
+              }
+            ]
+          },
+          {
+            "phase": "active",
+            "sequence": 428,
+            "triggerMiB": 139.19921875,
+            "readDelayMs": 33,
+            "readEndMs": 49,
+            "mapMiB": 136.6015625,
+            "groups": [
+              {
+                "key": "v8",
+                "privateMiB": 72.81640625,
+                "dirtyMiB": 72.81640625,
+                "fromLoadedMiB": 63.83203125,
+                "largestPrivateMiB": 27.796875
+              },
+              {
+                "key": "partition",
+                "privateMiB": 40.69921875,
+                "dirtyMiB": 40.69921875,
+                "fromLoadedMiB": 25.4921875,
+                "largestPrivateMiB": 3.05859375
+              },
+              {
+                "key": "file-executable",
+                "privateMiB": 17.15234375,
+                "dirtyMiB": 0,
+                "fromLoadedMiB": 4.30078125,
+                "largestPrivateMiB": 17.15234375
+              },
+              {
+                "key": "shared-mapping",
+                "privateMiB": 3.94921875,
+                "dirtyMiB": 1.9609375,
+                "fromLoadedMiB": 0.46484375,
+                "largestPrivateMiB": 1.1953125
+              },
+              {
+                "key": "anonymous",
+                "privateMiB": 0.9921875,
+                "dirtyMiB": 0.9921875,
+                "fromLoadedMiB": 0.09375,
+                "largestPrivateMiB": 0.546875
+              },
+              {
+                "key": "other",
+                "privateMiB": 0.82421875,
+                "dirtyMiB": 0.34765625,
+                "fromLoadedMiB": 0.015625,
+                "largestPrivateMiB": 0.4765625
+              },
+              {
+                "key": "stack",
+                "privateMiB": 0.15625,
+                "dirtyMiB": 0.15625,
+                "fromLoadedMiB": 0,
+                "largestPrivateMiB": 0.15625
+              },
+              {
+                "key": "named-anonymous",
+                "privateMiB": 0.01171875,
+                "dirtyMiB": 0.01171875,
+                "fromLoadedMiB": 0.00390625,
+                "largestPrivateMiB": 0.0078125
+              }
+            ]
+          }
+        ]
+      },
+      "failures": [
+        "Error: Missing or over-limit active sample"
+      ]
+    }
+  ]
+}
