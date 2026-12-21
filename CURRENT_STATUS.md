@@ -4,6 +4,23 @@ Updated 2026-12-21 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Privacy • static requests on controlled pages
+
+[Listener and offline media](evidence/2026-12-21T09-05-44-737Z-media-egress.json) ·
+[Private picker](evidence/2026-12-21T09-09-35-151Z-mp4-picker-privacy.json).
+Chrome 159 on Windows blocked all nine synthetic fetch attempts plus a
+beacon on a controlled page; no intercepting Playwright route on those
+listeners. Confirmed regular HEAD, exact cached paths, two valid MKVs and
+a real TS conversion after server shutdown. The private synthetic MKV
+picker separately had 15 expected reads, no unexpected attempts, 8 valid
+cache keys. Original not touched. The two POSTs blocked in an earlier run
+remain unattributed. Do not use the new controls to relabel that failure.
+Replay: `node --test tests/static-worker-assets.test.mjs tests/media-chapter-evidence.test.mjs`.
+[Hosted verification](evidence/2026-12-21-controlled-network-ci.json) passed on 95597bb1:
+25/25 browser checks, public-evidence and release Wasm audits, SVG
+package exclusion and owned cleanup. No rerun of these checks is
+needed on that revision.
+
 ## MKV audio extraction • 2,958,573,265-byte original
 
 [Measurements and failed controls](evidence/2026-12-21-mkv-audio-copy.html)

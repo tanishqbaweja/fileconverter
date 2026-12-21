@@ -2623,12 +2623,32 @@ class, largest tested input, and automated-test state.
   cross-origin request, filename, or fixture content
 - service worker eagerly caches only the lightweight same-origin app shell;
   conversion engines are cached lazily on first use, avoiding a 50+ MiB install stall
-- same-origin runtime GET responses use the versioned cache; test-mode and
-  standalone-validator requests bypass the service worker
+- in the production build, runtime cache keys must match an exact same-origin
+  static path. The build generates the list from client assets and engines.
+  Query strings and fragments aren't cache keys. Local test navigations,
+  local SVG qualification assets and the standalone validator bypass caching.
 - selected files and converted outputs are browser File API objects and never
   pass through `fetch`, Cache Storage, or a service worker
 - after an engine's first online conversion, the installed app shell and that
   engine perform the same conversion offline
+
+The host rejects non-read methods without processing request bodies.
+On pages it controls, the service worker additionally rejects writes,
+foreign requests, query-bearing application fetches and unlisted paths
+before network access. It never reads a rejected body. This protection
+does not cover a page before service worker control, browser-internal
+traffic or requests outside its scope. The app still needs its own
+privacy checks. Two [previously denied POSTs](evidence/2026-12-21T08-36-47-340Z-mkv-mp4-picker.json)
+were recorded only as URL digests. Their source and contents are unknown.
+
+The [listener test](evidence/2026-12-21T09-05-44-737Z-media-egress.json) uses synthetic requests
+without selected files and a listener that accepts POSTs. The counts
+increase before service worker control, then stay unchanged for nine
+blocked fetches and a beacon. This is independent of Playwright routing.
+The same run verifies real media conversion after stopping the server.
+The [private picker](evidence/2026-12-21T09-09-35-151Z-mp4-picker-privacy.json) checks the page's own
+requests as well as the network and cache. Replay these results without
+creating media: `node --test tests/media-chapter-evidence.test.mjs`.
 
 The direct-save route requires a secure context and the File System Access API.
 Current Chrome, Edge, Brave, and Opera are the primary targets. Missing features

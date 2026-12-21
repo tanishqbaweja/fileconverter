@@ -1,0 +1,225 @@
+{
+  "scope": "GitHub-hosted Linux CPU, privacy-verify only. No production release, native dialog or memory acceptance. Compact extraction of authenticated browser results, no output files.",
+  "run": 50767424695,
+  "head": "95597bb1397cae52165baede33da1a7d1934ea89",
+  "url": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50767424695/job/156661509611",
+  "job": 156661509611,
+  "conclusion": "success",
+  "steps": [
+    [
+      "Set up job",
+      "success"
+    ],
+    [
+      "Run actions/checkout@v4",
+      "success"
+    ],
+    [
+      "Prepare repository-owned CI runtime",
+      "success"
+    ],
+    [
+      "Run actions/setup-node@v4",
+      "success"
+    ],
+    [
+      "Run npm ci",
+      "success"
+    ],
+    [
+      "Run npx playwright install --with-deps chromium",
+      "success"
+    ],
+    [
+      "Audit public route evidence",
+      "success"
+    ],
+    [
+      "Audit complete unit inventory (private qualification not executed here)",
+      "skipped"
+    ],
+    [
+      "Run npm run lint",
+      "skipped"
+    ],
+    [
+      "Run npx tsc --noEmit --incremental false",
+      "skipped"
+    ],
+    [
+      "Run npm test",
+      "skipped"
+    ],
+    [
+      "Build default release for isolated privacy verification",
+      "success"
+    ],
+    [
+      "Audit the staged release WebAssembly memory declarations",
+      "success"
+    ],
+    [
+      "Run network privacy and offline browser tests",
+      "success"
+    ],
+    [
+      "Run focused SVG publication browser tests",
+      "skipped"
+    ],
+    [
+      "Verify the release omits localhost SVG qualification bytes",
+      "success"
+    ],
+    [
+      "Retain compact verification results",
+      "success"
+    ],
+    [
+      "Upload verification failure evidence",
+      "skipped"
+    ],
+    [
+      "Remove owned CI runtime",
+      "success"
+    ],
+    [
+      "Post Run actions/setup-node@v4",
+      "success"
+    ],
+    [
+      "Post Run actions/checkout@v4",
+      "success"
+    ],
+    [
+      "Complete job",
+      "success"
+    ]
+  ],
+  "artifact": 17423452059,
+  "digest": "sha256:0dd9f46c07d5d3c70bb9575b3f3a0d4d8f5f0401f1256d1626033d3b943b14a1",
+  "stats": {
+    "startTime": "2026-12-21T09:15:05.445Z",
+    "duration": 51177.404,
+    "expected": 25,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "suites": [
+    {
+      "file": "privacy-offline.spec.ts",
+      "tests": [
+        [
+          "functional browser capability probes pass in production Chrome",
+          true
+        ],
+        [
+          "a failed functional Wasm probe blocks a Wasm profile with an exact reason",
+          true
+        ],
+        [
+          "conversion transmits no filename or file content",
+          true
+        ],
+        [
+          "bounded source inspection reports structured data, document, and subtitle facts without source text",
+          true
+        ],
+        [
+          "bounded source inspection reports archive and package structure without reading payloads or displaying entry names",
+          true
+        ],
+        [
+          "bounded source inspection reports image dimensions and animation without decoding pixels",
+          true
+        ],
+        [
+          "source inspection displays genuine audio and multi-stream video families from bounded local reads",
+          true
+        ],
+        [
+          "installed app shell loads offline without eagerly downloading engines",
+          true
+        ],
+        [
+          "cached VP9 media core performs a real conversion offline",
+          true
+        ],
+        [
+          "cached direct destination writer converts while offline",
+          true
+        ],
+        [
+          "local timed-text picker retries cancelled selection and writes the exact selected track",
+          true
+        ],
+        [
+          "a stale picker return cannot attach or write an obsolete destination",
+          true
+        ],
+        [
+          "a stale destination validation cannot attach or write an obsolete destination",
+          true
+        ],
+        [
+          "a stale start preflight cannot attach or write an obsolete destination",
+          true
+        ],
+        [
+          "cached TAR-to-7Z engine converts offline and removes scratch",
+          true
+        ],
+        [
+          "cached compressed-TAR and ZIP pipelines convert to 7Z offline",
+          true
+        ],
+        [
+          "cached compressed TAR transcoding pipelines convert offline",
+          true
+        ],
+        [
+          "cached raw compression transcoding pipelines convert offline",
+          true
+        ],
+        [
+          "cached TAR.XZ-to-ZIP pipeline converts offline",
+          true
+        ],
+        [
+          "cached ZIP-to-TAR.XZ pipeline converts offline",
+          true
+        ],
+        [
+          "cached 7Z-to-compressed-TAR pipelines convert offline",
+          true
+        ],
+        [
+          "static codec assets preserve cross-origin isolation for pthread workers",
+          true
+        ]
+      ]
+    },
+    {
+      "file": "static-host-policy.spec.ts",
+      "tests": [
+        [
+          "production worker refuses submissions and server image conversion while serving the app",
+          true
+        ]
+      ]
+    },
+    {
+      "file": "svg-publication-gate.spec.ts",
+      "tests": [
+        [
+          "public SVG input discloses pending rasterization without exposing it or fetching its engine",
+          true
+        ],
+        [
+          "explicit localhost qualification still exposes SVG without claiming public support or converting",
+          true
+        ]
+      ]
+    }
+  ]
+}

@@ -1,5 +1,37 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **Service worker v42 · static request boundary and offline conversion.**
+[Controls](evidence/2026-12-21T09-05-44-737Z-media-egress.json) · [Native measurements](evidence/2026-12-21T09-05-44-737Z-media-egress-native.json.gz) ·
+[Private picker](evidence/2026-12-21T09-09-35-151Z-mp4-picker-privacy.json) · [Picker measurements](evidence/2026-12-21T09-09-35-151Z-mp4-picker-privacy-native.json.gz).
+
+Headless Chrome 159.0.8154.110 on Windows. Built service worker SHA-256
+9e99af30… with 133 indexed asset paths. Two counting loopback listeners
+accepted synthetic submissions in an isolated context without Playwright
+routing. After control: POST, PUT, PATCH, DELETE, query and unlisted path
+attempts and a cross-origin POST all failed (9/9 fetches). One queued
+beacon never reached the listeners. A normal HEAD arrived, status 200.
+Only the four shell keys were cached in this context. Separate guarded app
+context: two 182,868 B MKVs preserved the chapter lists and linked text,
+then a 204,168 B transport stream saved after the server stopped with the
+chapter exclusion disclosed. Matching video and audio packet hashes in
+each case. Active peaks +193.316 / 177.609 / 196.328 MiB; 11/11 readings
+present. One unavailable native observation outside conversion.
+
+The synthetic private MKV-to-MP4 picker independently recorded 15 reads,
+no unexpected page attempts, no forbidden network traffic and both
+engine responses via the service worker. Eight valid cache keys. Exact
+11,894,121 B verified MP4, +165.941 MiB, +13.773 MiB cleanup. Normal
+release worker restored. No original opened. All owned outputs, listeners,
+profiles, generators' scratch and browsers gone. This does not identify the
+earlier POSTs. Replay with `node --test tests/media-chapter-evidence.test.mjs`.
+
+[Linux privacy-verify](https://github.com/tanishqbaweja/fileconverter/actions/runs/50767424695)
+at 95597bb1 independently passed 25/25 browser tests (22 privacy/offline,
+one static host and two SVG checks). No skips or flaky outcomes. Also
+passed the default production build, public-evidence and staged Wasm
+audits, SVG omission and runtime cleanup. [Compact results](evidence/2026-12-21-controlled-network-ci.json)
+include the verification-results artifact digest. The complete unit suite
+and unrelated engine builds were outside this dispatch.
 2026-12-21 UTC **Windows private picked-file MKV → MP4, no test bridge.**
 [Graph](evidence/2026-12-21T08-45-58-198Z-mkv-mp4-picker.html) · [CSV](evidence/2026-12-21T08-45-58-198Z-mkv-mp4-picker.csv) · [Browser](evidence/2026-12-21T08-45-58-198Z-mkv-mp4-picker.json) ·
 [Native samples](evidence/2026-12-21T08-45-58-198Z-mkv-mp4-picker-native.json.gz) · [Restored selector](evidence/2026-12-21T08-49-14-056Z-mkv-publication-ui.json).
