@@ -1,5 +1,24 @@
 # Remaining work audit
 
+2026-12-21 UTC A-08/A-09/T-03 — [Linux region diagnostic](evidence/2026-12-21T03-58-05Z-mkv-renderer-regions.html)
+rejected: second cleanup exceeded the 96 MiB limit by 4.105 MiB.
+692/692 active samples, 1,509 total, zero unavailable. Two correct
+MP4s deleted after verification. Nine region reads captured. Same
+renderer grew 23.262 MiB between cleanup windows. V8-labelled
+mappings +25.617 MiB, page JS used heap +0.636 MiB, shared mapping
+private −0.047 MiB. Six retired targets and one new idle worker.
+No transient reproduced; no inferred allocator cause. Check delaying
+replacement until the next start without changing either baseline.
+
+2026-12-21 UTC A-09/T-03 — [Linux kernel preflight](https://github.com/tanishqbaweja/fileconverter/actions/runs/50724727732)
+passed on 7ba95246, including real smaps and rejection of a wrong
+process start. Independent analysis distinguishes the simultaneous
+backing counters from a later mapping read. No interpolation over
+missing values, no larger baseline, no change to time limits. 37
+local checks including prior failure replay passed, one Linux-only
+case covered by the runner. Scoped lint and diff passed. Collect
+that same diagnostic; no further stress authorized by this check.
+
 2026-12-21 UTC A-09/T-03 — Controlled region diagnostic. Retain
 Anonymous, proportional anonymous/file/shared and anonymous huge-page
 fields from the very same smaps_rollup reads. Optional fields missing

@@ -18,6 +18,15 @@ four stale expected header sizes. Only the test and ledger changed.
 
 ## Large MKV → MP4 • new output worker, still private
 
+[Linux renderer diagnostic](evidence/2026-12-21T03-58-05Z-mkv-renderer-regions.html) on 7ba95246:
+two exact 9,512,261,399 B saves. Save 2 failed cleanup at
++100.105 MiB. The same renderer's V8-labelled private mappings
+rose 17.879 → 43.496 MiB across cleanup observations. Shared
+mappings stayed near 4 MiB. Both jobs retired every active worker,
+then created an idle replacement. No large transient reproduced,
+no call-site attribution. Do not repeat this diagnostic unchanged.
+Replay: `node scripts/report-linux-mkv-writer-pair.mjs --check --regions`.
+
 **File-worker snapshot rejected and removed.** [Comparison](evidence/2026-12-21T03-36-43Z-mkv-snapshot-pair.html)
 · [CSV](evidence/2026-12-21T03-36-43Z-mkv-snapshot-pair.csv) · [Windows recovery](evidence/2026-12-21T03-27-12-629Z-mkv-snapshot-small.json).
 The a0527833 CPU trial verified both first MP4s but the new writer

@@ -1,5 +1,19 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **Renderer mapping diagnostic, cleanup rejected**.
+[Graph](evidence/2026-12-21T03-58-05Z-mkv-renderer-regions.html) · [Data](evidence/2026-12-21T03-58-05Z-mkv-renderer-regions.csv) ·
+[Measurements](evidence/2026-12-21T03-58-05Z-mkv-renderer-regions.json). Linux Chrome 158.0.8127.88,
+CPU, headless. Two 9,507,509,956 B → 9,512,261,399 B remuxes
+matched the previously decoded reference; 34.078/34.401 s under
+observation. 692/692 valid active readings. Peaks 185.270/209.191
+MiB over blank. Cleanup +72.840/+100.105 MiB over loaded, so no
+third save. Same renderer private 70.207 → 93.469 MiB, V8-labelled
+regions 17.879 → 43.496 MiB. Follow-up reads ended 653 and 2,379 ms
+after the corresponding median sample; both renderer totals matched.
+Shared mapping private bytes 3.992 → 3.945 MiB. No 28 MiB jump.
+The categories do not identify an object or source of the earlier
+spikes. All profiles, synthetic media and owned runtime removed.
+
 2026-12-21 UTC **Reject file-worker snapshots; original writer restored**.
 [Report](evidence/2026-12-21T03-36-43Z-mkv-snapshot-pair.html) · [CSV](evidence/2026-12-21T03-36-43Z-mkv-snapshot-pair.csv) · [Recomputed results](evidence/2026-12-21T03-36-43Z-mkv-snapshot-pair.json).
 One CPU runner, Chrome 158.0.8127.88, fresh sessions, identical

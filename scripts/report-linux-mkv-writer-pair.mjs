@@ -12,14 +12,18 @@ import { medianObservation } from "./lib/linux-mkv-roles.mjs";
 import { summarizeProtectedWindow } from "./lib/mkv-protected-repeat-contract.mjs";
 import { snapshotRecovery, readSnapshotRecovery, assertSnapshotMetrics } from "./lib/mkv-current-production-recovery.mjs";
 import { loadQualifiedHeaderNativeCache } from "./lib/mkv-header-native-cache.mjs";
+import { regionAnalysis, regionTable } from "./lib/linux-renderer-analysis.mjs";
 
 const MiB = 1048576;
 const snapshot = process.argv[3] === "--snapshot";
-const scheduled = snapshot || process.argv[3] === "--scheduled";
+const regions = process.argv[3] === "--regions";
+const scheduled = regions || snapshot || process.argv[3] === "--scheduled";
 const cooperative = scheduled || process.argv[3] === "--cooperative";
 const burst = cooperative || process.argv[3] === "--series";
 const repeat = burst || process.argv[3] === "--repeat";
-const [run, head, base] = snapshot
+const [run, head, base] = regions
+  ? [50724727732, "7ba952462457b881def3ca39df7a7d03d3658bd2", "2026-12-21T03-58-05Z-mkv-renderer-regions"]
+  : snapshot
   ? [50722354719, "a05278336edc8777afae870a6bf48194cbb0e4a2", "2026-12-21T03-36-43Z-mkv-snapshot-pair"]
   : scheduled
   ? [50719598149, "8cf4b342e1459c2211b0981f867e8f4b020be321", "2026-12-21T03-13-12Z-mkv-scheduled-series"]
@@ -169,7 +173,12 @@ for (const writer of names) {
     const benchmark = "evidence/2026-12-21-linux-scheduled-rollups.json";
     const pin = sha(await readFile(new URL("../" + benchmark, import.meta.url)));
     assert.equal(pin, "f4bc003e7b81c9a978431a1b066ffc5d6326bee9b52b40f328102278f218b74a");
-    assert.deepEqual(r.scheduledReader, { benchmark, pin, periodMs: 100, maxAttempts: 3,
+    if (regions) {
+      assert.deepEqual(r.scheduledReader, { benchmark, pin, periodMs: 100, maxAttempts: 3,
+        readerSha256: "153bb88db859cc498d1d9317ba9d41898e10d4e244ed644b1796eb5cec4bca0b",
+        samplerSha256: "ceee220dfa297757e2fa3f4992635b1a2ffdb1777bb45babb316ec8084d74e34" });
+      assert.equal(r.rendererRegions.helperSha256, "2c3ef53f7c664757a3561ced5c5975446d35c75f6e3b2543d7db72ee47104544");
+    } else assert.deepEqual(r.scheduledReader, { benchmark, pin, periodMs: 100, maxAttempts: 3,
       readerSha256: "d9b6d0ed620fafc08379e7f097c9b630481551d6b1855d4d906820a20b6f5d1c",
       samplerSha256: "0a81d5565567176161dd98c018374f53e4c6960098421252df8604d1fd85fe23" });
     for (const [i, s] of samples.entries()) {
@@ -365,6 +374,7 @@ function analyze(r, samples, writer, candidate) {
   details.push({ writer, chrome: r.version, root: birth(r.birth), sourceSha256: r.sourceSha256, outputSha256: r.outputSha256 ?? null,
     processes, cleanupVerified: r.ownedScratchRemoved && r.profileRemoved && r.outputRemoved,
     ...(cooperative ? { retirement: retiredWorkers(r) } : {}),
+    ...(regions ? { regions: regionAnalysis(r, active, loaded, labels, peak) } : {}),
     ...(snapshot ? { renderer: rendererChanges(active, labels), state: r.cleanup?.terminalState,
       acknowledgedBytes: t.pipeline.completedBytes } : {}),
     failures: r.failures.map(e => e.split("    at ")[0].trim()) });
@@ -385,7 +395,8 @@ const firstPair = snapshot && firstSnapshot?.outputBytes && controlSave.outputBy
   } : null;
 const summary = { head, run, archive: meta, privateOnly: true, windowsAcceptance: false, publicAcceptance: false,
   ...(snapshot ? { firstPair } : {}),
-  scope: skipped ? "Control failed. No snapshot results; no comparison." :
+  scope: regions ? "Diagnostic only. Same tab and original baselines. The renderer probe adds measurement work; no speed or release claim." :
+    skipped ? "Control failed. No snapshot results; no comparison." :
     snapshot ? "One transfer control, then up to three worker snapshots in a fresh browser on the same CPU runner. Each session retains its own original blank and loaded baseline. One matched first-save timing, not a general speed claim." :
     repeat ? "Transferred slot in one Linux Chrome session, using the same blank and loaded baseline for all saves. Stop at first failure." :
     "Fresh headless Linux Chrome sessions on one runner, control before transfer. A single observation per arm, not a repeat or causal speed finding.",
@@ -395,7 +406,7 @@ const csv = [columns.join(","), ...rows.map(r => columns.map(k => r[k]).join(","
 const fmt = (value, digits = 2) => typeof value === "number" ? value.toFixed(digits) : "—";
 const colors = snapshot ? ["#6c7583", "#056768", "#ad4a12", "#5c4fad"] :
   repeat ? ["#056768", "#ad4a12", "#5c4fad"] : ["#ad4a12", "#056768"];
-const title = snapshot ? "transferred buffer vs file-worker snapshot" :
+const title = regions ? "renderer memory backing" : snapshot ? "transferred buffer vs file-worker snapshot" :
   scheduled ? "cooperative shutdown · scheduled process reads" :
   cooperative ? "cooperative shutdown" : repeat ? "same-session transfer results" : "writer comparison";
 const chart = () => {
@@ -441,7 +452,7 @@ ${chart()}${scheduled ? `
 <div class="scroll"><table><tr><th>Save</th><th>Valid / total</th><th>Recovered</th><th>Median ms</th><th>p95 ms</th><th>Max ms</th><th>Longest start gap ms</th></tr>
 ${rows.map(r => `<tr><td>${r.writer}</td><td>${r.active - r.missing} / ${r.active}</td><td>${r.retries}</td><td>${fmt(r.medianReadMs)}</td><td>${fmt(r.p95ReadMs)}</td><td>${fmt(r.longestReadMs)}</td><td>${fmt(r.longestStartGapMs,0)}</td></tr>`).join("")}</table></div>
 <p><a href="2026-12-21-linux-scheduled-rollups.json">Matched reader benchmark</a> · ${snapshot ? rows.slice(0,2).map((r,i) => `<a href="${base}-${i ? "transfer" : "control"}-native.json.gz">${i ? "Snapshot" : "Control"} samples</a> (blank ${fmt(r.stableBlankMiB)} MiB)`).join(" · ") : `<a href="${base}-transfer-native.json.gz">All process samples</a>. Baseline ${fmt(rows[0].stableBlankMiB)} MiB private resident`}, taken before loading the site. Correctness requires matching the entire 9,512,261,399-byte MP4 against the hash of the independently validated reference.</p>` : ""}
-${cooperative ? `<h2>Worker retirement at cleanup</h2>
+${regions ? regionTable(details) : ""}${cooperative ? `<h2>Worker retirement at cleanup</h2>
 <p>The converter now closes itself after replying. The page still owns termination.
 Before closing the browser we compared its dedicated-worker targets with Playwright handles.
 One new idle converter is expected. This diagnostic did not attach to worker heaps.</p>
