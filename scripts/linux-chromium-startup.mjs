@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { createOwnedRuntimeScratch } from "./lib/owned-runtime-scratch.mjs";
-import { linuxIdentity, linuxTreeSample, linuxBurstTick } from "./lib/linux-chromium-memory.mjs";
+import { linuxIdentity, linuxTreeSample, linuxBurstTick, scheduledRollups } from "./lib/linux-chromium-memory.mjs";
 
 assert.equal(process.platform, "linux");
 assert.notEqual(process.getuid(), 0);
@@ -70,10 +70,16 @@ try {
     const start = performance.now();
     const counts = report.census = { samples: 0, firstNull: 0, secondNull: 0, unresolved: 0,
       afterWarmup: 0, missedAfterWarmup: 0, additionalValid: 0, peakProcesses: 0, examples: [] };
+    const reader = scheduledRollups();
+    const comparison = report.comparison = { order: "ABBA", controlFirst: [], candidateFirst: [],
+      changedOrRetriedPairs: 0, controlMissing: 0, candidateMissing: 0 };
+    let prior;
     while (performance.now() - start < 76000 && counts.samples < 800) {
       const at = performance.now();
       assert.ok(stillOwned());
-      const row = await linuxBurstTick(identity, seen, ++counts.samples);
+      const scheduled = [1, 2].includes(counts.samples % 4);
+      const row = await linuxBurstTick(identity, seen, ++counts.samples, scheduled ? reader : undefined);
+      const micros = Math.round(1000 * (performance.now() - at));
       const fromStartMs = Math.round(at - start);
       if (row.failedAttempt || row.sampleError) counts.firstNull++;
       if (row.failedAttempt?.failedRetry || row.failedRetry?.sampleError) counts.secondNull++;
@@ -85,7 +91,21 @@ try {
       if (row.failedAttempt?.failedRetry) counts.additionalValid++;
       if (fromStartMs >= 15000) {
         counts.afterWarmup++;
-        if (row.sampleError) counts.missedAfterWarmup++;
+        if (row.sampleError) {
+          counts.missedAfterWarmup++;
+          comparison[scheduled ? "candidateMissing" : "controlMissing"]++;
+        }
+        // For cost only, compare adjacent first-attempt reads of exactly
+        // the same births. Count all errors in the gate above regardless.
+        const ids = row.processes?.map(p => p.pid + ":" + p.startTicks).join();
+        if (row.sequence % 2) prior = { ids, micros, retried: !!row.failedAttempt };
+        else if (prior) {
+          if (ids && ids === prior.ids && !prior.retried && !row.failedAttempt) {
+            if (scheduled) comparison.controlFirst.push([prior.micros, micros]);
+            else comparison.candidateFirst.push([micros, prior.micros]);
+          } else comparison.changedOrRetriedPairs++;
+          prior = undefined;
+        }
       }
       if ((row.failedAttempt?.failedRetry || row.sampleError) && counts.examples.length < 32) {
         const original = row.failedAttempt ?? row;

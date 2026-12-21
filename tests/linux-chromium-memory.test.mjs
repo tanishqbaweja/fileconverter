@@ -1,11 +1,64 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { descendants, linuxTreeSample, linuxTreeTick, linuxBurstTick, procStat, procMemory } from "../scripts/lib/linux-chromium-memory.mjs";
+import { descendants, linuxTreeSample, linuxTreeTick, linuxBurstTick, procStat, procMemory, scheduledRollups } from "../scripts/lib/linux-chromium-memory.mjs";
 
 const stat = (pid, parentPid, startTicks, session = 12) =>
   procStat(pid + " (test ) xyz) S " + [parentPid, session, session, ...Array(15).fill(0), startTicks, 3].join(" "));
 const root = stat(12, 8, 100);
 const sample = "Rss: 80 kB\nPrivate_Clean: 17 kB\nPrivate_Dirty: 22 kB\nPrivate_Hugetlb: 4 kB\nShared_Hugetlb: 2 kB\nSwap: 5 kB\n";
+
+test("scheduled rollups read through short chunks, require EOF and never reuse old field data", async () => {
+  const clean = sample.replace("Swap: 5", "Swap: 0");
+  let content = clean, opens = 0, closes = 0, denied = false;
+  const buffers = new Set();
+  const { memory } = scheduledRollups({
+    openSync(file, mode) {
+      assert.deepEqual([file, mode], ["/proc/12/smaps_rollup", "r"]);
+      return ++opens;
+    },
+    read(fd, buffer, offset, bytes, position, cb) {
+      assert.equal(fd, opens);
+      assert.equal(position, null);
+      buffers.add(buffer);
+      if (denied) return cb(Object.assign(new Error("denied"), { code: "EACCES" }));
+      const part = content.slice(offset, offset + Math.min(bytes, 13));
+      cb(null, buffer.write(part, offset));
+    },
+    closeSync(fd) { assert.equal(fd, ++closes); },
+  });
+  assert.deepEqual(await memory(12), procMemory(clean, true));
+  content = "Rss: 80 kB\n";
+  await assert.rejects(memory(12), /Incomplete/);
+  content = clean.padEnd(8192, " ");
+  await assert.rejects(memory(12), /Oversized/);
+  denied = true;
+  await assert.rejects(memory(12), { code: "EACCES" });
+  assert.deepEqual([buffers.size, opens, closes], [1, 4, 4]);
+});
+
+test("scheduling changes order only, never substitutes or reassigns measurements after churn", async () => {
+  const seen = new Set(), order = [], priority = new Map();
+  let start = 102, size = 403;
+  const reader = { priority, scan: () => [root, stat(14, 12, start)],
+    memory(pid) {
+      order.push(pid);
+      if (size === 0) throw Object.assign(new Error(), { code: pid === 14 ? "ESRCH" : "EACCES" });
+      return { privateBytes: pid === 14 ? size : 10, rssBytes: pid === 14 ? 500 : 30, swapBytes: 0 };
+    } };
+  const read = () => linuxBurstTick(root, seen, 1, reader);
+  assert.equal((await read()).privateBytes, 413);
+  size = 310;
+  const next = await read();
+  assert.equal(next.privateBytes, 320);
+  assert.deepEqual(next.processes.map(p => p.pid), [12, 14]);
+  size = 0;
+  assert.equal((await read()).sampleError, "owned 12:100: EACCES");
+  start++;
+  size = 210;
+  assert.equal((await read()).privateBytes, 220);
+  assert.deepEqual(order, [12, 14, 14, 12, 14, 12, 12, 14]);
+  assert.deepEqual([...priority.keys()], ["12:100", "14:103"]);
+});
 
 test("Linux private memory, RSS and swap are distinct and missing rows are never zeros", () => {
   assert.deepEqual(procMemory(sample), { privateBytes: 43 * 1024, rssBytes: 86 * 1024, swapBytes: 5120 });

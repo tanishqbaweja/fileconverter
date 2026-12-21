@@ -1,5 +1,19 @@
 # Remaining work audit
 
+2026-12-21 UTC A-09/T-03/T-07 — The 9.51 GB Linux cooperative
+trial stopped on the missing tick, not a measured memory overage.
+No change to the 100 ms window, three-attempt ceiling, two full
+censuses, stable blank, per-process fields or 250/96 limits. Compare
+the previous reader to scheduled 8 KiB reusable procfs slots in a
+single CPU-only blank Chrome, ABBA at 100 ms. Hints by PID + start
+only affect ordering. Require no misses after 15 s, at least 120
+same-birth first-read pairs in each order, at least 5% lower median
+in both and no worse pooled p95 before using it for stress. Costs
+only; never exclude incomplete ticks from the measurement gate.
+17 tests passed including failed old receipts, short EOF, stale
+fields, PID reuse and denied reads. Scoped lint and diff passed.
+No new stress yet. Original size and SHA-256 exact.
+
 2026-12-21 UTC T-10/U-08/M-03 — [Hosted recovery](https://github.com/tanishqbaweja/fileconverter/actions/runs/50718372754)
 on a34145b4: 25/25 browser tests passed; no skips or flaky cases.
 [Both CI records](evidence/2026-12-21-media-chapters-ci.json) include verified

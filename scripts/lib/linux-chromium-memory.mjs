@@ -1,7 +1,7 @@
 // Linux diagnostics only. Private resident memory is not Windows Private Bytes.
 // https://docs.kernel.org/filesystems/proc.html (stat + smaps_rollup).
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { closeSync, openSync, read, readFileSync, readdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 
 export function procStat(text) {
@@ -74,6 +74,46 @@ function census() {
   return rows;
 }
 
+// A procfs rollup reports no file size. Issue the expensive first reads
+// directly on the file pool, without a separate async stat and buffer
+// allocation for every process. Never retain a descriptor across samples.
+// Each slot is exclusive until EOF, including when the first read is short.
+export function scheduledRollups(io = { openSync, read, closeSync }) {
+  const pool = [];
+  let allocated = 0;
+  const priority = new Map();
+  return {
+    priority,
+    async memory(pid) {
+      assert.ok(Number.isSafeInteger(pid) && pid > 0);
+      if (!pool.length) {
+        assert.ok(allocated < 128, "Too many in-flight rollups");
+        pool.push(Buffer.allocUnsafe(8192));
+        allocated++;
+      }
+      const buffer = pool.pop();
+      let fd;
+      try {
+        fd = io.openSync("/proc/" + pid + "/smaps_rollup", "r");
+        let length = 0;
+        for (;;) {
+          assert.ok(length < buffer.length, "Oversized smaps_rollup");
+          const n = await new Promise((resolve, reject) => {
+            io.read(fd, buffer, length, buffer.length - length, null,
+              (error, count) => error ? reject(error) : resolve(count));
+          });
+          if (!n) break;
+          length += n;
+        }
+        return procMemory(buffer.toString("utf8", 0, length), true);
+      } finally {
+        pool.push(buffer);
+        if (fd !== undefined) io.closeSync(fd);
+      }
+    },
+  };
+}
+
 // Full census on each side of the reads. PID churn is an unavailable
 // sample, never a silently smaller total. Save no data on unrelated PIDs.
 export async function linuxTreeSample(root, seen, sequence, sources = {}) {
@@ -85,7 +125,12 @@ export async function linuxTreeSample(root, seen, sequence, sources = {}) {
     const before = descendants(root, scan(), seen);
     // Queue just this census (at most 128, normally 12–16) on Node's
     // bounded file pool. Drain all reads before a second census or retry.
-    const reads = await Promise.allSettled(before.map(async p => {
+    // Larger address spaces can take longer to walk. A previous reading
+    // affects scheduling only: all current births still need fresh data.
+    const hints = sources.priority;
+    const order = hints ? before.slice().sort((a,b) =>
+      (hints.get(birth(b)) ?? 0) - (hints.get(birth(a)) ?? 0)) : before;
+    const reads = await Promise.allSettled(order.map(async p => {
       const values = await memory(p.pid);
       if (values.swapBytes !== 0) throw new Error("Swapped pages outside resident measurement");
       return { ...p, ...values };
@@ -94,13 +139,18 @@ export async function linuxTreeSample(root, seen, sequence, sources = {}) {
     const failed = reads.findIndex(r => r.status === "rejected" && !["ENOENT", "ESRCH"].includes(r.reason?.code));
     const index = failed >= 0 ? failed : reads.findIndex(r => r.status === "rejected");
     if (index >= 0) {
-      phase = "owned " + birth(before[index]);
+      phase = "owned " + birth(order[index]);
       throw reads[index].reason;
     }
     const processes = reads.map(r => r.value);
+    if (hints) processes.sort((a,b) => a.pid - b.pid);
     phase = "second census";
     const after = descendants(root, scan(), seen);
     if (before.map(birth).join() !== after.map(birth).join()) throw new Error("Tree changed");
+    if (hints) {
+      hints.clear();
+      for (const p of processes) hints.set(birth(p), p.rssBytes);
+    }
     const total = name => processes.reduce((s,p) => s + p[name], 0);
     result = { processes, privateBytes: total("privateBytes"), rssBytes: total("rssBytes"),
       swapBytes: total("swapBytes"), sampleError: null };
