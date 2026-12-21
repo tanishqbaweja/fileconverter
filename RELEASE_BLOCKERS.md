@@ -1,6 +1,6 @@
 # Release closure — original scope, not a reduced MVP
 
-## Current release decision — 2026-12-20: hold
+## Current release decision — 2026-12-21: hold
 
 Use [the current checkpoint](CURRENT_STATUS.md) and the
 [requirement audit](REMAINING_WORK.md) before reopening any historical gate.
@@ -11,6 +11,10 @@ Use [the current checkpoint](CURRENT_STATUS.md) and the
   exceeded the entire 250 MiB budget without loading the site. Service
   attribution is proven for the MP4 failure, not for MOV. The limit,
   early stable blank and full process list stay unchanged.
+  Separate [Linux evidence](evidence/2026-12-21-linux-mkv-seek-aware.html)
+  now verifies all 9,512,261,399 bytes against the full independent decode
+  reference. Linux active memory passed; cleanup failed (+99.402 MiB vs
+  +96 allowed). No release, Windows retest or service exclusion.
 - **B02–B05:** The [H.264 encoder trials](evidence/2026-12-20T21-30-06-833Z-software-avc-comparison.html)
   missed the quality threshold. Existing public packet copy, video-only
   encoding and separate audio extraction do not provide a lossless MP4

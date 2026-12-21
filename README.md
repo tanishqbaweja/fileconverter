@@ -3123,6 +3123,15 @@ needed 108 ms to recover a complete 100 ms tick. Read the receipts without
 recreating any video: `node scripts/report-linux-mkv.mjs --check` and
 `node scripts/report-linux-mkv.mjs --check --near`.
 
+After correcting how the monitor handles transient process exits and
+how the validator distinguishes seeks from selected input length,
+the [9.51 GB Linux job](evidence/2026-12-21-linux-mkv-seek-aware.html)
+matched all 9,512,261,399 MP4 bytes in 34.104 seconds of browser work.
+All 344 active samples were present, peak 182.797 MiB over blank. The
+post-job measurement was 99.402 MiB above loaded idle (limit 96).
+The file was removed but the route **did not pass**. Replay with
+`node scripts/report-linux-mkv.mjs --check --seek-aware`.
+
 **Raw H.264 → MP4 timing.** An Annex B video has no container timestamps.
 The MP4 option uses the nominal progressive sequence clock and assumes
 constant frame intervals. A missing or unsuitable clock or reordered

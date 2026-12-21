@@ -10,9 +10,12 @@ import { unzipSync } from "fflate";
 import { linuxScalePlan, verifyScaleSave } from "./lib/linux-mkv-scale.mjs";
 import { summarizeProtectedWindow } from "./lib/mkv-protected-repeat-contract.mjs";
 
-const concurrent = process.argv[3] === "--concurrent";
+const seekAware = process.argv[3] === "--seek-aware";
+const concurrent = seekAware || process.argv[3] === "--concurrent";
 const followup = concurrent || process.argv[3] === "--near";
-const [run, head, suffix, sizes] = concurrent
+const [run, head, suffix, sizes] = seekAware
+  ? [50701137609, "2565734eae06046b57d67f730d641a41a759e4ca", "seek-aware", ["near10gb"]]
+  : concurrent
   ? [50700534758, "df626bb7fd3c5f6ab424579d335cbb7768db55fd", "concurrent", ["near10gb"]]
   : followup
   ? [50699887789, "9f37b7a9fb5e5cafec4d75f99ed480ba1be649a4", "near", ["near10gb"]]
@@ -64,6 +67,23 @@ if (collect) {
   }
 }
 const rows = [];
+function cleanupByBirth(samples, report) {
+  const snapshot = w => {
+    const row = samples.find(s => s.timestamp >= w.firstTimestamp && s.timestamp <= w.lastTimestamp &&
+      s.privateBytes === w.privateBytes);
+    assert.ok(row, "Missing actual median observation");
+    return new Map(row.processes.map(p => [p.pid + ":" + p.startTicks, p.privateBytes]));
+  };
+  const loaded = snapshot(report.loaded), after = snapshot(report.after);
+  const root = report.birth.pid + ":" + report.birth.startTicks;
+  const entries = [...new Set([...loaded.keys(), ...after.keys()])].map(birth => ({
+    birth, role: birth === root ? "browser" : "unclassified child",
+    loadedMiB: (loaded.get(birth) ?? 0) / MiB, afterMiB: (after.get(birth) ?? 0) / MiB,
+    deltaMiB: ((after.get(birth) ?? 0) - (loaded.get(birth) ?? 0)) / MiB,
+  })).sort((a,b) => b.deltaMiB - a.deltaMiB);
+  assert.equal(entries.reduce((n, p) => n + p.deltaMiB, 0), report.cleanupAboveLoadedMiB);
+  return entries;
+}
 for (const { receipt, report, packed } of input) {
   const { size } = receipt;
   assert.equal(digest(report), receipt.reportSha256);
@@ -72,6 +92,10 @@ for (const { receipt, report, packed } of input) {
   assert.equal(r.nativeSha256, receipt.nativeSha256);
   assert.ok(r.syntheticOnly && r.privateResidentOnly && !r.windowsAcceptance && !r.release && !r.gpuRequested);
   const expected = await linuxScalePlan(size);
+  if (seekAware) {
+    assert.equal(r.validatorHead, "7e3781e3ca8a9f5cc6ba14e05cc5fd12498bbaa9");
+    assert.ok(r.freeBytes >= expected.requiredDiskBytes && r.availablePhysicalKiB >= 2097152);
+  }
   assert.deepEqual(r.scale, expected);
   assert.ok(r.ownedScratchRemoved);
   assert.equal(r.denied, 0);
@@ -112,9 +136,17 @@ for (const { receipt, report, packed } of input) {
   const valid = active.filter(s => !s.sampleError);
   const peak = valid.length ? Math.max(...valid.map(s => s.privateBytes)) : null;
   const peakMiB = peak === null ? null : (peak - r.blank.privateBytes) / MiB;
-  if (r.pilotPassed) {
-    assert.equal(receipt.conclusion, "success");
-    assert.deepEqual(r.failures, []);
+  if (r.pilotPassed || r.completeByteMatch) {
+    if (r.pilotPassed) {
+      assert.equal(receipt.conclusion, "success");
+      assert.deepEqual(r.failures, []);
+      assert.ok(r.cleanupAboveLoadedMiB <= 96);
+    } else {
+      assert.ok(seekAware && r.cleanupAboveLoadedMiB > 96);
+      assert.equal(receipt.conclusion, "failure");
+      assert.equal(r.failures.length, 1);
+      assert.match(r.failures[0], /assert.ok\(report.cleanupAboveLoadedMiB <= 96\)/);
+    }
     assert.ok(r.outputRemoved && r.completeByteMatch && r.serverClosed && r.profileRemoved && r.ownedBrowserClosed);
     assert.equal(r.sourceSha256, expected.sourceSha256);
     assert.equal(r.outputSha256, expected.outputSha256);
@@ -124,11 +156,23 @@ for (const { receipt, report, packed } of input) {
     for (const k of ["peakQueuedBytes", "maxReadChunkBytes", "maxWriteChunkBytes"])
       assert.ok(r.metrics[k] > 0 && r.metrics[k] <= MiB);
     assert.ok(r.blank.stable && r.loaded.stable && r.after.stable);
+    assert.equal(r.activeSamples, active.length);
+    assert.ok(r.metrics.mkvOutputTransfer.pipeline.submitted > 1);
+    assert.equal(r.metrics.mkvOutputTransfer.pipeline.completed, r.metrics.mkvOutputTransfer.pipeline.submitted);
+    assert.equal(r.metrics.mkvOutputTransfer.pipeline.completedBytes, r.metrics.outputBytes);
+    assert.equal(r.metrics.pendingOperations, 0);
+    assert.equal(r.metrics.queuedBytes, 0);
     assert.deepEqual(r.memory, summarizeProtectedWindow(samples, {start: r.start, end: r.end}, r.blank.privateBytes));
     assert.equal(r.memory.unavailableSamples, 0);
     assert.equal(peakMiB, r.memory.incrementalPrivateMiB);
     assert.equal(r.cleanupAboveLoadedMiB, (r.after.privateBytes - r.loaded.privateBytes) / MiB);
-    assert.ok(r.cleanupAboveLoadedMiB <= 96);
+    if (seekAware) {
+      const deltas = cleanupByBirth(samples, r);
+      assert.equal(deltas[0].role, "browser");
+      assert.deepEqual(deltas.slice(0, 2).map(p => p.deltaMiB), [61.15234375, 55.65625]);
+      assert.equal(retries.length, 0);
+      assert.equal(r.activeRetries, 0);
+    }
   } else {
     assert.ok(r.failures.length);
     assert.equal(receipt.conclusion, "failure");

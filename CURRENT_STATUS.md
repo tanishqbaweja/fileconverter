@@ -1,8 +1,29 @@
 # Current project checkpoint
 
-Updated 2026-12-20 UTC. Read this first after resuming; then follow the cited receipts.
+Updated 2026-12-21 UTC. Read this first after resuming; then follow the cited receipts.
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
+
+## Large MKV → MP4 • full Linux output verified, release held
+
+[5.35 GB](evidence/2026-12-21-linux-mkv-scale.html) · [9.51 GB](evidence/2026-12-21-linux-mkv-seek-aware.html) · [prior failed validation](evidence/2026-12-21-linux-mkv-concurrent.html).
+Synthetic HEVC + AAC, headless Chrome 158, Ubuntu CPU runners, private
+production engine, browser handle adapter. The 5.35 GB job passed in
+17.466 s. The complete 9.51 GB MP4 matched the independently decoded
+reference in 34.104 s, 182.797 MiB peak above blank with all 344 active
+samples present. It failed post-job cleanup at +99.402 MiB vs +96 allowed.
+All files removed. These are single stream copies, not Windows repeat
+or transcode evidence. Do not repeat unchanged. Identify the retained
+child with a birth-matched role and distinguish process memory from
+application-held objects before changing the browser writer. Keep the
+Windows holds, full-tree formula, and 250/96 limits. Replay without media:
+
+```text
+node scripts/report-linux-mkv.mjs --check
+node scripts/report-linux-mkv.mjs --check --near
+node scripts/report-linux-mkv.mjs --check --concurrent
+node scripts/report-linux-mkv.mjs --check --seek-aware
+```
 
 ## Raw H.264 → WebM • shipped engine and browser checks passed
 

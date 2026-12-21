@@ -1,5 +1,26 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **9.51 GB MP4 matched, Linux cleanup exceeded limit**.
+[Report](evidence/2026-12-21-linux-mkv-seek-aware.html) ·
+[CSV](evidence/2026-12-21-linux-mkv-seek-aware.csv) ·
+[Run details](evidence/2026-12-21-linux-mkv-seek-aware-near10gb.json) ·
+[Raw process data](evidence/2026-12-21-linux-mkv-seek-aware-near10gb-native.json.gz).
+9,507,509,956 B MKV → 9,512,261,399 B MP4. The browser made 9,602
+bounded writes; 24 MiB Wasm, 1,032,667 B queue maximum, one pending.
+Source generation 33.429 s; stream copy 34.104 s excluding validation.
+Full SHA-256 matched source and output references for 460,800 video
+pictures and 902,400 AAC packets. No fresh full decode on the runner.
+Active 344/344 with no retries; 182.797 MiB private resident above blank,
+1,700.410 MiB peak RSS. Outside the active interval five measurements
+required an immediate full reread and two remained unavailable.
+
+The settled post-job reading was 99.402 MiB above loaded idle. At the
+two actual median observations the browser grew by 61.152 MiB and one
+unclassified child by 55.656 MiB, net other processes −17.406 MiB.
+The output was deleted, not retained. Profile and scratch removed.
+This is not a Windows pass or a public release. No unchanged retry.
+Replay: `node scripts/report-linux-mkv.mjs --check --seek-aware`.
+
 2026-12-21 UTC **Linux CPU · private HEVC + AAC MKV → MP4**.
 [Pilot and previous failures](evidence/2026-12-21-linux-mkv-pilot.json) ·
 [5.35 GB and first 9.51 GB](evidence/2026-12-21-linux-mkv-scale.html) ·
@@ -23,6 +44,14 @@ The first 9,507,509,956 B job stopped when a Chrome child exited mid-read.
 No result time. All inputs, outputs (including the partial), profiles
 and runtimes cleared. Replay the initial pair without media:
 `node scripts/report-linux-mkv.mjs --check`.
+
+The [serial recovery](evidence/2026-12-21-linux-mkv-near.html) came
+too late (108 ms for one 100 ms interval), so the job was cancelled.
+[Concurrent measurements](evidence/2026-12-21-linux-mkv-concurrent.html)
+covered 407/407 intervals including one bounded remeasurement. The
+browser finished writing but the runner stopped before hashing the
+MP4 because read progress differed from input extent after a seek.
+That attempt does not qualify. All scratch removed in both cases.
 
 2026-12-20 UTC **Packaged raw H.264 → VP8 and VP9 WebM**.
 [VP8](evidence/2026-12-20T23-33-50-124Z-h264-to-webm-stress.json) · [VP9](evidence/2026-12-20T23-33-50-124Z-h264-to-webm-vp9-stress.json) · [Server-off](evidence/2026-12-20T23-30-10-965Z-avc-webm-offline.json) · [Frame caps](evidence/2026-12-20T23-32-03-833Z-avc-webm-caps.json) · [Release limit](evidence/2026-12-20T23-33-50-124Z-avc-webm-limit.json).

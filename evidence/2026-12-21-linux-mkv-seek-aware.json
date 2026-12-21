@@ -1,0 +1,43 @@
+{
+  "head": "2565734eae06046b57d67f730d641a41a759e4ca",
+  "run": 50701137609,
+  "windowsAcceptance": false,
+  "publicAcceptance": false,
+  "scope": "One private Linux CPU diagnostic per size, not Windows commit, public acceptance, or repeated testing. Only completed files with full hashes get a time.",
+  "receipts": [
+    {
+      "size": "near10gb",
+      "job": 156450053763,
+      "conclusion": "failure",
+      "artifact": 17396536834,
+      "archiveSha256": "475fa58a0e37fc2e018515683d3015141567668d52802666bd4dae8498b4291a",
+      "reportSha256": "355197ab92d38403fe3db411ef58c69fa154454a52f6e6ef18137a77465f5033",
+      "nativeSha256": "44e21bc7048520a88105a307ae6fdc9cfc8d7e0d756c98f8f21753264391d125"
+    }
+  ],
+  "rows": [
+    {
+      "size": "near10gb",
+      "passed": false,
+      "freeGiB": 85.04568099975586,
+      "sourceVerified": true,
+      "sourceBytes": 9507509956,
+      "matchedOutputBytes": 9512261399,
+      "elapsedMs": 34104.380000000005,
+      "peakMiB": 182.796875,
+      "rssPeakMiB": 1700.41015625,
+      "cleanupMiB": 99.40234375,
+      "active": 344,
+      "missing": 0,
+      "allSamples": 711,
+      "allMissing": 2,
+      "maxQueued": 1032667,
+      "wasm": 25165824,
+      "removed": true,
+      "activeRetries": 0,
+      "totalRetries": 5,
+      "medianReadMs": 15,
+      "p95ReadMs": 20
+    }
+  ]
+}
