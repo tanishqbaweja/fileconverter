@@ -59,6 +59,19 @@ four stale expected header sizes. Only the test and ledger changed.
 
 ## Large MKV → MP4 • new output worker, still private
 
+**Latest Windows test: stop on the second 5.35 GB save.**
+[2.96 GB, four valid saves](evidence/2026-12-21T07-03-55-762Z-mkv-transfer-original-repeats.html) ·
+[5.35 GB, repeat rejected](evidence/2026-12-21T07-09-48-251Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html) ·
+[process attribution](evidence/2026-12-21T07-09-48-251Z-mkv-hevc-header-core-production-static-scale-5gb-repeats-sessions.json).
+On e29eb5e4, the private reader used one 256 KiB buffer, 20,401 calls
+and no short reads on the first 5.35 GB save (87.047 s, +133.699 MiB).
+The second exceeded the 250 MiB ceiling at +368.574 MiB. Chrome's
+on-device model service alone was 286.141 MiB. All 1,969 active readings
+are present, both workers closed and no media left behind. Replay:
+`node --test tests/mkv-transfer-minimum-evidence.test.mjs`.
+No more unchanged retries, disabled services, larger baseline, or promotion
+of the smaller success into a release. The 9.51 GB Windows gate stays closed.
+
 **Packed transfer passed on the 2.96 GB original.** [3+1 saves](evidence/2026-12-21T06-43-17-244Z-mkv-transfer-original-repeats.html)
 · [cancellation and rejected writes](evidence/2026-12-21T06-41-21-830Z-mkv-transfer-small.json).
 Chrome 159 on b0767401, 2,852 rather than 4,740 file writes.

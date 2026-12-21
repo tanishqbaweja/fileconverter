@@ -4420,7 +4420,7 @@ export const conversionProfiles: readonly ConversionProfile[] = (
       public: false,
       publicationHold: {
         title: "Lossless MKV-to-MP4 is temporarily unavailable.",
-        reason: "The original muxer changed timestamps. Chrome exceeded the 250 MiB repeat-memory limit: 382.5 MiB on the second 9.51 GB save, 348.2 MiB on the second 5.35 GB save and 375.3 MiB on the third 2.96 GB save. MPEG-4 Part 2 re-encodes video without audio. A lossless replacement remains planned.",
+        reason: "The original muxer changed timestamps. A replacement passed four 2.96 GB saves, but Chrome exceeded the 250 MiB limit on larger files: 368.6 MiB on the second 5.35 GB save and 382.5 MiB on the second 9.51 GB save. MPEG-4 Part 2 re-encodes video without audio.",
         evidenceFiles: [
           "evidence/2026-11-08-mkv-staged-timeline-cause.json",
           "evidence/2026-11-16T13-03-58-368Z-mkv-hevc-header-core-production-staged-original-repeats.json",
@@ -4428,6 +4428,8 @@ export const conversionProfiles: readonly ConversionProfile[] = (
           "evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-sessions.json",
           "evidence/2026-12-21T02-05-59-521Z-mkv-hevc-header-core-production-static-scale-5gb-repeats-sessions.json",
           "evidence/2026-12-21T04-23-59-721Z-mkv-transfer-original-repeats-sessions.json",
+          "evidence/2026-12-21T07-03-55-762Z-mkv-transfer-original-repeats.json",
+          "evidence/2026-12-21T07-09-48-251Z-mkv-hevc-header-core-production-static-scale-5gb-repeats-sessions.json",
         ],
       },
     },

@@ -3276,7 +3276,23 @@ sample. The new restart behavior has not passed at that size.
 
 On the [Windows original with on-demand restart](evidence/2026-12-21T04-23-59-721Z-mkv-transfer-original-repeats.html),
 two complete outputs matched the reference. The third attempt reached
-375.336 MiB and was cancelled. No additional scale run is warranted.
+375.336 MiB and was cancelled. This predates the packed writer.
+
+The [packed writer](evidence/2026-12-21T06-43-17-244Z-mkv-transfer-original-repeats.html)
+shares one 1 MiB slot across adjacent MP4 writes. It waits for its
+return before reuse and acknowledges only bytes accepted by the file
+writer. On the original, 4,740 callbacks became 2,852 writes, and
+three same-tab saves plus a fresh save matched the decoded reference.
+The [private minimum-read trial](evidence/2026-12-21T07-03-55-762Z-mkv-transfer-original-repeats.html)
+also passed on that file, using one 256 KiB input buffer and 11,290
+reads per save. Neither result makes this a public conversion.
+
+With the new reader the [5.35 GB trial](evidence/2026-12-21T07-09-48-251Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html)
+produced one verified MP4 in 87.047 s. Peak private memory on the
+second attempt reached 368.574 MiB above blank. Chrome’s on-device
+model service used 286.141 MiB at the peak; no processes were excluded.
+The partial output was removed. The minimum-read path is experimental
+and is not used by the public converter.
 
 The [earlier eager restart](evidence/2026-12-21T01-52-54-732Z-mkv-transfer-original-repeats.html)
 passed three same-session saves and one fresh-session save in

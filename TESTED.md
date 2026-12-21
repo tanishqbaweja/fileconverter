@@ -1,5 +1,33 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **Windows 5.35 GB MKV → MP4 repeat failed; keep private.**
+[Chart](evidence/2026-12-21T07-09-48-251Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html) ·
+[CSV](evidence/2026-12-21T07-09-48-251Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.csv) ·
+[Session attribution](evidence/2026-12-21T07-09-48-251Z-mkv-hevc-header-core-production-static-scale-5gb-repeats-sessions.json) ·
+[Updated selector](evidence/2026-12-21T07-16-26-916Z-mkv-publication-ui.json).
+Private native minimum reader on e29eb5e4. Input 5,347,972,392 B.
+First MP4 5,350,648,699 B matched the independently decoded 259,200-frame
+reference. 87.047 s at +133.699 MiB, +16.848 cleanup. 20,401 reads,
+one 256 KiB buffer, zero short, 74.687 s cumulative input wait (overlap
+possible), 5,401 acknowledged writes. Save 2 stopped after 3,299,440,244
+output bytes. Whole tree +368.574 MiB at peak with 14 violating samples;
+the on-device model service used 286.141 MiB at that peak. Its creation
+was matched by PID and birth time, 180.572 s after launch. 1,969 active
+readings, none missing. All generated media removed, both workers closed,
+no forbidden requests. No larger test on this rejected version.
+Replay the recovery, both full-file sizes and classifier without
+converting media: `node --test tests/mkv-transfer-minimum-evidence.test.mjs`.
+
+2026-12-21 UTC [Native minimum reads in full MKV → MP4](evidence/2026-12-21T07-03-55-762Z-mkv-transfer-original-repeats.html)
+· [CSV](evidence/2026-12-21T07-03-55-762Z-mkv-transfer-original-repeats.csv) · [recovery](evidence/2026-12-21T07-01-37-593Z-mkv-transfer-small.json).
+Private e29eb5e4, headless Chrome. 3+1 exact full 2,962,151,594-byte
+MP4 saves, 11,290 reads and 2,852 writes each. 31.165/53.697/30.249/
+24.981 s, worst peak +178.371 MiB, cleanup ≤13.661 MiB. 2,255 valid
+active samples, none unavailable. Wait time for input varied between
+3.99 and 22.31 s. Do not attribute the difference in medians against
+the earlier packed runs to the reader alone. Content proof by complete
+byte identity with the independently decoded output. No public approval.
+
 2026-12-21 UTC [Chrome BYOB minimum read comparison](evidence/2026-12-21T06-53-32-719Z-mkv-io-byob-minimum.json).
 Synthetic 256 MiB copies, not conversions. Same 1 MiB direct writer.
 Native minimums took 1.827 vs 2.721 s and 1.381 vs 1.560 s, but

@@ -11,8 +11,8 @@ const sha = bytes => createHash("sha256").update(bytes).digest("hex");
 const profile = conversionProfiles.find(p => p.id === "mkv-to-mp4");
 const gate = JSON.parse(await readFile("evidence/2026-11-16-mkv-publication-hold.json"));
 test("production Chrome rendered the current hold, video-only fallback and trim limitation", async () => {
-  const bytes = await readFile("evidence/2026-12-21T04-55-30-644Z-mkv-publication-ui.json");
-  assert.equal(sha(bytes), "a49e4d4c98b0ee9aa7cb284d64b70e1a89a59158285f63d55660490fe6c9ad36");
+  const bytes = await readFile("evidence/2026-12-21T07-16-26-916Z-mkv-publication-ui.json");
+  assert.equal(sha(bytes), "44cbf340a7d507531598ff5e83904a431b0fa781cc7cffecd1abc46db36054b5");
   const r = JSON.parse(bytes);
   assert.equal(r.status, "passed-headless-selector-only-not-conversion-acceptance");
   assert.ok(r.publicWarning.includes(profile.publicationHold.reason));
@@ -53,8 +53,8 @@ test("timestamp-defective MKV copy route is withheld but remains available to ex
   assert.equal(publicProfilesFor("mkv").some(p => p.id === profile.id), false);
   assert.equal(publicProfilesFor("mkv", true).some(p => p.id === profile.id), true);
   assert.deepEqual(temporarilyWithheldProfilesFor("mkv").map(p => p.id), [profile.id]);
-  assert.match(profile.publicationHold.reason, /250 MiB.*repeat-memory/);
-  assert.match(profile.publicationHold.reason, /remains planned/);
+  assert.match(profile.publicationHold.reason, /Chrome exceeded the 250 MiB limit.*second 5\.35 GB save.*second 9\.51 GB save/);
+  assert.match(profile.publicationHold.reason, /replacement passed four 2\.96 GB saves, but/);
   assert.equal(isPublishedProfile({ ...profile, public: true, automatedTestStatus: "passed" }), false,
     "Hold must be explicitly resolved, not bypassed by toggling pass/public flags");
   assert.equal(isPublishedProfile({ ...profile, public: true, automatedTestStatus: "passed", publicationHold: undefined }), true);
@@ -67,19 +67,33 @@ test("hold is supported by exact retained failure receipts and unchanged shippin
   const latest = "evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-sessions.json";
   const transfer = "evidence/2026-12-21T02-05-59-521Z-mkv-hevc-header-core-production-static-scale-5gb-repeats-sessions.json";
   const standby = "evidence/2026-12-21T04-23-59-721Z-mkv-transfer-original-repeats-sessions.json";
-  assert.deepEqual(profile.publicationHold.evidenceFiles, [...gate.evidence.map(item => item.path), repeats, latest, transfer, standby]);
+  const full = "evidence/2026-12-21T07-03-55-762Z-mkv-transfer-original-repeats.json";
+  const scale = "evidence/2026-12-21T07-09-48-251Z-mkv-hevc-header-core-production-static-scale-5gb-repeats-sessions.json";
+  assert.deepEqual(profile.publicationHold.evidenceFiles,
+    [...gate.evidence.map(item => item.path), repeats, latest, transfer, standby, full, scale]);
+  const original = await readFile(full);
+  assert.equal(sha(original), "f61d3609e4b47e6f3b3851427c80f18255a72673d58d74ef205115d44c870d17");
+  assert.equal(JSON.parse(original).status, "passed-pipeline-original-repeats-not-public-acceptance");
+  const updated = JSON.parse(await readFile(scale));
+  assert.equal(updated.sha256, "6523df66091dceea8df610e9b87331dc2c4b1a9b4af59e614a3f7864ba706162");
+  assert.equal(sha(await readFile(updated.file)), updated.sha256);
+  const [held] = updated.sessions;
+  assert.deepEqual([held.peakDuringJob, held.activePeakMiB, held.activeOverLimitSamples], [2, 368.57421875, 14]);
+  assert.equal(held.largestAtPeak.role, "on_device_model.mojom.OnDeviceModelService");
+  assert.ok(profile.publicationHold.reason.includes(held.activePeakMiB.toFixed(1) + " MiB on the second 5.35 GB save"));
+  assert.match(profile.publicationHold.reason, /passed four 2\.96 GB saves/);
   const last = JSON.parse(await readFile(standby));
   assert.equal(last.sha256, "595e3ce12e0bfde57251f2400874a2b436b3a6ce252cf891e72c160786c4be04");
   assert.equal(sha(await readFile(last.file)), last.sha256);
   assert.deepEqual([last.sessions[0].peakDuringJob, last.sessions[0].activeOverLimitSamples], [3, 9]);
-  assert.ok(profile.publicationHold.reason.includes(last.sessions[0].activePeakMiB.toFixed(1) + " MiB on the third 2.96 GB save"));
+  assert.equal(last.sessions[0].activePeakMiB, 375.3359375);
   const current = JSON.parse(await readFile(transfer));
   assert.equal(current.sha256, "dbf52df5e7bdcf888192804b9cf89b405a3c209825eea62cf570f6cb5b08742f");
   assert.equal(sha(await readFile(current.file)), current.sha256);
   const [failed] = current.sessions;
   assert.deepEqual([failed.peakDuringJob, failed.activePeakMiB, failed.activeOverLimitSamples], [2, 348.18359375, 7]);
   assert.equal(failed.largestAtPeak.role, "on_device_model.mojom.OnDeviceModelService");
-  assert.ok(profile.publicationHold.reason.includes(failed.activePeakMiB.toFixed(1) + " MiB on the second 5.35 GB save"));
+  assert.ok(held.activePeakMiB > failed.activePeakMiB);
   const data = JSON.parse(await readFile(repeats));
   assert.equal(data.sourceBytes, 5347972392);
   const failedChrome = data.traces.find(t => t.browser === "chrome" && t.failedJob === 2);

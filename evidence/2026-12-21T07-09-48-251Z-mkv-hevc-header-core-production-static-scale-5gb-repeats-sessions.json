@@ -1,0 +1,25 @@
+{
+  "file": "evidence/2026-12-21T07-09-48-251Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.json",
+  "sha256": "6523df66091dceea8df610e9b87331dc2c4b1a9b4af59e614a3f7864ba706162",
+  "sessions": [
+    {
+      "inputBytes": 5347972392,
+      "session": 1,
+      "validSamples": 2534,
+      "unavailableSamples": 0,
+      "activePeakMiB": 368.57421875,
+      "observedPeakMiB": 368.57421875,
+      "peakTimestamp": "2026-12-21T07:14:02.2610663Z",
+      "peakDuringJob": 2,
+      "activeOverLimitSamples": 14,
+      "outsideJobOverLimitSamples": 0,
+      "largestAtPeak": {
+        "pid": 37128,
+        "creationFileTime": "134423108402146519",
+        "browserAgeAtBirthMs": 180572,
+        "privateMiB": 286.140625,
+        "role": "on_device_model.mojom.OnDeviceModelService"
+      }
+    }
+  ]
+}

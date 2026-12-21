@@ -1,5 +1,37 @@
 # Remaining work audit
 
+2026-12-21 UTC — [Public hold UI](evidence/2026-12-21T07-16-26-916Z-mkv-publication-ui.json)
+passed after correcting stale 2.96 GB and 5.35 GB language. The
+initial regression referenced two superseded phrases; now requires
+both second-save failures and the actual four-save result. 187/187
+tests, lint, TS, production build, 22 Wasm declarations, 403-profile
+audit and both replays clean. Final source SHA-256 and size unchanged.
+Do not rerun this Windows scale pair or try to race service startup.
+
+2026-12-21 UTC T-07/M-03 — [5.35 GB native minimum rejected](evidence/2026-12-21T07-09-48-251Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html)
+on e29eb5e4. First real 5,350,648,699 B MP4 matched the full decoded
+reference. 87.047 s +133.699 MiB; 20,401 reads, zero short, cumulative
+74.687 s read waits (may overlap writes), 5,402 → 5,401 writes.
+Second cancelled at +368.574 MiB (14 over-limit readings). Same-birth
+on-device service alone 286.141 MiB at peak, 180.572 s after launch.
+1,969/1,969 active measurements. Both workers closed. Only 3,299,440,244 B
+progress, not a save. Generated source, MP4 and partial, owned profiles
+removed, original unchanged. No 9.51 GB repeat or timing/service workaround.
+Reader stays private, no speed claim. 3/3 replay tests passed including
+worker/driver mismatch rejection. Registry notice updated, 403-profile
+evidence check, build, TS and lint passed. Requires a material change
+addressing the normal-browser limit to reopen Windows qualification.
+
+2026-12-21 UTC M-03/T-07 — [Native minimum original 3+1](evidence/2026-12-21T07-03-55-762Z-mkv-transfer-original-repeats.html)
+passed e29eb5e4, zero missing active samples (2255/2255). Four
+byte-identical MP4s 2,962,151,594 B. Single 256 KiB slot, 11,290
+reads, zero short, 2,852 acknowledged writes. 31.165/53.697/30.249/
+24.981 s, +159.695/168.008/149.418/178.371 MiB. Median 30.707 s vs
+36.470 s packed, but no consistent or causal advantage demonstrated.
+All generated files removed and original unchanged, two independent
+replay tests passed. Advancing to the 5.35 GB fixture for the first
+time on this new reader, without changing Chrome services or input.
+
 2026-12-21 UTC T-07 — [Private native minimum, real media recovery](evidence/2026-12-21T07-01-37-593Z-mkv-transfer-small.json).
 585/585 active samples, +182.820 MiB peak, +18.828 cleanup. All 5
 workers closed, one input buffer each, zero short reads, no denied

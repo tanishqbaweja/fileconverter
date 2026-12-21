@@ -654,8 +654,8 @@ try {
   assert.equal(await select.inputValue(), "mkv-to-mp4-mpeg4");
   report.publicWarning = await notice.innerText();
   assert.match(report.publicWarning, /382\.5 MiB.*9\.51 GB.*without audio/);
-  assert.match(report.publicWarning, /348\.2 MiB on the second 5\.35 GB save/);
-  assert.match(report.publicWarning, /375\.3 MiB on the third 2\.96 GB save/);
+  assert.match(report.publicWarning, /368\.6 MiB on the second 5\.35 GB save/);
+  assert.match(report.publicWarning, /passed four 2\.96 GB saves/);
   report.publishedAudioPlan = await page.getByTestId("media-plan-stream-1").innerText();
   assert.match(report.publishedAudioPlan, /exclude.*AAC/is);
   const picture = page.getByTestId("media-plan-attachment-0");
