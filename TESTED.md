@@ -1,5 +1,25 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **Hosted Windows CPU · 5.35 GB MKV → MP4 passed 3+1 (private).**
+[Graph](evidence/2026-12-21T07-56-21Z-windows-mkv-5gb.html) · [CSV](evidence/2026-12-21T07-56-21Z-windows-mkv-5gb.csv) ·
+[Process breakdown](evidence/2026-12-21T07-56-21Z-windows-mkv-5gb.json) · [Raw](evidence/2026-12-21T07-56-21Z-windows-mkv-5gb-report.json) ·
+[50 ms readings](evidence/2026-12-21T07-56-21Z-windows-mkv-5gb-native.json.gz) ·
+[Job](https://github.com/tanishqbaweja/fileconverter/actions/runs/50755481802).
+0ddfcbca, stock headless Chrome 159.0.8154.59 on Windows Server 2025.
+Full-size generated source 5,347,972,392 B. All four 5,350,648,699 B
+MP4s matched the SHA-256 of the independently decoded 259,200-frame
+video and 507,600-packet AAC reference. No re-encode. Worker time
+30.843 / 30.129 / 31.397 / 31.338 s, private peaks +157.844 /
+188.211 / 166.965 / 176.176 MiB above blank. Cleanup +53.496 /
+64.441 / 63.332 / 66.930 above loaded. One 256 KiB slot, 20,401
+reads and 5,401 completed writes per file. 2,438/2,438 active,
+no network violations, 12/12 workers closed, no remaining output,
+scratch, profile or generated input. First session ended before the
+local model-service spike time. Different host, Chrome patch, page
+and main-worker binaries despite 16 matching source pins. No general
+speed or local claim. Full measurement replay with
+`node scripts/report-windows-mkv-scale.mjs --check`.
+
 2026-12-21 UTC **Linux CPU 9.51 GB MKV → MP4: three same-tab saves passed, private.**
 [Chart](evidence/2026-12-21T07-31-46Z-mkv-minimum-series.html) ·
 [CSV](evidence/2026-12-21T07-31-46Z-mkv-minimum-series.csv) ·

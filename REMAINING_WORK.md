@@ -1,5 +1,25 @@
 # Remaining work audit
 
+2026-12-21 UTC T-03/T-07 — [5.35 GB on hosted Windows](evidence/2026-12-21T07-56-21Z-windows-mkv-5gb.html)
+3+1 passed 0ddfcbca, all four full reference hashes and 2,438/2,438
+active 50 ms readings. 30.129–31.397 s, +188.211 MiB whole tree
+maximum, cleanup ≤66.930. Scratch and generated media gone. Session
+one ended at 172.056 s, before local service timing. No cross-host
+conclusions or justification for a repeat. Require verified receipts,
+page and workers, Chrome .59 binary checksums, generated source,
+observer and generator revision for one new 9.51 GB 3+1 series.
+16/16 tests, report replay, proof replay, lint and YAML pass.
+The local .110 hold stays binding.
+
+2026-12-21 UTC T-03 — [Hosted Windows 2025 job](https://github.com/tanishqbaweja/fileconverter/actions/runs/50755481802),
+revision 0ddfcbca. Preflight, authenticated controls and production
+build passed. While waiting, added full native sample replay, role and
+process attribution, launch-relative start/end and whole-tree peaks
+inside and outside jobs. The old 368.574 MiB failure used the same
+nested writer but different main worker and page hashes. Do not call
+this an identical-binary speed comparison or infer local success.
+No new scale claim until receipt verification.
+
 2026-12-21 UTC A-09/T-03 — Windows hosted synthetic 5.35 GB
 qualification prepared. Preflight requires stock Chrome, unchanged
 page and both worker binaries plus 16 source pins, authenticated

@@ -59,6 +59,16 @@ four stale expected header sizes. Only the test and ledger changed.
 
 ## Large MKV → MP4 • new output worker, still private
 
+**Separate Windows 2025 CPU host:** [5.35 GB passed 3+1](evidence/2026-12-21T07-56-21Z-windows-mkv-5gb.html)
+on Chrome 159.0.8154.59, under the same 250 MiB complete-tree
+private-byte and 96 MiB cleanup limits as the local .110 failure.
+Every output matched the full decoded reference. 2,438 active readings,
+no missing data. Peak +188.211 MiB, highest cleanup +66.930 MiB.
+The first session's last native reading was at 172.056 seconds;
+neither session reached the local 180.572-second service event.
+This is independent evidence, not resolution of the local failure.
+Replay: `node scripts/report-windows-mkv-scale.mjs --check`.
+
 **Linux CPU: three 9.51 GB saves passed in one tab.**
 [Chart](evidence/2026-12-21T07-31-46Z-mkv-minimum-series.html) ·
 [Raw report](evidence/2026-12-21T07-31-46Z-mkv-minimum-series-transfer.json) ·
@@ -73,7 +83,7 @@ worker targets closed. Replay with
 No fresh session or manual external picker in this test. Do not
 repeat the same series. This does not resolve Windows private bytes.
 
-**Latest Windows test: stop on the second 5.35 GB save.**
+**Latest local Windows test: stop on the second 5.35 GB save.**
 [2.96 GB, four valid saves](evidence/2026-12-21T07-03-55-762Z-mkv-transfer-original-repeats.html) ·
 [5.35 GB, repeat rejected](evidence/2026-12-21T07-09-48-251Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html) ·
 [process attribution](evidence/2026-12-21T07-09-48-251Z-mkv-hevc-header-core-production-static-scale-5gb-repeats-sessions.json).

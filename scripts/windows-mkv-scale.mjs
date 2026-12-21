@@ -30,6 +30,7 @@ import { encodeBoundedValidationChunk } from "./lib/bounded-validation-chunk.mjs
 import { bindScalingMkvOutputValidationBacking, assertOpfsOutputValidationBackingUnchanged } from "./lib/opfs-output-validation-backing.mjs";
 import { cancelBrowserConversionBeforeCleanup } from "./lib/cancel-browser-conversion-before-cleanup.mjs";
 import { checkWindow, checkSave, checkRetirement } from "./lib/windows-mkv-gates.mjs";
+import { verifiedFive } from "./lib/windows-mkv-five-proof.mjs";
 
 const root = path.resolve(import.meta.dirname, ".."), ci = process.env.TMPDIR;
 assert.equal(process.platform, "win32");
@@ -37,7 +38,8 @@ assert.equal(process.env.GITHUB_ACTIONS, "true");
 assert.equal(path.dirname(ci), path.join(root, "work"));
 assert.match(path.basename(ci), /^ci-[a-zA-Z0-9]{6}$/);
 assert.equal(await realpath(ci), ci);
-const size = "5gb";
+const size = process.env.WITHIN_WINDOWS_SCALE;
+assert.ok(["5gb", "near10gb"].includes(size));
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
 const MiB = 1048576;
 const portal = "/?test=1&directory=1&mkv-direct=pipeline-transfer";
@@ -82,7 +84,18 @@ async function prepare() {
     assert.equal(await hashLocalFile(path.join(client, w.asset.slice(1))), w.sha256);
   }
   console.log("WIN_STATIC verified", report.page.sha256);
+  if (size === "near10gb") {
+    const proof = report.prior = await verifiedFive();
+    assert.equal(proof.browser.version, report.browser.version);
+    for (const file of ["launcher", "library"]) assert.equal(proof.browser[file].sha256, report.browser[file].sha256);
+    assert.equal(proof.page, report.page.sha256);
+    assert.deepEqual(proof.workers, report.workers);
+    assert.equal(proof.recovery, report.recovery);
+    const { bavail, bsize } = await statfs(directory);
+    assert.ok(bavail * bsize >= 28 * 1024 ** 3);
+  }
   ({ source, plan } = await generateWindowsInput(runtime, size, report.generator));
+  if (report.prior) assert.equal(report.generator.revision, report.prior.generator);
   report.plan = plan;
 }
 
@@ -136,6 +149,7 @@ async function session(count) {
     assert.ok(run.identity && run.identity.parentPid === process.pid);
     await writeFile(path.join(rt.directory, "launch.json"), JSON.stringify({ identity: run.identity, args }), { flag: "wx" });
     monitor = await startCensusMonitor(child.pid, rt);
+    if (report.prior) assert.equal(monitor.ownershipSummary().generatedSha256, report.prior.monitor);
     timer = setInterval(() => drain().catch(e => { error ??= e; }), 200);
     let port, debug;
     for (let attempt = 0; attempt < 45 && !port; attempt++) {
