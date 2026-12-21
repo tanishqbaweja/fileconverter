@@ -1,5 +1,26 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **Private transferred-slot MKV → MP4**.
+[Windows recovery](evidence/2026-12-21T00-43-09-536Z-mkv-transfer-small.json) ·
+[Linux comparison](evidence/2026-12-21T00-48-22Z-mkv-writer-pair.html) ·
+[Process breakdown](evidence/2026-12-21T00-48-22Z-mkv-writer-pair.json) ·
+[CSV](evidence/2026-12-21T00-48-22Z-mkv-writer-pair.csv).
+Chrome 159 Windows: 3 identical 11,894,121-byte MP4s, positive-write
+cancellation, failed write, both recoveries, all slots returned, 128.922
+MiB peak, +61.953 MiB cleanup. Linux Chrome 158: two clean profiles on
+one CPU runner. Identical source and output hashes, 9,602 writes per
+arm. Control 39.264 s, peak 163.680 MiB, +98.246 MiB cleanup (failed).
+Transfer 39.516 s, peak 182.996 MiB, +64.012 MiB cleanup (passed).
+All active ticks accounted for (395 and 399; one immediate full
+recensus in the transfer arm). Outputs, profiles and scratch removed.
+No repeat, speedup or Windows scale acceptance follows from this pair.
+
+[Same-page attempt](evidence/2026-12-21T00-56-33Z-mkv-writer-repeat.html):
+first job cancelled after two unavailable process-tree readings
+around 60 seconds after browser startup; no completed MP4 counted.
+The writer stopped after all 9,436 transfers returned. Partial output,
+fixture, scratch and profile removed. No second or third job started.
+
 2026-12-21 UTC **9.51 GB MP4 matched, Linux cleanup exceeded limit**.
 [Report](evidence/2026-12-21-linux-mkv-seek-aware.html) ·
 [CSV](evidence/2026-12-21-linux-mkv-seek-aware.csv) ·

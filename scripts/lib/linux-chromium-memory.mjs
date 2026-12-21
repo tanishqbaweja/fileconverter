@@ -125,8 +125,8 @@ export async function linuxTreeTick(root, seen, sequence, sources) {
   return { ...first, failedRetry: second, totalReadMs: span };
 }
 
-// Diagnostic only: assess whether the remaining part of a 100 ms tick
-// is useful during bursts of short-lived children. Retain both original
+// A blank control reproduced two consecutive invalid readings around
+// 61 s. Use only the remaining part of that 100 ms tick. Retain both original
 // failed censuses, count every child again and reject late replies.
 export async function linuxBurstTick(root, seen, sequence, sources) {
   const start = performance.now();

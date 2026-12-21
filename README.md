@@ -3132,6 +3132,27 @@ post-job measurement was 99.402 MiB above loaded idle (limit 96).
 The file was removed but the route **did not pass**. Replay with
 `node scripts/report-linux-mkv.mjs --check --seek-aware`.
 
+**One transferable output buffer (private).** The follow-up
+[writer comparison](evidence/2026-12-21T00-48-22Z-mkv-writer-pair.html)
+uses one converter worker and a second, short-lived file worker.
+For each real FFmpeg output callback the converter copies shared Wasm
+bytes into one reusable, unshared 1 MiB slot and transfers its ownership
+to the file worker. Only the occupied view is written. The file worker
+returns the slot after the write settles; another write must wait for it.
+On close or abort the worker releases its lock and terminates. This is
+not an OS zero-copy claim. The control writes from the same slot in
+the converter worker. Neither path buffers a whole file.
+
+On the same Ubuntu runner, both outputs matched all 9,512,261,399
+reference bytes. The control failed cleanup at +98.246 MiB and the
+transfer trial passed at +64.012. The principal renderer's post-job
+increase was +55.883 vs +26.156 MiB, respectively. This does not prove
+a particular allocator caused the difference. Transfer was slightly
+slower (39.516 vs 39.264 seconds) with a higher active peak (182.996
+vs 163.680 MiB). Both are single headless, synthetic observations,
+not approval to expose the held profile. Replay locally without media:
+`node scripts/report-linux-mkv-writer-pair.mjs --check`.
+
 **Raw H.264 → MP4 timing.** An Annex B video has no container timestamps.
 The MP4 option uses the nominal progressive sequence clock and assumes
 constant frame intervals. A missing or unsuitable clock or reordered

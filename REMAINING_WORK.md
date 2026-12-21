@@ -1,5 +1,15 @@
 # Remaining work audit
 
+2026-12-21 UTC A-09/T-07 — [blank control](evidence/2026-12-21-linux-chrome-blank-census.json)
+on 07e67a13: Chrome alone reproduced the burst, even without app or
+media. At 61.534 s both the first and second full observations failed;
+the third took the total to 49 ms, inside the existing 100 ms tick.
+763 ticks; 10 first reads unavailable, four also failed on the second
+read, two extra successes; three missing at startup. 612/612 after
+15 s including the one-minute churn. Does not account for the Windows
+service or relax the real job gates. Use this bounded monitor change
+for the interrupted 9.51 GB repeat only. Preserve the original failure.
+
 2026-12-21 UTC T-07/A-09 — [repeat attempt](evidence/2026-12-21T00-56-33Z-mkv-writer-repeat.html)
 at d240df3c aborted the first job, no second/third save. PID 8262
 disappeared between reads then the retry saw membership change at

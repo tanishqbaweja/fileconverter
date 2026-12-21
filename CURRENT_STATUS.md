@@ -4,7 +4,27 @@ Updated 2026-12-21 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
-## Large MKV → MP4 • full Linux output verified, release held
+## Large MKV → MP4 • new output worker, still private
+
+[Full A/B](evidence/2026-12-21T00-48-22Z-mkv-writer-pair.html) · [First repeat attempt](evidence/2026-12-21T00-56-33Z-mkv-writer-repeat.html) · [Windows recovery](evidence/2026-12-21T00-43-09-536Z-mkv-transfer-small.json).
+On the same Linux runner and exact 9.51 GB fixture, the direct writer
+settled at +98.246 MiB (failed), the single-slot transfer worker
+at +64.012 MiB (passed). The dominant child was a renderer, identified
+using birth checks and CDP on this run only. Browser + renderer
+accounted for +60.949/+55.883 vs +56.531/+26.156 MiB. No evidence
+that the gain generalizes. Peak was higher and elapsed time slightly
+longer with transfer. Both MP4s verified byte for byte. Chrome 159 on
+Windows passed the new small cancel/write-failure and recovery gate,
+not full-size release. The first Linux repeat series on d240df3c was
+cancelled for missing process readings. Do not count the A/B save as a
+same-page repeat. Replay without media:
+
+```text
+node scripts/report-linux-mkv-writer-pair.mjs --check
+node scripts/report-linux-mkv-writer-pair.mjs --check --repeat
+```
+
+## Previous large MKV → MP4 • full Linux output verified, release held
 
 [5.35 GB](evidence/2026-12-21-linux-mkv-scale.html) · [9.51 GB](evidence/2026-12-21-linux-mkv-seek-aware.html) · [prior failed validation](evidence/2026-12-21-linux-mkv-concurrent.html).
 Synthetic HEVC + AAC, headless Chrome 158, Ubuntu CPU runners, private
@@ -13,10 +33,8 @@ production engine, browser handle adapter. The 5.35 GB job passed in
 reference in 34.104 s, 182.797 MiB peak above blank with all 344 active
 samples present. It failed post-job cleanup at +99.402 MiB vs +96 allowed.
 All files removed. These are single stream copies, not Windows repeat
-or transcode evidence. Do not repeat unchanged. Identify the retained
-child with a birth-matched role and distinguish process memory from
-application-held objects before changing the browser writer. Keep the
-Windows holds, full-tree formula, and 250/96 limits. Replay without media:
+or transcode evidence. Do not repeat unchanged. Keep the Windows holds,
+full-tree formula, and 250/96 limits. Replay without media:
 
 ```text
 node scripts/report-linux-mkv.mjs --check

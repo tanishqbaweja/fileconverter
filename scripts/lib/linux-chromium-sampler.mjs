@@ -1,5 +1,5 @@
 import { parentPort, workerData } from "node:worker_threads";
-import { linuxTreeTick } from "./linux-chromium-memory.mjs";
+import { linuxBurstTick } from "./linux-chromium-memory.mjs";
 
 // Separate from the UI driver and its event loop. A bounded backlog;
 // stop rather than skipping data if the consumer is not keeping up.
@@ -12,7 +12,7 @@ async function sample() {
   }
   outstanding++;
   const started = performance.now();
-  parentPort.postMessage(await linuxTreeTick(workerData, seen, ++sequence));
+  parentPort.postMessage(await linuxBurstTick(workerData, seen, ++sequence));
   setTimeout(sample, Math.max(0, 100 - (performance.now() - started)));
 }
 setTimeout(sample, 100);

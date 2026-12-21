@@ -1,0 +1,86 @@
+{
+  "scope": "Chrome startup on about:blank only; no media, app, browser-service overrides or release acceptance.",
+  "run": 50705134057,
+  "job": 156462797082,
+  "head": "07e67a1395ee2d6c45607eca826b18b09cd67e00",
+  "cleanup": "success",
+  "snapshot": {
+    "conversion": false,
+    "cpuOnly": true,
+    "connected": true,
+    "scratchRemoved": true,
+    "socketPathBudget": 47,
+    "browser": "Chrome/158.0.8127.88",
+    "visible": 13,
+    "census": {
+      "samples": 763,
+      "firstNull": 10,
+      "secondNull": 4,
+      "unresolved": 3,
+      "afterWarmup": 612,
+      "missedAfterWarmup": 0,
+      "additionalValid": 2,
+      "peakProcesses": 16,
+      "examples": [
+        {
+          "fromStartMs": 1896,
+          "sequence": 20,
+          "original": "owned 2702:110525: ESRCH",
+          "second": "second census: Tree changed",
+          "final": "second census: Tree changed",
+          "readMs": 103,
+          "monotonicMs": 102.95197400000006,
+          "privateBytes": null
+        },
+        {
+          "fromStartMs": 2102,
+          "sequence": 22,
+          "original": "second census: Tree changed",
+          "second": null,
+          "final": null,
+          "readMs": 101,
+          "monotonicMs": null,
+          "privateBytes": null
+        },
+        {
+          "fromStartMs": 10873,
+          "sequence": 110,
+          "original": "second census: Tree changed",
+          "second": "owned 2858:111427: ESRCH",
+          "final": null,
+          "readMs": 75,
+          "monotonicMs": 75.07017700000142,
+          "privateBytes": 221163520
+        },
+        {
+          "fromStartMs": 10973,
+          "sequence": 111,
+          "original": "second census: Tree changed",
+          "second": "owned 2876:111437: ESRCH",
+          "final": null,
+          "readMs": 104,
+          "monotonicMs": 104.35247699999854,
+          "privateBytes": null
+        },
+        {
+          "fromStartMs": 61534,
+          "sequence": 618,
+          "original": "second census: Tree changed",
+          "second": "owned 2996:116491: ESRCH",
+          "final": null,
+          "readMs": 49,
+          "monotonicMs": 49.04229299999861,
+          "privateBytes": 178188288
+        }
+      ],
+      "elapsedMs": 76087
+    },
+    "beforeCleanup": {
+      "code": null,
+      "signal": null
+    },
+    "rootAbsent": true,
+    "causes": [],
+    "fatalLocation": null
+  }
+}
