@@ -30,6 +30,7 @@ import { hevcMovQuery, isoQuery, stageIsoClock, verifyIsoClock } from "./lib/sta
 import { checkOriginalHevcMov } from "./lib/check-original-hevc-mov.mjs";
 import { checkHevcMovRepeats } from "./lib/check-hevc-mov-repeats.mjs";
 import { checkOriginalM4a } from "./lib/check-original-m4a.mjs";
+import { checkOriginalTransportStream, describeTransportPayloads } from "./lib/check-original-mpeg-ts.mjs";
 import { checkOriginalSubrip, checkPublicSubrip } from "./lib/check-original-subrip.mjs";
 import { stageVideoFlac, verifyVideoFlac, prepareVideoFlac, checkVideoFlac } from "./lib/check-video-flac.mjs";
 import { checkOriginalVideoFlac, requireVideoFlacRecovery } from "./lib/check-video-flac-original.mjs";
@@ -58,6 +59,12 @@ const m4a = process.argv[2] === "--m4a-batch";
 const fresh = /^--m4a-clean=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
 const recovery = process.argv[2] === "--m4a-recovery";
 const fullM4a = !!fresh || recovery || process.argv[2] === "--m4a-original";
+const transportRecovery = process.argv[2] === "--mpeg-ts-recovery";
+const transportRepeats = process.argv[2] === "--mpeg-ts-repeats";
+const transport = transportRepeats || transportRecovery || process.argv[2] === "--mpeg-ts-original";
+if (transport && (conversionProfiles.find(p => p.id === "mkv-to-mpeg-ts" && isPublishedProfile(p))?.maxTestedBytes ?? 0) < 2958573265)
+  throw new Error("The protected MKV exceeds the enforced MPEG-TS input limit. Replay scripts/report-mkv-transport.mjs --check instead.");
+const fullCopy = fullM4a || transport;
 const mediaBatch = m4a || process.argv[2] === "--media-batch";
 const mpeg4Recovery = /^--mpeg4-aac-recovery-(bframesrd)=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
 const longVideo = process.argv[2] === "--mpeg4-aac-original";
@@ -88,6 +95,7 @@ const videoCheck = chapters || avc || hevcMov || isoAac || videoFlac || elementa
 const suffix = chapters ? "-media-chapters" : avcWebm ? "-avc-webm-" + avcWebm : avc ? "-software-avc" : webmScale ? "-webm-scale-" + webmScale :
   isoAac ? "-mkv-iso-aac" : originalFlac ? "-video-flac-original" : videoFlac ? "-video-flac" : subrip ? "-mkv-subrip-" + subrip : fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
   hevcMov ? "-mkv-hevc-mov" + (hevcSeries ? "-" + hevcSeries : "") : longVideo ? "-mkv-mpeg4-original" : mpeg4 ? "-mkv-mpeg4-aac-" + (mpeg4Recovery ? "recovery-" : "") + decisions :
+  transportRepeats ? "-mpeg-ts-repeats" : transportRecovery ? "-mpeg-ts-recovery" : transport ? "-mpeg-ts-original" :
   m4a ? "-m4a-batch" : mediaBatch ? "-media-batch" : elementary ? "-elementary-video" : runMov ? "-mkv-original-mov" : "-mkv-publication-ui";
 const original = path.join(root, "test.mkv");
 const report = { schemaVersion: 1, startedAt: new Date().toISOString(), scope: "Unmodified production public/private selector and catalogue only; no conversion or memory acceptance",
@@ -119,7 +127,9 @@ async function port() {
   const number = probe.address().port; await new Promise(resolve => probe.close(resolve)); return number;
 }
 try {
-  assert.equal(process.platform, "win32"); assert.equal(process.argv.length, runMov || videoCheck || fullM4a ? 3 : 2);
+  assert.equal(process.platform, "win32"); assert.equal(process.argv.length, runMov || videoCheck || fullCopy ? 3 : 2);
+  if (transport) report.scope = "One public HEVC/AAC MKV to MPEG-TS copy. Headless directory adapter, not repeat, release or playback-equivalence acceptance.";
+  if (transportRepeats) report.scope = "Same-session HEVC/AAC MKV to MPEG-TS copies. Headless directory adapter. Not playback-equivalence or release acceptance.";
   if (fullM4a) report.scope = "Full original MKV AAC extraction. One independent complete PCM and packet comparison; subsequent jobs require full-file identity. Not video output.";
   if (recovery) report.scope = "Cancel after real output, recover, reject a write and recover on the full original. Content proof via identical output bytes.";
   if (mediaBatch) report.scope = "Public batch selection and blocked/successful production directory conversions; not stress or native picker acceptance.";
@@ -157,7 +167,7 @@ try {
   if (subrip) report.scope = "Headless full MKV subtitle extraction to SRT; not video output or a release claim. " + subrip;
   const disk = await statfs(root);
   report.availableBytes = disk.bavail * disk.bsize;
-  assert.ok(report.availableBytes >= (journaled || hevcSeries ? 24 : isoStress || runMov || fullM4a || mpeg4Recovery || flacRecovery ? 8 : 1) * 1024 ** 3);
+  assert.ok(report.availableBytes >= (journaled || hevcSeries ? 24 : transport ? 12 : isoStress || runMov || fullM4a || mpeg4Recovery || flacRecovery ? 8 : 1) * 1024 ** 3);
   if (!videoCheck || mpeg4Recovery || journaled || hevcSeries || subrip || flacRecovery) report.originalBefore = await checkedOriginal(original);
   report.host = await inspectStressHostMemory(); assert.equal(report.host.safeToStart, true);
   for (const file of ["scripts/check-mkv-publication-hold.mjs", "app/converter/ConverterApp.tsx", "lib/capability-registry.ts", "lib/published-catalogue.ts", "evidence/public-profile-evidence.json",
@@ -233,6 +243,15 @@ try {
         if (isoReference) report.referencePin = { file: "evidence/" + isoReference[1] + "-mkv-iso-aac.json", digest: isoReference[2] };
       }
     }
+  } else if (transport) {
+    for (const file of ["scripts/lib/check-original-mpeg-ts.mjs", "scripts/lib/mpeg2-original-gate.mjs",
+      "scripts/lib/mkv-large-scaling-repeat-report.mjs", "scripts/lib/mkv-protected-copy-contract.mjs",
+      "lib/media-source-inspection.ts", "workers/random-access-destination.ts", "media/ffmpeg/within_remux.c",
+      "lib/staged-worker-coordinator.ts", "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm"])
+      report.sourcePins[file] = sha(await readFile(path.join(root, file)));
+    report.source = await describeTransportPayloads(runtime, original, false);
+    report.preLaunch = await inspectStressHostMemory();
+    assert.ok(report.preLaunch.safeToStart);
   } else if (fullM4a) {
     for (const file of ["scripts/lib/check-original-m4a.mjs", "scripts/lib/mkv-mp4-timeline-boxes.mjs",
       "scripts/lib/mkv-sustained-aac-fidelity.mjs", "lib/m4a-aac-edits.ts", "lib/media-source-inspection.ts",
@@ -305,7 +324,7 @@ try {
     if (m4a) for (const file of ["scripts/lib/mkv-mp4-timeline-boxes.mjs", "lib/m4a-aac-edits.ts", "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
   } else if (!runMov) {
-    for (const file of ["lib/mkv-hevc-limit.ts", "lib/mkv-webm-limit.ts", "app/converter/PublishedFormatsCatalogue.tsx",
+    for (const file of ["lib/mkv-hevc-limit.ts", "lib/mkv-webm-limit.ts", "lib/mkv-transport-limit.ts", "app/converter/PublishedFormatsCatalogue.tsx",
       "lib/media-source-inspection.ts", "lib/media-source-inspection-client.ts", "workers/media-source-inspection.worker.ts"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
     await copyFile(path.join(root, "fixtures/media/remux-source.mkv"), fixture);
@@ -342,7 +361,7 @@ try {
     const request = route.request(); let frameUrl = null; try { frameUrl = request.frame()?.url() ?? null; } catch {}
     const kind = classifyPrivateRequest({ method: request.method(), url: request.url(), postData: request.postData(), frameUrl,
       serviceWorkerUrl: request.serviceWorker?.()?.url() ?? null }, server.baseURL);
-    const recoveryPage = (avcRecovery || flacRecovery || recovery || subrip === "recovery") && request.url() === server.baseURL + "/?test=1&directory=1&fault=write";
+    const recoveryPage = (avcRecovery || flacRecovery || recovery || transportRecovery || subrip === "recovery") && request.url() === server.baseURL + "/?test=1&directory=1&fault=write";
     const specialistPage = avcWebm && (request.url() === server.baseURL + avcWebmQuery ||
       avcWebmRecovery && request.url() === server.baseURL + avcWebmQuery + "&fault=write") ||
       hevcMov && (request.url() === server.baseURL + hevcMovQuery ||
@@ -360,13 +379,13 @@ try {
   const errors = report.pageErrors = [];
   page.on("pageerror", error => { if (errors.length < 16) errors.push(String(error).slice(0,1024)); });
   await drain();
-  if (runMov || videoCheck || fullM4a) {
+  if (runMov || videoCheck || fullCopy) {
     assert.equal(page.url(), "about:blank");
     // Allow startup processes time to finish, without changing stableWindow
     // or choosing between baselines. Stop at the first stable window.
     if (report.isoRecovery) report.blankTimeoutMs = 90000;
     report.blank = await settleTree(drain, samples, report.blankTimeoutMs);
-    if (journaled || hevcSeries || fullM4a || runMov || webmScale) {
+    if (journaled || hevcSeries || fullCopy || runMov || webmScale) {
       const script = "scripts/lib/chromium-burst-role-witness.mjs";
       report.sourcePins[script] = sha(await readFile(path.join(root, script)));
       try {
@@ -429,6 +448,10 @@ try {
       } else if (subrip) {
         await checkOriginalSubrip({ runtime, page, profile, report, samples, drain, original, mode: subrip, baseURL: server.baseURL });
         report.status = "passed-mkv-subrip-" + subrip;
+      } else if (transport) {
+        await checkOriginalTransportStream({ runtime, page, profile, report, samples, drain, original, baseURL: server.baseURL, transportRecovery, transportRepeats });
+        report.status = transportRepeats ? "passed-original-mpeg-ts-repeats-not-acceptance" :
+          transportRecovery ? "passed-original-mpeg-ts-recovery-not-acceptance" : "passed-single-original-mpeg-ts-not-acceptance";
       } else if (fullM4a) {
         await checkOriginalM4a({ root, runtime, page, profile, report, samples, drain, original, fresh, recovery, baseURL: server.baseURL });
         report.status = fresh ? "passed-m4a-original-clean" : recovery ? "passed-m4a-recovery" : "passed-m4a-original-three";
@@ -476,6 +499,7 @@ try {
   report.publicOptionIds = await select.locator("option").evaluateAll(nodes => nodes.map(n => n.value));
   assert.ok(report.publicOptionIds.includes("mkv-to-hevc"));
   assert.ok(report.publicOptionIds.includes("mkv-to-webm-av1"));
+  assert.ok(report.publicOptionIds.includes("mkv-to-mpeg-ts"));
   assert.ok(!report.publicOptionIds.includes(held.id)); assert.ok(report.publicOptionIds.includes("mkv-to-mp4-mpeg4"));
   assert.equal(await page.evaluate(() => Boolean(window.__WITHIN_TEST__)), false);
   const search = page.getByRole("searchbox", { name: "Search supported formats", exact: true });
@@ -489,6 +513,10 @@ try {
   await webmCard.waitFor();
   report.webmCatalogue = await webmCard.innerText();
   assert.match(report.webmCatalogue, /input limit/);
+  await search.fill("mkv-to-mpeg-ts");
+  const transportCard = page.locator('#catalogue-results article[data-profile-id="mkv-to-mpeg-ts"]');
+  report.transportCatalogue = await transportCard.innerText();
+  assert.match(report.transportCatalogue, /input limit 140 MiB/);
   await search.fill("mkv-to-mp4");
   await page.waitForFunction(() => ![...document.querySelectorAll("#catalogue-results article")].some(n => n.dataset.profileId === "mkv-to-mp4"));
   assert.equal(await page.locator('#catalogue-results article[data-profile-id="mkv-to-mp4"]').count(), 0);
@@ -500,7 +528,9 @@ try {
   await page.getByTestId("mkv-mov-unavailable").filter({ hasText: /HEVC/ }).waitFor();
   await page.getByTestId("mkv-destination-choice").filter({ hasText: /No automatic copy choice/ }).waitFor();
   report.originalOptions = await select.locator("option").evaluateAll(nodes => nodes.map(n => n.value));
-  for (const id of ["mkv-to-mp4", "mkv-to-mov", "mkv-to-hevc", "mkv-to-webm-av1"]) assert.ok(!report.originalOptions.includes(id));
+  for (const id of ["mkv-to-mp4", "mkv-to-mov", "mkv-to-hevc", "mkv-to-webm-av1", "mkv-to-mpeg-ts"]) assert.ok(!report.originalOptions.includes(id));
+  report.transportRestriction = await page.getByTestId("mkv-transport-size-limit").innerText();
+  assert.match(report.transportRestriction, /147,131,071 bytes.*250 MiB/);
   assert.ok(report.originalOptions.includes("mkv-to-webm"));
   report.webmRestriction = await page.getByTestId("mkv-webm-size-limit").innerText();
   assert.match(report.webmRestriction, /222,942,211 bytes.*250 MiB/);
@@ -545,6 +575,10 @@ try {
   report.hevcWorkerRefusal = await refuseBeforeSave("mkv-to-hevc");
   assert.equal(report.hevcWorkerRefusal.message, report.hevcRestriction);
   assert.equal(report.hevcWorkerRefusal.metrics.outputBytes, 0);
+  report.transportWorkerRefusal = await refuseBeforeSave("mkv-to-mpeg-ts");
+  assert.equal(report.transportWorkerRefusal.message, report.transportRestriction);
+  for (const key of ["inputBytes", "outputBytes", "peakWasmMemoryBytes", "peakPendingOperations"])
+    assert.equal(report.transportWorkerRefusal.metrics[key], 0);
   await drain();
   report.fullDefault = await select.inputValue();
   assert.equal(report.fullDefault, "");
@@ -554,6 +588,7 @@ try {
   report.publicWarning = await notice.innerText();
   assert.match(report.publicWarning, /382\.5 MiB.*9\.51 GB.*without audio/);
   assert.match(report.publicWarning, /348\.2 MiB on the second 5\.35 GB save/);
+  assert.match(report.publicWarning, /375\.3 MiB on the third 2\.96 GB save/);
   report.publishedAudioPlan = await page.getByTestId("media-plan-stream-1").innerText();
   assert.match(report.publishedAudioPlan, /exclude.*AAC/is);
   const picture = page.getByTestId("media-plan-attachment-0");
@@ -609,7 +644,7 @@ finally {
       assert.equal(report.birthCleanup.allObservedBirthsAbsent, true);
     }
     report.memoryDiagnostic = journal ? { acceptanceMetric: false, reason: "All phases; active window under fullJob", ...journal.all() } :
-      { acceptanceMetric: false, reason: videoCheck || fullM4a ? "Whole session; active conversion window reported separately" : runMov ? "Whole session; active window is reported separately under mov" : "UI-only, no conversion and no stable blank qualification", samples: samples.length,
+      { acceptanceMetric: false, reason: videoCheck || fullCopy ? "Whole session; active conversion window reported separately" : runMov ? "Whole session; active window is reported separately under mov" : "UI-only, no conversion and no stable blank qualification", samples: samples.length,
       validSamples: samples.filter(s => Number.isFinite(s.privateBytes)).length, missingSamples: samples.filter(s => !Number.isFinite(s.privateBytes)).length,
       peakCompleteTreePrivateBytes: Math.max(...samples.filter(s => Number.isFinite(s.privateBytes)).map(s => s.privateBytes), 0) || null };
   } catch (error) { report.failures.push("Browser cleanup: " + error); process.exitCode = 1; }
@@ -626,7 +661,7 @@ finally {
     for (const [file, hash] of Object.entries(report.sourcePins)) assert.equal(sha(await readFile(path.join(root, file))), hash, file);
   } catch (error) { report.failures.push("Owned cleanup/source pins: " + error); process.exitCode = 1; }
   try {
-    if (!journaled && (runMov || videoCheck || fullM4a) && samples.length) {
+    if (!journaled && (runMov || videoCheck || fullCopy) && samples.length) {
       const file = "evidence/" + stamp + suffix + "-native.json.gz";
       const packed = gzipSync(JSON.stringify(samples));
       await writeFile(path.join(root, file), packed, { flag: "wx" });
@@ -636,6 +671,7 @@ finally {
   } catch (error) { report.failures.push(String(error)); process.exitCode = 1; }
   if (report.failures.length) report.status = isoAac ? "failed-mkv-iso-aac" : videoFlac ? "failed-private-video-flac" : subrip ? "failed-mkv-subrip-" + subrip : mpeg4 ? "failed-private-mkv-mpeg4-aac" : fullM4a ? "failed-m4a-original" : mediaBatch ? "failed-media-batch" : elementary ? "failed-elementary-video" : runMov ? "failed-original-mov-diagnostic" : "failed-publication-ui-check";
   if (hevcMov && report.failures.length) report.status = "failed-private-hevc-mov";
+  if (transport && report.failures.length) report.status = "failed-original-mpeg-ts";
   if (webmScale && report.failures.length) report.status = "failed-webm-scale-" + webmScale;
   if (avc && report.failures.length) report.status = "failed-software-avc";
   if (chapters && report.failures.length) report.status = "failed-media-chapters";

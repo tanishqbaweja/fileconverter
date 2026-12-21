@@ -1,0 +1,25 @@
+{
+  "file": "evidence/2026-12-21T04-23-59-721Z-mkv-transfer-original-repeats.json",
+  "sha256": "595e3ce12e0bfde57251f2400874a2b436b3a6ce252cf891e72c160786c4be04",
+  "sessions": [
+    {
+      "inputBytes": 2958573265,
+      "session": 1,
+      "validSamples": 1525,
+      "unavailableSamples": 0,
+      "activePeakMiB": 375.3359375,
+      "observedPeakMiB": 375.3359375,
+      "peakTimestamp": "2026-12-21T04:27:18.9155637Z",
+      "peakDuringJob": 3,
+      "activeOverLimitSamples": 9,
+      "outsideJobOverLimitSamples": 0,
+      "largestAtPeak": {
+        "pid": 38672,
+        "creationFileTime": "134423008378231845",
+        "browserAgeAtBirthMs": 180229,
+        "privateMiB": 237.3984375,
+        "role": null
+      }
+    }
+  ]
+}

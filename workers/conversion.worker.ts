@@ -4016,6 +4016,11 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
       const problem = mkvWebmCopyProblem([file]);
       if (problem) throw new Error(problem);
     }
+    if (profileId === "mkv-to-mpeg-ts") {
+      const { mkvTransportSizeProblem } = await import("../lib/mkv-transport-limit");
+      const problem = mkvTransportSizeProblem([file]);
+      if (problem) throw new Error(problem);
+    }
     if (profileId === "mkv-to-hevc") {
       const { mkvHevcSizeProblem } = await import("../lib/mkv-hevc-limit");
       const problem = mkvHevcSizeProblem([file]);

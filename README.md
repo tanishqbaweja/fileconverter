@@ -576,6 +576,23 @@ decode/re-encode work, use bounded selected-destination writes (with private
 staging only where current-browser memory or random access requires it), and explicitly
 disclose container-specific metadata or stream exclusions.
 
+**MKV → MPEG-TS** accepts at most 147,131,071 bytes per input, including
+in a batch. The selector and worker enforce the same registry limit.
+The direct writer groups consecutive muxer callbacks into one buffer of
+at most 256 KiB and waits for each write. A seek, truncate, flush or
+successful finish drains outstanding data first. The reader reuses a
+256 KiB allocation and releases its stream on seek or termination.
+
+In a [full-size diagnostic before the limit was enforced](evidence/2026-12-21T04-47-30-509Z-mpeg-ts-repeats-comparison.html),
+the original writer stopped at 711 MB of partial progress (+340.348 MiB
+over blank). The grouped writer completed one 3,133,699,808-byte MPEG-TS
+from the 2,958,573,265-byte original in 119.652 s at +182.035 MiB.
+All HEVC and AAC packet counts and normalized payload hashes matched.
+The container loses the source's 105.375 ms AAC trim; audio can start
+early. Subtitles and cover artwork were excluded. This is a **remux**,
+not a codec conversion. The repeat lost a process-memory reading, so
+the larger size remains unqualified. See the [public selector check](evidence/2026-12-21T04-55-30-644Z-mkv-publication-ui.json).
+
 **H.264 MKV → MOV and 3GP.** These two routes load the separate
 `mkv-iso` engine lazily. They need WebAssembly JSPI, SIMD and BYOB
 streams. A single worker reads up to 256 KiB at a time and awaits each
@@ -3211,8 +3228,12 @@ The [9.51 GB diagnostic](evidence/2026-12-21T04-14-59Z-mkv-standby-series.html)
 stopped before its first complete save on an unavailable active memory
 sample. The new restart behavior has not passed at that size.
 
-The [full Windows original](evidence/2026-12-21T01-52-54-732Z-mkv-transfer-original-repeats.html)
-then passed three same-session saves and one fresh-session save in
+On the [Windows original with on-demand restart](evidence/2026-12-21T04-23-59-721Z-mkv-transfer-original-repeats.html),
+two complete outputs matched the reference. The third attempt reached
+375.336 MiB and was cancelled. No additional scale run is warranted.
+
+The [earlier eager restart](evidence/2026-12-21T01-52-54-732Z-mkv-transfer-original-repeats.html)
+passed three same-session saves and one fresh-session save in
 headless Chrome 159. The private remux preserved the HEVC/AAC streams:
 2,958,573,265 bytes in, 2,962,151,594 bytes out. Each complete output
 matched the previously decoded MP4 by SHA-256. Peak incremental private

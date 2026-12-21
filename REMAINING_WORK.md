@@ -1,5 +1,114 @@
 # Remaining work audit
 
+2026-12-21 UTC T-03/T-07 — [Preliminary UI](evidence/2026-12-21T04-52-15-490Z-mkv-publication-ui.json)
+and [final Chrome 159 public check](evidence/2026-12-21T04-55-30-644Z-mkv-publication-ui.json)
+passed. Registry explains the limit and partial result. All 403
+entries preserved. Reference at outputs/reports was first looked up
+under evidence/ by a new test (126/127); verified its actual SHA-256
+5cff7dd1cf26e723d13d13cc7d5a19a76e4956eb48ca3df14c59c30e5c1d3883,
+pinned the portable ledger record instead of requiring ignored data.
+175/175 focused tests, production build, TypeScript, scoped ESLint,
+diff and HTML/CSV replay passed. Full input correctly absent for
+MPEG-TS; worker returned the same reason before engine/input/output
+or pending I/O. Zero forbidden requests. No new manual, >4 GB,
+full-release, alternate-browser or public MP4 acceptance.
+
+2026-12-21 UTC T-03/T-07 — Enforced the previously tested
+147,131,071 B MKV → MPEG-TS limit per file in the selector, catalogue
+and worker before destination setup. Original-size diagnostics now
+stop before launching when over that limit. [Report](evidence/2026-12-21T04-47-30-509Z-mpeg-ts-repeats-comparison.html)
+and CSV reproduced offline. Production build, tsc, diff check and
+82/82 tests including all 403 catalogue cards passed. No other
+container pair or service changed.
+
+2026-12-21 UTC T-03/T-07 — [Repeat rejected](evidence/2026-12-21T04-47-30-509Z-mpeg-ts-repeats.json).
+The first save stopped at tick 271, 75 valid readings (+167.668 MiB
+observed), one missing. All 368,738,688 acknowledged bytes discarded,
++2.363 MiB cleanup. On both incomplete grouped trials four updater.exe
+children disappeared between adjacent valid rows, 16 → 12; the failed
+birth query gives no PID. No exemption, no inference from other rows,
+no retries of this setup. Preserve the existing tested limit in the UI
+and worker pending a qualified repeat. No new baseline or observer.
+
+2026-12-21 UTC T-03/T-07 — **4/4 replay checks**. Window replay
+recomputes process sums, separate loaded and cleanup baselines, faults,
+cancellation, whole-stream proof, language and initial PTS. Fresh repeat
+harness now compares whole-file SHA-256 across each completed save in
+addition to independent stream proof. No validator uses browser memory
+to read a complete file. No second disk copy.
+
+2026-12-21 UTC T-03/T-07 — [Full MPEG-TS recovery passed](evidence/2026-12-21T04-41-58-863Z-mpeg-ts-recovery.json).
+Rejected first write and cancellation after 14,318,456 B recovered;
+both outputs empty/absent pre-cleanup. Same page after cancellation:
+2,958,573,265 B → 3,133,699,808 B in 119.652 s. Exact normalized
+HEVC and AAC hashes and 296,160/289,221 packets. MPEG-TS drops 5,058
+samples of skip signalling (105.375 ms); playback is not identical.
+585,452 AVIO writes → 12,804 destination writes, 256 KiB, 1 in flight.
+1,103 valid, none missing, +182.035 MiB, cleanup +9.547. All 12 readers
+released; no forbidden traffic; scratch/output removed; original matched.
+Three offline tests passed. This is one recovery session, not an increase
+in the published max. Next: three consecutive saves in a new session.
+
+2026-12-21 UTC T-03/T-07 — [Grouped-write control](evidence/2026-12-21T04-39-05-814Z-mpeg-ts-original.json)
+**inconclusive**: 480,225,132 B acknowledged in 5.561 s, 93,986 calls
+to 1,972 actual destination writes. Partial throughput only. Monitor
+row 264 failed "Birth query process unavailable" (52 valid, 1 missing).
+Normal cancellation, both outputs and scratch removed across both
+trials. Do not count this as a passed save. Two offline checks passed
+after limiting replay comparison to actual window fields. Added explicit
+rejected-write, post-acknowledgment cancellation and same-tab recovery
+with all reader and queue checks to the full-file harness. No relaxation
+or additional attempts at missing samples.
+
+2026-12-21 UTC T-03/T-07 — Write batching candidate built, TypeScript,
+diff check and **68/68** focused browser-worker contracts, transport
+validation, memory receipts, plans and output binding tests passed.
+Updated the withheld MP4 disclosure with the latest original failure.
+Run the unchanged full input once to measure the writer change.
+
+2026-12-21 UTC T-03/T-07 — [Original MKV → MPEG-TS baseline](evidence/2026-12-21T04-34-01-220Z-mpeg-ts-original.json)
+**failed**. The production direct writer stopped after 157.947 s at
+711,034,988 B reported (partial, not validated); +340.348 MiB, 1,448
+active rows, 0 missing; cleanup +65.809 MiB. The live census captured
+Chrome's on-device model service. Cancelled via normal UI, no output
+left, original unchanged. Added a bounded 256 KiB adjacent-write trial
+using the existing direct writer, counting native callbacks and file
+acknowledgments separately, and releasing the BYOB reader at seek and
+exit. No changes to codecs, Wasm, service settings, or ceilings.
+
+2026-12-21 UTC T-03/T-07 — Standby archive replay **7/7 passed**,
+including a new negative test on all 1,194 samples, two completed
+outputs and a cancelled third job. Different unmeasured exposure:
+public MKV → MPEG-TS permits manual selection over the 147,131,071 B
+tested size. Added a single full original diagnostic to the production
+headless harness with no second output copy, full-tree stop and
+separate HEVC/AAC validation. No size promotion. Syntax, imports and
+host checks passed. This is not a lossless MP4 substitute.
+
+2026-12-21 UTC P-06/T-03/T-07 — **Standby rejected on original**.
+[Windows report](evidence/2026-12-21T04-23-59-721Z-mkv-transfer-original-repeats.html) · [Whole session](evidence/2026-12-21T04-23-59-721Z-mkv-transfer-original-repeats-sessions.json).
+3d5285a8 Chrome 159.0.8154.110. Two 2,962,151,594 B MP4s matched
+the independently decoded reference, 44.236/29.171 s, 172.129/180.219
+MiB over blank, −6.496/−7.777 MiB cleanup. Third save cancelled at
+2,734,240,647 B, 375.336 MiB over blank (9 over, 1,194 active readings,
+none missing). New child 38672:134423008378231845 started at +180.229 s
+and occupied 237.398 MiB. Role unverified; not proof of model service.
+All 4,405 sent writes acknowledged, all four readers and three file
+workers closed. Output and owned runtime gone, original hash and size
+exact. No cold fourth save, no 5.35 GB or larger replay. Do not retune
+the worker to outrun Chrome startup. Keep the lossless route private.
+
+2026-12-21 UTC T-03/T-07 — Standby preflight for the actual
+Windows original. The Linux interruption never reached a single
+complete output or standby. Prior 3+1 used an eager worker, so the
+new on-demand lifecycle has no full-original result. Installed Chrome
+159.0.8154.110, all present code pins, delivered assets, small
+interruption recovery and native build matched. 44 focused tests
+passed, original SHA-256 and 2,958,573,265 B exact, 934 GB free,
+8.7/14.2 GiB physical/virtual free. Run only this new original
+sequence with no baseline or limit change, not another 5.35 or
+9.51 GB rerun.
+
 2026-12-21 UTC T-07 — Both Linux results replayed independently,
 including the unchanged null at tick 708 and the 100.105 MiB failed
 second cleanup. 88 checks passed locally, one kernel-only skip

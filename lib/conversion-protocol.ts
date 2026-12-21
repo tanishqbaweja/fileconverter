@@ -25,6 +25,8 @@ export interface ConversionMetrics {
   elapsedMs: number;
   /** Bytes returned by the native input bridge, including seek rereads. */
   mediaReadBytes?: number;
+  /** MPEG-TS AVIO callbacks vs completed writes to the selected file. */
+  transportWrites?: { capacityBytes: number; nativeWrites: number; destinationWrites: number; acknowledgedBytes: number };
   /** Native timeline high-water mark relative to the first usable timestamp. */
   mediaProcessedUs?: number;
   mediaDurationUs?: number;

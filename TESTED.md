@@ -1,5 +1,54 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **MKV → MPEG-TS grouped direct writes**.
+[Comparison](evidence/2026-12-21T04-47-30-509Z-mpeg-ts-repeats-comparison.html) ·
+[CSV](evidence/2026-12-21T04-47-30-509Z-mpeg-ts-repeats-comparison.csv) ·
+[Recovery](evidence/2026-12-21T04-41-58-863Z-mpeg-ts-recovery.json).
+Chrome 159 headless, unchanged full 2,958,573,265 B MKV each time.
+The previous direct writer reached 711,034,988 B in 157.947 s before
+the 340.348 MiB stop. Its 4.50 MB/s is partial progress only.
+The grouped writer's complete recovered save took 119.652 s at
+26.19 MB/s; no completed baseline time or end-to-end speedup claimed.
+585,452 native calls became 12,804 acknowledged file writes (one at a
+time, ≤256 KiB queue). One reusable input allocation, 11,291 reads,
+four reader releases, 32 MiB Wasm. Save peak 182.035 MiB over blank,
+133.910 over loaded, cleanup +9.547. 1,103 active samples, none missing.
+First-write rejection and a cancel requested at 14,318,456 acknowledged
+bytes left no non-empty output before harness removal. Recovery after
+cancellation used the same tab without reload.
+
+Independent FFprobe and stream hashes: MPEG-TS, 3,133,699,808 B,
+12,340.104667 s. All 296,160 HEVC packets (1920×804, 24 fps) and
+289,221 AAC packets (HE-AAC, 48 kHz, 5.1, hin) matched after Annex B
+and AUD/ADTS normalization. This is **remuxing**, not re-encoding or
+sample-exact presentation. No AAC startup trim in TS (source 5,058
+samples), audio at 0, video at 105 ms. SubRip and PNG excluded in the
+plan and final warnings. No new full decoded-video or PCM claim.
+
+Two other sessions stopped on missing process-birth data: 52/53
+and 75/76 readings. Both adjacent censuses lost four updater children,
+not proof of a specific failed query. No blank adjustment, no omitted
+child, no new size approval. All runs removed output and owned
+runtime; no forbidden requests and original hash unchanged. Reproduce
+the recorded comparison with `node scripts/report-mkv-transport.mjs --check`.
+
+2026-12-21 UTC **Standby rejected on the original MKV**.
+[Report](evidence/2026-12-21T04-23-59-721Z-mkv-transfer-original-repeats.html) ·
+[Samples and session totals](evidence/2026-12-21T04-23-59-721Z-mkv-transfer-original-repeats-sessions.json).
+3d5285a8, normal services, Windows Chrome 159 headless, private
+stream copy. The first two MP4s matched the decoded reference by
+whole-file SHA-256: 2,962,151,594 B each, 44.236 and 29.171 s;
+172.129 and 180.219 MiB above blank; −6.496 and −7.777 MiB
+after cleanup relative to loaded idle. Both ended in standby.
+On the third job Chrome reached 375.336 MiB; nine active samples
+over 250, none missing across all 1,194. A new 237.398 MiB
+child arrived after 180.229 s; its role was not verified. No
+waiver. Normal cancellation at 2,734,240,647 B, no validation
+or time claim for this partial output. All 4,405 slots returned,
+four readers released, three writer workers closed, scratch removed,
+zero forbidden requests and source unchanged. No fourth job or scale
+retry. Seven worker lifetime evidence tests passed.
+
 2026-12-21 UTC **Private MKV on-demand restart on Windows**. Chrome
 159.0.8154.110, headless. The [first assertion](evidence/2026-12-21T04-08-13-995Z-mkv-transfer-lifetime.json)
 incorrectly rejected the still-open page with zero workers. The

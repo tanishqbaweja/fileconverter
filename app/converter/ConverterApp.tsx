@@ -13,6 +13,7 @@ import { isVideoFlac } from "../../lib/video-flac-qualification";
 import { privateHevcMovPreview, type PrivateIsoClock } from "../../lib/mkv-iso-clock-qualification";
 import { MKV_MPEG4_AAC_PROFILE, privateMkvMpeg4Preview } from "../../lib/mkv-mpeg4-aac-qualification";
 import { MKV_HEVC_ID, mkvHevcSizeProblem } from "../../lib/mkv-hevc-limit";
+import { MKV_TRANSPORT_ID, mkvTransportSizeProblem } from "../../lib/mkv-transport-limit";
 import { MKV_WEBM_COPY_ID, mkvWebmCopyProblem } from "../../lib/mkv-webm-limit";
 import { avcWebmSizeProblem, isAvcWebm } from "../../lib/avc-webm";
 import { runMpeg2QualificationJob, validateMpeg2QualificationRequest, type Mpeg2QualificationResult } from "../../lib/mpeg2-qualification-job";
@@ -553,6 +554,8 @@ export function ConverterApp() {
   }, [inputFormat, testMode, inspections, mediaBatch]);
   const hevcSizeProblem = useMemo(() => inputFormat === "mkv"
     ? mkvHevcSizeProblem(batchFiles) : null, [inputFormat, batchFiles]);
+  const transportSizeProblem = useMemo(() => inputFormat === "mkv"
+    ? mkvTransportSizeProblem(batchFiles) : null, [inputFormat, batchFiles]);
   const avcSizeProblem = useMemo(() => inputFormat === "h264"
     ? avcWebmSizeProblem(batchFiles) : null, [inputFormat, batchFiles]);
   const webmCopyProblem = useMemo(() => inputFormat === "mkv"
@@ -566,9 +569,10 @@ export function ConverterApp() {
       !(subripTooLarge && profile.id === MKV_SUBRIP_ID) &&
       !(movProblem && profile.id === "mkv-to-mov") &&
       !(webmCopyProblem && profile.id === MKV_WEBM_COPY_ID) &&
+      !(transportSizeProblem && profile.id === MKV_TRANSPORT_ID) &&
       !(avcSizeProblem && isAvcWebm(profile.id)) &&
       !(hevcSizeProblem && profile.id === MKV_HEVC_ID));
-  }, [availableProfiles, inputFormat, movProblem, hevcSizeProblem, avcSizeProblem, webmCopyProblem, subripTooLarge, testMkvMpeg4Aac, testHevcMov]);
+  }, [availableProfiles, inputFormat, movProblem, hevcSizeProblem, transportSizeProblem, avcSizeProblem, webmCopyProblem, subripTooLarge, testMkvMpeg4Aac, testHevcMov]);
   const requestedProfile = useMemo(() => {
     if (requestedRoute.id === null && inputFormat === "mkv" && mediaBatch && inspections)
       return initialMkvBatchProfile(profiles, inspections, batchFiles);
@@ -2072,6 +2076,9 @@ export function ConverterApp() {
           ) : null}
           {file && avcSizeProblem ? (
             <p className="warning" role="status" data-testid="avc-webm-size-limit">{avcSizeProblem}</p>
+          ) : null}
+          {file && transportSizeProblem ? (
+            <p className="warning" role="status" data-testid="mkv-transport-size-limit">{transportSizeProblem}</p>
           ) : null}
           {file && hevcSizeProblem ? (
             <p className="warning" role="status" data-testid="mkv-hevc-size-limit">{hevcSizeProblem}</p>

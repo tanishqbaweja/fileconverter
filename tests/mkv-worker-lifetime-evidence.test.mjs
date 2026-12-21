@@ -7,10 +7,33 @@ import { summarizeProtectedWindow } from "../scripts/lib/mkv-protected-repeat-co
 import { readPipelineMkvRecovery } from "../scripts/lib/mkv-current-production-recovery.mjs";
 import { requireTransferredOriginal, transferOriginalReceipt } from "../scripts/lib/mkv-transfer-original.mjs";
 import { sessionDiagnostics } from "../scripts/lib/mkv-pipeline-comparison.mjs";
+import { auditPipelineOriginal } from "../scripts/lib/mkv-pipeline-original.mjs";
 import { deriveScalingRepeatWindow } from "../scripts/lib/mkv-large-scaling-repeat-report.mjs";
 import { replayMkvProductionRecovery } from "../scripts/lib/mkv-current-production-recovery.mjs";
 
 const sha = b => createHash("sha256").update(b).digest("hex");
+test("standby returns every slot but the full tree rejects the third original save", async () => {
+  const file = "evidence/2026-12-21T04-23-59-721Z-mkv-transfer-original-repeats.json";
+  const sha256 = "595e3ce12e0bfde57251f2400874a2b436b3a6ce252cf891e72c160786c4be04";
+  const { report, passed, jobs } = await auditPipelineOriginal(file, sha256);
+  const [arm] = report.arms;
+  assert.equal(passed, false);
+  assert.deepEqual(jobs.map(j => [j.complete, j.valid, j.missing, j.delta]),
+    [[true, 405, 0, 172.12890625], [true, 267, 0, 180.21875], [false, 522, 0, 375.3359375]]);
+  assert.deepEqual(arm.cases.slice(0, 2).map(c => c.terminalWorker), ["standby", "standby"]);
+  assert.equal(arm.cases[2].validation, undefined);
+  assert.equal(arm.jobCleanup.terminalState, "cancelled");
+  assert.deepEqual(arm.fileWorkerEvents, { created: 3, closed: 3 });
+  const m = arm.preCleanupJob.metrics;
+  assert.deepEqual([m.outputBytes, m.queuedBytes, m.mkvInputLifecycle.released], [2734240647, 0, 4]);
+  assert.deepEqual(m.mkvOutputTransfer.slotWorker, { sent: 4405, returned: 4405, stopped: true, slotBytes: 1048576 });
+  const [child] = arm.budgetFailureRoleDiagnostic.roles;
+  assert.equal(child.growthMiB, 237.3984375);
+  assert.equal(child.result.status, "observed-birth-not-in-matching-census");
+  assert.equal(child.result.type, null);
+  assert.deepEqual(JSON.parse(await readFile(file.replace(".json", "-sessions.json"))),
+    { file, sha256, sessions: await sessionDiagnostics(readFile, [report]) });
+});
 test("5.35 GB transferred writer: full tree rejects second save even with all 2,138 slots returned", async () => {
   const name = "evidence/2026-12-21T02-05-59-521Z-mkv-hevc-header-core-production-static-scale-5gb-repeats";
   const file = name + ".json", bytes = await readFile(file);

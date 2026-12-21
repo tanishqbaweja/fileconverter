@@ -11,6 +11,13 @@ Use [the current checkpoint](CURRENT_STATUS.md) and the
   exceeded the entire 250 MiB budget without loading the site. Service
   attribution is proven for the MP4 failure, not for MOV. The limit,
   early stable blank and full process list stay unchanged.
+  [On-demand worker restart](evidence/2026-12-21T04-23-59-721Z-mkv-transfer-original-repeats.html)
+  also exceeded the limit on the third 2.96 GB save (375.336 MiB).
+  The late child in that session has no confirmed role.
+  [MPEG-TS copy](evidence/2026-12-21T04-47-30-509Z-mpeg-ts-repeats-comparison.html) passed one
+  full-file recovery, but process-birth readings were missing in the
+  repeat series. MKV → MPEG-TS is capped at 147,131,071 B per source.
+  It is not the withheld MP4 replacement and loses AAC startup trim.
   Separate [Linux evidence](evidence/2026-12-21-linux-mkv-seek-aware.html)
   now verifies all 9,512,261,399 bytes against the full independent decode
   reference. Linux active memory passed; cleanup failed (+99.402 MiB vs

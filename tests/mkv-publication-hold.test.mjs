@@ -4,16 +4,23 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { conversionProfiles, publicProfilesFor, isPublishedProfile, temporarilyWithheldProfilesFor } from "../lib/capability-registry.ts";
 import { preMkvPublicationHoldRegistry } from "../scripts/lib/reviewed-mkv-publication-hold.mjs";
+import { MKV_TRANSPORT_ID, MKV_TRANSPORT_LIMIT, mkvTransportSizeProblem } from "../lib/mkv-transport-limit.ts";
 import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
 const profile = conversionProfiles.find(p => p.id === "mkv-to-mp4");
 const gate = JSON.parse(await readFile("evidence/2026-11-16-mkv-publication-hold.json"));
 test("production Chrome rendered the current hold, video-only fallback and trim limitation", async () => {
-  const bytes = await readFile("evidence/2026-12-21T02-15-04-108Z-mkv-publication-ui.json");
-  assert.equal(sha(bytes), "469a9879fb72902c8a3cd765db1eb5343e8019eaa51d5fa9be8a734145432cf5");
+  const bytes = await readFile("evidence/2026-12-21T04-55-30-644Z-mkv-publication-ui.json");
+  assert.equal(sha(bytes), "a49e4d4c98b0ee9aa7cb284d64b70e1a89a59158285f63d55660490fe6c9ad36");
   const r = JSON.parse(bytes);
   assert.equal(r.status, "passed-headless-selector-only-not-conversion-acceptance");
   assert.ok(r.publicWarning.includes(profile.publicationHold.reason));
+  assert.ok(r.publicOptionIds.includes(MKV_TRANSPORT_ID) && !r.originalOptions.includes(MKV_TRANSPORT_ID));
+  assert.match(r.transportCatalogue, /input limit 140 MiB/);
+  assert.equal(r.transportRestriction, mkvTransportSizeProblem([{ size: r.originalBefore.bytes }]));
+  assert.equal(r.transportWorkerRefusal.message, r.transportRestriction);
+  for (const key of ["inputBytes", "outputBytes", "peakWasmMemoryBytes", "peakPendingOperations"])
+    assert.equal(r.transportWorkerRefusal.metrics[key], 0);
   assert.match(r.publishedAudioPlan, /^EXCLUDE[\s\S]*AAC/);
   assert.ok(r.audioTrimLimitationShown && r.originalMovBlocked && r.ownedRuntimeRemoved);
   assert.deepEqual(r.originalBefore, r.originalAfter);
@@ -21,6 +28,23 @@ test("production Chrome rendered the current hold, video-only fallback and trim 
   assert.equal(r.publishedRoutes, 403);
   assert.equal(r.publishedRoutes, conversionProfiles.filter(isPublishedProfile).length);
   assert.equal(r.conversions, 0);
+});
+test("MKV transport limit follows public evidence and applies to each batch member", async () => {
+  const ledger = JSON.parse(await readFile("evidence/public-profile-evidence.json"));
+  const row = ledger.profiles.find(p => p.profileId === MKV_TRANSPORT_ID);
+  assert.equal(MKV_TRANSPORT_LIMIT, 147131071);
+  assert.equal(MKV_TRANSPORT_LIMIT, row.maxTestedBytes);
+  assert.deepEqual(row.repeatableEvidence, {
+    report: "2026-08-09T19-38-24-893Z-mkv-to-mpeg-ts-stress.json",
+    reportSha256: "5cff7dd1cf26e723d13d13cc7d5a19a76e4956eb48ca3df14c59c30e5c1d3883",
+    runs: 3, sourceBytes: MKV_TRANSPORT_LIMIT, incrementalPrivateMiB: 187.37109375,
+  });
+  const profile = publicProfilesFor("mkv").find(p => p.id === MKV_TRANSPORT_ID);
+  assert.match(profile.fidelityLimitations.join(" "), /2\.96 GB.*250 MiB/);
+  const ok = { size: MKV_TRANSPORT_LIMIT };
+  assert.equal(mkvTransportSizeProblem([ok, ok]), null);
+  for (const size of [MKV_TRANSPORT_LIMIT + 1, 0, -1, NaN, Infinity, 1.5])
+    assert.match(mkvTransportSizeProblem([ok, { size }]), /^File 2:.*147,131,071 bytes.*250 MiB/);
 });
 test("timestamp-defective MKV copy route is withheld but remains available to explicit private qualification", () => {
   assert.equal(profile.public, false); assert.equal(profile.automatedTestStatus, "failed");
@@ -41,7 +65,13 @@ test("hold is supported by exact retained failure receipts and unchanged shippin
   const repeats = "evidence/2026-12-11-mkv-repeat-change-headroom.json";
   const latest = "evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-sessions.json";
   const transfer = "evidence/2026-12-21T02-05-59-521Z-mkv-hevc-header-core-production-static-scale-5gb-repeats-sessions.json";
-  assert.deepEqual(profile.publicationHold.evidenceFiles, [...gate.evidence.map(item => item.path), repeats, latest, transfer]);
+  const standby = "evidence/2026-12-21T04-23-59-721Z-mkv-transfer-original-repeats-sessions.json";
+  assert.deepEqual(profile.publicationHold.evidenceFiles, [...gate.evidence.map(item => item.path), repeats, latest, transfer, standby]);
+  const last = JSON.parse(await readFile(standby));
+  assert.equal(last.sha256, "595e3ce12e0bfde57251f2400874a2b436b3a6ce252cf891e72c160786c4be04");
+  assert.equal(sha(await readFile(last.file)), last.sha256);
+  assert.deepEqual([last.sessions[0].peakDuringJob, last.sessions[0].activeOverLimitSamples], [3, 9]);
+  assert.ok(profile.publicationHold.reason.includes(last.sessions[0].activePeakMiB.toFixed(1) + " MiB on the third 2.96 GB save"));
   const current = JSON.parse(await readFile(transfer));
   assert.equal(current.sha256, "dbf52df5e7bdcf888192804b9cf89b405a3c209825eea62cf570f6cb5b08742f");
   assert.equal(sha(await readFile(current.file)), current.sha256);

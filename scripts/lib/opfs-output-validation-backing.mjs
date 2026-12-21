@@ -41,6 +41,9 @@ export function bindProtectedVideoFlac(page, profileDirectory, entryName, expect
 export function bindProtectedMovOutputValidationBacking(page, profileDirectory, entryName, expectedBytes) {
   return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 4 * 1024 ** 3, "test.mov");
 }
+export function bindProtectedTransportStream(page, profileDirectory, entryName, expectedBytes) {
+  return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 4 * 1024 ** 3, "test.ts");
+}
 export function bindProtectedM4aOutputValidationBacking(page, profileDirectory, entryName, expectedBytes) {
   return bindFinishedOutput(page, profileDirectory, entryName, expectedBytes, 256 * 1048576, "test.m4a");
 }

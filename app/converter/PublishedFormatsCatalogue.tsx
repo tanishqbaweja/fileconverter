@@ -4,6 +4,7 @@
 import { memo, useMemo, useState } from "react";
 import { formatById } from "../../lib/capability-registry";
 import { MKV_HEVC_ID } from "../../lib/mkv-hevc-limit";
+import { MKV_TRANSPORT_ID } from "../../lib/mkv-transport-limit";
 import { MKV_WEBM_COPY_ID } from "../../lib/mkv-webm-limit";
 import { cataloguePage, CATALOGUE_QUERY_LIMIT } from "../../lib/published-catalogue";
 
@@ -52,7 +53,7 @@ export const PublishedFormatsCatalogue = memo(function PublishedFormatsCatalogue
             <b aria-hidden="true">→</b>
             <span>{formatById(profile.output)?.label}</span>
             <small>
-              {profile.route} · {profile.id === MKV_HEVC_ID || profile.id === MKV_WEBM_COPY_ID ? "input limit" : "tested to"}{" "}
+              {profile.route} · {profile.id === MKV_HEVC_ID || profile.id === MKV_WEBM_COPY_ID || profile.id === MKV_TRANSPORT_ID ? "input limit" : "tested to"}{" "}
               {profile.maxTestedBytes == null ? "pending" : formatBytes(profile.maxTestedBytes)}
             </small>
           </article>

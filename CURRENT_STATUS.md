@@ -4,6 +4,20 @@ Updated 2026-12-21 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## MKV → MPEG-TS • faster direct writer, unchanged tested maximum
+
+[Full input and interruption comparison](evidence/2026-12-21T04-47-30-509Z-mpeg-ts-repeats-comparison.html) ·
+[Evidence replay](scripts/report-mkv-transport.mjs).
+One verified 3.134 GB transport stream in 119.652 s, 182.035 MiB,
+9.547 MiB after cleanup. All HEVC and AAC compressed payloads matched.
+The source's AAC skip is not representable. Two separate sessions
+lost a whole-tree sample; **no three-save acceptance**. The picker,
+catalogue and worker now enforce the 147,131,071 B limit per MKV.
+Do not repeat full saves on this setup or disable Chrome services.
+Before another repeat, address the process census race: four updater
+children disappeared around each missing row. No specific failed PID
+is known. Replay with `node scripts/report-mkv-transport.mjs --check`.
+
 ## Chapter-aware container copy
 
 [Nine saves in three fresh sessions](TESTED.md#chapter-aware-container-copy)
@@ -17,6 +31,14 @@ portable passes, four skips and 25/25 browser passes after correcting
 four stale expected header sizes. Only the test and ledger changed.
 
 ## Large MKV → MP4 • new output worker, still private
+
+**Stop: on-demand restart also failed on the Windows original.**
+[Three attempts](evidence/2026-12-21T04-23-59-721Z-mkv-transfer-original-repeats.html) ·
+[Native replay](evidence/2026-12-21T04-23-59-721Z-mkv-transfer-original-repeats-sessions.json).
+Two exact copies, then +375.336 MiB during the third and safe
+cancellation. The new 237.398 MiB child could not be attributed.
+No fourth save or scale run. Earlier 3+1 successes used eager restart.
+Replay with `node --test tests/mkv-worker-lifetime-evidence.test.mjs`.
 
 **On-demand restart verified on small Windows inputs only.**
 [Same tab](evidence/2026-12-21T04-10-07-565Z-mkv-transfer-lifetime.json) ·

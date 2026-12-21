@@ -1,0 +1,7 @@
+Session,Job,Result,Saved bytes,Save seconds,Saved MB/s,Peak MiB above blank,Loaded MiB above blank,Peak MiB above loaded,Cleanup MiB above loaded,Active readings,Missing,Partial bytes,Native calls,File writes,Max queue B
+Baseline,1,over limit,,,,340.348,52.320,288.027,65.809,1448,0,711034988,,,262144
+Grouped,1,missing data,,,,159.848,49.148,110.699,7.805,52,1,480225132,93986,1972,262144
+Recovery,1,write,,,,156.961,48.125,108.836,2.297,5,0,0,143,0,121448
+Recovery,2,cancel,,,,162.438,48.125,114.313,17.227,12,0,16908344,2316,73,262072
+Recovery,3,verified,3133699808,119.652,26.190,182.035,48.125,133.910,9.547,1103,0,,585452,12804,262144
+Repeats,1,missing data,,,,167.668,49.746,117.922,2.363,75,1,356183484,75152,1468,262144

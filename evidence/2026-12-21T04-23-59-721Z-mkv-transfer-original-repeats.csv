@@ -1,0 +1,4 @@
+Session,Job,Writer,Saved,Delta MiB,Loaded over blank MiB,Peak over loaded MiB,Seconds,Output bytes,Valid,Unavailable,Cleanup over loaded MiB
+1,1,transfer,true,172.129,51.672,120.457,44.236,2962151594,405,0,-6.496
+1,2,transfer,true,180.219,51.672,128.547,29.171,2962151594,267,0,-7.777
+1,3,transfer,false,375.336,51.672,323.664,unavailable,unavailable,522,0,unavailable
