@@ -7,11 +7,13 @@ import { auditReleaseWasmMemories, releaseWasmMemoryContract } from "../scripts/
 import { readFile } from "node:fs/promises";
 import { readWasmMemoryLimits } from "../scripts/lib/wasm-memory-limits.mjs";
 
-test("the shipping AVC MP4 engine imports one fixed 32 MiB unshared memory", async () => {
-  const asset = "engines/mkv-avc-mp4/within-mkv-avc-mp4.wasm";
+test("each shipping AVC MP4 variant imports one fixed 32 MiB unshared memory", async () => {
   const declared = { initialPages:512, maximumPages:512, imported:true, shared:false };
-  assert.deepEqual(releaseWasmMemoryContract[asset],declared);
-  assert.deepEqual(readWasmMemoryLimits(await readFile(new URL("../public/"+asset,import.meta.url))),[declared]);
+  for (const suffix of ["","-wide"]) {
+    const asset = "engines/mkv-avc-mp4/within-mkv-avc-mp4"+suffix+".wasm";
+    assert.deepEqual(releaseWasmMemoryContract[asset],declared);
+    assert.deepEqual(readWasmMemoryLimits(await readFile(new URL("../public/"+asset,import.meta.url))),[declared]);
+  }
 });
 
 const header = [0, 97, 115, 109, 1, 0, 0, 0];

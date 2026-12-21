@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "engine": "mkv-avc-mp4",
+  "profile": "mkv-to-mp4-avc",
+  "baseManifestSha256": "ca6bae2d1fda8c6d11ddc53337d40826c8ee8ac0fa32b23954884a740f1256c9",
+  "probeBytes": 5000000,
+  "analysisSeconds": 2,
+  "heapBytes": 33554432,
+  "shared": false,
+  "growth": false,
+  "wrapper": "db3453097a4a19adf8cc11eb5b567112fb6237e4b8a15e34a8b9e13a40e97129",
+  "module": "within-mkv-avc-mp4.mjs",
+  "wasm": "within-mkv-avc-mp4-wide.wasm",
+  "sha256": "9a8ae4e3cbe6d26bf7f35bd67e0e65af7ef2a850968df4d99286321396a3b176",
+  "bytes": 1813647,
+  "recipe": "media/ffmpeg/reproduce-mkv-avc-mp4.sh"
+}

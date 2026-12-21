@@ -20,6 +20,7 @@ export const releaseWasmMemoryContract = Object.freeze({
   "engines/jxl-inspector/within-jxl-inspector.wasm": memory(256),
   "engines/mkv-aac/within-mkv-aac.wasm": memory(384, 384, true, false),
   "engines/mkv-avc-mp4/within-mkv-avc-mp4.wasm": memory(512, 512, true, false),
+  "engines/mkv-avc-mp4/within-mkv-avc-mp4-wide.wasm": memory(512, 512, true, false),
   "engines/mkv-iso/within-mkv-iso-clock.wasm": memory(512, 512, true, false),
   "engines/remux/within-aiff.wasm": memory(256, 512, true, true),
   "engines/remux/within-direct.wasm": memory(384, 1024, true, true),

@@ -7,7 +7,7 @@ import { lstat, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { createOwnedRuntimeScratch } from "./lib/owned-runtime-scratch.mjs";
-import { avcMp4Source, checkAvcMp4Components } from "./lib/mkv-avc-mp4-build.mjs";
+import { avcMp4Source, avcProbeSource, checkAvcMp4Components } from "./lib/mkv-avc-mp4-build.mjs";
 import { checkBinary, heapBytes } from "./lib/mkv-iso-clock-build.mjs";
 const root = path.resolve(import.meta.dirname, "..");
 const engine = "mkv-avc-mp4";
@@ -25,6 +25,35 @@ assert.equal(selected.heapBytes, heapBytes);
 const source = f => readFile(path.join(root, "media/ffmpeg", f), "utf8");
 assert.equal(sha(avcMp4Source(await source("within_remux.c"), await source("h264-startup-prefix.inc"))), selected.wrapper);
 assert.equal(sha(await source("h264-startup-dts.h")), selected.header);
+
+const wide = JSON.parse(await readFile(path.join(root,"evidence/2026-12-21-avc-probe-build.json")));
+assert.equal(wide.pin,"59eb3882337aa85428532de71fcb743703be3caa9e7c14c108a067ba230e9955");
+assert.equal(sha(JSON.stringify(wide.build,null,2)+"\n"),wide.pin);
+assert.ok(wide.artifacts.length===2 && wide.artifacts.every(a=>a.buildSha256===wide.pin));
+assert.equal(sha(avcProbeSource(await source("within_remux.c"),await source("h264-startup-prefix.inc"))),wide.build.wrapper);
+for (const key of ["sdk","release","heapBytes","config","link","header","muxer","patches"])
+  assert.deepEqual(wide.build[key],selected[key],key);
+
+async function addWide(destination, wasm) {
+  assert.equal(await realpath(destination),destination);
+  const name=stem+"-wide.wasm";
+  const info=wide.build.files[stem+".wasm"];
+  assert.deepEqual({bytes:wasm.length,sha256:sha(wasm)},info);
+  const manifest=await readFile(path.join(destination,"build-manifest.json"));
+  const baseManifestSha256=sha(manifest);
+  assert.equal(baseManifestSha256,"ca6bae2d1fda8c6d11ddc53337d40826c8ee8ac0fa32b23954884a740f1256c9");
+  for (const [key,expected] of Object.entries(selected.files)) {
+    assert.equal(sha(await readFile(path.join(destination,key))),expected.sha256);
+    if (!key.endsWith(".wasm")) assert.deepEqual(wide.build.files[key],expected);
+  }
+  checkBinary(wasm,(await readFile(path.join(destination,stem+".mjs"))).toString());
+  const details={schemaVersion:1,engine,profile:"mkv-to-mp4-avc",baseManifestSha256,
+    probeBytes:5000000,analysisSeconds:2,heapBytes,shared:false,growth:false,wrapper:wide.build.wrapper,
+    module:stem+".mjs",wasm:name,...info,recipe:"media/ffmpeg/reproduce-mkv-avc-mp4.sh"};
+  await writeFile(path.join(destination,name),wasm,{flag:"wx"});
+  await writeFile(path.join(destination,"wide-manifest.json"),JSON.stringify(details,null,2)+"\n",{flag:"wx"});
+  console.log(JSON.stringify(details));
+}
 
 async function assemble(build, load, destination) {
   const { config, link, wrapper, header, muxer, files } = build;
@@ -57,10 +86,17 @@ assert.equal(process.argv.length, 3);
 const mode = process.argv[2];
 const scratch = await createOwnedRuntimeScratch("iso-rebuild-");
 try {
-  if (mode === "--install-verified") {
-    const { fetchAvcMp4 } = await import("./lib/stage-mkv-avc-mp4.mjs");
-    const { build, bundle } = await fetchAvcMp4(root, scratch.env);
-    await assemble(build, name => bundle[name], path.join(root, "public/engines", engine));
+  if (mode === "--install-verified" || mode === "--install-wide") {
+    const destination = path.join(root, "public/engines", engine);
+    const { loadProbe } = await import("./lib/stage-avc-probe.mjs");
+    const probe=await loadProbe(root,scratch.env,wide.artifacts[0]);
+    assert.equal(probe.pin,wide.pin);
+    if (mode === "--install-verified") {
+      const { fetchAvcMp4 } = await import("./lib/stage-mkv-avc-mp4.mjs");
+      const { build, bundle } = await fetchAvcMp4(root, scratch.env);
+      await assemble(build, name => bundle[name], destination);
+    }
+    await addWide(destination,probe.bundle[stem+".wasm"]);
   } else {
     assert.equal(mode, "--rebuild");
     assert.equal(process.platform, "linux");
@@ -74,6 +110,8 @@ try {
       assert.ok(info.isFile() && !info.isSymbolicLink() && info.size > 0 && info.size <= 2097152);
       return readFile(file);
     };
-    await assemble(JSON.parse(await local("build.json")), local, path.join(root, "work", engine + "-nondocker-output"));
+    const destination=path.join(root, "work", engine + "-nondocker-output");
+    await assemble(JSON.parse(await local("build.json")), local, destination);
+    await addWide(destination,await readFile(path.join(scratch.directory,"isoclock/wide",stem+".wasm")));
   }
 } finally { await scratch.close(); }

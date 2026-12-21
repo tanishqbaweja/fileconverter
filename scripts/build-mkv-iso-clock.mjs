@@ -122,4 +122,15 @@ if (!hevc && !avcMp4) {
 const proof = { head: process.env.GITHUB_SHA, run: process.env.GITHUB_RUN_ID, sdk, release, config, link, files, patches,
   wrapper: sha(wrapper), muxer: sha(muxer), header: sha(header), heapBytes, publicAcceptance: false };
 await writeFile(path.join(out, "build.json"), JSON.stringify(proof, null, 2) + "\n", { flag: "wx" });
+// Reuse the same pinned libraries for the second link. Both variants
+// must generate the same JS glue, so only one copy ships to the browser.
+if (local && avcMp4) {
+  const wideDir = path.join(dir, "wide");
+  await mkdir(wideDir);
+  await writeFile(path.join(ff, "specialist.c"), avcProbeSource(master, prefix));
+  await run("emcc", [...link.slice(0,-1), "../wide/" + stem + ".mjs"], ff);
+  const glue = await readFile(path.join(wideDir,stem+".mjs"));
+  assert.equal(sha(glue),files[stem+".mjs"].sha256);
+  checkBinary(await readFile(path.join(wideDir,stem+".wasm")),glue.toString());
+}
 console.log(JSON.stringify(proof));

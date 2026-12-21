@@ -1,4 +1,4 @@
-const CACHE_NAME = "within-shell-v42";
+const CACHE_NAME = "within-shell-v43";
 // Vite supplies exact filenames, never user-controlled URL prefixes.
 const buildPaths = /* STATIC_PATHS */ null;
 const APP_SHELL = [

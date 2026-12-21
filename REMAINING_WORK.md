@@ -1,5 +1,20 @@
 # Remaining work audit
 
+2026-12-21 UTC M-03/T-09 — production build and dist memory inventory
+passed: 24 Wasm declarations. Both AVC cores have fixed 32 MiB memory.
+Seven package files in dist. Static cache has the exact new file name.
+406 public profiles, no unverified routes. Still requires CI source
+comparison and public-path verification.
+
+2026-12-21 UTC M-03/T-09 — installed high-rate AVC Wasm 9a8ae4e3…a3b176
+from the verified build replicated twice. Same JS, licence, FFmpeg
+features and header as the ordinary AVC core. Two links in the existing
+non-Docker source recipe; every byte must match both attested builds.
+Added wide-manifest.json and explicit 512/512 unshared imported memory
+contract, service-worker cache v43. Engine still not selected publicly.
+44 focused tests and affected lint passed. CLI workflow metadata flag
+unsupported; GitHub read API confirmed the CI workflow is active.
+
 2026-12-21 UTC T-07/M-03 — [Wide series](evidence/2026-12-21T16-08-46-352Z-avc-wide.html)
 and [fresh fault recovery](evidence/2026-12-21T16-22-50-243Z-avc-wide-recovery.html) replay passed.
 184 focused tests, changed lint, 406/406 public manifest audit and

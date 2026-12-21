@@ -51,7 +51,7 @@ test("only named production assets are cacheable; loopback test navigations and 
   assert.equal(send("/engines/svg/resvg.wasm"), undefined);
   assert.deepEqual(calls, []);
   for (const url of ["/", ...allowed]) assert.equal(await send(url), "static");
-  assert.deepEqual(calls, ["/", ...allowed].map(url => ["cache",origin+url,"within-shell-v42"]));
+  assert.deepEqual(calls, ["/", ...allowed].map(url => ["cache",origin+url,"within-shell-v43"]));
   const remote = simulate("https://converter.invalid");
   assert.equal((await remote.send("/?test=1","GET","navigate")).type, "error");
 });
