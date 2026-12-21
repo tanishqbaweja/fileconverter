@@ -4,18 +4,27 @@ import type { DestinationWrite, RandomAccessDestination } from "./random-access-
 import type { MkvOutputTransfer } from "../lib/conversion-protocol";
 import type { SlotCommand, SlotReply } from "./mkv-transfer.worker";
 
-// Private pipelined MKV only. One transfer, no second app-owned buffer
-// or posted command until the file worker returns the exact slot.
+// Private pipelined MKV only. The control transfers ownership each time.
+// In snapshot mode only the file worker owns an output slot. An early
+// response releases AVIO, but the next write still waits for completion.
 export async function openTransferredMkvOutput(
   handle: FileSystemFileHandle, transfer: MkvOutputTransfer,
   factory: () => Worker = () => new Worker(new URL("./mkv-transfer.worker.ts", import.meta.url),
     { type: "module", name: "within-mkv-file" }),
+  snapshot = false,
 ): Promise<RandomAccessDestination> {
   if (!transfer.pipeline || transfer.strategy !== "copy" || transfer.slotWorker)
     throw new Error("MKV file-worker transfer requires a fresh owned-slot pipeline.");
   const capacity = CORRECTED_DIRECT_MKV_WRITE_BYTES;
   const stats = transfer.slotWorker = { sent: 0, returned: 0, stopped: false as boolean, slotBytes: capacity };
-  let slot: ArrayBuffer | undefined = new ArrayBuffer(capacity);
+  let slot: ArrayBuffer | undefined = snapshot ? undefined : new ArrayBuffer(capacity);
+  const capture = snapshot ? (transfer.snapshot = { heapBindings: 0, acknowledged: 0, slotAllocations: 0 }) : undefined;
+  let boundHeap: SharedArrayBuffer | undefined;
+  let barrier: { bytes: number; done: Promise<void>; release: () => void } | undefined;
+  const releaseView = () => {
+    barrier?.release();
+    barrier = undefined;
+  };
   let sequence = 0, position = 0;
   const worker = factory();
   let pending: { resolve: () => void; reject: (error: Error) => void;
@@ -26,10 +35,12 @@ export async function openTransferredMkvOutput(
     const active = pending;
     pending = undefined;
     slot = undefined;
+    boundHeap = undefined;
     worker.onmessage = null;
     worker.onerror = null;
     worker.onmessageerror = null;
     worker.terminate();
+    releaseView();
     if (active) {
       clearTimeout(active.timer);
       active.reject(error ?? new Error("MKV file worker ended before acknowledgement."));
@@ -41,6 +52,25 @@ export async function openTransferredMkvOutput(
     const active = pending;
     if (!active || data?.id !== sequence) return stop(new Error("Invalid MKV file acknowledgement."));
     if (data.failure) return stop(new Error(data.failure));
+    if (data.allocated !== undefined) {
+      if (!capture || active.kind !== "open" || data.allocated !== true)
+        return stop(new Error("Unexpected MKV slot allocation."));
+      capture.slotAllocations++;
+    } else if (capture && active.kind === "open") return stop(new Error("Missing MKV worker slot."));
+    if (data.copied !== undefined) {
+      if (!capture || active.kind !== "snapshot" || !barrier ||
+          data.copied !== barrier.bytes || data.buffer !== undefined)
+        return stop(new Error("Invalid MKV snapshot acknowledgement."));
+      transfer.copiedBytes += data.copied;
+      capture.acknowledged++;
+      releaseView();
+      return; // Do not settle the pending disk write or clear its deadline.
+    }
+    if (active.kind === "snapshot") {
+      if (!capture || barrier || data.buffer !== undefined)
+        return stop(new Error("MKV write completed without a matching snapshot."));
+      stats.returned++;
+    }
     if (active.kind === "write") {
       if (!(data.buffer instanceof ArrayBuffer) || data.buffer.byteLength !== capacity || slot)
         return stop(new Error("The MKV file worker did not return its slot."));
@@ -62,22 +92,43 @@ export async function openTransferredMkvOutput(
         worker.postMessage(command, [buffer]);
         if (buffer.byteLength !== 0) throw new Error("MKV file slot was not transferred.");
         stats.sent++;
-      } else worker.postMessage(command);
+      } else {
+        worker.postMessage(command);
+        if (command.kind === "snapshot") stats.sent++;
+      }
     } catch (error) { stop(error instanceof Error ? error : new Error("MKV file command failed.")); }
   });
-  await send({ kind: "open", id: ++sequence, handle });
+  await send({ kind: "open", id: ++sequence, handle, ...(capture ? { snapshot: true } : {}) });
   const ready = () => {
-    if (stats.stopped || pending || !slot) throw new Error("MKV file worker requires one operation at a time.");
-    return slot;
+    if (stats.stopped || pending || barrier || (!capture && !slot))
+      throw new Error("MKV file worker requires one operation at a time.");
   };
   return {
     requiresOwnedWriteBuffer: false, maximumWriteBytes: capacity, additionalWorkerCount: 1,
+    waitForMkvSnapshot: capture ? () => barrier?.done ?? Promise.resolve() : undefined,
     async write(op) {
       const source = op instanceof Uint8Array ? op : op.data;
       const offset = op instanceof Uint8Array ? position : op.position ?? position;
       if (!source.byteLength || source.byteLength > capacity || !Number.isSafeInteger(offset) ||
           offset < 0 || !Number.isSafeInteger(offset + source.byteLength)) throw new RangeError("Invalid MKV file extent.");
-      const data = new Uint8Array(ready(), 0, source.byteLength);
+      ready();
+      if (capture) {
+        const heap = source.buffer as ArrayBufferLike;
+        if (!(heap instanceof SharedArrayBuffer) || heap.byteLength > 64 * 1048576)
+          throw new Error("The MKV snapshot requires a bounded shared native heap.");
+        const binding = heap !== boundHeap;
+        if (binding && boundHeap && heap.byteLength <= boundHeap.byteLength)
+          throw new Error("Unexpected MKV heap replacement.");
+        const { promise, resolve } = Promise.withResolvers<void>();
+        barrier = { bytes: source.byteLength, done: promise, release: resolve };
+        if (binding) { boundHeap = heap; capture.heapBindings++; }
+        const next = offset + source.byteLength;
+        await send({ kind: "snapshot", id: ++sequence, offset, start: source.byteOffset,
+          length: source.byteLength, ...(binding ? { heap } : {}) });
+        position = next;
+        return;
+      }
+      const data = new Uint8Array(slot!, 0, source.byteLength);
       data.set(source);
       slot = undefined;
       transfer.copiedBytes += data.byteLength;

@@ -14,6 +14,8 @@ export interface RandomAccessDestination {
   sharedBufferBytes?: number;
   maximumWriteBytes?: number;
   write(data: DestinationWrite): Promise<void>;
+  /** Private MKV only. Resolve when the file worker no longer needs AVIO's borrowed view. */
+  waitForMkvSnapshot?(): Promise<void>;
   writeSync?(data: DestinationWrite): boolean;
   rotate?(): Promise<void>;
   truncate(size: number): Promise<void>;

@@ -153,7 +153,7 @@ interface ActiveBatch {
   correctedDirectMkvInputWindow?: true;
   correctedDirectMkvBorrowedWrites?: true;
   correctedDirectMkvPipeline?: true;
-  correctedDirectMkvTransfer?: true;
+  correctedDirectMkvTransfer?: true | "snapshot";
   privateMkvMpeg4Aac?: true;
   privateIsoClock?: PrivateIsoClock;
   runId: string;
@@ -525,8 +525,9 @@ export function ConverterApp() {
   const requestedDirectMkv = testDirectoryMode ? new URLSearchParams(window.location.search).get(CORRECTED_DIRECT_MKV_QUERY) : null;
   const testWindowedDirectMkv = requestedDirectMkv === CORRECTED_DIRECT_MKV_WINDOW_QUERY_VALUE;
   const testBorrowedDirectMkv = requestedDirectMkv === CORRECTED_DIRECT_MKV_BORROW_QUERY_VALUE;
-  const testMkvTransfer = testDirectoryMode && requestedDirectMkv === "pipeline-transfer";
-  const testMkvPipeline = requestedDirectMkv === CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE || testMkvTransfer;
+  const testMkvTransfer = testDirectoryMode && requestedDirectMkv === "pipeline-snapshot"
+    ? "snapshot" : testDirectoryMode && requestedDirectMkv === "pipeline-transfer";
+  const testMkvPipeline = requestedDirectMkv === CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE || !!testMkvTransfer;
   const testMkvMpeg4Aac = testDirectoryMode && requestedDirectMkv === "mpeg4-aac";
   const testHevcMov = testDirectoryMode && requestedDirectMkv === "hevc-mov";
   const testCorrectedDirectMkv = testDirectoryMode && (requestedDirectMkv === "1" || testWindowedDirectMkv || testBorrowedDirectMkv || testMkvPipeline);
@@ -807,7 +808,7 @@ export function ConverterApp() {
         ...(batch.correctedDirectMkvInputWindow ? { correctedDirectMkvInputWindow: true } : {}),
         ...(batch.correctedDirectMkvBorrowedWrites ? { correctedDirectMkvBorrowedWrites: true } : {}),
         ...(batch.correctedDirectMkvPipeline ? { correctedDirectMkvPipeline: true } : {}),
-        ...(batch.correctedDirectMkvTransfer ? { correctedDirectMkvTransfer: true } : {}),
+        ...(batch.correctedDirectMkvTransfer ? { correctedDirectMkvTransfer: batch.correctedDirectMkvTransfer } : {}),
         ...(batch.privateMkvMpeg4Aac ? { privateMkvMpeg4Aac: true } : {}),
         ...(batch.privateIsoClock ? { privateIsoClock: batch.privateIsoClock } : {}),
         cancellationBuffer,
@@ -1397,7 +1398,7 @@ export function ConverterApp() {
       ...(testWindowedDirectMkv && selectedProfile.id === CORRECTED_DIRECT_MKV_PROFILE ? { correctedDirectMkvInputWindow: true } : {}),
       ...(testBorrowedDirectMkv && selectedProfile.id === CORRECTED_DIRECT_MKV_PROFILE ? { correctedDirectMkvBorrowedWrites: true } : {}),
       ...(testMkvPipeline && selectedProfile.id === CORRECTED_DIRECT_MKV_PROFILE ? { correctedDirectMkvPipeline: true } : {}),
-      ...(testMkvTransfer && selectedProfile.id === CORRECTED_DIRECT_MKV_PROFILE ? { correctedDirectMkvTransfer: true } : {}),
+      ...(testMkvTransfer && selectedProfile.id === CORRECTED_DIRECT_MKV_PROFILE ? { correctedDirectMkvTransfer: testMkvTransfer } : {}),
       ...(testMkvMpeg4Aac && selectedProfile.id === MKV_MPEG4_AAC_PROFILE ? { privateMkvMpeg4Aac: true } : {}),
       ...(testHevcMov && selectedProfile.id === "mkv-to-mov" ? { privateIsoClock: "hevc-mov" as const } : {}),
       outputNames: batchOutputNames(files, selectedProfile),

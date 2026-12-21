@@ -1,5 +1,17 @@
 # Remaining work audit
 
+2026-12-21 UTC A-08/P-08/T-03 — Private pipeline-snapshot experiment
+after the third-save renderer transient. One file-worker-owned 1 MiB
+unshared slot. Share the current Wasm heap with that dedicated child
+once per extent, transmit exact ranges, wait for copy acknowledgement
+before reusing AVIO. Only disk completion advances progress or releases
+the slot. No new engine, limit, service flag, public option or extra
+buffer. Not yet evidence this addresses that spike. 38/38 tests passed,
+including delayed mutation, growth, >4 GiB offsets, failure and bad
+acknowledgements. Scoped ESLint, tsc, build, diff, 403-profile audit
+passed; original 2,958,573,265 B SHA-256 matched; 934 GB disk free,
+>9 GiB physical and >14 GiB virtual. Next: --mkv-snapshot-small-cache.
+
 2026-12-21 UTC T-03/T-07 — 31/31 focused checks, lint and offline
 reconstruction passed, including both exact saves, cancellation,
 all worker closures and the measured renderer spike. The hold stays.
