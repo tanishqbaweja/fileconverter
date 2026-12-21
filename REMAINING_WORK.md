@@ -1,5 +1,37 @@
 # Remaining work audit
 
+2026-12-21 UTC M-03/P-08/T-07 — reusable 256 KiB output slot enabled
+for the existing 163,327,853-byte H.264 MKV → MP4 profile.
+[Comparison](evidence/2026-12-21T11-27-01-533Z-mkv-avc-mp4-write-pair.html) and [production evidence](evidence/2026-12-21T11-35-50-987Z-mkv-to-mp4-avc-stress.html).
+Median paired reduction 8.02%, 3/4 wins. Full incorrect-time rejection,
+HEVC and larger file limits remain. 392 focused passes, build,
+TypeScript, affected lint, 405-profile audit and remux sync passed.
+No new scale claim. Original size and SHA-256 still match.
+
+2026-12-21 UTC M-03/P-08/T-07 — [new slot recovery](evidence/2026-12-21T11-38-21-334Z-mkv-avc-mp4.json)
+and [release report](evidence/2026-12-21T11-35-50-987Z-mkv-to-mp4-avc-stress.html) passed.
+Fresh and two post-fault saves matched the independent release hash.
+Cancellation requested after 3,941,829 bytes; write rejection recorded
+one submission and no acknowledgement. No partial outputs. 184/184
+active readings, peak +141.375 MiB and cleanup +19.375 MiB. Across
+both sessions: 283 active readings; every slot released. No change to
+the H.264 cap, probe size, HEVC hold or multi-GB qualification.
+
+2026-12-21 UTC M-03/P-08/T-07 — [default writer three saves](evidence/2026-12-21T11-35-50-987Z-mkv-avc-mp4.json).
+Unchanged 163,327,853 B H.264 MKV to 163,338,156 B MP4. All packet
+and decoded checks passed. Engine times 1.667, 1.870 and 1.808 s.
+99 active readings, none missing. +128.047 MiB worst; all three
+cleanups below loaded idle. 649 writes, 616–617 reads while writing,
+no additional worker. First full release stress on the revised path.
+Await fresh save, cancellation and rejected-write recoveries.
+
+2026-12-21 UTC M-03/T-07 — [Release slot quality cases](evidence/2026-12-21T11-34-01-592Z-mkv-avc-mp4.json).
+Default H.264 MP4 writer on the normal engine. Four verified saves with
+AAC, VFR, B frames and delayed start, 24/24 active readings, peak +134.820
+MiB. One released 256 KiB slot in each, six acknowledgements per save.
+No retained output. Rebuilt production/TS/lint and 92 focused checks
+passed. This is not a multi-GB approval. Release repeat and faults next.
+
 2026-12-21 UTC P-08/M-03 — [matched 8 saves](evidence/2026-12-21T11-27-01-533Z-mkv-avc-mp4.json).
 Four current/slot pairs in alternating order. Same H.264 input and
 same 163,338,156 B fully validated output, all 399 active observations

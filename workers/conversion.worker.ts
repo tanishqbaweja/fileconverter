@@ -4101,7 +4101,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
       message.videoOptions,
     );
     emitProgress(jobId, "Worker started", metrics, startedAt, true);
-    const avcSlot = privateIsoClock === "avc-slot";
+    const avcSlot = profileId === AVC_MP4_ID && privateIsoClock !== "avc-baseline";
     const singleSlotWriter = correctedDirectMkv || hevcMov || avcSlot;
     if (singleSlotWriter && message.destination.mode === "handle") {
       const { openCorrectedDirectMkvOutput, openTransferredMkvOutput } = await import("./mkv-corrected-direct-output");

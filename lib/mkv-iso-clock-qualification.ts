@@ -12,7 +12,7 @@ export function mkvAvcSizeProblem(files: readonly Pick<Blob, "size">[]): string 
     "H.264 MKV to MP4 stream copy is verified up to " + AVC_MP4_LIMIT.toLocaleString("en-US") + " bytes per file.";
 }
 export const HEVC_MOV_BASE = "/engines/remux-qualification/within-mkv-hevc-mov";
-export type PrivateIsoClock = "hevc-mov" | "avc-slot";
+export type PrivateIsoClock = "hevc-mov" | "avc-baseline";
 
 export function isMkvIsoCopy(id: string) {
   return id === "mkv-to-mov" || id === "mkv-to-3gp" || id === AVC_MP4_ID;
@@ -36,7 +36,7 @@ export function isPrivateHevcMov(profile: ConversionProfile) {
 }
 
 export function requireIsoClock(requested: unknown, hostname: string, id: string, destination: string): PrivateIsoClock | false {
-  if (requested === "avc-slot" && id === AVC_MP4_ID && destination === "handle" &&
+  if (requested === "avc-baseline" && id === AVC_MP4_ID && destination === "handle" &&
       ["127.0.0.1", "localhost", "[::1]"].includes(hostname)) return requested;
   if (id === AVC_MP4_ID && (requested !== undefined || destination !== "handle"))
     throw new Error("H.264 MP4 copy requires a selected file and its own timing engine.");

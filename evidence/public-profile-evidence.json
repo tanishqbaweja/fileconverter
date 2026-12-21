@@ -3355,18 +3355,18 @@
       "profileId": "mkv-to-mp4-avc",
       "maxTestedBytes": 163327853,
       "repeatableEvidence": {
-        "report": "2026-12-21T10-37-40-091Z-mkv-to-mp4-avc-stress.json",
-        "reportSha256": "fc941d00071d488b84faa635068634e294402980a01d13a0125c1b2097734c5d",
+        "report": "2026-12-21T11-35-50-987Z-mkv-to-mp4-avc-stress.json",
+        "reportSha256": "f0a67d59fc49c966c2aa1d43f400aace8b3cca8bf9c1ea755a4bec7facfbd02f",
         "runs": 3,
         "sourceBytes": 163327853,
-        "incrementalPrivateMiB": 155.6484375
+        "incrementalPrivateMiB": 141.375
       },
       "maximumSizeEvidence": {
-        "report": "2026-12-21T10-37-40-091Z-mkv-to-mp4-avc-stress.json",
-        "reportSha256": "fc941d00071d488b84faa635068634e294402980a01d13a0125c1b2097734c5d",
+        "report": "2026-12-21T11-35-50-987Z-mkv-to-mp4-avc-stress.json",
+        "reportSha256": "f0a67d59fc49c966c2aa1d43f400aace8b3cca8bf9c1ea755a4bec7facfbd02f",
         "runs": 3,
         "sourceBytes": 163327853,
-        "incrementalPrivateMiB": 155.6484375
+        "incrementalPrivateMiB": 141.375
       }
     },
     {

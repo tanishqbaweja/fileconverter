@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Within · H.264 MKV to MP4</title>
+<style>body{max-width:65rem;margin:3rem auto;padding:0 1rem;color:#16334a;font:16px/1.6 system-ui}
+h1{line-height:1.15}section{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:.55rem;text-align:left;border-bottom:1px solid #bbd6df}meter{width:100%;accent-color:#067568}
+a{color:#076460}</style>
+<main><p>Within · Chrome 159.0.8154.110 · Windows · Headless</p>
+<h1>H.264 MKV to MP4 with AAC audio</h1>
+<p>Lossless stream copy · 163,327,853 bytes in · 163,338,156 bytes out · 1,800 video packets and 3,376 stereo AAC packets.
+The MP4 edit list retains a 1,024-sample audio skip. Six verified saves. No HEVC, multi-gigabyte, re-encoding or native-dialog claim.</p>
+<h2>Full browser memory</h2>
+<p>Each bar shows peak private memory above stable blank Chrome, on a 0–250 MiB scale.
+Cleanup compares with the loaded site instead, maximum 96 MiB. Rows 1–3 share a session;
+row 4 starts a new browser. Rows 5 and 7 intentionally interrupt the writer.</p>
+<section><table><thead><tr><th>Job</th><th>State</th><th>Engine s</th><th>Wall s</th><th>Peak MiB</th>
+<th>0 to 250 MiB</th><th>Cleanup MiB</th><th>Samples</th></tr></thead><tbody>
+<tr><td>1 · save</td><td>complete</td><td>1.667</td>
+<td>1.898</td><td>128.047</td>
+<td><meter max="250" value="128.046875"></meter></td><td>-6.090</td>
+<td>30</td></tr>
+<tr><td>2 · save</td><td>complete</td><td>1.870</td>
+<td>2.361</td><td>110.113</td>
+<td><meter max="250" value="110.11328125"></meter></td><td>-2.145</td>
+<td>38</td></tr>
+<tr><td>3 · save</td><td>complete</td><td>1.808</td>
+<td>1.879</td><td>107.758</td>
+<td><meter max="250" value="107.7578125"></meter></td><td>-1.398</td>
+<td>31</td></tr>
+<tr><td>4 · fresh</td><td>complete</td><td>1.866</td>
+<td>2.238</td><td>129.617</td>
+<td><meter max="250" value="129.6171875"></meter></td><td>-1.754</td>
+<td>36</td></tr>
+<tr><td>5 · cancel</td><td>cancelled</td><td>—</td>
+<td>0.844</td><td>112.535</td>
+<td><meter max="250" value="112.53515625"></meter></td><td>-4.414</td>
+<td>14</td></tr>
+<tr><td>6 · save</td><td>complete</td><td>3.596</td>
+<td>4.555</td><td>118.387</td>
+<td><meter max="250" value="118.38671875"></meter></td><td>8.406</td>
+<td>73</td></tr>
+<tr><td>7 · reject</td><td>error</td><td>—</td>
+<td>0.336</td><td>141.375</td>
+<td><meter max="250" value="141.375"></meter></td><td>11.109</td>
+<td>5</td></tr>
+<tr><td>8 · save</td><td>complete</td><td>3.375</td>
+<td>3.473</td><td>134.715</td>
+<td><meter max="250" value="134.71484375"></meter></td><td>19.375</td>
+<td>56</td></tr></tbody></table></section>
+<p>Wall time is click to observed terminal state. Independent validation and cleanup are excluded.
+One 256 KiB read and one bounded write at a time. Fixed 32 MiB WebAssembly heap.</p><p>One 256 KiB output slot per job. Input may overlap a pending write; the same slot cannot be reused before acknowledgement. All slots released.</p>
+<p><a href="2026-12-21T11-35-50-987Z-mkv-avc-mp4.json">2026-12-21T11-35-50-987Z-mkv-avc-mp4.json</a> · <a href="2026-12-21T11-38-21-334Z-mkv-avc-mp4.json">2026-12-21T11-38-21-334Z-mkv-avc-mp4.json</a></p></main></html>

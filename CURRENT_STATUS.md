@@ -4,6 +4,20 @@ Updated 2026-12-21 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## H.264 MKV → MP4 · reusable output buffer enabled
+
+[Four matched pairs](evidence/2026-12-21T11-27-01-533Z-mkv-avc-mp4-write-pair.html) ·
+[Production repeat and recovery](evidence/2026-12-21T11-35-50-987Z-mkv-to-mp4-avc-stress.html) ·
+[Timing](evidence/2026-12-21T11-34-01-592Z-mkv-avc-mp4.json).
+One converter worker, one 256 KiB output slot, reads can overlap
+one pending write. Median paired engine time down 8.02%, three of
+four wins; fourth pair slower by 23.74%. Same input limit and 32 MiB
+heap. Six exact production saves plus two interruptions, +141.375
+MiB peak, +19.375 MiB maximum cleanup, 283 active samples. No change
+to the 5.39 GB high-rate candidate or local HEVC service failure.
+Replay with `node --test tests/mkv-avc-slot.test.mjs`; no new copy
+of the original or repeated comparison needed.
+
 ## MKV timing preflight · public picker updated
 
 [Production picker](evidence/2026-12-21T11-20-10-253Z-mkv-avc-mp4.json). A detected large

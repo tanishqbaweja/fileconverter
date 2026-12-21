@@ -2,6 +2,55 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { build } from "esbuild";
 import { AVC_SLOT_BYTES, AVC_MP4_ID, requireIsoClock } from "../lib/mkv-iso-clock-qualification.ts";
+import { readFile } from "node:fs/promises";
+import { checkedComparison, receipt, pin, renderPair, stem, pairedTime } from "../scripts/report-mkv-avc-write-pair.mjs";
+import { replay } from "../scripts/lib/mkv-iso-clock-replay.mjs";
+import { checkedSeries, render, slotRefs, slotStem } from "../scripts/report-mkv-avc-mp4.mjs";
+
+test("production writer releases its only slot after six verified saves and both fault paths",async () => {
+  const result = await checkedSeries(slotRefs,true,true);
+  assert.equal(result.incrementalPrivateMiB,141.375);
+  const rows = result.runs.concat(result.additional);
+  assert.equal(rows.reduce((n,j) => n+j.validSamples,0),283);
+  assert.ok(rows.every(j => j.slotReleased && j.slotAllocations === 1));
+  assert.equal(rows.filter(j => j.state === "complete" && j.writesAcknowledged === 649).length,6);
+  const fault = rows.find(j => j.action === "reject");
+  assert.deepEqual([fault.writesSubmitted,fault.writesAcknowledged,fault.acknowledgedBytes],[1,0,0]);
+  for(const [ext,data] of Object.entries(render(result)))
+    assert.equal(await readFile(new URL("../evidence/"+slotStem+"."+ext,import.meta.url),"utf8"),data);
+});
+
+test("matched comparison reproduces the slower fourth pair as well as the three wins", async () => {
+  const result = await checkedComparison(receipt,pin);
+  assert.ok(result.speedScreenPassed && !result.publicApproval);
+  assert.equal(result.wins,3);
+  assert.equal(result.medianPercent.toFixed(3),"8.023");
+  assert.ok(result.pairs[3].improvementPercent < -23);
+  assert.equal(result.rows.reduce((n,row) => n+row.validSamples,0),399);
+  for(const [ext,data] of Object.entries(renderPair(result)))
+    assert.equal(await readFile(new URL("../"+stem+"."+ext,import.meta.url),"utf8"),data);
+  const slower = result.rows.map(r => ({ ...r, elapsedMs:r.writer === "slot" ? 98 : 100 }));
+  assert.equal(pairedTime(slower).speedScreenPassed,false);
+  assert.throws(()=>pairedTime(result.rows.slice(0,-1)));
+});
+
+test("all four startup, multitrack, VFR and reordered cases match the original independent oracle",async () => {
+  const [previous, current] = await Promise.all([
+    replay("evidence/2026-12-21T10-24-29-930Z-mkv-avc-mp4.json","8c56fec8b0d192a3ac65dbf3ad1952e08fdd1911822dd6e78d503a44e3e83bbd"),
+    replay("evidence/2026-12-21T11-34-01-592Z-mkv-avc-mp4.json","54a1512a8b41c5c32e3926b97358c3bb6bb1791aa846ee96a1969ace73fd14fd"),
+  ]);
+  assert.equal(current.status,"passed-release-mkv-avc-mp4-quality");
+  assert.ok(current.staged.directReleaseAssets);
+  assert.deepEqual(current.inputs,previous.inputs);
+  assert.deepEqual(current.staged.build.files,previous.staged.build.files);
+  assert.equal(current.jobs.length,4);
+  for (const [index,job] of current.jobs.entries()) {
+    assert.deepEqual(job.validation,previous.jobs[index].validation);
+    assert.equal(job.state,"complete");
+    assert.deepEqual(job.metrics.mkvOutputTransfer.avcSlot,{capacityBytes:262144,allocations:1,released:true});
+    assert.equal(job.metrics.mkvOutputTransfer.pipeline.completedBytes,job.metrics.outputBytes);
+  }
+});
 
 const built = await build({ stdin:{contents:`
   export {createMkvOutputPipeline} from "./workers/mkv-output-pipeline";
@@ -13,10 +62,10 @@ const {createMkvOutputPipeline,reuseCorrectedDirectMkvOutput} = await import("da
 test("H.264 write comparison admits only local selected-handle trials", () => {
   assert.equal(AVC_SLOT_BYTES, 262144);
   for (const hostname of ["127.0.0.1","localhost","[::1]"])
-    assert.equal(requireIsoClock("avc-slot", hostname, AVC_MP4_ID, "handle"),"avc-slot");
+    assert.equal(requireIsoClock("avc-baseline", hostname, AVC_MP4_ID, "handle"),"avc-baseline");
   for (const args of [["remote.invalid",AVC_MP4_ID,"handle"],["localhost","mkv-to-mp4","handle"],
     ["localhost","mkv-to-mov","handle"],["localhost",AVC_MP4_ID,"staged-handle"]])
-    assert.throws(()=>requireIsoClock("avc-slot",...args));
+    assert.throws(()=>requireIsoClock("avc-baseline",...args));
 });
 
 function trial() {

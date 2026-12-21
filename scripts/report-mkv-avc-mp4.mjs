@@ -9,7 +9,7 @@ const root = new URL("../", import.meta.url);
 const sha = data => createHash("sha256").update(data).digest("hex");
 export const id = "mkv-to-mp4-avc";
 
-export async function checkedSeries(refs, published) {
+export async function checkedSeries(refs, published, slot = false) {
   const [primary, recovery] = await Promise.all(refs.map(([file, pin]) => replay(file, pin)));
   const baseline = await replay("evidence/2026-12-21T10-27-12-562Z-mkv-avc-mp4.json", "fc4f4c3dd4d2ffb965559c7d1158c08aabbbb80c36c6c893b036d9e52d23f22a");
   for (const [index, report] of [primary, recovery].entries()) {
@@ -52,6 +52,25 @@ export async function checkedSeries(refs, published) {
     const row = { action: j.action, state: j.state, incrementalPrivateMiB: j.memory.incrementalPrivateMiB,
       cleanupAboveIdleMiB: j.cleanupAboveIdleMiB, removed: j.outputRemoved, validSamples: j.memory.validSamples,
       activeOnlyMiB: (j.memory.peak.privateBytes - report.loaded.privateBytes) / 1048576, wallMs: j.end - j.start };
+    if (slot) {
+      const t = j.metrics.mkvOutputTransfer, p = t.pipeline;
+      assert.ok(report.sourcePins["workers/mkv-output-pipeline.ts"] && report.sourcePins["workers/mkv-corrected-direct-output.ts"]);
+      assert.equal(t.strategy, "copy");
+      assert.ok(!t.borrowedBytes && !t.slotWorker);
+      assert.deepEqual(t.avcSlot, {capacityBytes:262144, allocations:1, released:true});
+      assert.deepEqual([j.metrics.pendingOperations, j.metrics.queuedBytes, j.metrics.peakPendingOperations], [0,0,1]);
+      assert.ok(j.metrics.peakQueuedBytes > 0 && j.metrics.peakQueuedBytes <= 262144);
+      assert.ok(p.submitted > 0 && p.completed <= p.submitted);
+      if (j.state === "complete") {
+        assert.equal(p.submitted,p.completed);
+        assert.equal(p.completedBytes,j.metrics.outputBytes);
+        assert.equal(t.copiedBytes,p.completedBytes);
+        assert.ok(p.readsDuringWrite > 0);
+      }
+      Object.assign(row,{slotBytes:t.avcSlot.capacityBytes, slotAllocations:t.avcSlot.allocations,
+        slotReleased:t.avcSlot.released, writesSubmitted:p.submitted, writesAcknowledged:p.completed,
+        acknowledgedBytes:p.completedBytes, readsDuringWrite:p.readsDuringWrite});
+    }
     if (j.state === "complete")
       return { ...row, ...checkedReleaseSave(report.inputs[0], j, baseline.jobs[0], report === primary || j.action === "fresh") };
     assert.ok(j.emptyOrAbsent && j.outputRemoved);
@@ -71,6 +90,11 @@ export async function checkedSeries(refs, published) {
 }
 
 export const stem = "2026-12-21T10-37-40-091Z-mkv-to-mp4-avc-stress";
+export const slotStem = "2026-12-21T11-35-50-987Z-mkv-to-mp4-avc-stress";
+export const slotRefs = [
+  ["evidence/2026-12-21T11-35-50-987Z-mkv-avc-mp4.json", "fd63727c41982e1142b96397d314e6830df60c3890366200e69cb31778e6d498"],
+  ["evidence/2026-12-21T11-38-21-334Z-mkv-avc-mp4.json", "b909bcdb791220cfd1f7aae12fb1e137f8d1a2a4a4e339386fc2322b89e52e12"],
+];
 export const privateRefs = [
   [
     "evidence/2026-12-21T10-27-12-562Z-mkv-avc-mp4.json",
@@ -90,6 +114,7 @@ export function render(report) {
   const rows = [...report.runs, ...report.additional];
   const columns = ["action", "state", "sourceBytes", "outputBytes", "wallMs", "elapsedMs", "incrementalPrivateMiB",
     "activeOnlyMiB", "cleanupAboveIdleMiB", "peakQueuedBytes", "peakPendingOperations", "validSamples"];
+  if (rows[0].slotBytes) columns.push("slotBytes","slotAllocations","slotReleased","writesSubmitted","writesAcknowledged","acknowledgedBytes","readsDuringWrite");
   const csv = [columns.join(","), ...rows.map(row => columns.map(k => row[k] ?? "").join(","))].join("\n") + "\n";
   const html = `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -113,18 +138,19 @@ ${rows.map((j,i) => `<tr><td>${i+1} · ${j.action}</td><td>${j.state}</td><td>${
 <td><meter max="250" value="${j.incrementalPrivateMiB}"></meter></td><td>${j.cleanupAboveIdleMiB.toFixed(3)}</td>
 <td>${j.validSamples}</td></tr>`).join("\n")}</tbody></table></section>
 <p>Wall time is click to observed terminal state. Independent validation and cleanup are excluded.
-One 256 KiB read and one bounded write at a time. Fixed 32 MiB WebAssembly heap.</p>
+One 256 KiB read and one bounded write at a time. Fixed 32 MiB WebAssembly heap.</p>${rows[0].slotBytes ?
+  "<p>One 256 KiB output slot per job. Input may overlap a pending write; the same slot cannot be reused before acknowledgement. All slots released.</p>" : ""}
 <p>${report.references.map(([file]) => `<a href="${file.slice(9)}">${file.slice(9)}</a>`).join(" · ")}</p></main></html>\n`;
   return { json: JSON.stringify(report, null, 2) + "\n", csv, html };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const files = render(await checkedSeries(refs, true));
+  const files = render(await checkedSeries(slotRefs, true, true));
   assert.ok(process.argv[2] === "--write" || process.argv[2] === "--check");
   for (const [extension, data] of Object.entries(files)) {
-    const target = new URL("evidence/" + stem + "." + extension, root);
+    const target = new URL("evidence/" + slotStem + "." + extension, root);
     if (process.argv[2] === "--write") await writeFile(target, data, { flag: "wx" });
     else assert.equal(await readFile(target, "utf8"), data);
   }
-  console.log(stem, sha(files.json), JSON.parse(files.json).incrementalPrivateMiB);
+  console.log(slotStem, sha(files.json), JSON.parse(files.json).incrementalPrivateMiB);
 }

@@ -307,6 +307,8 @@ try {
         report.sourcePins[file] = sha(await readFile(path.join(root, file)));
       if (avcMp4) {
         report.avcMp4 = true;
+        for (const file of ["workers/mkv-output-pipeline.ts", "workers/mkv-corrected-direct-output.ts"])
+          report.sourcePins[file] = sha(await readFile(path.join(root, file)));
         for (const file of ["scripts/lib/mkv-avc-mp4-build.mjs", "scripts/lib/stage-mkv-avc-mp4.mjs",
           "scripts/build-mkv-iso-clock.mjs", "media/ffmpeg/h264-startup-prefix.inc", "media/ffmpeg/h264-startup-dts.h",
           "scripts/lib/windows-census-monitor.mjs"])
@@ -358,8 +360,6 @@ try {
         report.scope = "H.264 MP4 alternating one-slot vs current async copy. Same page build, input, browser session, one outstanding 256 KiB write. Not scale or release evidence.";
         report.writePair = { order: ["current","slot","slot","current","current","slot","slot","current"],
           minimumWins: 3, minimumMedianPercent: 5 };
-        for (const file of ["workers/mkv-output-pipeline.ts","workers/mkv-corrected-direct-output.ts"])
-          report.sourcePins[file] = sha(await readFile(path.join(root, file)));
       }
     }
   } else if (transport) {
@@ -526,7 +526,7 @@ try {
       hevcMov && (request.url() === server.baseURL + hevcMovQuery ||
       hevcSeries === "recovery" && request.url() === server.baseURL + hevcMovQuery + "&fault=write") ||
       isoClock && (request.url() === server.baseURL + isoQuery ||
-      avcWritePair && request.url() === server.baseURL + isoQuery + "&mkv-direct=avc-slot" ||
+      avcWritePair && request.url() === server.baseURL + isoQuery + "&mkv-direct=avc-baseline" ||
       report.isoRecovery && request.url() === server.baseURL + isoQuery + "&fault=write") || mpeg4 && (request.url() === server.baseURL + specialistQuery ||
       mpeg4Recovery && request.url() === server.baseURL + specialistQuery + "&fault=write");
     if ((privateSite || isoClock || avcWebm || nativeArm || aacTrial) && report.served.some(f => request.url() === server.baseURL + "/" + f.relative))

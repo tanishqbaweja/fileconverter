@@ -1,5 +1,27 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **H.264 MKV → MP4 · single reusable buffer now default.**
+[Comparison](evidence/2026-12-21T11-27-01-533Z-mkv-avc-mp4-write-pair.html) · [Timing](evidence/2026-12-21T11-34-01-592Z-mkv-avc-mp4.json) ·
+[Release results](evidence/2026-12-21T11-35-50-987Z-mkv-to-mp4-avc-stress.html) · [JSON](evidence/2026-12-21T11-35-50-987Z-mkv-to-mp4-avc-stress.json) · [CSV](evidence/2026-12-21T11-35-50-987Z-mkv-to-mp4-avc-stress.csv).
+Chrome 159.0.8154.110, Windows, headless selected-handle adapter.
+Four alternating matched pairs in one session. The 256 KiB slot
+won three. Paired changes in engine time: 12.61%, 3.44%, 17.19%
+faster then 23.74% slower. Median improvement 8.02%. Cache state
+uncontrolled. All eight outputs matched independently, 399/399
+active readings, worst +172.410 MiB original vs +154.625 MiB slot.
+
+Production build: normal, VFR, B frames and delayed-start validations
+matched the prior engine exactly. All six 163,338,156 B MP4s from
+163,327,853 B H.264/stereo AAC matched. Three engine times 1.667,
+1.870, 1.808 s. All six acknowledged 649 writes using one allocation.
+Fresh, cancel and recovery, rejected write and recovery. The failed
+write was not counted as saved. 283/283 active readings, peak +141.375
+MiB, cleanup at most +19.375 MiB. All outputs and profiles removed.
+No HEVC, large-file, re-encoding, headed or native-dialog claim. 392
+focused passes, build, lint, TS, 405-profile audit and profile sync.
+Replay `node scripts/report-mkv-avc-write-pair.mjs --check` and
+`node scripts/report-mkv-avc-mp4.mjs --check`.
+
 2026-12-21 UTC **Public high-rate MKV timing warning, rejection and reselection.**
 [Chrome 159 report](evidence/2026-12-21T11-20-10-253Z-mkv-avc-mp4.json). Built production page,
 no test bridge, headless OS picker adapter. The same 33,891,532 B

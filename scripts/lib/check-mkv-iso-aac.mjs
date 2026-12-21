@@ -302,7 +302,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
     if (report.writePair) {
       job.writer = report.writePair.order[index];
       assert.ok(report.avcMp4 && input.stress && !input.scaled && ["slot","current"].includes(job.writer));
-      await page.goto(baseURL + isoQuery + (job.writer === "slot" ? "&mkv-direct=avc-slot" : ""));
+      await page.goto(baseURL + isoQuery + (job.writer === "current" ? "&mkv-direct=avc-baseline" : ""));
     }
     report.jobs.push(job);
     await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
@@ -380,8 +380,8 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
       assert.equal(state.opfsName, null);
       report.conversions++;
       const m = job.metrics;
-      if (report.writePair) {
-        if (job.writer === "slot") {
+      if (report.avcMp4) {
+        if (job.writer !== "current") {
           const transfer = m.mkvOutputTransfer, pipe = transfer.pipeline;
           assert.deepEqual(transfer.avcSlot, {capacityBytes:262144, allocations:1, released:true});
           assert.equal(transfer.copiedBytes, m.outputBytes);
@@ -389,7 +389,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
           assert.equal(pipe.submitted, pipe.completed);
           assert.ok(pipe.completed > 0 && !transfer.slotWorker && !transfer.borrowedBytes);
         } else assert.equal(m.mkvOutputTransfer, undefined);
-        console.log(JSON.stringify({round, writer:job.writer, elapsedMs:m.elapsedMs, bytes:m.outputBytes}));
+        if (report.writePair) console.log(JSON.stringify({round, writer:job.writer, elapsedMs:m.elapsedMs, bytes:m.outputBytes}));
       }
       if (report.staged) {
         assert.deepEqual([m.peakWasmMemoryBytes, m.activeWorkerCount, m.sharedArrayBufferBytes], [32 * 1048576, 1, 4]);

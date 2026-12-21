@@ -649,7 +649,21 @@ diagnostic under **Technical details**.
 
 The `mkv-avc-mp4` engine uses FFmpeg's MP4 muxer, a fixed 32 MiB
 unshared Wasm heap and one worker. AVIO reads, writes and peak queued
-data are bounded to 256 KiB each. [Release results](evidence/2026-12-21T10-37-40-091Z-mkv-to-mp4-avc-stress.html)
+data are bounded to 256 KiB each. A callback copies the suspended
+Wasm view into one reusable output buffer. Input can advance during
+the write, but the next handoff waits for the selected destination
+to finish. Progress counts acknowledged bytes only. Truncate, flush,
+close and cancellation wait for the outstanding operation. No complete
+output is materialized or staged for a second save.
+
+The [matched comparison](evidence/2026-12-21T11-27-01-533Z-mkv-avc-mp4-write-pair.html)
+on 163,327,853 bytes recorded an 8.02% median reduction in paired
+engine time. The new writer won three pairs and lost one by 23.74%.
+This is not a general speed guarantee. The [release runs](evidence/2026-12-21T11-35-50-987Z-mkv-to-mp4-avc-stress.html)
+included six identical MP4s, cancellation and a rejected write. Peak
+incremental Chrome private memory was 141.375 MiB, with the same
+per-file limit. No change to the separate HEVC or multi-GB holds.
+See the [original release](evidence/2026-12-21T10-37-40-091Z-mkv-to-mp4-avc-stress.html)
 and [two independent builds](evidence/2026-12-21-mkv-avc-mp4-build.json).
 To rebuild with the pinned Emscripten toolchain use
 `npm run build:mkv-avc-mp4` on Linux. This requires no Docker.
