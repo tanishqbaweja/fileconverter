@@ -9,6 +9,7 @@ import { readBuiltMkvConverterPage, stagePrivateMkvStaticPackage, verifyStaticAs
 import { mkvHevcRegressionFixture as seed } from "./mkv-exact-aac-staged-reference.mjs";
 import { auditPipelineOriginal } from "./mkv-pipeline-original.mjs";
 import { hashLocalFile } from "./linux-mkv-scale.mjs";
+import { prepareDualTrack, validateDualTrack, readAudioPlans, dualTrackPins } from "./mkv-dual-track.mjs";
 import { selectOwnedLocalBrowserFile } from "./select-owned-local-browser-file.mjs";
 import { selectExactLocalOriginal } from "./mpeg2-original-gate.mjs";
 import { inspectStressHostMemory } from "./host-memory-preflight.mjs";
@@ -32,7 +33,8 @@ async function build(root, runtime, enabled) {
   assert.equal(data.includes(marker), enabled, "Unexpected picker code in the built bundle");
   return page;
 }
-export async function preparePicker(root, runtime, report, { syntheticOnly = false } = {}) {
+export async function preparePicker(root, runtime, report, { syntheticOnly = false, dual = false } = {}) {
+  if (dual) assert.ok(syntheticOnly);
   report.syntheticOnly = syntheticOnly;
   const bytes = await readFile(path.join(root, small));
   assert.equal(createHash("sha256").update(bytes).digest("hex"), "c7567132d63a1496fba6f43b1f9d7d492a3e9296a797a0d7fb55d96633699e3a");
@@ -53,9 +55,10 @@ export async function preparePicker(root, runtime, report, { syntheticOnly = fal
   }
   for (const [file, hash] of Object.entries(previous.sourcePins)) {
     if (!/^(lib|app|workers)\//.test(file) || file === "app/converter/ConverterApp.tsx") continue;
-    assert.equal(await hashLocalFile(path.join(root, file)), hash, file);
+    assert.equal(await hashLocalFile(path.join(root, file)), dual ? dualTrackPins.sources[file] ?? hash : hash, file);
   }
   report.workers = [arm.releaseWorker, arm.fileWorker].map(({ asset, sha256 }) => ({ asset, sha256 }));
+  if (dual) report.workers[0] = dualTrackPins.worker;
   try {
     report.pickerPage = await build(root, runtime, true);
     for (const w of report.workers) {
@@ -82,6 +85,16 @@ export async function preparePicker(root, runtime, report, { syntheticOnly = fal
   const input = path.join(root, seed.file);
   assert.equal(await hashLocalFile(input), seed.sha256);
   const target = path.join(runtime.directory, "within-test-scaled-hevc.mkv");
+  if (dual) {
+    report.dual = await prepareDualTrack(runtime, input, target);
+    const h264 = path.join(root, "fixtures/media/remux-source.mkv");
+    assert.equal(await hashLocalFile(h264), "3d0baf6159dcf7219ba4ef8f29b265a26a2fccfb3eefa002e902ca24de68a84d");
+    report.previewInput = await prepareDualTrack(runtime, h264, "within-test-dual-preview.mkv", "h264");
+    report.references = [{ inputBytes: report.dual.bytes, inputSha256: await hashLocalFile(target) }];
+    report.preLaunch = await inspectStressHostMemory();
+    assert.ok(report.preLaunch.safeToStart);
+    return;
+  }
   await promisify(execFile)("C:/ffmpeg/bin/ffmpeg.exe", ["-v", "error", "-n", "-copyts", "-stream_loop", "1",
     "-i", input, "-map", "0", "-c", "copy", "-avoid_negative_ts", "disabled", "-fflags", "+bitexact", target],
   { windowsHide: true, cwd: runtime.directory, env: runtime.env, timeout: 60000, maxBuffer: 65536 });
@@ -163,6 +176,12 @@ export async function checkMkvPicker({ runtime, page, browser, profile, report, 
       const snapshot = phase => watch.capture((index+1) + "-" + phase);
       try {
         const button = await chooseFile(page, job, name);
+        if (report.dual) {
+          job.plan = await page.getByTestId("media-conversion-plan").innerText();
+          assert.match(job.plan, /HEVC/);
+          assert.ok((job.plan.match(/AAC/g) ?? []).length >= 2);
+          job.audioPlans = await readAudioPlans(page);
+        }
         // textContent contains a decorative aria-hidden arrow. Read the
         // same accessible name that keyboard and screen reader users get.
         const completed = page.getByRole("button", { name: "Convert again", exact: true });
@@ -201,11 +220,20 @@ export async function checkMkvPicker({ runtime, page, browser, profile, report, 
         }
         await snapshot("terminal");
         const bind = index ? bindProtectedMkvOutputValidationBacking : bindSustainedMkvOutputValidationBacking;
-        const binding = await bind(page, profile, name, reference.outputBytes);
+        const size = report.dual ? await page.evaluate(async key => {
+          const dir = await navigator.storage.getDirectory();
+          return (await (await dir.getFileHandle(key)).getFile()).size;
+        }, name) : reference.outputBytes;
+        const binding = await bind(page, profile, name, size);
         job.binding = binding.proof;
         try {
           job.outputSha256 = await hashLocalFile(binding.file);
-          assert.equal(job.outputSha256, reference.outputSha256);
+          if (report.dual) {
+            job.outputBytes = size;
+            await validateDualTrack(runtime, report.dual, binding.file, job);
+            assert.equal(job.outputSha256, "108204d4144fc7861fc83d151c40bd2524c5a9a826fc20e3877e2370de5df31c");
+            assert.equal(await hashLocalFile(source), reference.inputSha256);
+          } else assert.equal(job.outputSha256, reference.outputSha256);
         } finally { await assertOpfsOutputValidationBackingUnchanged(binding); }
         report.conversions++;
       } finally {
@@ -238,6 +266,19 @@ export async function checkMkvPicker({ runtime, page, browser, profile, report, 
       for (const list of [watch.record.targets, watch.record.playwright]) {
         assert.equal(list.length, (index+1)*3);
         assert.ok(list.every(w => w.closed >= w.born && w.closed <= after.startedAt));
+      }
+    }
+    if (report.dual) {
+      report.previewSelection = await selectOwnedLocalBrowserFile(page,
+        path.join(runtime.directory, "within-test-dual-preview.mkv"), runtime.directory);
+      const select = page.getByTestId("format-select");
+      await page.getByTestId("media-conversion-plan").filter({ hasText: /Stream 1: H\.264/ }).waitFor({ timeout: 10000 });
+      report.previewPlans = {};
+      for (const ext of ["mov", "3gp"]) {
+        await select.selectOption("mkv-to-" + ext);
+        const notes = await readAudioPlans(page);
+        assert.ok(notes.every(s => s.includes(ext.toUpperCase() + " track edit list")));
+        report.previewPlans[ext] = notes;
       }
     }
     for (const asset of report.served.filter(a => /\.(?:mjs|wasm)$/.test(a.relative)))

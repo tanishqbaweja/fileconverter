@@ -100,7 +100,8 @@ const isoStress = isoReference ? "recovery" : /^--iso-clock-(stress|fresh)$/.exe
 const isoClock = isoOffline || !!isoStress || isoVariable || process.argv[2] === "--iso-clock";
 const avcHigh = process.argv[2] === "--software-avc-high-quality-4m";
 const avc = avcHigh ? "quality" : /^--software-avc-(quality|realtime)(?:-4m)?$/.exec(process.argv[2] ?? "")?.[1];
-const pickerPrivacy = process.argv[2] === "--mp4-picker-privacy";
+const pickerDual = process.argv[2] === "--mp4-picker-dual";
+const pickerPrivacy = pickerDual || process.argv[2] === "--mp4-picker-privacy";
 const mkvPicker = pickerPrivacy || process.argv[2] === "--mp4-picker";
 const privateSite = mkvPicker || mpeg4 || videoFlac || hevcMov || avc;
 const isoAac = isoClock || process.argv[2] === "--iso-aac";
@@ -112,7 +113,7 @@ const egress = process.argv[2] === "--media-egress";
 const mobile = /^--3gp-m4v-(control|repeat|recovery)$/.exec(process.argv[2] ?? "")?.[1];
 const chapters = egress || process.argv[2] === "--media-chapters";
 const videoCheck = !!mobile || mkvPicker || chapters || avc || hevcMov || isoAac || videoFlac || elementary || mediaBatch || mpeg4 || !!subrip || !!webmScale;
-const suffix = mobile ? "-3gp-m4v-" + mobile : pickerPrivacy ? "-mp4-picker-privacy" : mkvPicker ? "-mkv-mp4-picker" : raw ? "-mkv-raw-" + raw : trialOriginal ? "-mkv-aac-" + (recovery ? "recovery" : fresh ? "clean" : "original") :
+const suffix = pickerDual ? "-mp4-picker-dual" : mobile ? "-3gp-m4v-" + mobile : pickerPrivacy ? "-mp4-picker-privacy" : mkvPicker ? "-mkv-mp4-picker" : raw ? "-mkv-raw-" + raw : trialOriginal ? "-mkv-aac-" + (recovery ? "recovery" : fresh ? "clean" : "original") :
   aacOffline ? "-mkv-aac-offline" : aacChoice ? "-mkv-aac-choice" : egress ? "-media-egress" : chapters ? "-media-chapters" : avcWebm ? "-avc-webm-" + avcWebm : avc ? "-software-avc" : webmScale ? "-webm-scale-" + webmScale :
   isoAac ? "-mkv-iso-aac" : originalFlac ? "-video-flac-original" : videoFlac ? "-video-flac" : subrip ? "-mkv-subrip-" + subrip : fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
   hevcMov ? "-mkv-hevc-mov" + (hevcSeries ? "-" + hevcSeries : "") : longVideo ? "-mkv-mpeg4-original" : mpeg4 ? "-mkv-mpeg4-aac-" + (mpeg4Recovery ? "recovery-" : "") + decisions :
@@ -207,7 +208,12 @@ try {
       "workers/mkv-corrected-direct-output.ts", "lib/mkv-corrected-direct-qualification.ts", "lib/opfs-activity.ts"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
     if (pickerPrivacy) report.scope += " Synthetic-only network test with the production service worker controlling the page.";
-    await preparePicker(root, runtime, report, { syntheticOnly: pickerPrivacy });
+    if (pickerDual) {
+      report.scope += " HEVC and two different AAC tracks, independent packet, clock and full decode checks.";
+      for (const file of ["scripts/lib/mkv-dual-track.mjs", "scripts/lib/mkv-mp4-timeline-boxes.mjs", "lib/m4v-configuration.ts"])
+        report.sourcePins[file] = sha(await readFile(path.join(root, file)));
+    }
+    await preparePicker(root, runtime, report, { syntheticOnly: pickerPrivacy, dual: pickerDual });
   } else if (mobile) {
     report.scope = "3GP to MPEG-4 Part 2 elementary stream, headless directory adapter: " + mobile;
     for (const file of ["scripts/lib/check-mobile-video.mjs", "lib/media-source-inspection.ts", "lib/m4v-configuration.ts", "scripts/lib/windows-census-monitor.mjs"])
@@ -840,6 +846,7 @@ finally {
   if (avcWebm && report.failures.length) report.status = "failed-release-avc-webm";
   if (mkvPicker && report.failures.length) report.status = "failed-private-mkv-mp4-picked-file";
   if (pickerPrivacy && report.failures.length) report.status = "failed-private-mp4-picker-privacy";
+  if (pickerDual) report.status = report.failures.length ? "failed-private-mp4-picker-dual" : "passed-private-mp4-picker-dual";
   report.finishedAt = new Date().toISOString();
   const file = path.join(root, "evidence", stamp + suffix + ".json"); await writeFile(file, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
   console.log(JSON.stringify({ path: path.relative(root, file), status: report.status, failures: report.failures }));

@@ -211,14 +211,20 @@ function withPresentationNotes(
     if (!notes.length) return plan;
     return { ...plan, presentationNotes: notes, ...(raw && delay ? { dropsAudioTrim: true } : {}) };
   }
-  if (isMkvIsoCopy(profile.id) && plan.action === "copy" && source.mediaType === "audio" &&
-      normalizedCodec(source.codec) === "AAC" && source.codecDelayNs) {
-    const ms = (source.codecDelayNs / 1e6).toFixed(3);
-    if (isPrivateHevcMov(profile))
-      return { ...plan, presentationNotes: [`Private timing test: preserve the ${ms} ms AAC startup skip.`] };
-    return { ...plan, presentationNotes: [
-      `Preserve the ${ms} ms AAC startup skip in the ${profile.output.toUpperCase()} track edit list. Players must honor edit lists for synchronized playback.`,
-    ] };
+  const correctedPicker = profile.id === "mkv-to-mp4" && !profile.public &&
+    profile.automatedTestStatus === "pending" && !!profile.publicationHold;
+  if ((isMkvIsoCopy(profile.id) || correctedPicker) && plan.action === "copy" &&
+      source.mediaType === "audio" && normalizedCodec(source.codec) === "AAC") {
+    const notes: string[] = [];
+    if (source.codecDelayNs) {
+      const ms = (source.codecDelayNs / 1e6).toFixed(3);
+      notes.push(correctedPicker || isPrivateHevcMov(profile)
+        ? `Private timing test: preserve the ${ms} ms AAC startup skip in this track’s edit list.`
+        : `Preserve the ${ms} ms AAC startup skip in the ${profile.output.toUpperCase()} track edit list. Players must honor edit lists for synchronized playback.`);
+    }
+    if (source.languageTag) notes.push(`Source language: ${source.languageTag}.`);
+    if (source.sampleRateHz) notes.push(`Source rate: ${source.sampleRateHz.toLocaleString("en-US")} Hz.`);
+    return notes.length ? { ...plan, presentationNotes: notes } : plan;
   }
   if (profile.id === "mkv-to-mpeg-ts" && plan.action === "copy" && source.mediaType === "audio" &&
       normalizedCodec(source.codec) === "AAC" && source.codecDelayNs) {

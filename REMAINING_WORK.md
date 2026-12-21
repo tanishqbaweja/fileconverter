@@ -1,5 +1,27 @@
 # Remaining work audit
 
+2026-12-21 UTC M-03/P-05 — [updated preview and pickup](evidence/2026-12-21T10-11-26-415Z-mp4-picker-dual.json).
+Public MKV → MOV and 3GP preview rows now give each AAC track's
+source language, sample rate and declared startup trim. Private MP4
+shows the same facts without enabling the historical writer. Same
+6,052,260 B output hash from 6,047,127 B dual-audio HEVC, all 1,370
+packets verified. 5/5 active readings, peak +152.309 MiB, cleanup
++8.063 MiB. Replay initially omitted the second file's inspection
+worker: now require its exact role and closure in both observers.
+298 tests passed, build, TS, scoped lint, 404 profile audit, public
+bundle restored and checked, both scratch roots gone. No multi-GB,
+native dialog or public MP4 acceptance. No repeat needed.
+
+2026-12-21 UTC M-03 — [first private dual-AAC HEVC picker](evidence/2026-12-21T10-07-07-774Z-mp4-picker-dual.json)
+at e96647d6 worker. Independent source and output comparison: 288 HEVC
+pictures, 564 Spanish 48 kHz and 518 French 44.1 kHz AAC packets,
+all three decoded hashes and all three payload hashes identical,
+two 1,024-sample edit lists. Maximum PTS/DTS errors 0/333/236 µs.
+5/5 active samples, +140.973 MiB peak; no original touched; all
+owned scratch gone. The UI showed two generic AAC rows without
+individual timing notes. Verify the changed plan and updated bundle
+against the same output. No promotion or multi-GB claim.
+
 2026-12-21 UTC P-08/A-09 — [separate reader rejected](evidence/2026-12-21T09-58-55-820Z-mkv-io-reader-worker.json).
 Same 256 MiB synthetic input, four fresh stock Chrome 159 profiles.
 Both orders slower: 888.775→1,482.625 ms and 1,109.790→1,192.090 ms.

@@ -627,7 +627,11 @@ write of at most 256 KiB. The unshared Wasm heap is fixed at 32 MiB.
 The engine copies packets without re-encoding. It preserves known
 video timestamps and reconstructs missing startup decode times only
 from a verified, bounded prefix. AAC startup trim goes into the track
-edit list. Players must honor edits for sync. The app can again suggest
+edit list. Players must honor edits for sync. In the conversion plan,
+each AAC row shows its own source language, sample rate and startup
+skip when the MKV header supplies those details. Even equal sample
+counts can represent different delays: 1,024 samples are 21.333 ms at
+48 kHz but 23.220 ms at 44.1 kHz. The app can again suggest
 MOV for compatible tracks within the tested size, including batches.
 Subtitles, attachments, chapters, some track flags and custom metadata
 may not transfer. MPEG-TS still drops declared trim and is not suggested

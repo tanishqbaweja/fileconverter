@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { conversionProfiles, publicProfilesFor } from "../lib/capability-registry.ts";
 import { privateHevcMovPreview, requireIsoClock } from "../lib/mkv-iso-clock-qualification.ts";
+import { addMkvPickerCandidate } from "../lib/mkv-picker-qualification.ts";
 import {
   initialMkvCopyProfile,
   chapterCopyAlternative,
@@ -20,6 +21,25 @@ function profile(id) {
   assert.ok(result, `Missing profile ${id}`);
   return result;
 }
+
+test("AAC trim, language and rate apply to the right MKV audio track, never to the held writer", () => {
+  const aac = stream("audio", "AAC");
+  const dual = inspection([stream("video", "H.264"),
+    { ...aac, sampleRateHz: 48000, languageTag: "spa", codecDelayNs: 21333333 },
+    { ...aac, sampleRateHz: 44100, languageTag: "fra", codecDelayNs: 23219955 },
+  ]);
+  const held = profile("mkv-to-mp4");
+  const options = addMkvPickerCandidate("mkv", publicProfilesFor("mkv"), conversionProfiles);
+  for (const id of ["mkv-to-mov", "mkv-to-3gp", "mkv-to-mp4"]) {
+    const result = planMediaConversion(options.find(p => p.id === id), dual);
+    assert.deepEqual(result.blockingReasons, []);
+    assert.match(result.streams[1].presentationNotes.join(" "), /21\.333 ms.*edit list.*spa.*48,000 Hz/);
+    assert.match(result.streams[2].presentationNotes.join(" "), /23\.220 ms.*edit list.*fra.*44,100 Hz/);
+    assert.ok(!result.streams[1].dropsAudioTrim && !result.streams[2].dropsAudioTrim);
+  }
+  assert.equal(planMediaConversion(held, dual).streams[1].presentationNotes, undefined);
+  assert.ok(!publicProfilesFor("mkv").some(p => p.id === held.id));
+});
 
 test("3GP elementary M4V is lossless video only, never a fallback for AVC or H.263", () => {
   const id = "3gp-to-m4v";

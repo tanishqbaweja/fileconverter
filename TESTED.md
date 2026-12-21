@@ -1,5 +1,21 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **HEVC MKV + 2 AAC tracks → private MP4, public MOV/3GP preview.**
+[Before](evidence/2026-12-21T10-07-07-774Z-mp4-picker-dual.json) · [After](evidence/2026-12-21T10-11-26-415Z-mp4-picker-dual.json).
+Two independent Chrome 159 headless sessions using the production
+picker with only the OS dialog substituted. Both 6,047,127 B synthetic
+MKVs produced the same 6,052,260 B MP4. All 288 HEVC pictures, 564
+Spanish 48 kHz and 518 French 44.1 kHz packets matched, both compressed
+and decoded. Both audio tracks retained the 1,024-sample skip, source
+language and default status. Maximum PTS/DTS errors: 0/333/236 µs by
+track. The preview now identifies the two delays, 21.333 and 23.220 ms.
+Separate 971,570 B H.264 fixture: MOV and 3GP preview only, not new saves.
+Peak +140.973/+152.309 MiB, cleanup −1.168/+8.063 MiB, ten active readings
+and none missing. No unexpected requests or invalid cache keys. All owned
+outputs, workers and profiles gone. Public package restored. No original,
+external destination, multi-gigabyte qualification or MP4 release.
+Replay `node --test tests/mkv-dual-track.test.mjs`.
+
 2026-12-21 UTC **MKV reader experiment rejected.**
 [First control](evidence/2026-12-21T09-56-37-948Z-mkv-io-reader-worker.json) caught a nested worker GET not
 counted by Playwright routing. The candidate did not reach validation;

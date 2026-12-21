@@ -4,6 +4,15 @@ Updated 2026-12-21 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## MKV audio-track details
+
+[Chrome dual-track control](evidence/2026-12-21T10-11-26-415Z-mp4-picker-dual.json): MOV and 3GP
+previewed each AAC track's language, rate and startup trim. In the
+private MP4 picker the 6.05 MB HEVC control preserved both AAC
+tracks, default flags, languages, all decoded and compressed hashes
+and both edits. No change to the local large-file hold. Recheck
+without media with `node --test tests/mkv-dual-track.test.mjs`.
+
 ## MKV reader and build decision
 
 [Separate reader](evidence/2026-12-21T09-58-55-820Z-mkv-io-reader-worker.json)
