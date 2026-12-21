@@ -46,6 +46,22 @@ test("census refuses inaccessible processes and compares simultaneous identities
 const stat = (pid, parentPid, startTicks, session = 12) =>
   procStat(pid + " (test ) xyz) S " + [parentPid, session, session, ...Array(15).fill(0), startTicks, 3].join(" "));
 const root = stat(12, 8, 100);
+
+test("optional fault readings bracket the same birth and omit waited child counters", async () => {
+  const record = (minor, major) => "12 (x) S 8 12 12 0 -1 4 " + minor + " 12000 " + major +
+    " 15000 0 0 0 0 0 0 0 0 100 11";
+  assert.deepEqual(procStat(record(31, 2)), root);
+  assert.deepEqual(procStat(record(-1, "bad"), true).faults, { minor: null, major: null });
+  let i = 0;
+  const sample = await linuxTreeSample(root, new Set(), 1, {
+    faults: true, scan: () => [procStat(record(30 + i++, 2), true)],
+    memory: async () => ({ privateBytes: 8192, rssBytes: 16384, swapBytes: 0 }),
+  });
+  assert.equal(i, 2);
+  assert.equal(sample.privateBytes, 8192);
+  assert.deepEqual(sample.processes[0].faults, { minor: 30, major: 2 });
+  assert.deepEqual(sample.processes[0].afterFaults, { minor: 31, major: 2 });
+});
 const sample = "Rss: 80 kB\nPrivate_Clean: 17 kB\nPrivate_Dirty: 22 kB\nPrivate_Hugetlb: 4 kB\nShared_Hugetlb: 2 kB\nSwap: 5 kB\n";
 
 test("scheduled rollups read through short chunks, require EOF and never reuse old field data", async () => {

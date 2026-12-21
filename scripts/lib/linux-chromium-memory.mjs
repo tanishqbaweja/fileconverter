@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { closeSync, openSync, read, readFileSync, readSync, readdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 
-export function procStat(text) {
+export function procStat(text, withFaults = false) {
   // comm can contain spaces, closing parentheses or newlines.
   const start = text.indexOf(" ("), end = text.lastIndexOf(") ");
   assert.ok(start > 0 && end > start);
@@ -13,7 +13,14 @@ export function procStat(text) {
     [text.slice(0, start), fields[1], fields[2], fields[3], fields[19]].map(Number);
   for (const n of [pid, parentPid, group, session, startTicks]) assert.ok(Number.isSafeInteger(n) && n >= 0);
   assert.ok(pid > 0);
-  return { pid, parentPid, group, session, startTicks, zombie: fields[0] === "Z" };
+  const result = { pid, parentPid, group, session, startTicks, zombie: fields[0] === "Z" };
+  if (withFaults) {
+    // /proc/pid/stat fields 10 and 12, excluding cumulative child counts.
+    // https://man7.org/linux/man-pages/man5/proc_pid_stat.5.html
+    const counter = s => /^\d+$/.test(s) && Number.isSafeInteger(Number(s)) ? Number(s) : null;
+    result.faults = { minor: counter(fields[7]), major: counter(fields[9]) };
+  }
+  return result;
 }
 
 export function procMemory(text, details = false) {
@@ -70,17 +77,17 @@ export function descendants(root, census, seen) {
   return [...selected.values()].filter(p => !p.zombie).sort((a,b) => a.pid - b.pid);
 }
 
-export function linuxIdentity(pid) {
+export function linuxIdentity(pid, withFaults = false) {
   assert.ok(Number.isSafeInteger(pid) && pid > 0);
-  const p = procStat(readFileSync("/proc/" + pid + "/stat", "utf8"));
+  const p = procStat(readFileSync("/proc/" + pid + "/stat", "utf8"), withFaults);
   assert.equal(p.pid, pid);
   return p;
 }
-export function census() {
+export function census(withFaults = false) {
   const rows = [];
   for (const name of readdirSync("/proc")) {
     if (!/^\d+$/.test(name)) continue;
-    try { rows.push(linuxIdentity(Number(name))); }
+    try { rows.push(linuxIdentity(Number(name), withFaults)); }
     catch (e) { if (!["ENOENT", "ESRCH"].includes(e.code)) throw e; }
     assert.ok(rows.length < 16384);
   }
@@ -234,6 +241,12 @@ export async function linuxTreeSample(root, seen, sequence, sources = {}) {
     phase = "second census";
     const after = descendants(root, scan(), seen);
     if (before.map(birth).join() !== after.map(birth).join()) throw new Error("Tree changed");
+    if (sources.faults) for (const [i,p] of processes.entries()) {
+      // Same process and birth on both sides of this rollup, never a
+      // substitute for the private memory total.
+      assert.equal(birth(p), birth(after[i]));
+      p.afterFaults = after[i].faults;
+    }
     if (hints) {
       hints.clear();
       for (const p of processes) hints.set(birth(p), p.rssBytes);

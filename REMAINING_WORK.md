@@ -1,5 +1,24 @@
 # Remaining work audit
 
+2026-12-21 UTC A-09/T-07 — [Matching Windows recovery](evidence/2026-12-21T07-27-47-265Z-mkv-transfer-small.json)
+on the new worker 0c55dfce…; 543/543 samples, +169.598 MiB,
++33.652 cleanup. Exact same worker and page as lifetime, five workers
+retired and outputs removed. Linux diagnostic will retain field 10/12
+fault counts from the same pre/post rollup stat records, no change
+to the 100 ms/3-attempt guard, sampler or private totals. 43 local
+passes, one live-kernel case for Linux, lint, YAML, previous raw
+replays clean. One new near-10 GB CPU trial on this combined reader,
+packed writer and on-demand shutdown; no Windows qualification.
+
+2026-12-21 UTC A-09/T-03 — [Linux census cost](evidence/2026-12-21-linux-census-pair.json)
+300 first-attempt matched pairs during normal Chrome startup. Pooled
+12.779→12.453 ms median (2.55%); each order 4.06%/1.82%, below 5%.
+Reject the scanner in media runs. No missing observations after warmup.
+[Worker lifetime](evidence/2026-12-21T07-24-39-246Z-mkv-transfer-lifetime.json): changed app asset hash
+required a current same-tab worker check. 3/3 exact MP4 samples, 9/9
+targets closed, standby on each. Peaks +131.145/105.934/108.414 MiB.
+No Windows scale retest, release, or large-memory proof.
+
 2026-12-21 UTC T-03/A-09 — Linux 9.51 GB standby gate previously
 stopped on a 102 ms churn reading, not valid coverage. Test a bounded
 8 KiB /proc stat reader against the old reader on the same blank

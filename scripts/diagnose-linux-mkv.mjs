@@ -153,10 +153,10 @@ async function pilot() {
     assert.equal(proof.sourceSha256, scale.sourceSha256);
     assert.equal(proof.outputSha256, scale.outputSha256);
     report.reference = { file, hash, head: previous.head };
-    const recoveryPath = "evidence/2026-12-21T04-12-10-767Z-mkv-transfer-small.json";
+    const recoveryPath = "evidence/2026-12-21T07-27-47-265Z-mkv-transfer-small.json";
     const recoveryBytes = await readFile(path.join(root, recoveryPath));
     const digest = createHash("sha256").update(recoveryBytes).digest("hex");
-    assert.equal(digest, "5a02d8b1587dedf5c74b5ff91b542b649880934f8ca12739db1db40d2cc9eb62");
+    assert.equal(digest, "c7567132d63a1496fba6f43b1f9d7d492a3e9296a797a0d7fb55d96633699e3a");
     const recovery = JSON.parse(recoveryBytes);
     const source = "workers/conversion.worker.ts";
     assert.equal(recovery.sourcePins[source], await sha(path.join(root, source)));
@@ -165,13 +165,18 @@ async function pilot() {
     assert.ok(arm.cases.every(c => c.outputRemoved && c.metrics.mkvOutputTransfer.slotWorker.stopped));
     assert.ok(arm.memory.incrementalPrivateMiB <= 250 && arm.memory.cleanupAboveIdleMiB <= 96);
     report.cooperativeShutdown = { recoveryPath, digest, sourceSha256: recovery.sourcePins[source] };
-    const lifetimeFile = "evidence/2026-12-21T04-10-07-565Z-mkv-transfer-lifetime.json";
+    const lifetimeFile = "evidence/2026-12-21T07-24-39-246Z-mkv-transfer-lifetime.json";
     const lifeBytes = await readFile(path.join(root, lifetimeFile));
     const lifetimeHash = createHash("sha256").update(lifeBytes).digest("hex");
-    assert.equal(lifetimeHash, "885f532143ca45a8eaf32819ef64bb3b465f0fda5cdd3d935b890c4c88eed932");
+    assert.equal(lifetimeHash, "efe2f7d1cd16432b2dbb6cb176a7eb5b50b7deed382941ab96349f48b88a1491");
     const life = JSON.parse(lifeBytes);
     const pins = Object.fromEntries(Object.entries(recovery.sourcePins).filter(([k]) => /^(workers|lib|app)\//.test(k)));
-    assert.equal(Object.keys(pins).length, 15);
+    assert.equal(Object.keys(pins).length, 16);
+    assert.ok(pins["workers/mkv-minimum-read.ts"]);
+    assert.equal(arm.memory.unavailableSamples, 0);
+    assert.equal(arm.releaseWorker.sha256, life.arms[0].releaseWorker.sha256);
+    assert.equal(arm.productionPageBinding.sha256, life.arms[0].productionPageBinding.sha256);
+    assert.deepEqual(arm.fileWorker, life.arms[0].fileWorker);
     for (const [k, pin] of Object.entries(pins)) {
       assert.equal(pin, life.sourcePins[k], k);
       assert.equal(pin, await sha(path.join(root, k)), k);
@@ -179,6 +184,7 @@ async function pilot() {
     assert.equal(life.arms[0].cases.length, 3);
     assert.ok(life.arms[0].cases.every(c => c.terminalWorker === "standby" && !c.memory.unavailableSamples));
     report.standby = { lifetimeFile, lifetimeHash, pins };
+    report.faultCensus = { sameStatRecords: true, childCountersIncluded: false, acceptanceMetric: false };
     const benchmark = "evidence/2026-12-21-linux-scheduled-rollups.json";
     const pin = await sha(path.join(root, benchmark));
     assert.equal(pin, "f4bc003e7b81c9a978431a1b066ffc5d6326bee9b52b40f328102278f218b74a");
@@ -253,7 +259,7 @@ async function pilot() {
   assert.equal(born.session, born.pid);
   report.birth = born;
   sampler = new Worker(new URL("./lib/linux-chromium-sampler.mjs", import.meta.url),
-    { workerData: { root: born, scheduled: repeated, backing } });
+    { workerData: { root: born, scheduled: repeated, backing, faults: repeated } });
   sampler.on("error", e => { error = e; });
   sampler.on("message", sample => {
     if (sample.failure || sample.sequence !== samples.length + 1) {
@@ -374,6 +380,13 @@ async function save(profile, wanted, report) {
     else assert.equal(transfer.slotWorker, undefined);
     assert.ok(transfer.pipeline.submitted > 1 && transfer.pipeline.completed === transfer.pipeline.submitted);
     assert.equal(transfer.pipeline.completedBytes, transfer.copiedBytes);
+    if (repeated) {
+      assert.ok(transfer.packing.callbacks > transfer.pipeline.submitted);
+      assert.equal(transfer.packing.discardedBytes, 0);
+      const input = transfer.minimumReads;
+      assert.ok(input.calls > 0 && input.bytes === m.mediaReadBytes && input.waitMs > 0);
+      assert.deepEqual([input.allocations, input.short, input.maxBytes], [1, 0, 262144]);
+    }
     const binding = await bindScalingMkvOutputValidationBacking(page, profile, result.names[0], m.outputBytes);
     try {
       if (scale) {
