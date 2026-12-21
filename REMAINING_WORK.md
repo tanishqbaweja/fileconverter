@@ -1,5 +1,24 @@
 # Remaining work audit
 
+2026-12-21 UTC T-07/A-08 — [Standby adverse checks](evidence/2026-12-21T04-12-10-767Z-mkv-transfer-small.json)
+passed. Cancellation requested at 18,869,895 B; error credited zero;
+three verified successes returned to standby. Peak +168.324 MiB over
+blank; +22.855 MiB cleanup; 280/281 in broader window, no missing
+measurement counted as zero. Five file-worker closes, no forbidden
+requests; all runtime and outputs removed. 87 regression passes and
+one Linux-specific skip, lint/diff pass, 15 source digests matched.
+Require one 9.51 GB trial with the same kernel diagnostics, loaded
+worker and original 250/96 gates, no workers between saves. Stop at
+first failure. No unchanged Windows scale trial.
+
+2026-12-21 UTC A-08/T-07 — [Corrected Windows standby](evidence/2026-12-21T04-10-07-565Z-mkv-transfer-lifetime.json)
+passed: three exactly validated 11,894,121-byte MP4 saves in one
+tab; same page time origin, loaded with one worker, all nine targets
+and handles retired, no workers at any terminal or cleanup. 7/7
+active samples, +110.176 MiB peak; −12.953/−30.367/−22.914 MiB
+above loaded idle. All scratch removed. Not a large-file or causal
+memory test. Next: retain adverse-path proof for this revision.
+
 2026-12-21 UTC A-08 — [Initial standby diagnostic](evidence/2026-12-21T04-08-13-995Z-mkv-transfer-lifetime.json)
 stopped after one correct save. All three workers retired, no worker
 realm at cleanup, but the CDP heap sampler also returns the live page.

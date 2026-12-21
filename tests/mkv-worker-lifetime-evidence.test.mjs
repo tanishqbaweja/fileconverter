@@ -115,6 +115,45 @@ test("three same-tab saves: distinguish unresponsive control targets from verifi
   }
 });
 
+test("on-demand restart: same-tab saves start with one converter, finish with the page alone", async () => {
+  const report = await verifySmallSession("evidence/2026-12-21T04-10-07-565Z-mkv-transfer-lifetime.json",
+    "885f532143ca45a8eaf32819ef64bb3b465f0fda5cdd3d935b890c4c88eed932");
+  const [a] = report.arms, w = a.workerLifetimes;
+  assert.deepEqual(w.phases[0].readers, [1]);
+  assert.deepEqual(a.cases.map(c => c.terminalWorker), ["standby","standby","standby"]);
+  assert.deepEqual(a.cases.map(c => c.memory.validSamples), [2,3,2]);
+  for (const key of ["targets","playwright"]) {
+    assert.ok(!w.overflow && w.stopped && !w.forcedGc && !w.passive);
+    assert.equal(w[key].length, 9);
+    assert.ok(w[key].every(t => t.closed >= t.born));
+    for (const role of ["conversion","media-source-inspection","mkv-transfer"])
+      assert.equal(w[key].filter(t => t.role === role).length, 3);
+  }
+  const idle = w.phases.filter(p => p.phase.endsWith("-cleanup"));
+  assert.equal(idle.length, 3);
+  for (const p of idle) {
+    assert.deepEqual(p.readers, []);
+    assert.deepEqual(p.realms.map(r => [r.type,r.role,r.worker]), [["page","page",null]]);
+  }
+});
+
+test("standby cancellation and disk rejection recover without reusing an old worker", async () => {
+  const file = "evidence/2026-12-21T04-12-10-767Z-mkv-transfer-small.json";
+  const bytes = await readFile(file), report = JSON.parse(bytes), [a] = report.arms;
+  assert.equal(sha(bytes), "5a02d8b1587dedf5c74b5ff91b542b649880934f8ca12739db1db40d2cc9eb62");
+  assert.ok(readPipelineMkvRecovery(bytes, report.candidateBuild, report.sourcePins,
+    { file, sha256: sha(bytes) }, a.browser).pipelineChecked);
+  assert.deepEqual(a.cases.filter(c => c.state === "complete").map(c => c.terminalWorker), Array(3).fill("standby"));
+  assert.equal(a.cases[1].cancellationBefore.outputBytes, 18869895);
+  assert.equal(a.cases[3].metrics.outputBytes, 0);
+  const packed = await readFile(a.archive.file);
+  assert.equal(sha(packed), a.archive.sha256);
+  const samples = JSON.parse(gunzipSync(packed, { maxOutputLength: 8 * 1048576 }));
+  const { start,end,cleanupAboveIdleMiB,...window } = a.memory;
+  assert.deepEqual(summarizeProtectedWindow(samples,{start,end},a.blank.privateBytes), {start,end,...window});
+  assert.deepEqual([window.validSamples,window.unavailableSamples,cleanupAboveIdleMiB],[280,1,22.85546875]);
+});
+
 test("new nested-writer recovery requires matching code, real retirement, acknowledgement and the correct route", async () => {
   const file = "evidence/2026-12-21T01-47-49-604Z-mkv-transfer-small.json";
   const bytes = await readFile(file), report = JSON.parse(bytes);

@@ -153,10 +153,10 @@ async function pilot() {
     assert.equal(proof.sourceSha256, scale.sourceSha256);
     assert.equal(proof.outputSha256, scale.outputSha256);
     report.reference = { file, hash, head: previous.head };
-    const recoveryPath = "evidence/2026-12-21T01-40-18-358Z-mkv-transfer-small.json";
+    const recoveryPath = "evidence/2026-12-21T04-12-10-767Z-mkv-transfer-small.json";
     const recoveryBytes = await readFile(path.join(root, recoveryPath));
     const digest = createHash("sha256").update(recoveryBytes).digest("hex");
-    assert.equal(digest, "86192a8052bb871eed9942699bb5299c551bd5948c76c21e40b4dd28df346163");
+    assert.equal(digest, "5a02d8b1587dedf5c74b5ff91b542b649880934f8ca12739db1db40d2cc9eb62");
     const recovery = JSON.parse(recoveryBytes);
     const source = "workers/conversion.worker.ts";
     assert.equal(recovery.sourcePins[source], await sha(path.join(root, source)));
@@ -165,6 +165,20 @@ async function pilot() {
     assert.ok(arm.cases.every(c => c.outputRemoved && c.metrics.mkvOutputTransfer.slotWorker.stopped));
     assert.ok(arm.memory.incrementalPrivateMiB <= 250 && arm.memory.cleanupAboveIdleMiB <= 96);
     report.cooperativeShutdown = { recoveryPath, digest, sourceSha256: recovery.sourcePins[source] };
+    const lifetimeFile = "evidence/2026-12-21T04-10-07-565Z-mkv-transfer-lifetime.json";
+    const lifeBytes = await readFile(path.join(root, lifetimeFile));
+    const lifetimeHash = createHash("sha256").update(lifeBytes).digest("hex");
+    assert.equal(lifetimeHash, "885f532143ca45a8eaf32819ef64bb3b465f0fda5cdd3d935b890c4c88eed932");
+    const life = JSON.parse(lifeBytes);
+    const pins = Object.fromEntries(Object.entries(recovery.sourcePins).filter(([k]) => /^(workers|lib|app)\//.test(k)));
+    assert.equal(Object.keys(pins).length, 15);
+    for (const [k, pin] of Object.entries(pins)) {
+      assert.equal(pin, life.sourcePins[k], k);
+      assert.equal(pin, await sha(path.join(root, k)), k);
+    }
+    assert.equal(life.arms[0].cases.length, 3);
+    assert.ok(life.arms[0].cases.every(c => c.terminalWorker === "standby" && !c.memory.unavailableSamples));
+    report.standby = { lifetimeFile, lifetimeHash, pins };
     const benchmark = "evidence/2026-12-21-linux-scheduled-rollups.json";
     const pin = await sha(path.join(root, benchmark));
     assert.equal(pin, "f4bc003e7b81c9a978431a1b066ffc5d6326bee9b52b40f328102278f218b74a");
@@ -290,6 +304,7 @@ async function pilot() {
   await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
   report.loaded = await settleTree(live, samples);
   await capture("loaded", medianObservation(samples, report.loaded));
+  if (repeated) assert.equal(page.workers().length, 1, "Initial loaded worker must be running");
   if (backing) {
     regions = observeRegions(born, medianObservation(samples, report.loaded), report.phases.loaded.witness);
     report.rendererRegions = regions.record;
@@ -300,7 +315,7 @@ async function pilot() {
     if (index) {
       // Keep the original session and both original baselines. No reload,
       // artificial cooldown or rebase between real selected-handle saves.
-      await page.waitForFunction(() => window.__WITHIN_TEST__.getState().workerStatus === "ready");
+      assert.equal(await page.evaluate(() => window.__WITHIN_TEST__.getState().workerStatus), "standby");
       await page.getByTestId("file-input").evaluate(el => { el.value = ""; });
       const disk = await statfs(directory);
       assert.ok(disk.bavail * disk.bsize >= scale.requiredDiskBytes - scale.sourceBytes);
@@ -409,6 +424,17 @@ async function save(profile, wanted, report) {
   report.after = await settleTree(live, samples);
   regions?.settled(medianObservation(samples, report.after));
   await capture("after", medianObservation(samples, report.after), report);
+  if (repeated) {
+    report.idleStatus = await page.evaluate(() => window.__WITHIN_TEST__.getState().workerStatus);
+    assert.equal(report.idleStatus, "standby");
+    const check = lifetimes.record.phases.at(-1);
+    assert.deepEqual(check.readers, []);
+    assert.deepEqual(check.realms, []);
+    for (const list of [lifetimes.record.targets, lifetimes.record.playwright]) {
+      assert.equal(list.length, (report.index + 1) * 3);
+      assert.ok(list.every(w => w.closed >= w.born && w.closed <= check.startedAt));
+    }
+  }
   report.cleanupAboveLoadedMiB = (report.after.privateBytes - report.loaded.privateBytes) / MiB;
   assert.ok(report.cleanupAboveLoadedMiB <= 96);
   assert.equal(await hashLocalFile(source), scale?.sourceSha256 ?? seed.sha256);
