@@ -18,6 +18,12 @@ Mixed batch selection exercised, not a batch save. Headless directory
 adapter; no manual native picker or 10 GB claim. Earlier private results
 below are historical.
 
+[Hosted release checks](evidence/2026-12-21-avc-wide-release-ci.json) at
+d6b95ffa: 3,617 portable passes, 4 skips, 0 failures; 5 planner and 25
+privacy/offline/hosting browser passes. 406/406 evidence audit, build,
+TypeScript, lint, 24 Wasm memory declarations and 117 engine files
+matched. Separate qualification-only files not run by this CI mode.
+
 2026-12-21 UTC **Private H.264 MKV → MP4 high-rate timing and repeat gate.**
 [Three repeats](evidence/2026-12-21T16-08-46-352Z-avc-wide.html) · [JSON](evidence/2026-12-21T16-08-46-352Z-avc-wide.json) · [CSV](evidence/2026-12-21T16-08-46-352Z-avc-wide.csv) ·
 [Recovery](evidence/2026-12-21T16-22-50-243Z-avc-wide-recovery.html) · [JSON](evidence/2026-12-21T16-22-50-243Z-avc-wide-recovery.json) · [CSV](evidence/2026-12-21T16-22-50-243Z-avc-wide-recovery.csv).

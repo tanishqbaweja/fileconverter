@@ -1,0 +1,183 @@
+{
+  "scope": "Hosted checks on GitHub media-options; not the complete browser matrix or prerequisite-bound qualification. Source rebuild is recorded separately.",
+  "commit": "d6b95ffa4e77d52cb1e26d0ac4537fd52a4f492c",
+  "jobs": [
+    {
+      "id": 156958955829,
+      "workflow": 50854256088,
+      "link": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50854256088/job/156958955829",
+      "name": "Browser conversions (media-planner-ordering)",
+      "startedAt": "2026-12-21T17:08:37Z",
+      "completedAt": "2026-12-21T17:10:57Z",
+      "conclusion": "success",
+      "steps": [
+        [
+          "Set up job",
+          "success"
+        ],
+        [
+          "Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Prepare repository-owned CI runtime",
+          "success"
+        ],
+        [
+          "Run actions/setup-node@v4",
+          "success"
+        ],
+        [
+          "Run npm ci",
+          "success"
+        ],
+        [
+          "Run npx playwright install --with-deps chromium",
+          "success"
+        ],
+        [
+          "Run browser conversions and independent validators",
+          "success"
+        ],
+        [
+          "Retain compact browser results",
+          "success"
+        ],
+        [
+          "Remove owned CI runtime",
+          "success"
+        ],
+        [
+          "Post Run actions/setup-node@v4",
+          "success"
+        ],
+        [
+          "Post Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Complete job",
+          "success"
+        ]
+      ]
+    },
+    {
+      "id": 156958957132,
+      "workflow": 50854256476,
+      "link": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50854256476/job/156958957132",
+      "name": "verify",
+      "startedAt": "2026-12-21T17:08:37Z",
+      "completedAt": "2026-12-21T17:14:10Z",
+      "conclusion": "success",
+      "steps": [
+        [
+          "Set up job",
+          "success"
+        ],
+        [
+          "Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Prepare repository-owned CI runtime",
+          "success"
+        ],
+        [
+          "Run actions/setup-node@v4",
+          "success"
+        ],
+        [
+          "Run npm ci",
+          "success"
+        ],
+        [
+          "Run npx playwright install --with-deps chromium",
+          "success"
+        ],
+        [
+          "Audit public route evidence",
+          "success"
+        ],
+        [
+          "Audit complete unit inventory (private qualification not executed here)",
+          "success"
+        ],
+        [
+          "Run npm run lint",
+          "success"
+        ],
+        [
+          "Run npx tsc --noEmit --incremental false",
+          "success"
+        ],
+        [
+          "Run npm test",
+          "success"
+        ],
+        [
+          "Audit the staged release WebAssembly memory declarations",
+          "success"
+        ],
+        [
+          "Run network privacy and offline browser tests",
+          "success"
+        ],
+        [
+          "Verify the release omits localhost SVG qualification bytes",
+          "success"
+        ],
+        [
+          "Retain compact verification results",
+          "success"
+        ],
+        [
+          "Remove owned CI runtime",
+          "success"
+        ],
+        [
+          "Post Run actions/setup-node@v4",
+          "success"
+        ],
+        [
+          "Post Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Complete job",
+          "success"
+        ]
+      ]
+    }
+  ],
+  "portable": {
+    "summary": {
+      "success": true,
+      "counts": {
+        "tests": 3621,
+        "failed": 0,
+        "passed": 3617,
+        "cancelled": 0,
+        "skipped": 4,
+        "todo": 0,
+        "topLevel": 3621,
+        "suites": 0
+      },
+      "duration_ms": 115964.892863
+    },
+    "qualificationNotRun": true,
+    "suite": "portable"
+  },
+  "privacyOfflineHosting": "25 passed (49.3s)",
+  "browserPlanner": "5 passed (14.3s)",
+  "releasePackage": {
+    "mode": "release",
+    "staticRoot": "dist/client",
+    "workerFirst": true,
+    "engineFiles": 117,
+    "wasmFiles": 24,
+    "packagedSvg": null,
+    "nativeEngineFilesMatched": 117
+  },
+  "publicPassedProfiles": 406,
+  "rebuild": "evidence/2026-12-21-avc-wide-ci.json"
+}

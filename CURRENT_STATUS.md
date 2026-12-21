@@ -15,6 +15,11 @@ lost samples. Active peak +173.781 MiB, between jobs +344.516 MiB.
 No HEVC, 10 GB, headed or speed claim. Do not regenerate these files.
 Replay without media: `node scripts/report-avc-wide-release.mjs --check`.
 
+[Hosted release checks](evidence/2026-12-21-avc-wide-release-ci.json) on
+d6b95ffa: 3,617 portable passes, four skips; 5/5 browser planner,
+25/25 network privacy, offline and hosting. All 117 staged engine
+files/24 Wasm matched. No fresh private qualification suite implied.
+
 ### Earlier private qualification
 
 [Same-tab series](evidence/2026-12-21T16-08-46-352Z-avc-wide.html) · [Fresh session and recovery](evidence/2026-12-21T16-22-50-243Z-avc-wide-recovery.html) · [Two-GOP control](evidence/2026-12-21T16-04-44-915Z-mkv-avc-mp4.json).
