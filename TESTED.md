@@ -1,5 +1,24 @@
 # Tested conversion ledger
 
+## Packed 1 MiB transfer • full Windows MKV to MP4
+
+2026-12-21 UTC on b0767401. [Whole-tree chart](evidence/2026-12-21T06-43-17-244Z-mkv-transfer-original-repeats.html)
+· [CSV](evidence/2026-12-21T06-43-17-244Z-mkv-transfer-original-repeats.csv) · [source report](evidence/2026-12-21T06-43-17-244Z-mkv-transfer-original-repeats.json)
+· [adverse cases](evidence/2026-12-21T06-41-21-830Z-mkv-transfer-small.json).
+Replay: `node --test tests/mkv-packed-transfer.test.mjs`. The first
+sample had one missing reading and the simulated failure didn't expose
+the packed slot. The new check rejects both issues. All five sample
+workers closed; 402/402 active samples, +191.242 MiB worst.
+
+Headless Chrome 159, unchanged normal services. 3+1 genuine HEVC +
+HE-AAC remuxes matched the previously independently decoded MP4 in full.
+No re-encode. One slot, 4,740 AVIO callbacks, 2,852 destination writes,
+2,259 split boundaries, 0 discarded bytes on each save. Whole-process
+private peaks +172.543/152.094/167.652/173.449 MiB, 2,279 valid active
+readings and none missing. 23.339/38.962/33.978/45.636 seconds, no
+matched speed claim. All MP4s removed, original unchanged. No public
+approval or extrapolation to higher-bitrate 5.35/9.51 GB sources.
+
 ## MKV audio copy and startup trim
 
 2026-12-21 UTC. [Graph](evidence/2026-12-21-mkv-audio-copy.html) ·

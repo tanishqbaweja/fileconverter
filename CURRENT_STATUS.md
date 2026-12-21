@@ -59,7 +59,16 @@ four stale expected header sizes. Only the test and ledger changed.
 
 ## Large MKV → MP4 • new output worker, still private
 
-**Stop: on-demand restart also failed on the Windows original.**
+**Packed transfer passed on the 2.96 GB original.** [3+1 saves](evidence/2026-12-21T06-43-17-244Z-mkv-transfer-original-repeats.html)
+· [cancellation and rejected writes](evidence/2026-12-21T06-41-21-830Z-mkv-transfer-small.json).
+Chrome 159 on b0767401, 2,852 rather than 4,740 file writes.
+All four outputs matched the full reference; 2,279 active readings,
+0 missing. Peak +173.449 MiB; cleanup ≤17.961 MiB. This does not
+clear the separate 5.35/9.51 GB failures. The larger fixtures already
+averaged ~990 kB per handoff. Don't substitute a packing-only repeat
+for a strategy addressing their actual bottleneck.
+
+**Prior on-demand restart failed on the Windows original.**
 [Three attempts](evidence/2026-12-21T04-23-59-721Z-mkv-transfer-original-repeats.html) ·
 [Native replay](evidence/2026-12-21T04-23-59-721Z-mkv-transfer-original-repeats-sessions.json).
 Two exact copies, then +375.336 MiB during the third and safe

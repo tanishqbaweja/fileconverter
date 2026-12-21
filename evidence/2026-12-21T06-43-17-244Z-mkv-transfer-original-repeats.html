@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Full MKV writer check</title>
+<style>body{font:16px system-ui;max-width:1100px;margin:auto;padding:16px;color:#182736}svg{max-width:700px;width:100%}td,th{padding:6px;border-bottom:1px solid #ccc;text-align:right}code{overflow-wrap:anywhere}div{overflow-x:auto}</style>
+<h1>MKV → MP4 · 3 + 1 full saves passed</h1>
+<p>Headless Chrome. Complete original 2958573265 bytes, stream copy, not re-encoding. No speedup, larger-file or release claim.</p>
+<svg viewBox="0 0 670 270" role="img" aria-label="Peak private MiB over the stable blank, all Chromium processes">
+<text x="20" y="20">Whole Chrome tree over blank · MiB</text><path d="M20 85H650" stroke="#b34223" stroke-dasharray="4 4"/><text x="580" y="75">250 MiB</text><rect x="60" y="131.47421875" width="80" height="103.52578125" fill="#156285"/>
+<text x="60" y="121.47421875">172.543</text><text x="60" y="252">S1 · J1</text><rect x="205" y="143.74375" width="80" height="91.25625" fill="#156285"/>
+<text x="205" y="133.74375">152.094</text><text x="205" y="252">S1 · J2</text><rect x="350" y="134.40859375000002" width="80" height="100.59140624999999" fill="#156285"/>
+<text x="350" y="124.40859375000001">167.652</text><text x="350" y="252">S1 · J3</text><rect x="495" y="130.93046875" width="80" height="104.06953125" fill="#156285"/>
+<text x="495" y="120.93046875">173.449</text><text x="495" y="252">S2 · J1</text></svg>
+<div><table><tr><th>Session</th><th>Job</th><th>Writer</th><th>Saved</th><th>Delta MiB</th><th>Loaded over blank MiB</th><th>Peak over loaded MiB</th><th>Seconds</th><th>Output bytes</th><th>Valid</th><th>Unavailable</th><th>Cleanup over loaded MiB</th></tr>
+<tr><td>1</td><td>1</td><td>transfer</td><td>true</td><td>172.543</td><td>46.152</td><td>126.391</td><td>23.339</td><td>2962151594</td><td>375</td><td>0</td><td>17.961</td></tr><tr><td>1</td><td>2</td><td>transfer</td><td>true</td><td>152.094</td><td>46.152</td><td>105.941</td><td>38.962</td><td>2962151594</td><td>626</td><td>0</td><td>11.113</td></tr><tr><td>1</td><td>3</td><td>transfer</td><td>true</td><td>167.652</td><td>46.152</td><td>121.500</td><td>33.978</td><td>2962151594</td><td>547</td><td>0</td><td>0.016</td></tr><tr><td>2</td><td>1</td><td>transfer</td><td>true</td><td>173.449</td><td>43.895</td><td>129.555</td><td>45.636</td><td>2962151594</td><td>731</td><td>0</td><td>4.191</td></tr></table></div>
+<p>Delta is the peak during each conversion minus the session's original stable blank. Cleanup uses the original loaded idle. Missing samples are excluded. Unfinished jobs are not timed as saves.</p>
+<p>Completed files must match every byte of the previously decoded output: <code>64f8a3c3fc8812857ec0c0fd2ec446622100e389e8377911d6d1e0b976fc7b36</code>. No new full decode claimed. All owned runtime directories removed.</p></html>

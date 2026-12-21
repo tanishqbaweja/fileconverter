@@ -1,5 +1,14 @@
 # Remaining work audit
 
+2026-12-21 UTC M-03/T-07 — [Packed original 3+1](evidence/2026-12-21T06-43-17-244Z-mkv-transfer-original-repeats.html)
+passed b0767401. Four exact 2,962,151,594-byte MP4s of the real
+2,958,573,265-byte source with HEVC and HE-AAC. All 2279 active
+readings present; +172.543/152.094/167.652/173.449 MiB and cleanup
+≤17.961 MiB. 4740 callbacks → 2852 writes, 2259 splits, no discarded
+bytes, one in flight. 23.339/38.962/33.978/45.636 s. No causal speed
+claim, public approval or larger-file claim. Every output removed,
+owned browsers closed, original SHA unchanged.
+
 2026-12-21 UTC — [Packed adverse gate](evidence/2026-12-21T06-41-21-830Z-mkv-transfer-small.json)
 passed 402/402 active full-tree samples, peak +191.242 MiB,
 cleanup +20.883. Three independent 11,894,121-byte MP4s, each
