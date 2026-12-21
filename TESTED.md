@@ -1,5 +1,19 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **HEVC MKV → MP4 · native AVIO comparison rejected.**
+[Graph](evidence/2026-12-21T17-54-36-265Z-mkv-hevc-mp4-packed-native-pair-summary.html) · [data](evidence/2026-12-21T17-54-36-265Z-mkv-hevc-mp4-packed-native-pair-summary.json) · [timeline](evidence/2026-12-21T17-54-36-265Z-mkv-hevc-mp4-packed-native-pair-summary.csv) · [receipt](evidence/2026-12-21T17-54-36-265Z-mkv-hevc-mp4-packed-native-pair.json) · [CPU builds](evidence/2026-12-21-hevc-native-output-ci.json).
+Headless stock Chrome. Four full 2,962,295,958 B stream copies of the
+protected original matched the independently decoded MP4 reference by
+whole-file hash and timeline. Input SHA-256 unchanged. Single worker,
+24 MiB fixed Wasm, one 256 KiB read and one 1 MiB write slot. 256 KiB
+versus 1 MiB native output in both orders: 18.481 → 52.187 s and
+16.535 → 17.372 s. 13,431 → 5,193 callbacks but 2,908 → 2,859 real
+writes. 1,691 active samples, +154.410 MiB peak, +49.027 MiB worst
+cleanup; no missing readings, no forbidden requests or retained outputs.
+Experimental worker and runner at 54ecf288, now retired. Replay without
+source media via `node scripts/report-hevc-native-pair.mjs --check`.
+No re-encoding, 5.35 GB qualification, headed test or public approval.
+
 2026-12-21 UTC **5.42 GB H.264 MKV → MP4 · reject grouping for speed.**
 [Graph](evidence/2026-12-21T17-25-32-929Z-mkv-avc-mp4-grouped-scale.html) · [JSON](evidence/2026-12-21T17-25-32-929Z-mkv-avc-mp4-grouped-scale.json) · [CSV](evidence/2026-12-21T17-25-32-929Z-mkv-avc-mp4-grouped-scale.csv) · [receipt](evidence/2026-12-21T17-25-32-929Z-mkv-avc-mp4.json) · [reference](evidence/2026-12-21T12-57-38-565Z-mkv-avc-mp4.json).
 Headless stock Windows Chrome. Synthetic QP31 H.264 + AAC copied into

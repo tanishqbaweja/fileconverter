@@ -4,6 +4,17 @@ Updated 2026-12-21 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Full HEVC MKV → MP4 · reject larger native AVIO
+
+[Measured comparison](evidence/2026-12-21T17-54-36-265Z-mkv-hevc-mp4-packed-native-pair-summary.html) · [two CPU builds](evidence/2026-12-21-hevc-native-output-ci.json).
+On the complete 2,958,573,265-byte original, taking the native output
+buffer to 1 MiB reduced callbacks, but both orders lost on wall-clock
+engine time. The 256 KiB control uses the same single 1 MiB destination
+slot. No public change. Do not repeat native output sizing, input sizing,
+split-bank writes or AVC grouping. Neither driver nor model-service
+behavior can be inferred from callback counts. The 5.35 GB and 10 GB
+holds below still apply.
+
 ## H.264 ordinary rate · grouped writes rejected at 5.42 GB
 
 [Grouped writes](evidence/2026-12-21T17-18-14-719Z-mkv-avc-mp4-packed-comparison.html) cut median paired engine time by 49.81% on the

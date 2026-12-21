@@ -35,7 +35,7 @@ test("corrected direct mode is explicit, private, and refuses remote and mismatc
   assert.ok(guard > 0 && guard < worker.indexOf("destination = { writable: await openCorrectedDirectMkvOutput("));
   assert.ok(guard < worker.indexOf("destination = await openDestination("));
   assert.match(worker, /const avcSlot = profileId === AVC_MP4_ID && privateIsoClock !== "avc-baseline";/);
-  assert.match(worker, /const packedHevc = privateIsoClock === "hevc-mp4-packed" \|\| privateIsoClock === "hevc-mp4-native";/);
+  assert.match(worker, /const packedHevc = privateIsoClock === "hevc-mp4-packed";/);
   assert.match(worker, /const hevcMp4 = privateIsoClock === "hevc-mp4" \|\| packedHevc;/);
   assert.match(worker, /const mp4Slot = avcSlot \|\| hevcMp4;/);
   assert.match(worker, /const singleSlotWriter = correctedDirectMkv \|\| hevcMov \|\| mp4Slot;/);

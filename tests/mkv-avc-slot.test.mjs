@@ -68,7 +68,7 @@ test("H.264 write comparison admits only local selected-handle trials", () => {
     assert.throws(()=>requireIsoClock("avc-baseline",...args));
 });
 
-function trial(packed = false,nativeHevc = false) {
+function trial(packed = false) {
   const pipeline = {submitted:0,completed:0,completedBytes:0,readsDuringWrite:0,blockedHandoffs:0};
   const avcSlot = {capacityBytes:262144,allocations:0,released:false};
   const transfer = {strategy:"copy",borrowedBytes:0,copiedBytes:0,pipeline,
@@ -80,39 +80,9 @@ function trial(packed = false,nativeHevc = false) {
     write(op){ const task = Promise.withResolvers(); writes.push({...op,task}); return task.promise; },
     async abort(){}, async close(){} };
   const writer = reuseCorrectedDirectMkvOutput(dest,transfer);
-  const queue = createMkvOutputPipeline(writer,metrics,()=>{if(cancelled)throw new DOMException("Cancelled","AbortError");},nativeHevc);
+  const queue = createMkvOutputPipeline(writer,metrics,()=>{if(cancelled)throw new DOMException("Cancelled","AbortError");});
   return {transfer,metrics,writes,dest,writer,queue,cancel:()=>{cancelled=true;}};
 }
-
-test("native HEVC AVIO is local only; a crossing holds the suffix inside suspended Wasm",async()=>{
-  const args=["hevc-mp4-native","localhost","mkv-to-mp4-hevc","handle"];
-  assert.equal(requireIsoClock(...args),args[0]);
-  for(const [i,value] of [[1,"example.org"],[2,AVC_MP4_ID],[3,"staged-handle"]])
-    assert.throws(()=>requireIsoClock(...args.with(i,value)));
-  assert.throws(()=>trial(false,true),/local packed/);
-  const {queue,writer,metrics,transfer,writes}=trial(true,true);
-  const offset=2**33+99, chunk=new Uint8Array(1048576).fill(33);
-  await assert.rejects(queue.write(0,new Uint8Array(1048577)),RangeError);
-  await queue.write(offset,new Uint8Array(123).fill(7));
-  const next=queue.write(offset+123,chunk);
-  assert.equal(writes.length,1);
-  assert.equal(writes[0].position,offset);
-  assert.equal(writes[0].data[122],7);
-  assert.equal(writes[0].data[123],33);
-  assert.equal(metrics.outputBytes,0);
-  assert.throws(()=>writer.mkvSlot());
-  writes[0].task.resolve();
-  await next;
-  chunk.fill(0);
-  const tail=queue.drain();
-  assert.equal(writes[1].position,offset+1048576);
-  assert.deepEqual(writes[1].data,new Uint8Array(123).fill(33));
-  writes[1].task.resolve();
-  await tail;
-  await writer.close();
-  assert.deepEqual([metrics.peakPendingOperations,metrics.peakQueuedBytes,metrics.outputBytes],[1,1048576,offset+1048576+123]);
-  assert.deepEqual([transfer.nativeCallbackPeak,transfer.localPackedSlot.allocations,transfer.localPackedSlot.released],[1048576,1,true]);
-});
 
 test("local HEVC packing snapshots four callbacks and locks one slot until the destination settles", async () => {
   const { queue, writer, metrics, transfer, writes } = trial(true);

@@ -1,5 +1,14 @@
 # Remaining work audit
 
+2026-12-21 UTC P-08 — retired the 1 MiB native HEVC output path.
+Trial code at 54ecf288, build recipe e2046fb1. Public app, worker,
+and live browser harness restored exactly to 340a0b15. Rebuilt;
+76 focused checks passed including the retained artifact comparison,
+read/write gates and packed evidence. TypeScript, targeted lint and
+406-profile public audit passed. Protected input size and hash verified
+again after cleanup. Keep large-file holds. Do not plan another buffer
+variant on callback counts alone.
+
 2026-12-21 UTC M-03/P-08 — [HEVC output AVIO comparison](evidence/2026-12-21T17-54-36-265Z-mkv-hevc-mp4-packed-native-pair-summary.html)
 rejected. The larger native buffer reduced crossings 13,431 → 5,193
 but increased splits 1,336 → 2,214. Browser writes 2,908 → 2,859.
