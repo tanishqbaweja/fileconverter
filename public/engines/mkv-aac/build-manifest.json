@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "profiles": [
+    "mkv-to-aac",
+    "mkv-to-m4a"
+  ],
+  "engine": "mkv-aac",
+  "source": {
+    "version": "8.1.2",
+    "sha256": "464beb5e7bf0c311e68b45ae2f04e9cc2af88851abb4082231742a74d97b524c",
+    "url": "https://ffmpeg.org/releases/ffmpeg-8.1.2.tar.xz",
+    "license": "LGPL-2.1-or-later",
+    "patches": "scripts/lib/mkv-aac-native.mjs"
+  },
+  "recipe": "media/ffmpeg/reproduce-mkv-aac.sh",
+  "emscripten": "6.0.4",
+  "emsdkCommit": "224ec5f9f2f72f09f9ce0e26d66bae7dbd8b692f",
+  "heapBytes": 25165824,
+  "shared": false,
+  "growth": false,
+  "config": [
+    "--cc=emcc",
+    "--cxx=em++",
+    "--ar=emar",
+    "--ranlib=emranlib",
+    "--nm=emnm",
+    "--arch=wasm",
+    "--target-os=none",
+    "--enable-cross-compile",
+    "--disable-everything",
+    "--disable-autodetect",
+    "--disable-programs",
+    "--disable-doc",
+    "--disable-debug",
+    "--disable-network",
+    "--disable-devices",
+    "--disable-avdevice",
+    "--disable-avfilter",
+    "--enable-avformat",
+    "--enable-avcodec",
+    "--enable-avutil",
+    "--disable-swscale",
+    "--enable-swresample",
+    "--enable-demuxer=matroska",
+    "--enable-parser=aac",
+    "--enable-muxer=mp4,adts",
+    "--disable-pthreads",
+    "--disable-w32threads",
+    "--disable-os2threads",
+    "--disable-asm",
+    "--disable-runtime-cpudetect",
+    "--disable-iconv",
+    "--disable-zlib",
+    "--disable-bzlib",
+    "--disable-lzma",
+    "--extra-cflags=-O3 -fno-math-errno -msimd128",
+    "--extra-ldflags=-O3"
+  ],
+  "link": [
+    "specialist.c",
+    "-I.",
+    "-DWITHIN_VIDEO_THREADS=1",
+    "-DWITHIN_AVIO_OUTPUT_BUFFER_SIZE=262144",
+    "libavformat/libavformat.a",
+    "libavcodec/libavcodec.a",
+    "libswresample/libswresample.a",
+    "libavutil/libavutil.a",
+    "-O3",
+    "-flto",
+    "-msimd128",
+    "-sMALLOC=emmalloc",
+    "-sFILESYSTEM=0",
+    "-sMODULARIZE=1",
+    "-sEXPORT_ES6=1",
+    "-sENVIRONMENT=worker",
+    "-sASSERTIONS=0",
+    "-sWASM_BIGINT=1",
+    "-sJSPI=1",
+    "-sJSPI_EXPORTS=[\"within_remux\"]",
+    "-sJSPI_IMPORTS=[\"within_input_read\",\"within_output_write\",\"within_output_truncate\",\"within_output_flush\",\"within_output_rotate\"]",
+    "-sALLOW_MEMORY_GROWTH=0",
+    "-sIMPORTED_MEMORY=1",
+    "-sINITIAL_MEMORY=25165824",
+    "-sMAXIMUM_MEMORY=25165824",
+    "-sSTACK_SIZE=1048576",
+    "-sEXPORTED_FUNCTIONS=[\"_within_remux\"]",
+    "-sEXPORTED_RUNTIME_METHODS=[\"ccall\"]",
+    "-Wl,--no-entry"
+  ],
+  "wrapper": "30d32e8d5367306a77242a6e4d846e224f9810d17ef5318932fddf885d0075f9",
+  "files": {
+    "LICENSE.LGPLv2.1": {
+      "sha256": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30",
+      "bytes": 26517
+    },
+    "config_components.h": {
+      "sha256": "4d5387e72861dc90623db20a0760f6c4a40df7c8d030fb56e0ae423929a17518",
+      "bytes": 75831
+    },
+    "within-mkv-aac.wasm": {
+      "sha256": "c212bdf7c401be409b48d3c98ac0212451a8761605feea734605998a6d75dbd9",
+      "bytes": 681525
+    },
+    "within-mkv-aac.mjs": {
+      "sha256": "9be46ba9167222a67b43616ef83a76e5f70e76abd9a2aef3eac47c73ac918a77",
+      "bytes": 22838
+    }
+  }
+}

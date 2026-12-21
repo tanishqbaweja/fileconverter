@@ -6,6 +6,9 @@ on:
     paths:
       - ".github/workflows/mkv-aac-native.yml"
       - "scripts/build-mkv-aac.mjs"
+      - "scripts/package-mkv-aac.mjs"
+      - "scripts/lib/stage-mkv-aac.mjs"
+      - "public/engines/mkv-aac/**"
       - "scripts/lib/mkv-aac-native.mjs"
       - "tests/mkv-aac-native.test.mjs"
 
@@ -47,6 +50,8 @@ jobs:
           runner_node="$(command -v node)"
           source "$TMPDIR/emsdk/emsdk_env.sh"
           "$runner_node" scripts/build-mkv-aac.mjs
+          "$runner_node" scripts/package-mkv-aac.mjs --ci-output
+          "$runner_node" scripts/verify-engine-artifacts.mjs "$GITHUB_SHA" mkv-aac rebuilt
           git diff --exit-code HEAD -- public lib media
       - name: Retain private engine and build proof only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

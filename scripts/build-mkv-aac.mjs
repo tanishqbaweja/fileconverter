@@ -7,13 +7,14 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { aacCopySource, checkAacComponents, checkAacBinary, heapBytes } from "./lib/mkv-aac-native.mjs";
 
-assert.deepEqual(process.argv.slice(2), []);
+const local = process.argv[2] === "--local";
+assert.deepEqual(process.argv.slice(2), local ? ["--local"] : []);
 const root = path.resolve(import.meta.dirname, ".."), scratch = process.env.TMPDIR;
 assert.equal(process.platform, "linux");
 assert.equal(path.dirname(scratch), path.join(root, "work"));
-assert.match(path.basename(scratch), /^ci-[A-Za-z0-9]{6}$/);
+assert.match(path.basename(scratch), local ? /^aac-rebuild-[A-Za-z0-9]{6}$/ : /^ci-[A-Za-z0-9]{6}$/);
 assert.equal(await realpath(scratch), scratch);
-assert.equal(process.env.WITHIN_CI_RUNTIME_OWNER, path.join(scratch, "ci-runtime-owner.json"));
+if (!local) assert.equal(process.env.WITHIN_CI_RUNTIME_OWNER, path.join(scratch, "ci-runtime-owner.json"));
 const dir = path.join(scratch, "aac-copy"), out = path.join(dir, "package"), ff = path.join(dir, "ffmpeg-8.1.2");
 await mkdir(dir);
 await mkdir(out);

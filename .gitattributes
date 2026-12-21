@@ -7,8 +7,10 @@ fixtures/qualification-tools/LICENSE.ffmpeg-lgpl3 -text
 fixtures/data/sample.csv text eol=lf
 fixtures/data/native-picker-sentinel.tsv text eol=lf
 public/engines/mkv-iso/* -text
+public/engines/mkv-aac/* -text
 public/engines/avc-webm/* -text
 # Preserve the exact, source-pinned upstream license including its terminal blank line.
 public/engines/avc-webm/LICENSE.libvpx whitespace=-blank-at-eof
 media/ffmpeg/reproduce-avc-webm.sh text eol=lf
 media/ffmpeg/reproduce-mkv-iso.sh text eol=lf
+media/ffmpeg/reproduce-mkv-aac.sh text eol=lf

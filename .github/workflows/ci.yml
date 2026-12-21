@@ -26,6 +26,7 @@ on:
           - audio-destination-scopes
           - reproduce-only
           - ffmpeg-remux
+          - mkv-aac
           - mkv-iso
           - avc-webm
           - bzip2

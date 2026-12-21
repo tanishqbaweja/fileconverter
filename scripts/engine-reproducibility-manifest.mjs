@@ -19,6 +19,18 @@ const engines = [
     emsdkCommit: "224ec5f9f2f72f09f9ce0e26d66bae7dbd8b692f",
   },
   {
+    id: "mkv-aac",
+    reproductionKind: "native-source",
+    command: "npm run build:mkv-aac",
+    output: "public/engines/mkv-aac",
+    installNodeModules: false,
+    buildEnvironment: "emscripten",
+    nonDockerCommand:
+      "source work/emsdk/emsdk_env.sh && bash media/ffmpeg/reproduce-mkv-aac.sh",
+    emscriptenVersion: "6.0.4",
+    emsdkCommit: "224ec5f9f2f72f09f9ce0e26d66bae7dbd8b692f",
+  },
+  {
     id: "mkv-iso",
     reproductionKind: "native-source",
     command: "npm run build:mkv-iso",

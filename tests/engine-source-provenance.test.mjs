@@ -16,12 +16,14 @@ const history = await json(proof.inventoryReceipt);
 const command = (...args) => execute(process.execPath, ["scripts/engine-reproducibility-manifest.mjs", ...args],
   { cwd: root, windowsHide: true, timeout: 15000, maxBuffer: 131072 });
 
-test("all fourteen no-Docker entries distinguish thirteen source recipes from the pinned SVG package copy", async () => {
+test("all fifteen no-Docker entries distinguish fourteen source recipes from the pinned SVG package copy", async () => {
   const matrix = JSON.parse((await command("--non-docker")).stdout).include;
-  assert.equal(matrix.length, 14);
+  assert.equal(matrix.length, 15);
   assert.equal(matrix.find(row => row.id === "avc-webm").command,
     "source work/emsdk/emsdk_env.sh && bash media/ffmpeg/reproduce-avc-webm.sh");
-  assert.equal(matrix.filter(row => row.reproductionKind === "native-source").length, 13);
+  assert.equal(matrix.filter(row => row.reproductionKind === "native-source").length, 14);
+  assert.equal(matrix.find(row => row.id === "mkv-aac").command,
+    "source work/emsdk/emsdk_env.sh && bash media/ffmpeg/reproduce-mkv-aac.sh");
   assert.equal(matrix.find(row => row.id === "mkv-iso").command,
     "source work/emsdk/emsdk_env.sh && bash media/ffmpeg/reproduce-mkv-iso.sh");
   assert.deepEqual(matrix.filter(row => row.reproductionKind === "pinned-package-copy").map(row => row.id), ["svg"]);
@@ -33,18 +35,18 @@ test("all fourteen no-Docker entries distinguish thirteen source recipes from th
 });
 test("normal audit is inventory only and strict source-completeness gate fails on SVG instead of silently passing", async () => {
   const lines = (await command("--check")).stdout.trim().split(/\r?\n/);
-  assert.match(lines[0], /14 published/);
+  assert.match(lines[0], /15 published/);
   const inventory = JSON.parse(lines[1]);
   assert.equal(inventory.scope, "recipe-inventory-not-executed-rebuild-proof");
-  assert.equal(inventory.nativeSourceRecipes, 13); assert.deepEqual(inventory.pinnedPackageCopies, ["svg"]);
+  assert.equal(inventory.nativeSourceRecipes, 14); assert.deepEqual(inventory.pinnedPackageCopies, ["svg"]);
   assert.equal(inventory.allPublishedEnginesHaveSourceRecipes, false);
   await assert.rejects(command("--check", "--require-source-builds"), error => error.code === 1 && /Source-only reproduction is incomplete: svg/.test(error.stderr));
   await assert.rejects(command("--require-source-builds"), error => error.code === 1 && /requires --check/.test(error.stderr));
 });
-test("the October twelve-tree receipt remains intact; the current fourteen-tree audit has separate source pins", async () => {
+test("the October twelve-tree receipt remains intact; the current fifteen-tree audit has separate source pins", async () => {
   assert.equal(sha(await read(proof.inventoryReceipt)), "2e29ae0cd7aa44e4f3d91287557aa5820409bd9830b6692cb1676bc7be68e493");
-  assert.equal(sha(await read("scripts/audit-published-engine-history.mjs")), "ab578a45ff27ad0cdf72803d3732457ce903b2c030503216bfaed95e5e240c9c");
-  assert.equal(sha(await read("scripts/engine-reproducibility-manifest.mjs")), "b36c3b710f622293bdd10046bc4e1780a8e84d5ed04a52735d6fa4d5ed7d7d57");
+  assert.equal(sha(await read("scripts/audit-published-engine-history.mjs")), "8395a899205424a7006176af574705a4ae49622584a410fcaa07d5c99141f1df");
+  assert.equal(sha(await read("scripts/engine-reproducibility-manifest.mjs")), "6bda4572bf5b0c634658722d3976b68ecabe6b6b2d20dd97bbdc2b7e5a448bf6");
   assert.equal(history.summary.publishedDirectories, 12);
   assert.equal(history.summary.whollyUnchangedHistoricalDirectories, 11);
   assert.deepEqual(history.summary.changedFiles, ["public/engines/remux/build-manifest.json"]);
