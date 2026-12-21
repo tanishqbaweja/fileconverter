@@ -905,6 +905,10 @@ export function mkvAvcMp4SourceProblem(inspection: MediaSourceInspection | null)
   return null;
 }
 
+export function hasHevcVideo(inspection: MediaSourceInspection | null): boolean {
+  return !!inspection?.streams?.some(s => s.mediaType === "video" && normalizedCodec(s.codec) === "HEVC");
+}
+
 export function privateHevcSourceProblem(inspection: MediaSourceInspection | null, container: "MP4" | "MOV"): string | null {
   const streams = inspection?.streams;
   if (!streams?.some(s => s.mediaType === "video") ||
@@ -919,7 +923,7 @@ export function mkvMovSourceProblem(inspection: MediaSourceInspection | null, pr
   const streams = inspection?.streams;
   if (!streams?.some(s => s.mediaType === "video"))
     return "MOV requires an inspected H.264 video track in this MKV.";
-  if (streams.some(s => s.mediaType === "video" && normalizedCodec(s.codec) === "HEVC"))
+  if (hasHevcVideo(inspection))
     return "MOV is unavailable for HEVC in MKV. An earlier writer changed video timing and lost AAC trim. The corrected HEVC writer exceeded the browser memory limit during repeated saves.";
   if (streams.some(s => (s.mediaType === "video" && normalizedCodec(s.codec) !== "H.264") ||
       (s.mediaType === "audio" && normalizedCodec(s.codec) !== "AAC")))

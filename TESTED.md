@@ -1,5 +1,21 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **HEVC → MP4 · ordinary picked-file UI, no test URL.**
+[Original](evidence/2026-12-21T18-10-44-356Z-mp4-hevc-picked-original-summary.html) · [scale](evidence/2026-12-21T18-13-21-519Z-mp4-hevc-picked-5gb-summary.html) ·
+[production notice](evidence/2026-12-21T18-20-53-957Z-mkv-publication-ui.json) · [initial preflight](evidence/2026-12-21T18-07-47-388Z-mp4-hevc-picked-original.json).
+Headless local Chrome with standard services. OS save dialog adapted
+to an actual handle. Verified dismissal, selected file, matching
+loader/Wasm hashes in the original's static cache, timing and complete
+SHA-256. Output 2,962,295,958 B in 18.096 s, active +188.578 MiB.
+The separate 5,347,972,392 B source produced a 5,350,648,662 B MP4
+in 38.144 s with both post-4 GiB indexes exact. Cancellation after
+4,315,039,055 B passed; subsequent save stopped at +271.828 MiB,
+peak +304.813 MiB during abort. Chrome model service at active peak
+134.355 MiB. 3,116/3,116 readings. 3,103,257,418 B discarded; zero
+files and zero file-system quota usage, all observed workers closed.
+Late rejection and second recovery not reached; no publication. No
+user media retained in test scratch; protected input unchanged.
+
 2026-12-21 UTC **HEVC MKV → MP4 · native AVIO comparison rejected.**
 [Graph](evidence/2026-12-21T17-54-36-265Z-mkv-hevc-mp4-packed-native-pair-summary.html) · [data](evidence/2026-12-21T17-54-36-265Z-mkv-hevc-mp4-packed-native-pair-summary.json) · [timeline](evidence/2026-12-21T17-54-36-265Z-mkv-hevc-mp4-packed-native-pair-summary.csv) · [receipt](evidence/2026-12-21T17-54-36-265Z-mkv-hevc-mp4-packed-native-pair.json) · [CPU builds](evidence/2026-12-21-hevc-native-output-ci.json).
 Headless stock Chrome. Four full 2,962,295,958 B stream copies of the

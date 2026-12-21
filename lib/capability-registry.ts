@@ -4451,7 +4451,7 @@ export const conversionProfiles: readonly ConversionProfile[] = (
       public: false,
       publicationHold: {
         title: "HEVC MKV to MP4 stream copy is temporarily unavailable.",
-        reason: "The original muxer changed timestamps. A replacement passed four 2.96 GB saves, but Chrome exceeded the 250 MiB limit on larger files: 368.6 MiB on the second 5.35 GB save and 382.5 MiB on the second 9.51 GB save. MPEG-4 Part 2 re-encodes video without audio.",
+        reason: "Copying HEVC video and AAC audio worked on a 2.96 GB file, but a 5.35 GB recovery save reached 304.8 MiB in Chrome, above the 250 MiB limit. The MPEG-4 Part 2 option re-encodes video without audio.",
         evidenceFiles: [
           "evidence/2026-11-08-mkv-staged-timeline-cause.json",
           "evidence/2026-11-16T13-03-58-368Z-mkv-hevc-header-core-production-staged-original-repeats.json",
@@ -4461,6 +4461,8 @@ export const conversionProfiles: readonly ConversionProfile[] = (
           "evidence/2026-12-21T04-23-59-721Z-mkv-transfer-original-repeats-sessions.json",
           "evidence/2026-12-21T07-03-55-762Z-mkv-transfer-original-repeats.json",
           "evidence/2026-12-21T07-09-48-251Z-mkv-hevc-header-core-production-static-scale-5gb-repeats-sessions.json",
+          "evidence/2026-12-21T18-10-44-356Z-mp4-hevc-picked-original.json",
+          "evidence/2026-12-21T18-13-21-519Z-mp4-hevc-picked-5gb.json",
         ],
       },
     },

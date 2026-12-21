@@ -4,6 +4,18 @@ Updated 2026-12-21 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## HEVC MKV → MP4 · ordinary destination picker, still withheld
+
+[Original](evidence/2026-12-21T18-10-44-356Z-mp4-hevc-picked-original-summary.html) passed, [5.35 GB](evidence/2026-12-21T18-13-21-519Z-mp4-hevc-picked-5gb-summary.html)
+stopped on the first recovery save. The new private package uses one
+handle, the actual MP4 engine and no test URL. All conversion workers
+retired; file usage returned to zero. Peak +304.813 MiB including Chrome
+model service. No memory exclusions. [Public selector](evidence/2026-12-21T18-20-53-957Z-mkv-publication-ui.json)
+verified the updated warning and absence of both HEVC copy implementations.
+Keep the hold. No repeat unless the measured cause changes; do not pursue
+additional buffer variants. Both ordinary and test-directory recovery fail.
+Replay with `node scripts/report-hevc-picked-file.mjs --check`.
+
 ## Full HEVC MKV → MP4 · reject larger native AVIO
 
 [Measured comparison](evidence/2026-12-21T17-54-36-265Z-mkv-hevc-mp4-packed-native-pair-summary.html) · [two CPU builds](evidence/2026-12-21-hevc-native-output-ci.json).

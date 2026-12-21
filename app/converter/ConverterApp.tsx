@@ -62,6 +62,7 @@ import {
   planMediaBatch,
   initialMkvBatchProfile,
   initialMkvCopyProfile,
+  hasHevcVideo,
   mkvMovSourceProblem,
   mkvAvcMp4SourceProblem,
   mkvStartupNotice,
@@ -637,8 +638,9 @@ export function ConverterApp() {
   const svgRasterizationWithheld = inputFormat === "svg" && !testMode &&
     !profiles.some((profile) => profile.id === "svg-to-png");
   const temporarilyWithheldProfiles = useMemo(
-    () => temporarilyWithheldProfilesFor(inputFormat),
-    [inputFormat],
+    () => temporarilyWithheldProfilesFor(inputFormat).filter(profile =>
+      profile.id !== "mkv-to-mp4" || inspections?.some(hasHevcVideo)),
+    [inputFormat, inspections],
   );
   const audioEncodingOptionsEnabled = supportsAudioEncodingOptions(selectedProfile);
   const selectedAudioCodec = audioCodecForProfile(selectedProfile);

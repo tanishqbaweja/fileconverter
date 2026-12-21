@@ -950,6 +950,18 @@ exceeded the memory limit. Its +292.22 MiB peak included 164.04 MiB
 from Chrome's model service. The later +370.95 MiB session peak occurred
 outside conversion. No new HEVC route or higher limit was released.
 
+The [selected-file test](evidence/2026-12-21T18-10-44-356Z-mp4-hevc-picked-original-summary.html) used the normal
+destination controls with a headless OS dialog adapter instead of the test
+directory. The single worker was retired after each terminal result and
+started on demand for a new save. The full original produced a byte-identical
+2,962,295,958 B MP4 in 18.096 s at +188.578 MiB. On the [same 5.35 GB
+input](evidence/2026-12-21T18-13-21-519Z-mp4-hevc-picked-5gb-summary.html), one full save and a cancellation
+past 4 GiB passed. Recovery still exceeded the 250 MiB limit: +304.813 MiB
+through abort, including 134.355 MiB in Chrome’s model service. Output and
+worker counts returned to zero after every job. The two remaining jobs
+were not run. The setup was private and did not exercise a native dialog.
+Replay both results without media: `node scripts/report-hevc-picked-file.mjs --check`.
+
 A [private pipelined direct writer](evidence/2026-12-20T13-35-24-978Z-mkv-pipeline-original-repeats.html)
 overlaps packet processing with a single pending 1 MiB write. Four complete
 2.96 GB saves matched the independently decoded MP4 and peaked at or below

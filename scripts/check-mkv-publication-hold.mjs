@@ -932,7 +932,7 @@ try {
   await page.getByTestId("mkv-mov-unavailable").filter({ hasText: /HEVC/ }).waitFor();
   await page.getByTestId("mkv-destination-choice").filter({ hasText: /No automatic copy choice/ }).waitFor();
   report.originalOptions = await select.locator("option").evaluateAll(nodes => nodes.map(n => n.value));
-  for (const id of ["mkv-to-mp4", "mkv-to-mp4-avc", "mkv-to-mov", "mkv-to-hevc", "mkv-to-webm-av1", "mkv-to-mpeg-ts"]) assert.ok(!report.originalOptions.includes(id));
+  for (const id of ["mkv-to-mp4", "mkv-to-mp4-hevc", "mkv-to-mp4-avc", "mkv-to-mov", "mkv-to-hevc", "mkv-to-webm-av1", "mkv-to-mpeg-ts"]) assert.ok(!report.originalOptions.includes(id));
   report.transportRestriction = await page.getByTestId("mkv-transport-size-limit").innerText();
   assert.match(report.transportRestriction, /147,131,071 bytes.*250 MiB/);
   assert.ok(report.originalOptions.includes("mkv-to-webm"));
@@ -993,9 +993,7 @@ try {
   await select.selectOption("mkv-to-mp4-mpeg4");
   assert.equal(await select.inputValue(), "mkv-to-mp4-mpeg4");
   report.publicWarning = await notice.innerText();
-  assert.match(report.publicWarning, /382\.5 MiB.*9\.51 GB.*without audio/);
-  assert.match(report.publicWarning, /368\.6 MiB on the second 5\.35 GB save/);
-  assert.match(report.publicWarning, /passed four 2\.96 GB saves/);
+  assert.match(report.publicWarning, /2\.96 GB.*5\.35 GB recovery save reached 304\.8 MiB.*250 MiB.*without audio/);
   report.publishedAudioPlan = await page.getByTestId("media-plan-stream-1").innerText();
   assert.match(report.publishedAudioPlan, /exclude.*AAC/is);
   const picture = page.getByTestId("media-plan-attachment-0");

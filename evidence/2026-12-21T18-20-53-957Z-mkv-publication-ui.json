@@ -1,0 +1,409 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-21T18:20:53.958Z",
+  "scope": "Unmodified production public/private selector and catalogue only; no conversion or memory acceptance",
+  "headless": true,
+  "windowsHide": true,
+  "conversions": 0,
+  "publicEngineReplacement": false,
+  "wholeGoalComplete": false,
+  "failures": [],
+  "requests": 28,
+  "forbiddenRequests": [],
+  "sourcePins": {
+    "scripts/check-mkv-publication-hold.mjs": "55f8fe6407b258e317c8a141906c880f84d5fd6ab40befdeee178e794e9b6d6c",
+    "app/converter/ConverterApp.tsx": "56c4d61e43c2f35572e9c54c72a9505d19cb6d9fabd1f993f42fbaa15b8500da",
+    "lib/capability-registry.ts": "e085b255583cab0303ba2cfd2db416c5fc0a2f7e3432f93109deb170b95d5019",
+    "lib/published-catalogue.ts": "624f75ebeab5a42779e6cc2e14cbf245d5d2719683e2e2b4a52a7222321f87ba",
+    "evidence/public-profile-evidence.json": "348c82bb766b9a7e47bcd39f90e8d84c2c3ab2867c9cfe4b4122909de23b4d32",
+    "lib/media-conversion-plan.ts": "94e772d47f8166b5c95c81a3fe52b94fa7f452a4e605aab5944e255261afdcd6",
+    "scripts/lib/protected-mkv-mov.mjs": "ea95c91e5ec0b575cad4c0e814706bb061a425ffc56ed2301e03a7264187f4e9",
+    "scripts/lib/opfs-output-validation-backing.mjs": "a0772269283c165f765bd8dd2c987f100c98dfdc7c1805a0f7b2d7b5b57bacab",
+    "workers/conversion.worker.ts": "30e3085859d1ad02a9aeaea91cc1de2378b781a153dc222c333e8cac8b959954",
+    "workers/media-remux.ts": "7d3b6d9ce1178078a162013a7303a46a18f8aae14918ff83baca72a38b7e972b",
+    "lib/mkv-hevc-limit.ts": "3344e6935bd494576824254d0b832837e39f09cae2476bbbb22d0e54aaeb0388",
+    "lib/mkv-webm-limit.ts": "a3bc71ddd0c52ce977461d2265e3470837081bcc81a3563d656944e20713a096",
+    "lib/mkv-transport-limit.ts": "e1b93b741e7b572e73f3659bdb99b90fea7a1a7aaf32b55d92f40077b8b4eb0c",
+    "app/converter/PublishedFormatsCatalogue.tsx": "a1ca86553142feec3bf5b8105d5cdb497cbc2187585f43f357b2261405d728a7",
+    "lib/media-source-inspection.ts": "9707ca3c1c64e29246d9e946027aee797dc6788ef948074f973d1cb34fc1dc6a",
+    "lib/media-source-inspection-client.ts": "71d166ea407e7cd2b4cb611fad655c79702a467289ed2ced2ac50717c8ca3442",
+    "workers/media-source-inspection.worker.ts": "022dca833a0ce26cb8ce945486d5b14045e148c5cf2b1e768715010f5549df96"
+  },
+  "availableBytes": 908304666624,
+  "originalBefore": {
+    "bytes": 2958573265,
+    "sha256": "31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34"
+  },
+  "host": {
+    "acquiredAt": "2026-12-21T18:20:59.0263359Z",
+    "freePhysicalBytes": 11015843840,
+    "freeVirtualBytes": 12373790720,
+    "requiredPhysicalBytes": 2147483648,
+    "requiredVirtualBytes": 2147483648,
+    "safeToStart": true,
+    "primaryConversionLimitMiB": 250,
+    "primaryMemoryFormulaChanged": false,
+    "noProcessesKilled": true
+  },
+  "browser": {
+    "version": "159.0.8154.110",
+    "launcher": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "bytes": 4767384,
+      "sha256": "1eafef42ac27271aeca2096f4ae99b4aea52e7056eefa166443ae4616c310852",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "12103424000192521",
+        "birthtimeNs": "1797618315511025100",
+        "mtimeNs": "1797302854848541000"
+      }
+    },
+    "library": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\159.0.8154.110\\chrome.dll",
+      "bytes": 319224472,
+      "sha256": "fa51226062aeb2794845a2fdd29a1eabccb2878efe36dfa6c6103b4046d37fb0",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "5066549582426129",
+        "birthtimeNs": "1797618315527916700",
+        "mtimeNs": "1797302863659581000"
+      }
+    }
+  },
+  "runtime": "H:\\Github Repositories\\fileconverter\\work\\mkv-publication-check-UkLhyk",
+  "fixture": {
+    "bytes": 936003,
+    "sha256": "3d0baf6159dcf7219ba4ef8f29b265a26a2fccfb3eefa002e902ca24de68a84d",
+    "reusableSourceModified": false
+  },
+  "serverLaunch": {
+    "schemaVersion": 1,
+    "role": "owned-production-test-server",
+    "identity": {
+      "pid": 2644,
+      "parentPid": 41776,
+      "createdAt": "2026-12-21T18:21:01.6739460Z"
+    },
+    "root": "H:\\Github Repositories\\fileconverter",
+    "directory": "H:\\Github Repositories\\fileconverter\\work\\mkv-publication-check-UkLhyk",
+    "executable": "C:\\Program Files\\nodejs\\node.exe",
+    "arguments": [
+      "node_modules/wrangler/bin/wrangler.js",
+      "dev",
+      "--config",
+      "dist/server/wrangler.json",
+      "--port",
+      "55190",
+      "--persist-to",
+      "H:\\Github Repositories\\fileconverter\\work\\mkv-publication-check-UkLhyk\\wrangler"
+    ],
+    "baseURL": "http://127.0.0.1:55190",
+    "windowsHide": true,
+    "nestedSubprocessPreload": "--import=\"file:///H:/Github%20Repositories/fileconverter/scripts/lib/hidden-unit-subprocesses.mjs\""
+  },
+  "launch": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--user-data-dir=H:\\Github Repositories\\fileconverter\\work\\mkv-publication-check-UkLhyk\\profile",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "about:blank"
+  ],
+  "browserBirth": {
+    "pid": 4724,
+    "parentPid": 41776,
+    "createdAt": "2026-12-21T18:21:04.4868080Z"
+  },
+  "pageErrors": [],
+  "publicWorkerReady": true,
+  "publicSelection": {
+    "method": "DOM.setFileInputFiles",
+    "selectedLocalPathCount": 1,
+    "selectedFileBytes": 936003,
+    "contentPayloadsSent": 0,
+    "nodeFileContentsRead": false,
+    "productionInputElementUsed": true,
+    "fileMetadataUnchanged": true
+  },
+  "compatibleDefault": "mkv-to-mp4-avc",
+  "avcPlan": "Conversion plan\nBased on the bounded source scan\nCOPY\nStream 1: H.264/AVC\nThe compressed stream is copied without decoding or re-encoding.\nThe source declares color. This preview does not verify that the destination preserves those exact values.\nCOPY\nStream 2: AAC\nThe compressed stream is copied without decoding or re-encoding.\nPreserve the 21.333 ms AAC startup skip in the MP4 track edit list. Players must honor edit lists for synchronized playback. Source language: eng. Source rate: 48,000 Hz.\n\nDetected Title, Tags, Declared languages of inspected tracks: stream 2: eng. Exact tag, chapter, artwork, attachment, language, and container handling follows the selected destination limitations below.",
+  "isoTimingWarnings": {
+    "mov": "Preserve the 21.333 ms AAC startup skip in the MOV track edit list. Players must honor edit lists for synchronized playback. Source language: eng. Source rate: 48,000 Hz.",
+    "3gp": "Preserve the 21.333 ms AAC startup skip in the 3GP track edit list. Players must honor edit lists for synchronized playback. Source language: eng. Source rate: 48,000 Hz."
+  },
+  "publicOptionIds": [
+    "gzip-compress",
+    "bzip2-compress",
+    "xz-compress",
+    "mkv-to-mp4-avc",
+    "mkv-to-m4a",
+    "mkv-to-wav",
+    "mkv-to-aiff",
+    "mkv-to-amr",
+    "mkv-to-flac",
+    "mkv-to-wma",
+    "mkv-to-ogv",
+    "mkv-to-webm",
+    "mkv-to-webm-vp9",
+    "mkv-to-mp4-mpeg4",
+    "mkv-to-h264",
+    "mkv-to-hevc",
+    "mkv-to-mpeg-ts",
+    "mkv-to-3gp",
+    "mkv-to-mov",
+    "mkv-to-flv",
+    "mkv-to-m2v",
+    "mkv-to-m4v",
+    "mkv-to-webm-av1",
+    "mkv-to-ivf",
+    "mkv-to-mp3",
+    "mkv-to-aac",
+    "mkv-to-ogg",
+    "mkv-to-opus",
+    "mkv-to-srt"
+  ],
+  "hevcCatalogue": "Matroska video\n→\nHEVC/H.265 elementary video (Annex B)\nstream-copy · input limit 142 MiB",
+  "webmCatalogue": "Matroska video\n→\nWebM video (compatible stream copy)\nstream-copy · input limit 213 MiB",
+  "transportCatalogue": "Matroska video\n→\nMPEG transport stream\nstream-copy · input limit 140 MiB",
+  "avcCatalogue": "Matroska video\n→\nMP4 video\nstream-copy · input limit 5.0 GiB",
+  "publishedRoutes": 406,
+  "avcScreenshot": "output\\playwright\\2026-12-21T18-20-53-957Z-mkv-publication-hold\\avc-copy.png",
+  "fullSelection": {
+    "mechanism": "DOM.setFileInputFiles on existing production input; same-host OS-picker adapter only",
+    "reselected": false,
+    "remotePlaywrightUpload": false,
+    "sourceCopyCreated": false,
+    "completeOriginalSelected": true,
+    "alternateConversionPath": false
+  },
+  "screenshot": "output\\playwright\\2026-12-21T18-20-53-957Z-mkv-publication-hold\\public-hold.png",
+  "originalOptions": [
+    "",
+    "gzip-compress",
+    "bzip2-compress",
+    "xz-compress",
+    "mkv-to-m4a",
+    "mkv-to-wav",
+    "mkv-to-aiff",
+    "mkv-to-amr",
+    "mkv-to-flac",
+    "mkv-to-wma",
+    "mkv-to-ogv",
+    "mkv-to-webm",
+    "mkv-to-webm-vp9",
+    "mkv-to-mp4-mpeg4",
+    "mkv-to-h264",
+    "mkv-to-3gp",
+    "mkv-to-flv",
+    "mkv-to-m2v",
+    "mkv-to-m4v",
+    "mkv-to-ivf",
+    "mkv-to-mp3",
+    "mkv-to-aac",
+    "mkv-to-ogg",
+    "mkv-to-opus",
+    "mkv-to-srt"
+  ],
+  "transportRestriction": "MPEG-TS copy from MKV is limited to 147,131,071 bytes per file. A 2.96 GB test exceeded the 250 MiB browser memory limit.",
+  "webmRestriction": "WebM stream copy from MKV is limited to 222,942,211 bytes per file. A 5.38 GB test exceeded the 250 MiB browser memory limit.",
+  "attachmentPreview": "Attachment 1\nPNG (declared) · 25,923 bytes",
+  "hevcRestriction": "Raw HEVC extraction from MKV is limited to 148,952,609 bytes per file. Larger files exceeded the 250 MiB browser memory limit in testing.",
+  "hevcScreenshot": "output\\playwright\\2026-12-21T18-20-53-957Z-mkv-publication-hold\\hevc-limit.png",
+  "webmWorkerRefusal": {
+    "type": "error",
+    "jobId": "limit",
+    "message": "WebM stream copy from MKV is limited to 222,942,211 bytes per file. A 5.38 GB test exceeded the 250 MiB browser memory limit.",
+    "metrics": {
+      "inputBytes": 0,
+      "outputBytes": 0,
+      "queuedBytes": 0,
+      "peakQueuedBytes": 0,
+      "pendingOperations": 0,
+      "peakPendingOperations": 0,
+      "maxReadChunkBytes": 0,
+      "maxWriteChunkBytes": 0,
+      "elapsedMs": 5.629999995231628,
+      "wasmMemoryBytes": 0,
+      "peakWasmMemoryBytes": 0,
+      "wasmMemories": {},
+      "sharedArrayBufferBytes": 0,
+      "activeWorkerCount": 1,
+      "imageWorkingBytes": 0
+    }
+  },
+  "avcWorkerRefusal": {
+    "type": "error",
+    "jobId": "limit",
+    "message": "This MP4 stream-copy route requires H.264 video and accepts only AAC audio. HEVC is not supported.",
+    "metrics": {
+      "inputBytes": 0,
+      "outputBytes": 0,
+      "queuedBytes": 0,
+      "peakQueuedBytes": 0,
+      "pendingOperations": 0,
+      "peakPendingOperations": 0,
+      "maxReadChunkBytes": 0,
+      "maxWriteChunkBytes": 0,
+      "elapsedMs": 36.394999980926514,
+      "wasmMemoryBytes": 0,
+      "peakWasmMemoryBytes": 0,
+      "wasmMemories": {},
+      "sharedArrayBufferBytes": 0,
+      "activeWorkerCount": 1,
+      "imageWorkingBytes": 0
+    }
+  },
+  "hevcWorkerRefusal": {
+    "type": "error",
+    "jobId": "limit",
+    "message": "Raw HEVC extraction from MKV is limited to 148,952,609 bytes per file. Larger files exceeded the 250 MiB browser memory limit in testing.",
+    "metrics": {
+      "inputBytes": 0,
+      "outputBytes": 0,
+      "queuedBytes": 0,
+      "peakQueuedBytes": 0,
+      "pendingOperations": 0,
+      "peakPendingOperations": 0,
+      "maxReadChunkBytes": 0,
+      "maxWriteChunkBytes": 0,
+      "elapsedMs": 11.930000007152557,
+      "wasmMemoryBytes": 0,
+      "peakWasmMemoryBytes": 0,
+      "wasmMemories": {},
+      "sharedArrayBufferBytes": 0,
+      "activeWorkerCount": 1,
+      "imageWorkingBytes": 0
+    }
+  },
+  "transportWorkerRefusal": {
+    "type": "error",
+    "jobId": "limit",
+    "message": "MPEG-TS copy from MKV is limited to 147,131,071 bytes per file. A 2.96 GB test exceeded the 250 MiB browser memory limit.",
+    "metrics": {
+      "inputBytes": 0,
+      "outputBytes": 0,
+      "queuedBytes": 0,
+      "peakQueuedBytes": 0,
+      "pendingOperations": 0,
+      "peakPendingOperations": 0,
+      "maxReadChunkBytes": 0,
+      "maxWriteChunkBytes": 0,
+      "elapsedMs": 7.844999969005585,
+      "wasmMemoryBytes": 0,
+      "peakWasmMemoryBytes": 0,
+      "wasmMemories": {},
+      "sharedArrayBufferBytes": 0,
+      "activeWorkerCount": 1,
+      "imageWorkingBytes": 0
+    }
+  },
+  "fullDefault": "",
+  "publicWarning": "HEVC MKV to MP4 stream copy is temporarily unavailable.\nCopying HEVC video and AAC audio worked on a 2.96 GB file, but a 5.35 GB recovery save reached 304.8 MiB in Chrome, above the 250 MiB limit. The MPEG-4 Part 2 option re-encodes video without audio.",
+  "publishedAudioPlan": "EXCLUDE\nStream 2: AAC\nThis fixed video profile excludes audio, subtitles, attachments, data, and additional video streams.",
+  "mp4AttachmentPlan": "EXCLUDE\nAttachment 1: PNG (declared) · 25 KiB\nThis conversion leaves the attachment in the source file only.",
+  "flacAttachmentPlan": "NATIVE CHECK\nAttachment 1: PNG (declared) · 25 KiB\nOnly the first valid JPEG or PNG cover within the size and dimension limits can be copied. Other attachments stay in the source.",
+  "attachmentScreenshot": "output\\playwright\\2026-12-21T18-20-53-957Z-mkv-publication-hold\\attachment-plan.png",
+  "m4aAttachmentPlan": "EXCLUDE\nAttachment 1: PNG (declared) · 25 KiB\nThis conversion leaves the attachment in the source file only.",
+  "audioTrimLimitationShown": true,
+  "privateSelection": {
+    "method": "DOM.setFileInputFiles",
+    "selectedLocalPathCount": 1,
+    "selectedFileBytes": 936003,
+    "contentPayloadsSent": 0,
+    "nodeFileContentsRead": false,
+    "productionInputElementUsed": true,
+    "fileMetadataUnchanged": true
+  },
+  "originalMovBlocked": true,
+  "privateQualificationRetained": true,
+  "status": "passed-headless-selector-only-not-conversion-acceptance",
+  "browserCleanup": {
+    "status": "owned-observed-pids-absent",
+    "identity": {
+      "pid": 4724,
+      "parentPid": 41776,
+      "createdAt": "2026-12-21T18:21:04.4868080Z"
+    },
+    "observedPids": [
+      4724,
+      2144,
+      2568,
+      7216,
+      17536,
+      18844,
+      21832,
+      23764,
+      28572,
+      29076,
+      30264,
+      30444,
+      31964,
+      34292,
+      37528,
+      40088,
+      40312,
+      10872,
+      18660,
+      38348,
+      41508,
+      11208,
+      13176,
+      9044,
+      27428,
+      34476,
+      20004,
+      26892,
+      27744,
+      32056,
+      31632,
+      31124
+    ],
+    "observations": [
+      {
+        "acquiredAt": "2026-12-21T18:21:15.988Z",
+        "current": [],
+        "unavailable": null
+      }
+    ],
+    "commandErrors": [],
+    "rootKillAttempted": false,
+    "rootIdentityMatched": false,
+    "individualChildKills": false,
+    "pidReuseTreatedConservatively": true,
+    "maximumCensusQueries": 4,
+    "gracefulClose": {
+      "rootIdentityMatched": true,
+      "requestAttempted": true,
+      "maximumCensusQueries": 4,
+      "observations": [
+        {
+          "acquiredAt": "2026-12-21T18:21:12.680Z",
+          "current": [],
+          "unavailable": null
+        }
+      ],
+      "allObservedPidsAbsent": true
+    }
+  },
+  "birthCleanup": {
+    "allObservedBirthsAbsent": true,
+    "observedPidCount": 32,
+    "reused": [],
+    "unresolved": [],
+    "noProcessesKilled": true
+  },
+  "memoryDiagnostic": {
+    "acceptanceMetric": false,
+    "reason": "UI-only, no conversion and no stable blank qualification",
+    "samples": 31,
+    "validSamples": 31,
+    "missingSamples": 0,
+    "peakCompleteTreePrivateBytes": 590991360
+  },
+  "ownedRuntimeRemoved": true,
+  "originalAfter": {
+    "bytes": 2958573265,
+    "sha256": "31f36695b5b44c62125a9e4264e84dc085accd21c02cc3487aae597f54b9db34"
+  },
+  "finishedAt": "2026-12-21T18:21:24.970Z"
+}
