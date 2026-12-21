@@ -21,6 +21,7 @@ import { checkedOriginal, checkProtectedMov, settleTree } from "./lib/protected-
 import { checkElementaryVideo, prepareElementaryVideo } from "./lib/check-elementary-video.mjs";
 import { avcWebmQuery, stageAvcWebm, verifyAvcWebm } from "./lib/stage-avc-webm.mjs";
 import { checkMediaBatch, prepareMediaBatch } from "./lib/check-media-batch.mjs";
+import { checkMediaChapters, prepareMediaChapters } from "./lib/check-media-chapters.mjs";
 import { checkWebmScale, prepareWebmScale } from "./lib/check-webm-scale.mjs";
 import { checkAvc, stageAvc, verifyAvc } from "./lib/check-avc-frame-feed.mjs";
 import { checkIsoAac, prepareIsoAac } from "./lib/check-mkv-iso-aac.mjs";
@@ -82,8 +83,9 @@ const webmScale = /^--webm-scale-(control|5gb)$/.exec(process.argv[2] ?? "")?.[1
 if (webmScale && (conversionProfiles.find(p => p.id === "mkv-to-webm-av1" && isPublishedProfile(p))?.maxTestedBytes ?? 0)
     < (webmScale === "5gb" ? 5376999627 : 265064448))
   throw new Error("Both large MKV to WebM fixtures exceed the enforced copy limit. Replay scripts/report-webm-scale.mjs --check. Do not repeat revision 6772dccd.");
-const videoCheck = avc || hevcMov || isoAac || videoFlac || elementary || mediaBatch || mpeg4 || !!subrip || !!webmScale;
-const suffix = avcWebm ? "-avc-webm-" + avcWebm : avc ? "-software-avc" : webmScale ? "-webm-scale-" + webmScale :
+const chapters = process.argv[2] === "--media-chapters";
+const videoCheck = chapters || avc || hevcMov || isoAac || videoFlac || elementary || mediaBatch || mpeg4 || !!subrip || !!webmScale;
+const suffix = chapters ? "-media-chapters" : avcWebm ? "-avc-webm-" + avcWebm : avc ? "-software-avc" : webmScale ? "-webm-scale-" + webmScale :
   isoAac ? "-mkv-iso-aac" : originalFlac ? "-video-flac-original" : videoFlac ? "-video-flac" : subrip ? "-mkv-subrip-" + subrip : fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
   hevcMov ? "-mkv-hevc-mov" + (hevcSeries ? "-" + hevcSeries : "") : longVideo ? "-mkv-mpeg4-original" : mpeg4 ? "-mkv-mpeg4-aac-" + (mpeg4Recovery ? "recovery-" : "") + decisions :
   m4a ? "-m4a-batch" : mediaBatch ? "-media-batch" : elementary ? "-elementary-video" : runMov ? "-mkv-original-mov" : "-mkv-publication-ui";
@@ -164,7 +166,14 @@ try {
   report.browser = await inspectInstalledChromePin(); runtime = await createOwnedRuntimeScratch(privateSite ? "mkv-static-delivery-" : "mkv-publication-check-");
   report.runtime = runtime.directory;
   const fixture = path.join(runtime.directory, "selection-only.mkv");
-  if (avc) {
+  if (chapters) {
+    report.scope = "Public chapter preview and headless MP4 to MKV and MPEG-TS copy, generated media only. Not native picker or scale acceptance.";
+    for (const file of ["scripts/lib/check-media-chapters.mjs", "lib/media-source-inspection.ts", "public/sw.js",
+      "workers/media-source-inspection.worker.ts", "lib/media-source-inspection-client.ts", "media/ffmpeg/within_remux.c",
+      "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm"])
+      report.sourcePins[file] = sha(await readFile(path.join(root, file)));
+    report.inputs = await prepareMediaChapters(runtime);
+  } else if (avc) {
     report.avcMode = avc;
     report.avcProfile = avcHigh ? "high" : "baseline";
     report.avcBitrate = process.argv[2].endsWith("-4m") ? 4000000 : 2000000;
@@ -369,9 +378,12 @@ try {
     }
     await context.addInitScript(`window.__WITHIN_AUDIO_VALIDATION_CHUNK__=(${encodeBoundedValidationChunk.toString()});`);
     const offline = isoOffline || avcWebm === "offline" ? await prepareOfflineClock({ page, server, assets, report }) : null;
-    await page.goto(server.baseURL + (mediaBatch || subrip === "picker" ? "/" :
+    await page.goto(server.baseURL + (chapters || mediaBatch || subrip === "picker" ? "/" :
       avcWebm ? avcWebmQuery : hevcMov ? hevcMovQuery : isoClock ? isoQuery : mpeg4 ? specialistQuery : "/?test=1&directory=1"));
-    if (subrip === "picker") {
+    if (chapters) {
+      await checkMediaChapters({ runtime, page, profile, report, samples, drain, server, baseURL: server.baseURL });
+      report.status = "passed-media-chapters";
+    } else if (subrip === "picker") {
       await checkPublicSubrip({ page, profile, report, samples, drain, original, root, stamp });
       report.status = "passed-public-mkv-subrip-adapted-picker";
     } else if (mediaBatch) {
@@ -626,6 +638,7 @@ finally {
   if (hevcMov && report.failures.length) report.status = "failed-private-hevc-mov";
   if (webmScale && report.failures.length) report.status = "failed-webm-scale-" + webmScale;
   if (avc && report.failures.length) report.status = "failed-software-avc";
+  if (chapters && report.failures.length) report.status = "failed-media-chapters";
   if (avcWebm && report.failures.length) report.status = "failed-release-avc-webm";
   report.finishedAt = new Date().toISOString();
   const file = path.join(root, "evidence", stamp + suffix + ".json"); await writeFile(file, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });

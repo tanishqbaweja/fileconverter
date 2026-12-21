@@ -333,7 +333,9 @@ test("bounded ISO-BMFF inspection handles AAC and fragmented ALAC M4A", async ()
     "User metadata box",
     "Declared languages of inspected tracks: stream 1: eng",
   ]);
-  assert.equal(aac.inspectedBytes, 1_122);
+  assert.equal(aac.inspectedBytes, 1_130);
+  assert.equal(aac.chapters, undefined);
+  assert.deepEqual(aacSource.reads.at(-1), [64469, 64477]);
 
   const alacSource = await trackedNamedFixture("audio-source-alac.m4a");
   const alac = await inspectMediaSource(alacSource, "m4a");
@@ -346,14 +348,15 @@ test("bounded ISO-BMFF inspection handles AAC and fragmented ALAC M4A", async ()
   assert.equal(alac.channelLayout, "Stereo");
   assert.equal(alac.bitsPerSample, 16);
   assert.equal(alac.streams[0].languageTag, "eng");
-  assert.equal(alac.inspectedBytes, 780);
+  assert.equal(alac.inspectedBytes, 788);
+  assert.deepEqual(alacSource.reads.at(-1), [601, 609]);
   assert.ok(alacSource.reads.every(([start, end]) => end - start <= 396));
 });
 
 test("bounded ISO-BMFF inspection reports genuine MOV and 3GP video plus audio tracks", async () => {
   for (const [name, format, container, inspectedBytes, audioLanguage] of [
-    ["quicktime-source.mov", "mov", "QuickTime / MOV", 1_844, "en"],
-    ["mobile-video-source.3gp", "3gp", "3GP / ISO-BMFF", 1_842, "eng"],
+    ["quicktime-source.mov", "mov", "QuickTime / MOV", 1_852, "en"],
+    ["mobile-video-source.3gp", "3gp", "3GP / ISO-BMFF", 1_850, "eng"],
   ]) {
     const source = await trackedNamedFixture(name);
     const result = await inspectMediaSource(source, format);
@@ -380,6 +383,8 @@ test("bounded ISO-BMFF inspection reports genuine MOV and 3GP video plus audio t
     assert.equal(audio.channelLayout, "Mono");
     assert.deepEqual(result.streams.map(({ languageTag }) => languageTag), [undefined, audioLanguage]);
     assert.equal(result.inspectedBytes, inspectedBytes);
+    assert.equal(result.chapters, undefined);
+    assert.equal(result.inspectedBytes, source.reads.reduce((n, [a,b]) => n + b - a, 0));
     assert.equal(result.maximumInspectionBytes, MAX_ISO_BMFF_INSPECTION_BYTES);
     assert.ok(result.inspectedBytes < 2_000);
     assert.ok(source.reads.every(([start, end]) => end - start <= 756));
@@ -479,6 +484,7 @@ test("bounded Matroska inspection reports complex tracks and metadata", async ()
   assert.equal(result.streams[1].sampleRateHz, 48_000);
   assert.equal(result.streams[1].channelLayout, "Mono");
   assert.equal(result.streams[3].codec, "SubRip subtitle");
+  assert.deepEqual(result.chapters, { kind: "matroska" });
   assert.deepEqual(result.streams[0].matroskaVideoPresentation, {
     color: { matrix: 1, transfer: 1, primaries: 1, range: "limited" }, rotation: 90,
   });

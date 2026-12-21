@@ -62,6 +62,23 @@ self.addEventListener("fetch", (event) => {
       try {
         const response = await fetch(request);
         if (response.ok) {
+          if (url.pathname.startsWith("/engines/") && url.pathname.endsWith(".wasm")) {
+            // Cache the static engine once, then let the compiler consume
+            // the stored response. Awaiting put(clone) before returning the
+            // original otherwise queues its entire unread branch in memory.
+            try {
+              const engineCache = await caches.open(CACHE_NAME);
+              await engineCache.put(request, response);
+              const stored = await engineCache.match(request);
+              if (stored) return stored;
+            } catch {
+              // A quota error need not prevent an online conversion.
+            }
+            // The cache can be evicted during the handoff. Retry the
+            // original same-origin static GET at most once, without a tee.
+            if (response.bodyUsed || response.body?.locked) return fetch(request);
+            return response;
+          }
           const cache = await caches.open(CACHE_NAME);
           await cache.put(request, response.clone());
         }

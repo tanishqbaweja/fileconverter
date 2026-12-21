@@ -53,6 +53,8 @@ import {
 } from "../../lib/package-source-inspection";
 import {
   planMediaConversion,
+  mediaPlanHasAction,
+  chapterCopyAlternative,
   planMediaBatch,
   initialMkvBatchProfile,
   initialMkvCopyProfile,
@@ -616,6 +618,12 @@ export function ConverterApp() {
   );
   const batchBlocked = mediaBatch && selectedProfile?.engine.startsWith("ffmpeg-") === true &&
     (!batchPlan || batchPlan.rejected > 0);
+  const chapterAlternative = useMemo(() =>
+    selectedProfile && inspections
+      ? chapterCopyAlternative(selectedProfile, profiles, inspections, batchFiles)
+      : null,
+    [selectedProfile, profiles, inspections, batchFiles],
+  );
   const planIndex = reviewIndex ?? Math.max(0, batchPlan?.firstRejected ?? 0);
   const mediaConversionPlan = useMemo(
     () =>
@@ -1480,6 +1488,24 @@ export function ConverterApp() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
+  const chooseOutput = (id: string) => {
+    if (jobState === "running") return;
+    resetSelectedDestination();
+    setReviewIndex(null);
+    setRequestedRoute({ id, automatic: true });
+    setAudioOptions({ ...DEFAULT_AUDIO_CONVERSION_OPTIONS });
+    setVideoOptions({ ...DEFAULT_VIDEO_CONVERSION_OPTIONS });
+    setJobState("idle");
+    setPhase("Ready");
+    setMetrics(null);
+    setWarnings([]);
+    setError(null);
+    setOpfsName(null);
+    setOpfsNames([]);
+    setCompletedBatchOutputNames([]);
+    setBatchCompleted(0);
+  };
+
   const mediaProfile =
     selectedProfile?.engine === "ffmpeg-remux" ||
     selectedProfile?.engine === "ffmpeg-audio" ||
@@ -2067,22 +2093,7 @@ export function ConverterApp() {
                   <select
                     data-testid="format-select"
                     value={profileId ?? ""}
-                    onChange={(event) => {
-                      resetSelectedDestination();
-                      setReviewIndex(null);
-                      setRequestedRoute({ id: event.target.value, automatic: true });
-                      setAudioOptions({ ...DEFAULT_AUDIO_CONVERSION_OPTIONS });
-                      setVideoOptions({ ...DEFAULT_VIDEO_CONVERSION_OPTIONS });
-                      setJobState("idle");
-                      setPhase("Ready");
-                      setMetrics(null);
-                      setWarnings([]);
-                      setError(null);
-                      setOpfsName(null);
-                      setOpfsNames([]);
-                      setCompletedBatchOutputNames([]);
-                      setBatchCompleted(0);
-                    }}
+                    onChange={(event) => chooseOutput(event.target.value)}
                     disabled={jobState === "running"}
                   >
                     {!profileId ? <option value="" disabled>Choose a destination</option> : null}
@@ -2521,7 +2532,8 @@ export function ConverterApp() {
                     <div className="batch-plan" data-testid="media-batch-plan">
                       <p role="status">
                         {batchPlan.plans.length} files checked · {batchPlan.exclusions} with excluded streams
-                        {batchPlan.plans.some(p => p.attachments?.length) ? " or attachments" : ""}
+                        {batchPlan.plans.some(p => p.chapters) ? ", chapters or attachments" :
+                          batchPlan.plans.some(p => p.attachments?.length) ? " or attachments" : ""}
                         {" · "}{batchPlan.reencoded} with re-encoding
                         {batchPlan.trimChanges ? ` · ${batchPlan.trimChanges} with audio trim changes` : ""}
                         {batchPlan.deferred ? ` · ${batchPlan.deferred} need a compatibility check during conversion` : ""}
@@ -2540,7 +2552,7 @@ export function ConverterApp() {
                               {index + 1}. {batchFiles[index].name}
                               {plan.blockingReasons.length ? " — Incompatible" : ""}
                               {plan.streams.some(s => s.dropsAudioTrim) ? " — Audio trim changes" : ""}
-                              {plan.streams.some(s => s.action === "exclude") || plan.attachments?.some(a => a.action === "exclude") ? " — Exclusions" : ""}
+                              {mediaPlanHasAction(plan, "exclude") ? " — Exclusions" : ""}
                               {plan.streams.some(s => s.action === "re-encode") ? " — Re-encode" : ""}
                             </option>
                           ))}
@@ -2582,6 +2594,17 @@ export function ConverterApp() {
                         </span>
                       </li>
                     ))}
+                    {mediaConversionPlan.chapters ? (
+                      <li data-testid="media-plan-chapters">
+                        <span className={`plan-action plan-action-${mediaConversionPlan.chapters.action}`}>
+                          {mediaPlanActionLabel(mediaConversionPlan.chapters.action)}
+                        </span>
+                        <span>
+                          <strong>{mediaConversionPlan.chapters.label}</strong>
+                          {mediaConversionPlan.chapters.detail}
+                        </span>
+                      </li>
+                    ) : null}
                     {mediaConversionPlan.attachments?.map((item, index) => (
                       <li key={`attachment-${index}`} data-testid={`media-plan-attachment-${index}`}>
                         <span className={`plan-action plan-action-${item.action}`}>
@@ -2595,6 +2618,15 @@ export function ConverterApp() {
                     ))}
                   </ul>
                   <p>{mediaConversionPlan.metadataSummary}</p>
+                  {chapterAlternative && jobState !== "running" ? (
+                    <p>
+                      MKV can keep compatible chapter markers without re-encoding.
+                      <button type="button" className="text-button" data-testid="chapter-copy-alternative"
+                        onClick={() => chooseOutput(chapterAlternative.id)}>
+                        {batchPlan ? "Switch all files to MKV" : "Switch to MKV"}
+                      </button>
+                    </p>
+                  ) : null}
                   {batchPlan ? (
                     <p>
                       This plan describes file {planIndex + 1}. Header checks cannot detect every error.

@@ -339,6 +339,21 @@ video declared a 25,923-byte PNG. MPEG-4 Part 2 and M4A leave it in the
 source only. FLAC and MP3 check the picture before copying the first
 eligible cover; a declared type alone does not guarantee preservation.
 
+## Chapters before you save
+
+When a destination drops detected chapters, the plan warns you before
+conversion. For an eligible H.264/AAC container copy, **Switch to MKV**
+offers the existing Matroska remux. For a batch, every file must qualify.
+Switching clears the old destination and does not start a save. “Native
+check” means the browser's muxer must still verify compatibility.
+
+The inspector checks MP4-family chapter lists (up to 32 entries), linked
+QuickTime text chapter tracks and bounded Matroska/WebM chapter headers.
+It skips title bytes and stays within the existing 64 KiB inspection budget.
+A missing declaration does not prove the source has no chapters. A
+Matroska header does not establish the count or validity of its contents.
+See the [verified examples and limits](TESTED.md#chapter-aware-container-copy).
+
 ## Track languages in source inspection
 
 The source panel lists declared languages by inspected stream. Matroska and

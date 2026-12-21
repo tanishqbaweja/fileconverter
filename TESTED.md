@@ -1,5 +1,41 @@
 # Tested conversion ledger
 
+## Chapter-aware container copy
+
+2026-12-21 UTC · Chrome 159.0.8154.110, Windows headless, production build.
+The [first check](evidence/2026-12-21T02-39-28-913Z-media-chapters.json) stopped on the capitalization
+of a UI label before any save. The [first conversion](evidence/2026-12-21T02-41-01-184Z-media-chapters.json)
+preserved both chapters but failed at **259.430 MiB** above blank. The
+service worker now caches the original static Wasm response and reopens
+it instead of leaving one cloned branch unread. The transient peak's
+cause is not proven.
+
+Fresh-session repeats after the change. Each cell is elapsed seconds /
+peak incremental MiB for the complete Chrome process tree above blank.
+
+| Session | List → MKV | Linked track → MKV | List → TS, server stopped |
+| --- | ---: | ---: | ---: |
+| [1](evidence/2026-12-21T02-45-18-367Z-media-chapters.json) | 1.109 / 202.551 | 0.134 / 197.715 | 1.413 / 193.371 |
+| [2](evidence/2026-12-21T02-47-21-226Z-media-chapters.json) | 0.982 / 160.930 | 0.174 / 167.535 | 1.712 / 160.934 |
+| [3](evidence/2026-12-21T02-49-02-005Z-media-chapters.json) | 1.109 / 120.949 | 0.219 / 136.738 | 1.820 / 133.266 |
+
+The public three-file plan warned on exactly two files. Switching the
+batch to MKV required a click and created no output. Each single save
+used the picker adapter. Independent validation found 48 H.264 and 95 AAC
+packets per output, matching decoded video pixels and AAC payload hashes.
+All six 182,868-byte MKVs retained both Unicode titles and intervals
+0–1 s and 1–2 s. Each 204,168-byte MPEG-TS excluded chapters as warned.
+These are small remuxes, not transcodes, native picker tests or scale evidence.
+
+92/92 active readings; three unavailable outside conversion. Worst cleanup
+was +91.172 MiB over loaded idle (96 MiB limit). Maximum read 131,072 B,
+queue/write 182,868 B, one pending operation, 32 MiB Wasm. No blocked
+requests or page errors. Generated inputs, saves and profiles removed.
+Recompute from pinned receipts with `node --test tests/media-chapter-evidence.test.mjs`.
+Live check: `node scripts/check-mkv-publication-hold.mjs --media-chapters`.
+
+## Earlier conversion checks
+
 2026-12-21 UTC **H.264 High vs Constrained Baseline: both rejected**.
 [Report](evidence/2026-12-21T02-20-13-283Z-software-avc-comparison.html) · [CSV](evidence/2026-12-21T02-20-13-283Z-software-avc-comparison.csv) ·
 [High Profile](evidence/2026-12-21T02-20-13-283Z-software-avc.json). Same 72 generated I420

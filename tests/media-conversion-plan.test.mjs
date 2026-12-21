@@ -4,6 +4,7 @@ import { conversionProfiles, publicProfilesFor } from "../lib/capability-registr
 import { privateHevcMovPreview, requireIsoClock } from "../lib/mkv-iso-clock-qualification.ts";
 import {
   initialMkvCopyProfile,
+  chapterCopyAlternative,
   initialMkvBatchProfile,
   mkvMovSourceProblem,
   mediaOutputFamily,
@@ -18,6 +19,22 @@ function profile(id) {
   assert.ok(result, `Missing profile ${id}`);
   return result;
 }
+
+test("chapter preservation is opt-in, public, size-qualified and covers every file", () => {
+  const list = { ...inspection([stream("video", "H.264"), stream("audio", "AAC")]),
+    chapters: { kind: "iso-list", entries: 2 } };
+  const plain = inspection(list.streams);
+  const ts = profile("mp4-to-mpeg-ts"), mkv = profile("mp4-to-mkv");
+  const offer = (second, size = 1000, candidate = mkv, selected = ts) =>
+    chapterCopyAlternative(selected, [candidate], [plain, second], [{ size: 1 }, { size }]);
+  assert.equal(offer(list), mkv);
+  assert.equal(offer(plain), null);
+  assert.equal(offer(list, mkv.maxTestedBytes + 1), null);
+  assert.equal(offer(list, 10, { ...mkv, public: false }), null);
+  assert.equal(offer(list, 10, { ...mkv, publicationHold: {} }), null);
+  assert.equal(offer(list, 10, mkv, profile("mp4-to-m4a")), null);
+  assert.equal(offer({ ...list, streams: [...list.streams, stream("subtitle", "tx3g")] }), null);
+});
 
 test("attachments are not streams and follow the chosen cover policy, including batch counts", () => {
   const source = inspection([stream("audio", "AAC")]);
@@ -38,6 +55,26 @@ test("attachments are not streams and follow the chosen cover policy, including 
   assert.equal(batch.exclusions, 2);
   assert.equal(batch.deferred, 1);
   assert.equal(batch.rejected, 0);
+});
+
+test("a chapter-only exclusion counts once per file and MKV verifies without promising a copy", () => {
+  const source = inspection([stream("video", "H.264"), stream("audio", "AAC")]);
+  const list = { ...source, chapters: { kind: "iso-list", entries: 2 } };
+  const track = { ...source, chapters: { kind: "iso-track" } };
+  const ts = planMediaBatch(profile("mp4-to-mpeg-ts"), [source, list, track]);
+  assert.equal(ts.exclusions, 2);
+  assert.equal(ts.plans[0].chapters, undefined);
+  assert.ok(ts.plans[1].streams.every(s => s.action === "copy"));
+  assert.equal(ts.plans[1].chapters.action, "exclude");
+  assert.match(ts.plans[1].chapters.label, /2 listed/);
+  assert.match(ts.plans[2].chapters.label, /linked text/);
+  const mkv = planMediaBatch(profile("mp4-to-mkv"), [source, list, track]);
+  assert.equal(mkv.exclusions, 0);
+  assert.equal(mkv.deferred, 2);
+  assert.equal(mkv.plans[1].chapters.action, "verify");
+  const audio = planMediaBatch(profile("mkv-to-m4a"), [source, { ...source, chapters: { kind: "matroska-index" } }]);
+  assert.equal(audio.exclusions, 2);
+  assert.equal(audio.plans[1].chapters.action, "exclude");
 });
 
 function stream(mediaType, codec) {

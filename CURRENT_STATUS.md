@@ -4,6 +4,15 @@ Updated 2026-12-21 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Chapter-aware container copy
+
+[Nine saves in three fresh sessions](TESTED.md#chapter-aware-container-copy)
+verified the MP4 chapter warnings and optional MKV switch on small H.264/AAC
+fixtures. Six MKVs preserved the titles and times. Three MPEG-TS saves
+worked offline with an explicit exclusion. Static Wasm delivery no longer
+queues an unread cloned response while caching. The largest observed
+increment was 202.551 MiB. No route or size ceiling changed.
+
 ## Large MKV → MP4 • new output worker, still private
 
 **5.35 GB Windows repeat failed.** [Report](evidence/2026-12-21T02-05-59-521Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html) ·

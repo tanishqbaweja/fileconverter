@@ -93,6 +93,8 @@ export interface MediaSourceInspection {
   streams?: readonly SourceStreamInspection[];
   /** Declared attachment types and lengths only. No filenames or payloads. */
   matroskaAttachments?: readonly MatroskaAttachment[];
+  /** A container declaration, not decoded chapters or a promise of preservation. */
+  chapters?: { kind: "iso-list"; entries: number } | { kind: "iso-track" | "matroska" | "matroska-index" };
   metadataSignals: readonly string[];
   notes: readonly string[];
   inspectedBytes: number;
@@ -1135,6 +1137,11 @@ interface IsoTrack {
   multipleMediaBoxes?: boolean;
   subtitleHandler?: boolean;
   subtitleEntry?: SourceStreamInspection["isoSubtitleSampleEntry"] | null;
+  movieTrack?: boolean;
+  directTrackId?: number | null;
+  referenceBox?: IsoBox | null;
+  chapterTextEntry?: boolean;
+  textHandler?: boolean;
   matrixOffset?: number | null;
   visualEntry?: IsoBox | null;
 }
@@ -1144,7 +1151,7 @@ const ISO_SUBTITLE_LABELS = {
   wvtt: "ISO-BMFF WebVTT subtitle (wvtt)",
   stpp: "ISO-BMFF XML subtitle (stpp)",
 } as const;
-type IsoChildScope = "track" | "media" | "media-info" | "sample-table";
+type IsoChildScope = "movie" | "track" | "media" | "media-info" | "sample-table";
 const ISO_VISUAL_ENTRIES = new Set(["avc1", "avc3", "hvc1", "hev1", "av01", "vp08", "vp09", "mp4v", "m2v1", "m2v2", "s263"]);
 const ISO_PRESENTATION_BOXES = 24;
 
@@ -1359,6 +1366,8 @@ async function inspectIsoBmff(file: Blob): Promise<AudioSourceInspection> {
   const metadataSignals = new Set<string>();
   let movieTimescale: number | null = null;
   let movieHeader: IsoBox | null = null;
+  let movieCount = 0;
+  let movieUserData: IsoBox | null | undefined;
   const parseMoof = async (moof: IsoBox): Promise<void> => {
     for (let offset = moof.dataStart; offset + 8 <= moof.end; ) {
       const child = await readBox(offset, moof.end);
@@ -1465,6 +1474,7 @@ async function inspectIsoBmff(file: Blob): Promise<AudioSourceInspection> {
       const box = await readBox(offset, end);
       if (box.type === "trak") {
         const nextTrack: IsoTrack = {
+          movieTrack: scope === "movie",
           trackId: null,
           handler: null,
           codec: null,
@@ -1487,7 +1497,9 @@ async function inspectIsoBmff(file: Blob): Promise<AudioSourceInspection> {
           if (directMediaSeen) track.multipleMediaBoxes = true;
           directMediaSeen = true;
         }
-        const nextScope = directMedia ? "media"
+        if (depth === 0 && box.type === "moov") movieCount++;
+        const nextScope = depth === 0 && box.type === "moov" ? "movie"
+          : directMedia ? "media"
           : box.type === "minf" && scope === "media" ? "media-info"
           : box.type === "stbl" && scope === "media-info" ? "sample-table"
           : undefined;
@@ -1499,6 +1511,8 @@ async function inspectIsoBmff(file: Blob): Promise<AudioSourceInspection> {
         brands.push(ascii(brand, 0, 4));
       } else if (box.type === "mvhd") {
         movieHeader = box;
+      } else if (box.type === "tref" && track?.movieTrack && scope === "track") {
+        track.referenceBox = track.referenceBox === undefined ? box : null;
       } else if (box.type === "tkhd" && track) {
         const length = Math.min(32, box.end - box.dataStart);
         let version = -1;
@@ -1514,6 +1528,8 @@ async function inspectIsoBmff(file: Blob): Promise<AudioSourceInspection> {
           }
         }
         if (scope === "track") {
+          track.directTrackId = track.directTrackId === undefined && (version === 0 || version === 1)
+            ? track.trackId : null;
           const matrix = version === 0 ? 40 : version === 1 ? 52 : null;
           track.matrixOffset = track.matrixOffset === undefined && matrix !== null &&
             box.dataStart + matrix + 44 <= box.end ? box.dataStart + matrix : null;
@@ -1532,6 +1548,7 @@ async function inspectIsoBmff(file: Blob): Promise<AudioSourceInspection> {
           // Generic QuickTime 'text' alone is not a subtitle witness; chapter
           // tracks also use it. The specific stsd entry is required below.
           track.subtitleHandler = track.subtitleHandler === undefined && ["text", "subt", "sbtl"].includes(handlerType);
+          track.textHandler = track.textHandler === undefined && handlerType === "text";
         }
       } else if (box.type === "mdhd" && track) {
         const length = Math.min(36, box.end - box.dataStart);
@@ -1559,6 +1576,7 @@ async function inspectIsoBmff(file: Blob): Promise<AudioSourceInspection> {
         const firstSubtitleDescription = scope === "sample-table" && track.subtitleEntry === undefined;
         const firstVisualDescription = scope === "sample-table" && track.visualEntry === undefined;
         if (scope === "sample-table") track.subtitleEntry = null;
+        if (scope === "sample-table") track.chapterTextEntry = false;
         if (scope === "sample-table") track.visualEntry = null;
         if (box.end - box.dataStart < 16) { offset = box.end; continue; }
         const stsd = await read(box.dataStart, 8);
@@ -1566,6 +1584,8 @@ async function inspectIsoBmff(file: Blob): Promise<AudioSourceInspection> {
         if (entryCount > 0) {
           const entry = await readBox(box.dataStart + 8, box.end);
           const available = entry.end - entry.dataStart;
+          if (firstSubtitleDescription && entryCount === 1 && entry.end === box.end && available >= 8 && entry.type === "text")
+            track.chapterTextEntry = true;
           if (firstVisualDescription && entryCount === 1 && entry.end === box.end && available >= 78 && ISO_VISUAL_ENTRIES.has(entry.type)) {
             track.visualEntry = entry;
           }
@@ -1654,6 +1674,7 @@ async function inspectIsoBmff(file: Blob): Promise<AudioSourceInspection> {
           }
         }
       } else if (box.type === "udta") {
+        if (scope === "movie") movieUserData = movieUserData === undefined ? box : null;
         metadataSignals.add("User metadata box");
       } else if (box.type === "meta") {
         metadataSignals.add("Metadata box");
@@ -1783,6 +1804,66 @@ async function inspectIsoBmff(file: Blob): Promise<AudioSourceInspection> {
     if (facts) stream.isoVideoPresentation = facts;
   }
   addTrackLanguageSummary(metadataSignals, streams);
+  // Optional reads come last: user metadata must not displace the media
+  // inventory or presentation fields from the shared 64 KiB / 1024-box cap.
+  const inspectChapters = async (): Promise<MediaSourceInspection["chapters"]> => {
+    if (movieCount !== 1) return;
+    let remaining = 24;
+    const child = async (parent: IsoBox, type: string) => {
+      let match: IsoBox | undefined;
+      for (let offset = parent.dataStart; offset < parent.end;) {
+        if (remaining-- <= 0 || boxCount >= 1024 || offset + 8 > parent.end) return;
+        const box = await readBox(offset, parent.end);
+        if (box.type === type) {
+          if (match) return;
+          match = box;
+        }
+        offset = box.end;
+      }
+      return match;
+    };
+    if (movieUserData) {
+      const list = await child(movieUserData, "chpl");
+      if (list && list.end - list.dataStart >= 5) {
+        const flags = (await read(list.dataStart, 4)).getUint32(0);
+        if (flags !== 0 && flags !== 0x01000000) return;
+        let offset = list.dataStart + (flags ? 8 : 4);
+        if (offset >= list.end) return;
+        const entries = (await read(offset++, 1)).getUint8(0);
+        // Validate entry framing and increasing chapter starts. Skip each
+        // title by its byte length, never decode or transfer the strings.
+        if (entries && entries <= 32) {
+          let previous: bigint | undefined;
+          for (let i = 0; i < entries; i++) {
+            if (offset + 9 > list.end) return;
+            const entry = await read(offset, 9);
+            const start = entry.getBigUint64(0);
+            if (previous !== undefined && start <= previous) return;
+            previous = start;
+            offset += 9 + entry.getUint8(8);
+          }
+          if (offset === list.end) return { kind: "iso-list", entries };
+          return;
+        }
+      }
+    }
+    // QuickTime chapter tracks use ordinary text, not a subtitle sample
+    // entry. Only accept an explicit, unambiguous link from a media track.
+    for (const source of tracks) {
+      if (!source.referenceBox || !source.handler || source.multipleMediaBoxes ||
+          !source.directTrackId || source.directTrackId !== source.trackId) continue;
+      const link = await child(source.referenceBox, "chap");
+      if (!link || link.end - link.dataStart !== 4) continue;
+      const id = (await read(link.dataStart, 4)).getUint32(0);
+      if (!id || id === source.trackId) continue;
+      const targets = tracks.filter(t => t.trackId === id);
+      const target = targets[0];
+      if (targets.length === 1 && target.directTrackId === id && target.movieTrack && !target.multipleMediaBoxes &&
+          target.textHandler && target.chapterTextEntry && !target.handler) return { kind: "iso-track" };
+    }
+  };
+  const chapters = await inspectChapters().catch(() => undefined);
+  if (chapters) metadataSignals.add(chapters.kind === "iso-list" ? `Chapter list (${chapters.entries})` : "Chapter track");
   const primary = streams.find((stream) => stream.mediaType === "video") ??
     streams.find((stream) => stream.mediaType === "audio");
   if (!primary) {
@@ -1813,6 +1894,7 @@ async function inspectIsoBmff(file: Blob): Promise<AudioSourceInspection> {
     height: primary.height,
     frameRate: primary.frameRate,
     streams,
+    ...(chapters ? { chapters } : {}),
     metadataSignals: [...metadataSignals],
     notes: [
       streams.some((stream) => /^AMR-/.test(stream.codec) && stream.bitrateBps)
@@ -2095,6 +2177,7 @@ async function inspectMatroska(file: Blob): Promise<MediaSourceInspection> {
   let segment: { start: number; end: number } | undefined;
   let firstCluster: { start: number; end: number | null } | undefined;
   let attachmentSpan: (EbmlSpan & { offset: number }) | null | undefined;
+  let chapterKind: "matroska" | "matroska-index" | undefined;
   const seekHints = new Map<number, number | null>();
 
   const integer = (start: number, length: number): number | null => {
@@ -2185,6 +2268,8 @@ async function inspectMatroska(file: Blob): Promise<MediaSourceInspection> {
       const complete = declaredEnd <= end;
       const elementId = id.value;
 
+      if (directSegment && elementId === 0x1043a770 && size.value && segment && declaredEnd <= segment.end)
+        chapterKind = "matroska";
       if (directSegment && elementId === 0x1941a469) {
         attachmentSpan = attachmentSpan === undefined && size.value !== null && segment &&
           size.value <= segment.end - dataStart ? { offset, start: dataStart, end: declaredEnd } : null;
@@ -2242,7 +2327,8 @@ async function inspectMatroska(file: Blob): Promise<MediaSourceInspection> {
         } else if (elementId === 0x4489) durationUnits = float(dataStart, length);
         else if (elementId === 0x7ba9) metadataSignals.add("Title");
         else if (directSegment && elementId === 0x114d9b74) inspectSeekHead(dataStart, dataEnd);
-        else if (directSegment && MATROSKA_METADATA_IDS.has(elementId)) metadataSignals.add(MATROSKA_METADATA_IDS.get(elementId)!);
+        else if (directSegment && MATROSKA_METADATA_IDS.has(elementId) && (elementId !== 0x1043a770 || chapterKind))
+          metadataSignals.add(MATROSKA_METADATA_IDS.get(elementId)!);
         else if (track) {
           if (languageScope === "complete-track" && elementId === 0xd7) {
             track.number = track.number === undefined && size.value !== null ? integer(dataStart, length) : null;
@@ -2292,6 +2378,7 @@ async function inspectMatroska(file: Blob): Promise<MediaSourceInspection> {
     bytes = prefix; view = new DataView(bytes.buffer); inspectedBytes = step;
     elementCount = 0; docType = null; timecodeScaleNs = 1_000_000; durationUnits = null;
     tracks.length = 0; metadataSignals.clear(); seekHints.clear(); segment = undefined; firstCluster = undefined; attachmentSpan = undefined;
+    chapterKind = undefined;
     parseChildren(0, bytes.byteLength, 0, null);
   }
   // Only three optional top-level element types. Do not follow another
@@ -2333,6 +2420,7 @@ async function inspectMatroska(file: Blob): Promise<MediaSourceInspection> {
       }
       const size = ebmlVint(sizeBytes, 0, true);
       if (!size?.value || size.value > indexedSegment.end - sizeEnd) continue;
+      if (elementId === 0x1043a770) chapterKind = "matroska-index";
       if (elementId === 0x1941a469 && attachmentSpan === undefined)
         attachmentSpan = { offset, start: sizeEnd, end: sizeEnd + size.value };
       metadataSignals.add(`Indexed ${label.toLowerCase()} header`);
@@ -2418,6 +2506,7 @@ async function inspectMatroska(file: Blob): Promise<MediaSourceInspection> {
     frameRate: primary.frameRate,
     streams,
     ...(matroskaAttachments ? { matroskaAttachments } : {}),
+    ...(chapterKind ? { chapters: { kind: chapterKind } } : {}),
     metadataSignals: [...metadataSignals],
     notes: [
       "Primary bitrate is the average whole-file rate; bounded Matroska track headers do not declare per-track encoded byte totals.",

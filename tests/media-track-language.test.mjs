@@ -224,6 +224,7 @@ function lateMetadata({ badOffset, conflict = false, badSize = false, unknownClu
 test("Matroska checks indexed late chapters, tags and attachments without reading their payloads", async () => {
   const { source, start, chapterSize } = lateMetadata();
   const inspection = await inspectMediaSource(source, "mkv");
+  assert.deepEqual(inspection.chapters, { kind: "matroska-index" });
   assert.deepEqual(inspection.metadataSignals, ["Indexed chapters header", "Indexed tags header", "Indexed attachments header",
     "Declared languages of inspected tracks: stream 1: eng"]);
   assert.deepEqual(source.reads, [[0, 4096], [start, start + 5], [start + 5, start + 6],
@@ -237,6 +238,7 @@ test("Matroska ignores suspect index positions, conflicting hints and mismatched
     const { source } = lateMetadata(option);
     const result = await inspectMediaSource(source, "mkv");
     assert.ok(!result.metadataSignals.some(signal => /^Chapters$|Indexed chapters/i.test(signal)), JSON.stringify(option));
+    assert.equal(result.chapters, undefined);
     assert.ok(!result.metadataSignals.includes("Attachments"), "nested lookalike must not prove top-level metadata");
     assert.ok(result.inspectedBytes <= MAX_MATROSKA_INSPECTION_BYTES);
   }
@@ -298,6 +300,74 @@ function isoAudio(header, extras = [], sampleTableBoxes = []) {
 }
 
 const iso = (...tracks) => observedBlob(box("ftyp", Buffer.from("isom")), box("moov", ...tracks));
+
+function list(version, times, title = "Private chapter title") {
+  const header = Buffer.alloc(version ? 9 : 5);
+  header[0] = version;
+  header[header.length - 1] = times.length;
+  const name = Buffer.from(title);
+  return box("chpl", header, ...times.map(t => {
+    const entry = Buffer.alloc(9);
+    entry.writeBigUInt64BE(BigInt(t));
+    entry[8] = name.length;
+    return Buffer.concat([entry, name]);
+  }));
+}
+
+test("ISO chapter lists skip title bytes and never turn metadata into a subtitle", async () => {
+  for (const version of [0, 1]) {
+    const source = iso(isoAudio(mdhd(packed("eng"))), box("udta", list(version, [0, 15000000])));
+    const result = await inspectMediaSource(source, "mp4");
+    assert.deepEqual(result.chapters, { kind: "iso-list", entries: 2 });
+    assert.equal(result.streams.length, 1);
+    const last = source.size - Buffer.byteLength("Private chapter title");
+    for (const start of [last, last - 9 - Buffer.byteLength("Private chapter title")]) {
+      assert.ok(source.reads.every(([a,b]) => b <= start || a >= start + Buffer.byteLength("Private chapter title")));
+    }
+    assert.doesNotMatch(JSON.stringify(result), /Private chapter/);
+    assert.equal(result.inspectedBytes, source.reads.reduce((n, [a,b]) => n + b - a, 0));
+  }
+});
+
+test("bogus, truncated, oversized and misplaced chapter lists don't invalidate the media or claim chapters", async () => {
+  const valid = list(1, [0, 100]);
+  const media = isoAudio(mdhd(packed("eng")));
+  for (const extra of [
+    valid, box("udta", valid, valid), box("udta", list(1, [20, 10])),
+    box("udta", list(2, [0])), box("udta", valid.subarray(0, -1)),
+    box("udta", list(0, [])), box("udta", list(1, Array.from({ length: 33 }, (_, i) => i))),
+    box("udta", box("meta", valid)), box("udta", ...Array.from({ length: 24 }, () => box("free")), valid),
+  ]) {
+    const result = await inspectMediaSource(iso(media, extra), "mp4");
+    assert.equal(result.chapters, undefined);
+    assert.equal(result.streams[0].codec, "AAC");
+    assert.ok(result.inspectedBytes <= MAX_ISO_BMFF_INSPECTION_BYTES);
+  }
+});
+
+test("QuickTime chapter references must uniquely identify a separate text track, independent of track order", async () => {
+  function header(id) {
+    const data = Buffer.alloc(24);
+    data.writeUInt32BE(id, 12);
+    return box("tkhd", data);
+  }
+  const reference = box("tref", box("chap", Buffer.from([0, 0, 0, 2])));
+  const media = box("trak", header(1), reference, isoAudio(mdhd(packed("eng"))).subarray(8));
+  const handler = Buffer.alloc(12);
+  handler.write("text", 8);
+  const stsd = box("stsd", Buffer.from([0,0,0,0,0,0,0,1]), box("text", Buffer.alloc(8)));
+  const mdia = box("mdia", box("hdlr", handler), box("minf", box("stbl", stsd)));
+  const text = box("trak", header(2), mdia);
+  for (const pair of [[text, media], [media, text]]) {
+    const result = await inspectMediaSource(iso(...pair), "mov");
+    assert.deepEqual(result.chapters, { kind: "iso-track" });
+    assert.deepEqual(result.streams.map(s => s.codec), ["AAC"]);
+  }
+  for (const pair of [[text, media, text], [media], [media, box("trak", header(2), header(2), mdia)],
+    [media, box("trak", header(3), mdia)], [text, isoAudio(mdhd(packed("eng")))]]) {
+    assert.equal((await inspectMediaSource(iso(...pair), "mov")).chapters, undefined);
+  }
+});
 
 test("ISO-BMFF decodes both packed header versions, prefers elng, and ignores non-peers", async () => {
   const source = iso(

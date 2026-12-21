@@ -30,9 +30,15 @@ export interface MediaStreamPlan {
 
 export interface MediaConversionPlan {
   streams: readonly MediaStreamPlan[];
+  chapters?: { label: string; action: "exclude" | "verify"; detail: string };
   attachments?: readonly (MatroskaAttachment & { action: "exclude" | "verify"; detail: string })[];
   blockingReasons: readonly string[];
   metadataSummary: string;
+}
+
+export function mediaPlanHasAction(plan: MediaConversionPlan, action: MediaPlanAction): boolean {
+  return plan.chapters?.action === action || plan.streams.some(s => s.action === action) ||
+    Boolean(plan.attachments?.some(item => item.action === action));
 }
 
 export interface AutomaticMediaProfileSelection {
@@ -164,6 +170,20 @@ function planAttachments(profile: ConversionProfile, inspection: MediaSourceInsp
     }
     return { ...item, action: "exclude", detail: "This conversion leaves the attachment in the source file only." };
   }) };
+}
+
+function planChapters(profile: ConversionProfile, inspection: MediaSourceInspection): Pick<MediaConversionPlan, "chapters"> {
+  const source = inspection.chapters;
+  if (!source) return {};
+  const label = source.kind === "iso-list" ? `Chapters · ${source.entries} listed` :
+    source.kind === "iso-track" ? "Chapters · linked text track" :
+    source.kind === "matroska-index" ? "Chapters · indexed header" : "Chapters · container header";
+  if (profile.output === "mkv" || isVideoFlac(profile.id) || profile.id === MPEG2_JOB_PROFILE) {
+    return { chapters: { label, action: "verify",
+      detail: "The converter copies compatible chapters it can read. The header alone cannot confirm every title or timestamp." } };
+  }
+  return { chapters: { label, action: "exclude",
+    detail: "This conversion leaves chapter markers and their titles in the source file only." } };
 }
 
 function metadataSummary(inspection: MediaSourceInspection): string {
@@ -895,9 +915,10 @@ export function planMediaConversion(
   audioOptions?: AudioConversionOptions,
   videoOptions?: VideoConversionOptions,
 ): MediaConversionPlan | null {
-  if (isVideoFlac(profile.id)) return { ...videoFlacPlan(inspection), ...planAttachments(profile, inspection) };
+  const chapters = planChapters(profile, inspection);
+  if (isVideoFlac(profile.id)) return { ...videoFlacPlan(inspection), ...planAttachments(profile, inspection), ...chapters };
   if (profile.id === MPEG2_JOB_PROFILE)
-    return { ...planMpeg2Conversion(inspection, audioOptions, videoOptions), ...planAttachments(profile, inspection) };
+    return { ...planMpeg2Conversion(inspection, audioOptions, videoOptions), ...planAttachments(profile, inspection), ...chapters };
   if (
     profile.engine !== "ffmpeg-remux" &&
     profile.engine !== "ffmpeg-audio" &&
@@ -991,6 +1012,7 @@ export function planMediaConversion(
   return {
     streams: blockingReasons.length ? plannedStreams : plannedStreams.map((plan) => withPresentationNotes(profile, streams[plan.streamIndex], plan)),
     ...planAttachments(profile, inspection),
+    ...chapters,
     blockingReasons: [...new Set(blockingReasons)],
     metadataSummary: isAvcWebm(profile.id) && streams[0]?.avcEncoderFrameRate
       ? `Timestamps are reconstructed at a constant ${Number(streams[0].avcEncoderFrameRate.toFixed(6))} fps from the first H.264 header before any frame-rate cap. Variable timing and clock changes cannot be recovered. Raw video has no audio or container metadata.`
@@ -1006,6 +1028,34 @@ function coversSource(profile: ConversionProfile, sourceBytes: number) {
   return Number.isSafeInteger(sourceBytes) && sourceBytes > 0 &&
     profile.maxTestedBytes !== null && Number.isSafeInteger(profile.maxTestedBytes) &&
     sourceBytes <= profile.maxTestedBytes;
+}
+
+// Offer a destination change only on request. Don't suggest a container
+// for an audio/elementary extraction or if it would discard a known track.
+export function chapterCopyAlternative(
+  selected: ConversionProfile,
+  candidates: readonly ConversionProfile[],
+  inspections: readonly MediaSourceInspection[],
+  files: readonly Pick<Blob, "size">[],
+): ConversionProfile | null {
+  if (!selected.public || selected.publicationHold || selected.automatedTestStatus !== "passed" ||
+      selected.route !== "stream-copy" || !["mpeg-ts", "mov", "3gp", "flv", "mp4"].includes(selected.output) ||
+      inspections.length !== files.length || !inspections.some(i => i.chapters)) return null;
+  const mkv = candidates.find(p => p.input === selected.input && p.output === "mkv" &&
+    p.route === "stream-copy" && p.engine === "ffmpeg-remux" && p.public && !p.publicationHold &&
+    p.automatedTestStatus === "passed");
+  if (!mkv) return null;
+  return inspections.every((i, index) => {
+    if (!coversSource(mkv, files[index].size) || !i.streams?.some(s => s.mediaType === "video")) return false;
+    // The Matroska planner also accepts other native codecs. Only suggest
+    // an ISO source combination covered by the public copy evidence.
+    if (!["mp4", "mov", "3gp"].includes(mkv.input) || i.streams.some(s =>
+      s.mediaType === "video" ? normalizedCodec(s.codec) !== "H.264" :
+        s.mediaType !== "audio" || normalizedCodec(s.codec) !== "AAC")) return false;
+    const plan = planMediaConversion(mkv, i);
+    return plan && !plan.blockingReasons.length && !mediaPlanHasAction(plan, "exclude") &&
+      plan.streams.every(s => s.action === "copy" && !s.dropsAudioTrim);
+  }) ? mkv : null;
 }
 
 // Only for the initial suggestion, never for a destination the user picked.
@@ -1044,9 +1094,7 @@ export function planMediaBatch(
     if (!plan) return null;
     plans.push(plan);
   }
-  const affected = (action: MediaPlanAction) =>
-    plans.filter(plan => plan.streams.some(stream => stream.action === action) ||
-      plan.attachments?.some(item => item.action === action)).length;
+  const affected = (action: MediaPlanAction) => plans.filter(plan => mediaPlanHasAction(plan, action)).length;
   const rejected = plans.filter(plan => plan.blockingReasons.length > 0);
   return {
     plans,

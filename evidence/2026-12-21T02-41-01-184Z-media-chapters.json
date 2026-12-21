@@ -1,0 +1,440 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-21T02:41:01.184Z",
+  "scope": "Public chapter preview and headless MP4 to MKV and MPEG-TS copy, generated media only. Not native picker or scale acceptance.",
+  "headless": true,
+  "windowsHide": true,
+  "conversions": 1,
+  "publicEngineReplacement": false,
+  "wholeGoalComplete": false,
+  "failures": [
+    "AssertionError [ERR_ASSERTION]: Protected job exceeded unchanged 250 MiB gate\n    at summarizeProtectedWindow (file:///H:/Github%20Repositories/fileconverter/scripts/lib/mkv-protected-repeat-contract.mjs:46:10)\n    at checkMediaChapters (file:///H:/Github%20Repositories/fileconverter/scripts/lib/check-media-chapters.mjs:170:22)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async file:///H:/Github%20Repositories/fileconverter/scripts/check-mkv-publication-hold.mjs:384:7"
+  ],
+  "requests": 29,
+  "forbiddenRequests": [],
+  "sourcePins": {
+    "scripts/check-mkv-publication-hold.mjs": "b4ff83893f4073a2535f2fc2ea2014e43e009073f6f21fda0264e4372b94bfba",
+    "app/converter/ConverterApp.tsx": "1b214c848d58c7d93013b4fb393935df449a13e5780e528083700c5b2f718baa",
+    "lib/capability-registry.ts": "559baae606e2a1fdba78794269236ba03660f445e5a041e446d22800fe4c449f",
+    "lib/published-catalogue.ts": "5e608338709d34ff3d6a668fe9162e3f1db4221e7517ecc0dfa47a5a2bc8b6d8",
+    "evidence/public-profile-evidence.json": "b42a4e9e336660d8be2f7c8142e5c8730d95590758ed7a618ac07314eec483a8",
+    "lib/media-conversion-plan.ts": "67c789d9605bd0ca37a3650dbab38beadef2dbd591c66546f243a5ed590e6299",
+    "scripts/lib/protected-mkv-mov.mjs": "ea95c91e5ec0b575cad4c0e814706bb061a425ffc56ed2301e03a7264187f4e9",
+    "scripts/lib/opfs-output-validation-backing.mjs": "ec0cf8260219aed0be2a76f53b656199969ccbca411fdb609a6081864c3ba4dd",
+    "workers/conversion.worker.ts": "ea278eeb80849bfd868ee954df29f9fcf992d3c77a6b2f2db6a77f23cb5f90f7",
+    "workers/media-remux.ts": "2086dc8e92ebba24a46acb7fe474259eff90c790a00ff73b001814de4c5edb9d",
+    "scripts/lib/check-media-chapters.mjs": "115bf1a7b24ea42d1e14f0d5eb72f746697defba74d7430f5da91f731b633b49",
+    "lib/media-source-inspection.ts": "890f08d61903fe45d56e899a1f2a26d2d9a99ecaa420bf8149eda624ab33d514",
+    "workers/media-source-inspection.worker.ts": "022dca833a0ce26cb8ce945486d5b14045e148c5cf2b1e768715010f5549df96",
+    "lib/media-source-inspection-client.ts": "71d166ea407e7cd2b4cb611fad655c79702a467289ed2ced2ac50717c8ca3442",
+    "media/ffmpeg/within_remux.c": "ae501a2e7b435b246a1056959ae93b7e573f1548b1729171eec5b215e0683068",
+    "public/engines/remux/within-remux.mjs": "93fa0582e5373714575ef80f0a65ecc80b106401410b7a96733326c2573961f1",
+    "public/engines/remux/within-remux.wasm": "3979aaebab7dae4e298902a2cfd18a4f53fe2ccd142526687c5ac1049e471b17"
+  },
+  "availableBytes": 934611775488,
+  "host": {
+    "acquiredAt": "2026-12-21T02:41:03.0909673Z",
+    "freePhysicalBytes": 8851234816,
+    "freeVirtualBytes": 14660595712,
+    "requiredPhysicalBytes": 2147483648,
+    "requiredVirtualBytes": 2147483648,
+    "safeToStart": true,
+    "primaryConversionLimitMiB": 250,
+    "primaryMemoryFormulaChanged": false,
+    "noProcessesKilled": true
+  },
+  "browser": {
+    "version": "159.0.8154.110",
+    "launcher": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "bytes": 4767384,
+      "sha256": "1eafef42ac27271aeca2096f4ae99b4aea52e7056eefa166443ae4616c310852",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "12103424000192521",
+        "birthtimeNs": "1797618315511025100",
+        "mtimeNs": "1797302854848541000"
+      }
+    },
+    "library": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\159.0.8154.110\\chrome.dll",
+      "bytes": 319224472,
+      "sha256": "fa51226062aeb2794845a2fdd29a1eabccb2878efe36dfa6c6103b4046d37fb0",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "5066549582426129",
+        "birthtimeNs": "1797618315527916700",
+        "mtimeNs": "1797302863659581000"
+      }
+    }
+  },
+  "runtime": "H:\\Github Repositories\\fileconverter\\work\\mkv-publication-check-nVLUkw",
+  "inputs": {
+    "plain": {
+      "format": "mov,mp4,m4a,3gp,3g2,mj2",
+      "bytes": 183481,
+      "times": [],
+      "titlesVerified": false,
+      "content": {
+        "packets": [
+          48,
+          95
+        ],
+        "video": "23536fcd754d355644e54a29f6f1767eed5532a3d16b190c29f28432b6ddf07e",
+        "aac": "e341f5c0eba3d53f11a243a919a24781a42e76037c286428d796ef1eea0975db"
+      }
+    },
+    "list": {
+      "format": "mov,mp4,m4a,3gp,3g2,mj2",
+      "bytes": 184169,
+      "times": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "titlesVerified": true,
+      "content": {
+        "packets": [
+          48,
+          95
+        ],
+        "video": "23536fcd754d355644e54a29f6f1767eed5532a3d16b190c29f28432b6ddf07e",
+        "aac": "e341f5c0eba3d53f11a243a919a24781a42e76037c286428d796ef1eea0975db"
+      }
+    },
+    "linked": {
+      "format": "mov,mp4,m4a,3gp,3g2,mj2",
+      "bytes": 184115,
+      "times": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "titlesVerified": true,
+      "content": {
+        "packets": [
+          48,
+          95
+        ],
+        "video": "23536fcd754d355644e54a29f6f1767eed5532a3d16b190c29f28432b6ddf07e",
+        "aac": "e341f5c0eba3d53f11a243a919a24781a42e76037c286428d796ef1eea0975db"
+      }
+    }
+  },
+  "serverLaunch": {
+    "schemaVersion": 1,
+    "role": "owned-production-test-server",
+    "identity": {
+      "pid": 39892,
+      "parentPid": 30252,
+      "createdAt": "2026-12-21T02:41:06.7045090Z"
+    },
+    "root": "H:\\Github Repositories\\fileconverter",
+    "directory": "H:\\Github Repositories\\fileconverter\\work\\mkv-publication-check-nVLUkw",
+    "executable": "C:\\Program Files\\nodejs\\node.exe",
+    "arguments": [
+      "node_modules/wrangler/bin/wrangler.js",
+      "dev",
+      "--config",
+      "dist/server/wrangler.json",
+      "--port",
+      "57335",
+      "--persist-to",
+      "H:\\Github Repositories\\fileconverter\\work\\mkv-publication-check-nVLUkw\\wrangler"
+    ],
+    "baseURL": "http://127.0.0.1:57335",
+    "windowsHide": true,
+    "nestedSubprocessPreload": "--import=\"file:///H:/Github%20Repositories/fileconverter/scripts/lib/hidden-unit-subprocesses.mjs\""
+  },
+  "launch": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--user-data-dir=H:\\Github Repositories\\fileconverter\\work\\mkv-publication-check-nVLUkw\\profile",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "about:blank"
+  ],
+  "browserBirth": {
+    "pid": 28116,
+    "parentPid": 30252,
+    "createdAt": "2026-12-21T02:41:09.6946780Z"
+  },
+  "pageErrors": [],
+  "blank": {
+    "stable": true,
+    "privateBytes": 299663360,
+    "spreadBytes": 5951488,
+    "rssBytes": 646430720,
+    "firstTimestamp": "2026-12-21T02:41:19.9300189Z",
+    "lastTimestamp": "2026-12-21T02:41:22.8909308Z",
+    "sampleCount": 14,
+    "minimumElapsedMs": 8000
+  },
+  "batch": {
+    "selection": {
+      "method": "DOM.setFileInputFiles",
+      "selectedLocalPathCount": 3,
+      "selectedFileBytes": 551765,
+      "contentPayloadsSent": 0,
+      "nodeFileContentsRead": false,
+      "productionInputElementUsed": true,
+      "fileMetadataUnchanged": true
+    },
+    "chapterExclusions": [
+      false,
+      true,
+      true
+    ],
+    "onlyAfterClick": true,
+    "beforeSaveEmpty": true
+  },
+  "loaded": {
+    "stable": true,
+    "privateBytes": 426283008,
+    "spreadBytes": 8175616,
+    "rssBytes": 878465024,
+    "firstTimestamp": "2026-12-21T02:41:33.1721206Z",
+    "lastTimestamp": "2026-12-21T02:41:36.2316210Z",
+    "sampleCount": 13,
+    "minimumElapsedMs": 8000
+  },
+  "jobs": [
+    {
+      "kind": "list",
+      "ext": "mkv",
+      "selection": {
+        "method": "DOM.setFileInputFiles",
+        "selectedLocalPathCount": 1,
+        "selectedFileBytes": 184169,
+        "contentPayloadsSent": 0,
+        "nodeFileContentsRead": false,
+        "productionInputElementUsed": true,
+        "fileMetadataUnchanged": true
+      },
+      "preview": "NATIVE CHECK\nChapters · 2 listed\nThe converter copies compatible chapters it can read. The header alone cannot confirm every title or timestamp.",
+      "start": 1797820896417,
+      "end": 1797820897761,
+      "metrics": {
+        "inputBytes": 184169,
+        "outputBytes": 182868,
+        "queuedBytes": 0,
+        "peakQueuedBytes": 182868,
+        "pendingOperations": 0,
+        "peakPendingOperations": 1,
+        "maxReadChunkBytes": 118538,
+        "maxWriteChunkBytes": 182868,
+        "elapsedMs": 1208.9799999892712,
+        "wasmMemoryBytes": 33554432,
+        "peakWasmMemoryBytes": 33554432,
+        "wasmMemories": {},
+        "sharedArrayBufferBytes": 33820708,
+        "activeWorkerCount": 2,
+        "imageWorkingBytes": 0,
+        "mediaReadBytes": 318174,
+        "audioQualityArgument": {
+          "requested": "automatic",
+          "nativeCode": 0,
+          "automaticPolicy": null
+        }
+      },
+      "state": "complete",
+      "chapterWarning": false,
+      "binding": {
+        "scope": "read-only-independent-validation-of-finished-browser-OPFS-output",
+        "physicalFile": "work/mkv-publication-check-nVLUkw/profile/Default/File System/000/t/00/00000001",
+        "logicalBytes": 182868,
+        "physicalIdentity": {
+          "dev": "1887170595",
+          "ino": "35465847066375258",
+          "size": "182868",
+          "birthtimeNs": "1797820896633180000",
+          "mtimeNs": "1797820897730710000"
+        },
+        "samples": [
+          {
+            "offset": 0,
+            "bytes": 4096,
+            "sha256": "91a748aa8a1a6db33a47080e55f37686bf5e8414e2c896f8322b9c207f7185e0"
+          },
+          {
+            "offset": 89386,
+            "bytes": 4096,
+            "sha256": "8c6466dadb2eaf2e2216e87163198403d6d2af04805e975d3c2f57b5083a02fd"
+          },
+          {
+            "offset": 178772,
+            "bytes": 4096,
+            "sha256": "74c879a779ed59b5953cc6cbac170416ac74b2e5c88412a06eee679f08d6f834"
+          }
+        ],
+        "totalBrowserSampleBytes": 12288,
+        "maximumBrowserSampleBytes": 4096,
+        "bindingMode": "three-fixed-sampled-ranges",
+        "allOutputBytesCompared": false,
+        "maximumHostProbeBufferBytes": 4096,
+        "inspectedEntries": 19,
+        "sizeCandidates": 1,
+        "uniqueLogicalEntry": true,
+        "uniquePhysicalMatch": true,
+        "convertedCopyCreated": false,
+        "nativeConversionUsed": false,
+        "fullContentAndFidelityValidationStillRequired": true
+      },
+      "output": {
+        "format": "matroska,webm",
+        "bytes": 182868,
+        "times": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "titlesVerified": true,
+        "content": {
+          "packets": [
+            48,
+            95
+          ],
+          "video": "23536fcd754d355644e54a29f6f1767eed5532a3d16b190c29f28432b6ddf07e",
+          "aac": "e341f5c0eba3d53f11a243a919a24781a42e76037c286428d796ef1eea0975db"
+        }
+      },
+      "cleanup": {
+        "scope": "no-running-conversion",
+        "cancellationRequested": false,
+        "terminalState": "complete"
+      },
+      "removed": true,
+      "after": {
+        "stable": true,
+        "privateBytes": 457342976,
+        "spreadBytes": 8929280,
+        "rssBytes": 866680832,
+        "firstTimestamp": "2026-12-21T02:41:43.5689383Z",
+        "lastTimestamp": "2026-12-21T02:41:46.6290023Z",
+        "sampleCount": 12,
+        "minimumElapsedMs": 8000
+      },
+      "cleanupMiB": 29.62109375
+    }
+  ],
+  "browserCleanup": {
+    "status": "owned-observed-pids-absent",
+    "identity": {
+      "pid": 28116,
+      "parentPid": 30252,
+      "createdAt": "2026-12-21T02:41:09.6946780Z"
+    },
+    "observedPids": [
+      28116,
+      2028,
+      14416,
+      15412,
+      28980,
+      29396,
+      30784,
+      33992,
+      35444,
+      37064,
+      40268,
+      19800,
+      33848,
+      41188,
+      12396,
+      30876,
+      19344,
+      38884,
+      40764,
+      6860,
+      14640,
+      19392,
+      18816,
+      18664,
+      4604,
+      5508,
+      29856,
+      38092,
+      13332,
+      38272,
+      37428,
+      9144,
+      22944,
+      19320,
+      27732,
+      40212,
+      30568,
+      29600,
+      36572,
+      31888,
+      23244,
+      5276,
+      21724,
+      29784,
+      35568,
+      40716
+    ],
+    "observations": [
+      {
+        "acquiredAt": "2026-12-21T02:41:51.392Z",
+        "current": [],
+        "unavailable": null
+      }
+    ],
+    "commandErrors": [],
+    "rootKillAttempted": false,
+    "rootIdentityMatched": false,
+    "individualChildKills": false,
+    "pidReuseTreatedConservatively": true,
+    "maximumCensusQueries": 4,
+    "gracefulClose": {
+      "rootIdentityMatched": true,
+      "requestAttempted": true,
+      "maximumCensusQueries": 4,
+      "observations": [
+        {
+          "acquiredAt": "2026-12-21T02:41:48.213Z",
+          "current": [],
+          "unavailable": null
+        }
+      ],
+      "allObservedPidsAbsent": true
+    }
+  },
+  "birthCleanup": {
+    "allObservedBirthsAbsent": true,
+    "observedPidCount": 46,
+    "reused": [],
+    "unresolved": [],
+    "noProcessesKilled": true
+  },
+  "memoryDiagnostic": {
+    "acceptanceMetric": false,
+    "reason": "Whole session; active conversion window reported separately",
+    "samples": 309,
+    "validSamples": 309,
+    "missingSamples": 0,
+    "peakCompleteTreePrivateBytes": 571695104
+  },
+  "ownedRuntimeRemoved": true,
+  "archive": {
+    "file": "evidence/2026-12-21T02-41-01-184Z-media-chapters-native.json.gz",
+    "sha256": "3da802168d2e513cbe3c2b37c572b3e7975e9d28dc484f20d421f20e987ca889",
+    "bytes": 24377
+  },
+  "status": "failed-media-chapters",
+  "finishedAt": "2026-12-21T02:42:02.533Z"
+}
