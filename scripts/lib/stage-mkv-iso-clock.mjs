@@ -48,7 +48,7 @@ export async function stageIsoClock(root, directory, hevc = false) {
 }
 
 export async function verifyIsoClock(baseURL, staged) {
-  const base = staged.avcMp4 ? "engines/mkv-avc-mp4/" : staged.hevc ? prefix : "engines/mkv-iso/";
+  const base = staged.wideAvc || staged.hevc ? prefix : staged.avcMp4 ? "engines/mkv-avc-mp4/" : "engines/mkv-iso/";
   return Promise.all(assets(staged.hevc, staged.avcMp4).map((name, i) => verifyStaticAsset(baseURL, base + name, staged.build.files[name],
     i ? /^application\/wasm/ : /^(?:text|application)\/javascript/)));
 }

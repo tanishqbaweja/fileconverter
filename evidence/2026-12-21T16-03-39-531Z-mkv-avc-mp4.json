@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-21T16:03:39.542Z",
+  "scope": "Unmodified production public/private selector and catalogue only; no conversion or memory acceptance",
+  "headless": true,
+  "windowsHide": true,
+  "conversions": 0,
+  "publicEngineReplacement": false,
+  "wholeGoalComplete": false,
+  "failures": [
+    "Error: Command failed: powershell.exe -NoProfile -NonInteractive -Command $ErrorActionPreference='Stop'; (Get-Item -LiteralPath 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe').VersionInfo.ProductVersion\n\n    at genericNodeError (node:internal/errors:985:15)\n    at wrappedFn (node:internal/errors:539:14)\n    at ChildProcess.exithandler (node:child_process:417:12)\n    at ChildProcess.emit (node:events:508:28)\n    at maybeClose (node:internal/child_process:1101:16)\n    at ChildProcess._handle.onexit (node:internal/child_process:305:5)"
+  ],
+  "requests": 0,
+  "forbiddenRequests": [],
+  "sourcePins": {
+    "scripts/check-mkv-publication-hold.mjs": "9f91c2b19af5e49345f98894076832da4b8afacbc81360613580bd23c6a463a4",
+    "app/converter/ConverterApp.tsx": "36c0a5f6fb352bd518b217fd1b0f77431156c4933a7e271b35acd5d670bd9250",
+    "lib/capability-registry.ts": "16ebeb8fad9023d9a4780871f760871f1add84ce0e288b47ec0d89d4a7fdd226",
+    "lib/published-catalogue.ts": "624f75ebeab5a42779e6cc2e14cbf245d5d2719683e2e2b4a52a7222321f87ba",
+    "evidence/public-profile-evidence.json": "348c82bb766b9a7e47bcd39f90e8d84c2c3ab2867c9cfe4b4122909de23b4d32",
+    "lib/media-conversion-plan.ts": "db0a33578a784e293d6cf71d46637c710221bd38b9f045e01d13f437433c94b5",
+    "scripts/lib/protected-mkv-mov.mjs": "ea95c91e5ec0b575cad4c0e814706bb061a425ffc56ed2301e03a7264187f4e9",
+    "scripts/lib/opfs-output-validation-backing.mjs": "a0772269283c165f765bd8dd2c987f100c98dfdc7c1805a0f7b2d7b5b57bacab",
+    "workers/conversion.worker.ts": "590504baa97db5459055e4094ac23ae5307882ed65076744e6ddbf90939c8928",
+    "workers/media-remux.ts": "a5749ca49e62612df4e08b5fa7084833082fa5e61d242f13b476c22e67474a72"
+  },
+  "availableBytes": 925649039360,
+  "host": {
+    "acquiredAt": "2026-12-21T16:03:48.7570043Z",
+    "freePhysicalBytes": 4955103232,
+    "freeVirtualBytes": 3951489024,
+    "requiredPhysicalBytes": 2147483648,
+    "requiredVirtualBytes": 2147483648,
+    "safeToStart": true,
+    "primaryConversionLimitMiB": 250,
+    "primaryMemoryFormulaChanged": false,
+    "noProcessesKilled": true
+  },
+  "memoryDiagnostic": {
+    "acceptanceMetric": false,
+    "reason": "Whole session; active conversion window reported separately",
+    "samples": 0,
+    "validSamples": 0,
+    "missingSamples": 0,
+    "peakCompleteTreePrivateBytes": null
+  },
+  "ownedRuntimeRemoved": false,
+  "status": "failed-mkv-avc-probe-wide-control",
+  "finishedAt": "2026-12-21T16:03:54.537Z"
+}

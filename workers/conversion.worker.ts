@@ -22,7 +22,7 @@ import { MPEG2_JOB_PROFILE, estimateMpeg2StageBytes } from "../lib/mpeg2-stage-p
 import { isTimedTextQualification, MKV_SUBRIP_ID, requirePrivateTimedTextSelection, requireSubripSelection } from "../lib/timed-text-qualification";
 import { CORRECTED_DIRECT_MKV_WRITE_BYTES, requireCorrectedDirectMkvBorrowedWrites, requireCorrectedDirectMkvInputWindow, requireCorrectedDirectMkvQualification, requireMkvOutputPipeline } from "../lib/mkv-corrected-direct-qualification";
 import { qualifyVideoFlac } from "../lib/video-flac-qualification";
-import { AVC_MP4_ID, AVC_SLOT_BYTES, HEVC_MP4_ID, isMkvIsoCopy, mkvAvcSizeProblem, requireIsoClock } from "../lib/mkv-iso-clock-qualification";
+import { AVC_MP4_ID, AVC_SLOT_BYTES, HEVC_MP4_ID, isMkvIsoCopy, mkvAvcSizeProblem, requireIsoClock, wideAvcProblem } from "../lib/mkv-iso-clock-qualification";
 import { mp4IvfProblem } from "../lib/mp4-ivf";
 import { needsMkvAacSpecialist } from "../lib/mkv-aac-timing";
 import { qualifyMkvMpeg4Aac } from "../lib/mkv-mpeg4-aac-qualification";
@@ -4053,7 +4053,8 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
       const { inspectMediaSource } = await import("../lib/media-source-inspection");
       const { mkvAvcMp4SourceProblem } = await import("../lib/media-conversion-plan");
       const inspected = await inspectMediaSource(file, "mkv");
-      const reason = mkvAvcMp4SourceProblem(inspected) ?? mkvAvcSizeProblem([file], [inspected]);
+      const check = privateIsoClock === "avc-wide" ? wideAvcProblem : mkvAvcSizeProblem;
+      const reason = mkvAvcMp4SourceProblem(inspected) ?? check([file], [inspected]);
       if (reason) throw new Error(reason);
     }
     if (profileId === "mkv-to-mov") {

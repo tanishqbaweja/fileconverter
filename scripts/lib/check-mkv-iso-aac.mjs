@@ -301,7 +301,13 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
       assert.deepEqual(report.slotRecovery,slotContent);
       await checkSlotReference(report);
     }
-    assert.ok(report.inputs[0].slotControl && report.staged.directReleaseAssets);
+    if (report.staged.wideAvc) {
+      assert.ok(report.staged.privateOnly && !report.staged.directReleaseAssets && !report.inputs[0].slotControl);
+      assert.equal(report.staged.pin,"59eb3882337aa85428532de71fcb743703be3caa9e7c14c108a067ba230e9955");
+      assert.equal(report.inputs[0].sha256, report.inputs[0].scaled
+        ? "91893be1bef895ec3e6023a2b0fcd1fa1a0d229e04d80481ab41b03f6baa790b"
+        : "bcba402731ed9bf2cc311df3ab311adcc3c35a300c81da2578bb579ceb063f52");
+    } else assert.ok(report.inputs[0].slotControl && report.staged.directReleaseAssets);
     if (report.releaseAdmission) {
       assert.ok(report.serverLaunch.arguments.includes("dist/server/wrangler.json"));
       assert.ok(!report.staged.privateOnly && !report.staged.trialPolicySha256);
@@ -354,6 +360,17 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
       job.automatic = true;
     } else await page.getByTestId("format-select").selectOption(job.id);
     assert.equal(await page.getByTestId("format-select").inputValue(), job.id);
+    if (report.staged?.wideAvc) {
+      job.startupNotice = await page.getByTestId("mkv-startup-timing").innerText({timeout:8000});
+      assert.match(job.startupNotice,/first 3 H.264 blocks fill the 2 MiB timing window/i);
+      assert.match(await page.getByTestId("format-select").locator("option:checked").innerText(),/private 5 MB probe/);
+      const free = await page.evaluate(async () => {
+        const {usage,quota}=await navigator.storage.estimate();
+        return {usage,quota};
+      });
+      assert.ok(free.usage===0 && free.quota-free.usage>Number(input.facts.format.size)*1.1);
+      job.storageBefore=free;
+    }
     if (report.releaseAdmission) {
       job.disclosure = await page.getByTestId("mkv-avc-large-copy").innerText();
       assert.match(job.disclosure,/without re-encoding.*background services/is);
@@ -480,6 +497,10 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
           assert.equal(job.validation.sha256, first.validation.sha256);
         }
         if (reference) assert.equal(job.validation.sha256, control.validation.sha256);
+        if (report.wideReference) {
+          assert.equal(job.validation.sha256,report.wideReference.output);
+          assert.equal(m.outputBytes,5389027555);
+        }
         if (report.slotRecovery) assert.equal(job.validation.sha256,slotContent.output);
       }
       finally { await assertOpfsOutputValidationBackingUnchanged(binding); }
@@ -505,6 +526,10 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
       assert.ok(job.outputRemoved);
       job.after = await settleTree(drain, samples);
       if (slotMonitor) await capture(round+"-cleanup");
+      if (report.wideReference) {
+        job.storageAfter = await page.evaluate(async ()=>(await navigator.storage.estimate()).usage);
+        assert.equal(job.storageAfter,0);
+      }
       if (job.end) job.memory = summarizeProtectedWindow(samples, { start: job.start, end: job.end }, report.blank.privateBytes);
       job.cleanupAboveIdleMiB = (job.after.privateBytes - report.loaded.privateBytes) / 1048576;
       assert.ok(job.cleanupAboveIdleMiB <= 96);

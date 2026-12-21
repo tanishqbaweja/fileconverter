@@ -104,14 +104,16 @@ const hevcMp4 = !!packedHevc || !!hevcMp4Series || hevcMp4Original || process.ar
 const journaled = hevcScale || hevcMp4Original || longVideo || originalFlac || (hevcMov && !hevcSeries);
 const videoFlac = originalFlac || flacRecovery || mp4FlacOnly || process.argv[2] === "--video-flac";
 const releaseScale = process.argv[2] === "--avc-mp4-release-scale";
-const avcProbe = releaseScale ? "release5gb" : /^--avc-mp4-probe-(control|candidate|5gb|picker|slot5gb|slot5gb-recovery|slot10gb)$/.exec(process.argv[2] ?? "")?.[1];
+const avcProbe = releaseScale ? "release5gb" : /^--avc-mp4-probe-(control|candidate|5gb|picker|slot5gb|slot5gb-recovery|slot10gb|wide-control|wide-series)$/.exec(process.argv[2] ?? "")?.[1];
+const wideAvc = avcProbe === "wide-series" || avcProbe === "wide-control";
+const avcQuery = wideAvc ? isoQuery + "&mkv-direct=avc-wide" : isoQuery;
 const avcPicker = avcProbe === "picker";
 const avcWritePair = process.argv[2] === "--avc-mp4-write-ab";
 const slotRecovery = releaseScale || avcProbe === "slot5gb-recovery";
 const nearTen = avcProbe === "slot10gb";
 const slotScale = nearTen || slotRecovery || avcProbe === "slot5gb";
-const avcScale = slotScale || avcProbe === "5gb";
-const probeBuild = avcProbe === "candidate" || avcProbe === "5gb";
+const avcScale = slotScale || avcProbe === "5gb" || avcProbe === "wide-series";
+const probeBuild = avcProbe === "candidate" || avcProbe === "5gb" || wideAvc;
 const avcMp4 = avcWritePair || !!avcProbe || /^--avc-mp4-(?:quality|stress|recovery=\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z:[a-f0-9]{64})$/.test(process.argv[2] ?? "");
 const isoVariable = process.argv[2] === "--iso-clock-vfr" || process.argv[2] === "--avc-mp4-quality";
 const isoOffline = process.argv[2] === "--iso-clock-offline";
@@ -393,6 +395,15 @@ try {
       for (const file of ["scripts/lib/mkv-worker-lifetimes.mjs","scripts/lib/cdp-realm-memory.mjs"])
         report.sourcePins[file] = sha(await readFile(path.join(root,file)));
     }
+    const wideGate = wideAvc && avcScale ? await import("./lib/avc-wide-reference.mjs") : null;
+    const wideProof = await wideGate?.wideReference();
+    if (wideGate) {
+      for (const file of ["scripts/lib/avc-wide-reference.mjs","scripts/report-mkv-avc-scale.mjs",
+        "scripts/lib/mkv-worker-lifetimes.mjs","scripts/lib/cdp-realm-memory.mjs",
+        "scripts/lib/reliable-readonly-preflight.mjs","scripts/lib/installed-chrome-pin.mjs"])
+        report.sourcePins[file] = sha(await readFile(path.join(root,file)));
+      assert.deepEqual(report.browser,wideProof.control.browser);
+    }
     report.inputs = avcProbe ? await prepareScaleAac(runtime, !avcScale, slotScale,nearTen) :
       await prepareIsoAac(root, runtime, isoVariable, !!isoStress, isoOffline, avcMp4);
     if (isoVariable) {
@@ -429,13 +440,14 @@ try {
             "scripts/lib/mkv-protected-repeat-contract.mjs", "scripts/lib/bounded-native-lines.mjs"])
             report.sourcePins[file] = sha(await readFile(path.join(root, file)));
           const { buildAvcTrial } = await import("./lib/mkv-avc-scale.mjs");
-          report.staged = avcScale && !releaseScale ? await buildAvcTrial(root, runtime, Number(report.inputs[0].facts.format.size),nearTen) :
+          report.staged = avcScale && !releaseScale && !wideAvc ? await buildAvcTrial(root, runtime, Number(report.inputs[0].facts.format.size),nearTen) :
             await stageAvcMp4(root);
           if (probeBuild) {
             const loader = "scripts/lib/stage-avc-probe.mjs";
             report.sourcePins[loader] = sha(await readFile(path.join(root, loader)));
             const { stageAvcProbe } = await import("./lib/stage-avc-probe.mjs");
-            report.staged = await stageAvcProbe(root, runtime, report.staged, avcScale);
+            report.staged = await stageAvcProbe(root, runtime, report.staged, avcScale && !wideAvc, wideAvc);
+            if (wideGate) report.wideReference = wideGate.checkWideSource(report,wideProof);
           }
           if (slotRecovery) {
             const { checkSlotReference } = await import("./lib/mkv-avc-slot-recovery.mjs");
@@ -463,6 +475,7 @@ try {
         "Private H.264 MKV + AAC to MP4, 5.39 GB synthetic input. Exact-size admission and candidate probe. Not HEVC or public qualification." :
         "H.264 high-rate startup regression. Two synthetic GOPs only, not scale or release proof: " + avcProbe;
       if (avcPicker) report.scope = "Public high-rate timing warning, explicit choice, actual rejection and recovery of normal selection. No successful conversion or scale claim.";
+      if (wideAvc) report.scope = "Private high-rate H.264 and AAC MKV to MP4. Separate 5 MB probe, one reusable slot. No release: " + avcProbe;
       if (slotScale) report.scope = "Shipped 2 MiB probe, 256 KiB slot, synthetic 5.42 GB H.264 + AAC. Private exact-size admission. No HEVC, high-rate or release approval.";
       if (nearTen) report.scope = "Private near-10 GB H.264/AAC synthetic. Released 256 KiB output slot. Exact-size admission; no HEVC or release approval.";
       if (releaseScale) report.scope = "Production dist H.264 and AAC MKV to MP4, public per-file limit, automatic plan. Headless directory adapter; no exact-size exception.";
@@ -639,7 +652,7 @@ try {
       hevcMp4Series === "recovery" && request.url() === server.baseURL + hevcMp4Query + "&fault=write") ||
       hevcMov && (request.url() === server.baseURL + hevcMovQuery ||
       hevcSeries === "recovery" && request.url() === server.baseURL + hevcMovQuery + "&fault=write") ||
-      isoClock && (request.url() === server.baseURL + isoQuery ||
+      isoClock && (request.url() === server.baseURL + avcQuery ||
       avcWritePair && request.url() === server.baseURL + isoQuery + "&mkv-direct=avc-baseline" ||
       report.isoRecovery && request.url() === server.baseURL + isoQuery + "&fault=write") || mpeg4 && (request.url() === server.baseURL + specialistQuery ||
       mpeg4Recovery && request.url() === server.baseURL + specialistQuery + "&fault=write");
@@ -691,7 +704,7 @@ try {
       } catch { report.burstRoleWitnessUnavailable = true; }
     }
     await context.addInitScript(`window.__WITHIN_AUDIO_VALIDATION_CHUNK__=(${encodeBoundedValidationChunk.toString()});`);
-    if (slotScale || hevcMp4) {
+    if (slotScale || wideAvc || hevcMp4) {
       const { observeMkvWorkerLifetimes } = await import("./lib/mkv-worker-lifetimes.mjs");
       const debug = (await readFile(path.join(profile,"DevToolsActivePort"),"utf8")).trim().split(/\r?\n/)[1];
       assert.match(debug,/^\/devtools\/browser\/[a-f0-9-]+$/);
@@ -701,7 +714,7 @@ try {
     }
     const offline = aacOffline || isoOffline || avcWebm === "offline" ? await prepareOfflineClock({ page, server, assets, report }) : null;
     if (!mkvPicker) await page.goto(server.baseURL + (avcPicker || mp4Ivf === "picker" || aacChoice || chapters || mediaBatch || subrip === "picker" ? "/" :
-      avcWebm ? avcWebmQuery : hevcMp4 ? hevcMp4Query : hevcMov ? hevcMovQuery : isoClock ? isoQuery : mpeg4 ? specialistQuery : "/?test=1&directory=1"));
+      avcWebm ? avcWebmQuery : hevcMp4 ? hevcMp4Query : hevcMov ? hevcMovQuery : isoClock ? avcQuery : mpeg4 ? specialistQuery : "/?test=1&directory=1"));
     if (mkvPicker) {
       uiDrainTimer = setInterval(() => {
         if (!draining && !uiDrainError) drain().catch(error => { uiDrainError = error; });

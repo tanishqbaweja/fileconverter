@@ -41,7 +41,7 @@ export async function loadProbe(root, env, artifact) {
   return { pin: sha(bundle["build.json"]), build, bundle };
 }
 
-export async function stageAvcProbe(root, runtime, shipped, scaled) {
+export async function stageAvcProbe(root, runtime, shipped, scaled, separate = false) {
   const proof = JSON.parse(await readFile(path.join(root, "evidence/2026-12-21-avc-probe-build.json")));
   assert.equal(proof.head, head);
   assert.equal(proof.run, run);
@@ -50,6 +50,14 @@ export async function stageAvcProbe(root, runtime, shipped, scaled) {
   assert.equal(pin, proof.pin);
   assert.deepEqual(build, proof.build);
   if (!scaled) await copyPrivateMkvSite(root, runtime.directory);
+  if (separate) {
+    assert.ok(!scaled && shipped.directReleaseAssets);
+    const dir = path.join(runtime.directory, "site/client/engines/remux-qualification");
+    assert.equal(await realpath(dir),dir);
+    for (const name of [base + ".mjs",base + ".wasm"])
+      await writeFile(path.join(dir,name),bundle[name],{flag:"wx"});
+    return { ...shipped, build, pin, privateOnly:true, wideAvc:true, directReleaseAssets:false, originalPin:shipped.pin };
+  }
   const site = path.join(runtime.directory, "site/client/engines/mkv-avc-mp4");
   assert.equal(await realpath(site), site);
   for (const name of [base + ".mjs",base + ".wasm"]) {

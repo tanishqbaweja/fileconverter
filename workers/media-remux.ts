@@ -20,7 +20,7 @@ import { requiresPersistentVorbisInput } from "../lib/audio-input-policy";
 import { createMediaTimelineObserver } from "../lib/media-progress";
 import { CORRECTED_DIRECT_MKV_CORE, CORRECTED_DIRECT_MKV_PROFILE, CORRECTED_DIRECT_MKV_WRITE_BYTES } from "../lib/mkv-corrected-direct-qualification";
 import { VIDEO_FLAC_BASE, isVideoFlac } from "../lib/video-flac-qualification";
-import { AVC_MP4_BASE, AVC_MP4_ID, HEVC_MP4_BASE, HEVC_MP4_ID, HEVC_MOV_BASE, ISO_CLOCK_BASE, isMkvIsoCopy, type PrivateIsoClock } from "../lib/mkv-iso-clock-qualification";
+import { AVC_MP4_BASE, AVC_MP4_ID, AVC_WIDE_BASE, HEVC_MP4_BASE, HEVC_MP4_ID, HEVC_MOV_BASE, ISO_CLOCK_BASE, isMkvIsoCopy, type PrivateIsoClock } from "../lib/mkv-iso-clock-qualification";
 import { MKV_MPEG4_AAC_BASE, MKV_MPEG4_AAC_PROFILE } from "../lib/mkv-mpeg4-aac-qualification";
 import { releaseMkvInputReader } from "./mkv-input-reader-lifecycle";
 import { isMkvAacCopy, MKV_AAC_BASE, needsMkvAacSpecialist } from "../lib/mkv-aac-timing";
@@ -189,6 +189,8 @@ export async function runMediaRemux({
   const videoFlac = isVideoFlac(profileId);
   const hevcMov = privateIsoClock === "hevc-mov";
   const avcSlot = profileId === AVC_MP4_ID && privateIsoClock !== "avc-baseline";
+  if (privateIsoClock === "avc-wide" && !avcSlot) throw new Error("Invalid H.264 probe route.");
+  const avcMp4Base = privateIsoClock === "avc-wide" ? AVC_WIDE_BASE : AVC_MP4_BASE;
   const packedHevc = privateIsoClock === "hevc-mp4-packed";
   const hevcMp4 = privateIsoClock === "hevc-mp4" || packedHevc;
   if ((profileId === HEVC_MP4_ID) !== hevcMp4)
@@ -840,7 +842,7 @@ export async function runMediaRemux({
     avcWebm ? avcWebm + ".mjs" :
     hevcMov ? HEVC_MOV_BASE + ".mjs" :
     hevcMp4 ? HEVC_MP4_BASE + ".mjs" :
-    profileId === AVC_MP4_ID ? AVC_MP4_BASE + ".mjs" :
+    profileId === AVC_MP4_ID ? avcMp4Base + ".mjs" :
     isoClock ? ISO_CLOCK_BASE + ".mjs" :
     videoFlac ? VIDEO_FLAC_BASE + ".mjs" :
     privateMkvMpeg4Aac ? MKV_MPEG4_AAC_BASE + ".mjs" :
@@ -868,7 +870,7 @@ export async function runMediaRemux({
     avcWebm ? avcWebm + ".wasm" :
     hevcMov ? HEVC_MOV_BASE + ".wasm" :
     hevcMp4 ? HEVC_MP4_BASE + ".wasm" :
-    profileId === AVC_MP4_ID ? AVC_MP4_BASE + ".wasm" :
+    profileId === AVC_MP4_ID ? avcMp4Base + ".wasm" :
     isoClock ? ISO_CLOCK_BASE + ".wasm" :
     videoFlac ? VIDEO_FLAC_BASE + ".wasm" :
     privateMkvMpeg4Aac ? MKV_MPEG4_AAC_BASE + ".wasm" :

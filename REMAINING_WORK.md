@@ -1,5 +1,63 @@
 # Remaining work audit
 
+2026-12-21 UTC M-03/T-07 — [wide + reusable AVC series](evidence/2026-12-21T16-08-46-352Z-mkv-avc-mp4.json)
+**passed 3/3** in one tab. All three 5,389,027,555 B files match the
+decoded 8f757484…d8fb7e reference; fresh independent decode and every
+index and timeline rechecked. Engine 75.000 / 107.403 / 149.561 s,
+no speed improvement claimed. +153.172 / +164.844 / +159.406 MiB,
+5,365 active readings, 0 gaps. Whole session 8,320/8,320 including
+validation, +347.289 MiB outside active jobs. Worst cleanup +26.023 MiB.
+All outputs and profile removed. Separate browser interruption and
+write-rejection recovery still required, no public change.
+
+2026-12-21 UTC M-03/T-07 — The second 5,389,027,555 B output closed
+in 107.403 s. The first two saves advanced through the independent
+validation and cleanup gates to the third attempt in the same browser.
+No terminal result or public claim until the monitor and cleanup finish.
+
+2026-12-21 UTC M-03/T-07 — First wide-series MP4 writer closed at
+5,389,027,555 B in 75.000 s. This is the expected length, **not**
+a verified hash, timing proof, speed improvement, or repeat pass.
+Independent validation and full session checks remain pending.
+
+2026-12-21 UTC M-03/T-07 — `--avc-mp4-probe-wide-series` started
+after checking the immutable two-GOP control and replaying the full
+input/output evidence from 11:05:38. Same 5,388,722,601 B 720p25
+H.264 plus 48 kHz stereo AAC QP17 fixture, no exact-size exception.
+One normal headless session, up to three whole saves. Current fixed
+32 MiB core and 256 KiB input/write/queue caps, 250/96 MiB full-tree
+and cleanup enforced. Require whole-file identity to independent
+reference and new first-save decode, including timestamps and seek
+index checks. Script preflight, focused gate test, changed lint passed.
+No release approval.
+
+2026-12-21 UTC M-03/T-07 — [H.264 wide probe + shipped reusable slot](evidence/2026-12-21T16-04-44-915Z-mkv-avc-mp4.json)
+passed the exact prior 33,891,532 B failure source in Windows headless
+Chrome. Direct selected-handle adapter, 33,894,143 B MP4 in 1.071 s,
+136/136 acknowledged writes, 109 reads during writes. Decoded packet,
+frame and audio checks passed. +82.719 MiB over blank, cleanup
++21.254 MiB over loaded, 23/23 active and 830/830 session readings.
+All output and owned profile removed; no network violations. This is a
+startup regression control, not large-file approval. Next use the full
+pinned 5.39 GB synthetic fixture against its decoded reference.
+
+2026-12-21 UTC M-03 — [first wide control](evidence/2026-12-21T16-03-39-531Z-mkv-avc-mp4.json)
+stopped at the initial 5-second PowerShell version query, before
+creating scratch or launching Chrome. No media or samples. Direct
+version read: 159.0.8154.110; host memory above 2 GiB. Using the
+existing reliable-readonly-preflight preload for exact pinned identity
+queries only. No relaxed measurement. Private admission test passed.
+
+2026-12-21 UTC M-03/T-07 — new private H.264 high-rate route. This
+combines the verified 5,000,000 B probe (build 59eb3882, unchanged
+32 MiB fixed Wasm) with the present single 256 KiB selected-handle
+slot. Earlier 5.39 GB trial used neither slot nor current inspection.
+Separate private asset path; no replacement of public assets or change
+to public limits. Requires a single detected high-rate H.264 MKV and
+fresh worker inspection. Build, TypeScript, app/worker lint and 117
+focused tests passed. Disk/RAM preflight passed. Exact prior two-GOP
+reproduction running before any full size comparison.
+
 2026-12-21 UTC P-08 — [comparison and trace replay](evidence/2026-12-21T15-52-36-100Z-mkv-hevc-mp4-packed-writer-pair-summary.html).
 Restored the source to d3cd8caa after archiving cb07fa20. Build,
 affected lint, TS, 406/406 manifest audit, 43 focused tests and six

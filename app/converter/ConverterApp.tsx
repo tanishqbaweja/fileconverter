@@ -10,7 +10,7 @@ import { acquireOpfsActivity, batchUsesOpfs, describeOpfsSweep, sweepOpfsTempora
 import { isTimedTextPickerQualification, isTimedTextQualification, MKV_SUBRIP_ID, MKV_SUBRIP_LIMIT, timedTextTrackChoices, TIMED_TEXT_QUALIFICATION_INPUTS } from "../../lib/timed-text-qualification";
 import { CORRECTED_DIRECT_MKV_BORROW_QUERY_VALUE, CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE, CORRECTED_DIRECT_MKV_PROFILE, CORRECTED_DIRECT_MKV_QUERY, CORRECTED_DIRECT_MKV_WINDOW_QUERY_VALUE } from "../../lib/mkv-corrected-direct-qualification";
 import { isVideoFlac } from "../../lib/video-flac-qualification";
-import { AVC_MP4_ID, AVC_MP4_LARGE_THRESHOLD, HEVC_MP4_ID, isMkvIsoCopy, mkvAvcSizeProblem, privateHevcMovPreview, privateHevcMp4Preview, type PrivateIsoClock } from "../../lib/mkv-iso-clock-qualification";
+import { AVC_MP4_ID, AVC_MP4_LARGE_THRESHOLD, HEVC_MP4_ID, isMkvIsoCopy, mkvAvcSizeProblem, privateHevcMovPreview, privateHevcMp4Preview, wideAvcProblem, type PrivateIsoClock } from "../../lib/mkv-iso-clock-qualification";
 import { MKV_MPEG4_AAC_PROFILE, privateMkvMpeg4Preview } from "../../lib/mkv-mpeg4-aac-qualification";
 import { MKV_HEVC_ID, mkvHevcSizeProblem } from "../../lib/mkv-hevc-limit";
 import { MP4_IVF_LABEL, mp4IvfCodec, mp4IvfProblem } from "../../lib/mp4-ivf";
@@ -564,8 +564,10 @@ export function ConverterApp() {
     }
     return null;
   }, [inputFormat, testMode, inspections, mediaBatch]);
-  const avcMp4Limit = useMemo(() => inputFormat === "mkv" ? mkvAvcSizeProblem(batchFiles, inspections) : null,
-    [inputFormat, batchFiles, inspections]);
+  const testWideAvc = requestedDirectMkv === "avc-wide";
+  const avcMp4Limit = useMemo(() => inputFormat === "mkv"
+    ? (testWideAvc ? wideAvcProblem : mkvAvcSizeProblem)(batchFiles, inspections) : null,
+    [inputFormat, batchFiles, inspections, testWideAvc]);
   const avcMp4Eligible = inputFormat === "mkv" && !avcMp4Limit &&
     !!inspections?.length && inspections.length === batchFiles.length && inspections.every(s => !mkvAvcMp4SourceProblem(s));
   const hevcSizeProblem = useMemo(() => inputFormat === "mkv"
@@ -1460,6 +1462,7 @@ export function ConverterApp() {
       ...(testHevcMov && selectedProfile.id === "mkv-to-mov" ? { privateIsoClock: "hevc-mov" as const } : {}),
       ...(testHevcMp4 && selectedProfile.id === HEVC_MP4_ID ? { privateIsoClock: requestedDirectMkv } : {}),
       ...(requestedDirectMkv === "avc-baseline" && selectedProfile.id === AVC_MP4_ID ? { privateIsoClock: "avc-baseline" as const } : {}),
+      ...(testWideAvc && selectedProfile.id === AVC_MP4_ID ? { privateIsoClock: "avc-wide" as const } : {}),
       outputNames: batchOutputNames(files, selectedProfile),
       destinationHandle,
       destinationDirectoryHandle: testDirectoryMode || (testMode && selectedProfile.id === MPEG2_JOB_PROFILE)
@@ -2186,6 +2189,7 @@ export function ConverterApp() {
                         {timedTextPicker && isTimedTextQualification(profile.id) ? " (local qualification)" : ""}
                         {mkvPicker && profile.id === CORRECTED_DIRECT_MKV_PROFILE ? " (private corrected writer)" : ""}
                         {profile.id === AVC_MP4_ID ? " (H.264 + AAC stream copy)" : ""}
+                        {testWideAvc && profile.id === AVC_MP4_ID ? " (private 5 MB probe)" : ""}
                         {profile.id === HEVC_MP4_ID ? " (private HEVC + AAC stream copy)" : ""}
                       </option>
                     ))}

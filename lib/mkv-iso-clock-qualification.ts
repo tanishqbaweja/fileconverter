@@ -4,6 +4,7 @@ import type { MediaSourceInspection } from "./media-source-inspection";
 export const ISO_CLOCK_BASE = "/engines/mkv-iso/within-mkv-iso-clock";
 export const AVC_MP4_ID = "mkv-to-mp4-avc";
 export const AVC_MP4_BASE = "/engines/mkv-avc-mp4/within-mkv-avc-mp4";
+export const AVC_WIDE_BASE = "/engines/remux-qualification/within-mkv-avc-mp4";
 export const AVC_MP4_LIMIT = 5_420_421_371;
 export const AVC_MP4_LARGE_THRESHOLD = 163_327_853;
 export const AVC_SLOT_BYTES = 256 * 1024;
@@ -25,7 +26,23 @@ export function mkvAvcSizeProblem(
 export const HEVC_MOV_BASE = "/engines/remux-qualification/within-mkv-hevc-mov";
 export const HEVC_MP4_BASE = "/engines/remux-qualification/within-mkv-hevc-mp4";
 export const HEVC_MP4_ID = "mkv-to-mp4-hevc";
-export type PrivateIsoClock = "hevc-mov" | "hevc-mp4" | "hevc-mp4-packed" | "avc-baseline";
+export type PrivateIsoClock = "hevc-mov" | "hevc-mp4" | "hevc-mp4-packed" | "avc-baseline" | "avc-wide";
+
+// Local qualification only. The wide stream-info probe is a separate
+// binary, not a reason to relax the public writer's startup check.
+export function wideAvcProblem(files: readonly Pick<Blob,"size">[], inspections?: readonly (MediaSourceInspection | null)[] | null) {
+  const limit = mkvAvcSizeProblem(files);
+  if (limit) return limit;
+  const video = inspections?.[0]?.streams?.filter(s => s.mediaType === "video");
+  const opening = video?.[0]?.avcStartup;
+  if (files.length !== 1 || inspections?.length !== 1 || video?.length !== 1 ||
+      video[0].codec !== "H.264/AVC" || !opening || !Number.isSafeInteger(opening.blocks) ||
+      opening.blocks < 1 || opening.blocks > 7 || !Number.isSafeInteger(opening.payloadBytes) ||
+      opening.payloadBytes < 2 * 1024 * 1024 || opening.payloadBytes >= 5_000_000 ||
+      opening.payloadBytes >= files[0].size)
+    return "The private 5 MB probe requires a single MKV with a detected high-rate H.264 opening.";
+  return null;
+}
 
 export function isMkvIsoCopy(id: string) {
   return id === "mkv-to-mov" || id === "mkv-to-3gp" || id === AVC_MP4_ID || id === HEVC_MP4_ID;
@@ -65,7 +82,7 @@ export function requireIsoClock(requested: unknown, hostname: string, id: string
       throw new Error("Private HEVC MP4 requires a local HEVC test and a selected file.");
     return requested;
   }
-  if (requested === "avc-baseline" && id === AVC_MP4_ID && destination === "handle" &&
+  if ((requested === "avc-baseline" || requested === "avc-wide") && id === AVC_MP4_ID && destination === "handle" &&
       ["127.0.0.1", "localhost", "[::1]"].includes(hostname)) return requested;
   if (id === AVC_MP4_ID && (requested !== undefined || destination !== "handle"))
     throw new Error("H.264 MP4 copy requires a selected file and its own timing engine.");
