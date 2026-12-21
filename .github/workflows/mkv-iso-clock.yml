@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: ${{ fromJSON(contains(github.event.head_commit.message, '[avc-probe]') && '["avc-probe","avc-probe-repeat"]' || contains(github.event.head_commit.message, '[avc-mp4]') && '["avc-mp4","avc-mp4-repeat"]' || '["iso-clock","hevc-mov"]') }}
+        variant: ${{ fromJSON(contains(github.event.head_commit.message, '[hevc-mp4]') && '["hevc-mp4","hevc-mp4-repeat"]' || contains(github.event.head_commit.message, '[avc-probe]') && '["avc-probe","avc-probe-repeat"]' || contains(github.event.head_commit.message, '[avc-mp4]') && '["avc-mp4","avc-mp4-repeat"]' || '["iso-clock","hevc-mov"]') }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -56,7 +56,9 @@ jobs:
         run: |
           runner_node="$(command -v node)"
           source "$TMPDIR/emsdk/emsdk_env.sh"
-          if [[ "${{ matrix.variant }}" == avc-probe* ]]; then
+          if [[ "${{ matrix.variant }}" == hevc-mp4* ]]; then
+            "$runner_node" scripts/build-mkv-iso-clock.mjs --hevc-mp4
+          elif [[ "${{ matrix.variant }}" == avc-probe* ]]; then
             "$runner_node" scripts/build-mkv-iso-clock.mjs --avc-mp4-probe
           elif [[ "${{ matrix.variant }}" == avc-mp4* ]]; then
             "$runner_node" scripts/build-mkv-iso-clock.mjs --avc-mp4

@@ -3,9 +3,26 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { isoSource, checkBinary, checkComponents, heapBytes, hevcHeapBytes } from "../scripts/lib/mkv-iso-clock-build.mjs";
 import { createHash } from "node:crypto";
-import { avcMp4Source, avcProbeSource, checkAvcMp4Components } from "../scripts/lib/mkv-avc-mp4-build.mjs";
+import { avcMp4Source, avcProbeSource, checkAvcMp4Components, hevcMp4Source, checkHevcMp4Components } from "../scripts/lib/mkv-avc-mp4-build.mjs";
 
 const read = file => readFile(new URL("../media/ffmpeg/" + file, import.meta.url), "utf8");
+test("private HEVC MP4 only: preserve existing clocks and AAC trim without a video decoder or encoder",async()=>{
+  const wrapper = hevcMp4Source(await read("within_remux.c"),await read("h264-startup-prefix.inc"));
+  assert.equal(createHash("sha256").update(wrapper).digest("hex"),"d487aa05d9087c6f5b09326ac70f5eeeea1a4a725c6dc634a28462c9e6f10cda");
+  for (const literal of ["if (profile != 1 || audio_bit_rate","if (s->codecpar->codec_id != AV_CODEC_ID_HEVC)",
+    "return stream->codecpar->codec_id == AV_CODEC_ID_HEVC;","if (profile == 1) {\n    const unsigned int prefix_stream_count",
+    "within_h264_startup_dts(count, par->video_delay", "output_stream->codecpar->initial_padding = (int)skip;",
+    "if (output_io->error < 0)", "frag_keyframe+delay_moov+default_base_moof", "AVFMT_AVOID_NEG_TS_DISABLED"])
+    assert.ok(wrapper.includes(literal),literal);
+  assert.doesNotMatch(wrapper,/packet_frame_rate|within_video_reencode|within_audio_transcode/);
+  const header=["AAC_ADTSTOASC_BSF","VP9_SUPERFRAME_BSF","HEVC_PARSER","AAC_PARSER","AC3_PARSER",
+    "MATROSKA_DEMUXER","MOV_MUXER","MP4_MUXER"].map(s=>"#define CONFIG_"+s+" 1\n").join("");
+  checkHevcMp4Components(header);
+  for (const extra of ["FILE_PROTOCOL","HEVC_DECODER","HEVC_ENCODER","H264_PARSER","AAC_DECODER","HTTP_PROTOCOL"])
+    assert.throws(()=>checkHevcMp4Components(header+"#define CONFIG_"+extra+" 1\n"));
+  assert.throws(()=>checkHevcMp4Components(header.replace("MP4_MUXER 1","MP4_MUXER 0")));
+});
+
 test("private high-rate AVC probe changes one byte ceiling, never heap, time or timestamp rules", async () => {
   const master = await read("within_remux.c"), prefix = await read("h264-startup-prefix.inc");
   const probe = avcProbeSource(master, prefix);

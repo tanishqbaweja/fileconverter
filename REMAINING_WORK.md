@@ -1,5 +1,16 @@
 # Remaining work audit
 
+2026-12-21 UTC M-03/T-03 — distinct HEVC → MP4 parser-only engine
+candidate. Edge 158 already hit +303.039 MiB on 5.35 GB with its model
+service; do not just repeat on another brand. Unlike the generic
+threaded/shared 24–64 MiB header core or the earlier MOV-only writer,
+this MP4 specialist requires fixed unshared 24 MiB Wasm, no decoder,
+MP4 muxer with sample-exact AAC edit support, HEVC SPS delay and 256
+KiB AVIO. Keep the prior 5.35/9.51 GB blocks. H.264 and MOV wrappers
+unchanged. 32 focused passes, lint and workflow parse passed (js-yaml,
+not the unavailable yaml package). Two non-Docker CPU builds requested.
+No HEVC publication, full conversion, memory or speed claim.
+
 2026-12-21 UTC P-05/T-10 — [CI closure for the 5.42 GB release](evidence/2026-12-21-avc-range-ci.json).
 Hosted planner 5/5 (cdf31c3c). Job 50811151903 passed after targeted
 corrections (249d1ef6): 3,591 portable passes, four skips, 25 privacy,
