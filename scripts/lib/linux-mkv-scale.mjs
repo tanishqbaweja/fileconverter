@@ -41,6 +41,26 @@ export async function hashLocalFile(file) {
   return hash.digest("hex");
 }
 
+// The direct worker reports min(actual cumulative reads, file.size).
+// File identity is the exact selected length AND both full-file digests.
+// A seek reopens the reader: never use the progress counter for file length.
+export function verifyScaleSave(plan, report) {
+  const { selection: s, metrics: m } = report;
+  assert.deepEqual([s.selectedLocalPathCount, s.selectedFileBytes, s.fileMetadataUnchanged, s.contentPayloadsSent],
+    [1, plan.sourceBytes, true, 0]);
+  assert.equal(report.sourceSha256, plan.sourceSha256);
+  assert.equal(report.outputSha256, plan.outputSha256);
+  assert.equal(m.outputBytes, plan.outputBytes);
+  const life = m.mkvInputLifecycle;
+  assert.ok(life.opened > 0 && life.opened === life.released && !life.releaseFailures);
+  assert.ok(Number.isSafeInteger(m.mediaReadBytes) && m.mediaReadBytes > 0);
+  assert.equal(m.inputBytes, Math.min(plan.sourceBytes, m.mediaReadBytes));
+  if (plan.size === "near10gb" && life.opened === 2) {
+    assert.ok(m.maxReadChunkBytes > 0 && m.maxReadChunkBytes <= 262144);
+    assert.ok(Math.abs(m.mediaReadBytes - plan.sourceBytes) <= m.maxReadChunkBytes);
+  } else assert.equal(m.inputBytes, plan.sourceBytes);
+}
+
 export async function prepareLinuxScale(plan, file, run, report) {
   const fixture = path.join(root, mkvHevcRegressionFixture.file);
   assert.equal(await hashLocalFile(fixture), mkvHevcRegressionFixture.sha256);

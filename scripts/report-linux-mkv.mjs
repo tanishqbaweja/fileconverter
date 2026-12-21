@@ -7,11 +7,14 @@ import { readFile, writeFile } from "node:fs/promises";
 import { promisify } from "node:util";
 import { gunzipSync } from "node:zlib";
 import { unzipSync } from "fflate";
-import { linuxScalePlan } from "./lib/linux-mkv-scale.mjs";
+import { linuxScalePlan, verifyScaleSave } from "./lib/linux-mkv-scale.mjs";
 import { summarizeProtectedWindow } from "./lib/mkv-protected-repeat-contract.mjs";
 
-const followup = process.argv[3] === "--near";
-const [run, head, suffix, sizes] = followup
+const concurrent = process.argv[3] === "--concurrent";
+const followup = concurrent || process.argv[3] === "--near";
+const [run, head, suffix, sizes] = concurrent
+  ? [50700534758, "df626bb7fd3c5f6ab424579d335cbb7768db55fd", "concurrent", ["near10gb"]]
+  : followup
   ? [50699887789, "9f37b7a9fb5e5cafec4d75f99ed480ba1be649a4", "near", ["near10gb"]]
   : [50699252099, "465cec82c4745e366c703e903133ce3823f6febe", "scale", ["5gb", "near10gb"]];
 const base = "2026-12-21-linux-mkv-" + suffix;
@@ -97,6 +100,7 @@ for (const { receipt, report, packed } of input) {
   }
   const active = samples.filter(s => s.elapsedMs >= r.start && s.elapsedMs <= r.end);
   const retries = active.filter(s => s.failedAttempt);
+  const durations = active.map(s => s.totalReadMs ?? s.nativeElapsedMs).sort((a,b) => a - b);
   if (followup) {
     assert.equal(samples.filter(s => s.failedAttempt).length, r.recoveredReads);
     if (r.pilotPassed) {
@@ -114,7 +118,7 @@ for (const { receipt, report, packed } of input) {
     assert.ok(r.outputRemoved && r.completeByteMatch && r.serverClosed && r.profileRemoved && r.ownedBrowserClosed);
     assert.equal(r.sourceSha256, expected.sourceSha256);
     assert.equal(r.outputSha256, expected.outputSha256);
-    assert.equal(r.metrics.inputBytes, expected.sourceBytes);
+    verifyScaleSave(expected, r);
     assert.equal(r.metrics.outputBytes, expected.outputBytes);
     assert.equal(r.metrics.peakPendingOperations, 1);
     for (const k of ["peakQueuedBytes", "maxReadChunkBytes", "maxWriteChunkBytes"])
@@ -138,7 +142,9 @@ for (const { receipt, report, packed } of input) {
     cleanupMiB: r.cleanupAboveLoadedMiB ?? null, active: active.length, missing: active.length - valid.length,
     allSamples: samples.length, allMissing: r.missing, maxQueued: m?.peakQueuedBytes ?? null,
     wasm: m?.peakWasmMemoryBytes ?? null, removed: r.ownedScratchRemoved,
-    ...(followup ? { activeRetries: retries.length, totalRetries: r.recoveredReads } : {}) });
+    ...(followup ? { activeRetries: retries.length, totalRetries: r.recoveredReads } : {}),
+    ...(concurrent ? { medianReadMs: durations[Math.floor(durations.length / 2)] ?? null,
+      p95ReadMs: durations[Math.floor(durations.length * 0.95)] ?? null } : {}) });
 }
 assert.deepEqual(rows.map(r => r.size), sizes);
 const record = { head, run, windowsAcceptance: false, publicAcceptance: false,
@@ -159,7 +165,7 @@ ${rows.map(r => `<tr><td><a href="${base}-${r.size}.json">${r.size}</a></td><td>
 Full-file hashes must match the independently decoded reference media. No user files or video outputs are in the reports.</p>
 ${followup ? '<p>One immediate full remeasurement allowed for transient process exits or membership changes. Recovered ticks: ' +
   rows[0].activeRetries + ' during the job, ' + rows[0].totalRetries +
-  ' overall. Each original failed reading remains null in the native receipt. <a href="2026-12-21-linux-mkv-scale.html">Previous attempt and 5 GB result</a>.</p>' : ''}<p><a href="${base}.csv">Numbers</a> · <a href="${base}.json">Provenance</a></p></html>\n`;
+  ' overall. Each original failed reading remains null in the native receipt. <a href="2026-12-21-linux-mkv-scale.html">Previous attempt and 5 GB result</a>.</p>' : ''}${concurrent ? '<p>Concurrent process reads. See also the <a href="2026-12-21-linux-mkv-near.html">serial retry</a>. No Windows baseline or memory sample is reused.</p>' : ''}<p><a href="${base}.csv">Numbers</a> · <a href="${base}.json">Provenance</a></p></html>\n`;
 if (collect) for (const { receipt, report, packed } of input) {
   await writeFile(url("-" + receipt.size + ".json"), report, { flag: "wx" });
   await writeFile(url("-" + receipt.size + "-native.json.gz"), packed, { flag: "wx" });

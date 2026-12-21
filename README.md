@@ -3098,6 +3098,31 @@ Vorbis fixture passed 3/3 in 3.39–3.75 seconds at 213.1 MiB; AVI passed in
 1.26–1.60 seconds at 223.3 MiB. Every source and output was removed after
 validation.
 
+**Private Linux MKV diagnostics.** These are not selectable conversions.
+[The small CPU pilot](evidence/2026-12-21-linux-mkv-pilot.json) uses the
+same pinned FFprobe revision as the Windows reference. The system probe
+disagreed on the AAC startup trim. The pinned check requires matching
+decoded PCM, 564 AAC packets, a 1,024-sample skip and 563 decoded frames,
+plus 288 HEVC pictures and matching packet timestamps and contents.
+
+The [5.35 GB test](evidence/2026-12-21-linux-mkv-scale.html) produced a
+5,350,648,699-byte MP4 in 17.466 seconds of worker time. This is stream
+copy. The synthetic MKV and finished MP4 each matched their own archived
+full decode reference by complete SHA-256. No personal input or converted
+output is transferred. The runner generates the large input from a
+public test fixture and removes the output after validation.
+
+Linux reports private resident pages from
+[smaps_rollup](https://docs.kernel.org/filesystems/proc.html), not Windows
+Private Bytes. The observer counts the entire browser tree and includes
+private huge pages, rejects swapped readings and reports RSS separately.
+The 5.35 GB peak was 170.020 MiB over blank. Both initial near-10 GB
+diagnostics stopped on missing readings; the
+[second attempt](evidence/2026-12-21-linux-mkv-near.html) would have
+needed 108 ms to recover a complete 100 ms tick. Read the receipts without
+recreating any video: `node scripts/report-linux-mkv.mjs --check` and
+`node scripts/report-linux-mkv.mjs --check --near`.
+
 **Raw H.264 → MP4 timing.** An Annex B video has no container timestamps.
 The MP4 option uses the nominal progressive sequence clock and assumes
 constant frame intervals. A missing or unsuitable clock or reordered

@@ -7,7 +7,7 @@ import { once } from "node:events";
 import { createReadStream } from "node:fs";
 import { copyFile, lstat, readFile, readdir, realpath, statfs, writeFile } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
-import { hashLocalFile, linuxScalePlan, prepareLinuxScale } from "./lib/linux-mkv-scale.mjs";
+import { hashLocalFile, linuxScalePlan, prepareLinuxScale, verifyScaleSave } from "./lib/linux-mkv-scale.mjs";
 import { createServer } from "node:net";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -211,6 +211,7 @@ async function pilot() {
   await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
   report.loaded = await settleTree(live, samples);
   report.selection = await selectOwnedLocalBrowserFile(page, source, directory);
+  assert.equal(report.selection.selectedFileBytes, scale?.sourceBytes ?? seed.bytes);
   await page.getByTestId("media-inspection-status").getByText(/These stream facts came from bounded local header reads/)
     .waitFor({ state: "attached", timeout: 10000 });
   await page.getByTestId("format-select").selectOption("mkv-to-mp4");
@@ -236,7 +237,7 @@ async function pilot() {
     assert.equal(result.state, "complete");
     assert.deepEqual(result.names, ["within-test-scaled-hevc.mp4"]);
     assert.equal(wanted.size, 0);
-    assert.equal(m.inputBytes, scale?.sourceBytes ?? seed.bytes);
+    if (!scale) assert.equal(m.inputBytes, seed.bytes);
     assert.deepEqual([m.peakPendingOperations, m.pendingOperations, m.queuedBytes], [1, 0, 0]);
     assert.ok(m.peakWasmMemoryBytes > 0 && m.peakWasmMemoryBytes <= 64 * MiB);
     for (const n of [m.peakQueuedBytes, m.maxWriteChunkBytes, m.maxReadChunkBytes]) assert.ok(n > 0 && n <= MiB);
@@ -248,7 +249,7 @@ async function pilot() {
       if (scale) {
         assert.equal(m.outputBytes, scale.outputBytes);
         report.outputSha256 = await hashLocalFile(binding.file);
-        assert.equal(report.outputSha256, scale.outputSha256);
+        verifyScaleSave(scale, report);
         report.completeByteMatch = true;
       } else {
         report.output = await independent(binding.file);

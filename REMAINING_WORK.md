@@ -1,5 +1,19 @@
 # Remaining work audit
 
+2026-12-21 UTC T-03/A-09 — [concurrent sampling](evidence/2026-12-21-linux-mkv-concurrent.html)
+reduced the median census time here to 24 ms (different VM, not an
+isolated speed benchmark). 407 active intervals, one bounded retry,
+none missing. Browser finished writing 9,512,261,399 bytes. NOT passed:
+the check compared inputBytes (cumulative read progress capped by size)
+to source extent before hashing. Actual selection was 9,507,509,956 B,
+two readers opened and released, 71,363 fewer bytes read. Historical
+Windows run also sought. No output hash before cleanup. Keep this attempt
+failed. Check exact selected size, full input/output hashes, read formula,
+one-chunk discrepancy bound only on two-reader near-10 GB, independent
+reader release. 14 tests passed, including rejection of this unhashed
+receipt, lint and all three historical replays. A single save is needed
+for the missing full SHA-256; no change to the converter.
+
 2026-12-21 UTC A-09/T-03 — [serial census with bounded retry](evidence/2026-12-21-linux-mkv-near.html)
 cancelled: PID 8261 exited, 50 ms first attempt plus 58 ms second
 exceeded a 100 ms tick. Did NOT substitute the second valid reading.
