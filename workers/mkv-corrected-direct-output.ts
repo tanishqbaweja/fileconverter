@@ -2,6 +2,106 @@ import { CORRECTED_DIRECT_MKV_WRITE_BYTES } from "../lib/mkv-corrected-direct-qu
 import { asynchronousFileStreamDestination } from "./random-access-destination";
 import type { DestinationWrite, RandomAccessDestination } from "./random-access-destination";
 import type { MkvOutputTransfer } from "../lib/conversion-protocol";
+import type { SlotCommand, SlotReply } from "./mkv-transfer.worker";
+
+// Private pipelined MKV only. One transfer, no second app-owned buffer
+// or posted command until the file worker returns the exact slot.
+export async function openTransferredMkvOutput(
+  handle: FileSystemFileHandle, transfer: MkvOutputTransfer,
+  factory: () => Worker = () => new Worker(new URL("./mkv-transfer.worker.ts", import.meta.url),
+    { type: "module", name: "within-mkv-file" }),
+): Promise<RandomAccessDestination> {
+  if (!transfer.pipeline || transfer.strategy !== "copy" || transfer.slotWorker)
+    throw new Error("MKV file-worker transfer requires a fresh owned-slot pipeline.");
+  const capacity = CORRECTED_DIRECT_MKV_WRITE_BYTES;
+  const stats = transfer.slotWorker = { sent: 0, returned: 0, stopped: false as boolean, slotBytes: capacity };
+  let slot: ArrayBuffer | undefined = new ArrayBuffer(capacity);
+  let sequence = 0, position = 0;
+  const worker = factory();
+  let pending: { resolve: () => void; reject: (error: Error) => void;
+    kind: SlotCommand["kind"]; timer: ReturnType<typeof setTimeout> } | undefined;
+  const stop = (error?: Error) => {
+    if (stats.stopped) return;
+    stats.stopped = true;
+    const active = pending;
+    pending = undefined;
+    slot = undefined;
+    worker.onmessage = null;
+    worker.onerror = null;
+    worker.onmessageerror = null;
+    worker.terminate();
+    if (active) {
+      clearTimeout(active.timer);
+      active.reject(error ?? new Error("MKV file worker ended before acknowledgement."));
+    }
+  };
+  worker.onerror = event => { event.preventDefault(); stop(new Error("MKV file worker failed.")); };
+  worker.onmessageerror = () => stop(new Error("Unreadable MKV file acknowledgement."));
+  worker.onmessage = ({ data }: MessageEvent<SlotReply>) => {
+    const active = pending;
+    if (!active || data?.id !== sequence) return stop(new Error("Invalid MKV file acknowledgement."));
+    if (data.failure) return stop(new Error(data.failure));
+    if (active.kind === "write") {
+      if (!(data.buffer instanceof ArrayBuffer) || data.buffer.byteLength !== capacity || slot)
+        return stop(new Error("The MKV file worker did not return its slot."));
+      slot = data.buffer;
+      stats.returned++;
+    } else if (data.buffer !== undefined) return stop(new Error("Unexpected MKV slot."));
+    clearTimeout(active.timer);
+    pending = undefined;
+    if (active.kind === "close" || active.kind === "abort") stop();
+    active.resolve();
+  };
+  const send = (command: SlotCommand) => new Promise<void>((resolve, reject) => {
+    if (stats.stopped || pending) throw new Error("MKV file worker is not ready.");
+    const timer = setTimeout(() => stop(new Error("MKV file operation timed out.")), 120_000);
+    pending = { resolve, reject, timer, kind: command.kind };
+    try {
+      if (command.kind === "write") {
+        const buffer = command.data.buffer;
+        worker.postMessage(command, [buffer]);
+        if (buffer.byteLength !== 0) throw new Error("MKV file slot was not transferred.");
+        stats.sent++;
+      } else worker.postMessage(command);
+    } catch (error) { stop(error instanceof Error ? error : new Error("MKV file command failed.")); }
+  });
+  await send({ kind: "open", id: ++sequence, handle });
+  const ready = () => {
+    if (stats.stopped || pending || !slot) throw new Error("MKV file worker requires one operation at a time.");
+    return slot;
+  };
+  return {
+    requiresOwnedWriteBuffer: false, maximumWriteBytes: capacity, additionalWorkerCount: 1,
+    async write(op) {
+      const source = op instanceof Uint8Array ? op : op.data;
+      const offset = op instanceof Uint8Array ? position : op.position ?? position;
+      if (!source.byteLength || source.byteLength > capacity || !Number.isSafeInteger(offset) ||
+          offset < 0 || !Number.isSafeInteger(offset + source.byteLength)) throw new RangeError("Invalid MKV file extent.");
+      const data = new Uint8Array(ready(), 0, source.byteLength);
+      data.set(source);
+      slot = undefined;
+      transfer.copiedBytes += data.byteLength;
+      const next = offset + data.byteLength;
+      await send({ kind: "write", id: ++sequence, data, offset });
+      position = next;
+    },
+    async truncate(size) {
+      ready();
+      if (!Number.isSafeInteger(size) || size < 0) throw new RangeError("Invalid MKV truncate.");
+      await send({ kind: "truncate", id: ++sequence, size });
+      position = Math.min(position, size);
+    },
+    async close() {
+      ready();
+      await send({ kind: "close", id: ++sequence });
+    },
+    async abort() {
+      if (stats.stopped) return;
+      ready(); // The AVIO pipeline drains the pending write on every exit.
+      await send({ kind: "abort", id: ++sequence });
+    },
+  };
+}
 
 export async function openCorrectedDirectMkvOutput(handle: FileSystemFileHandle, transfer?: MkvOutputTransfer): Promise<RandomAccessDestination> {
   const writable = await handle.createWritable({ keepExistingData: false });

@@ -16,7 +16,7 @@ export function procStat(text) {
   return { pid, parentPid, group, session, startTicks, zombie: fields[0] === "Z" };
 }
 
-export function procMemory(text) {
+export function procMemory(text, details = false) {
   const data = new Map();
   for (const [, key, count] of text.matchAll(/^(Rss|Private_Clean|Private_Dirty|Private_Hugetlb|Shared_Hugetlb|Swap):\s+(\d+) kB$/gm)) {
     const bytes = Number(count) * 1024;
@@ -27,7 +27,9 @@ export function procMemory(text) {
   const privateBytes = data.get("Private_Clean") + data.get("Private_Dirty") + data.get("Private_Hugetlb");
   const rssBytes = data.get("Rss") + data.get("Private_Hugetlb") + data.get("Shared_Hugetlb");
   assert.ok(rssBytes > 0 && privateBytes <= rssBytes, "Invalid private/RSS: " + privateBytes + "/" + rssBytes);
-  return { privateBytes, rssBytes, swapBytes: data.get("Swap") };
+  return { privateBytes, rssBytes, swapBytes: data.get("Swap"),
+    ...(details ? { privateCleanBytes: data.get("Private_Clean"), privateDirtyBytes: data.get("Private_Dirty"),
+      privateHugeBytes: data.get("Private_Hugetlb") } : {}) };
 }
 
 const birth = p => p.pid + ":" + p.startTicks;
@@ -77,7 +79,7 @@ function census() {
 export async function linuxTreeSample(root, seen, sequence, sources = {}) {
   const started = Date.now(), timestamp = new Date(started).toISOString();
   const scan = sources.scan ?? census;
-  const memory = sources.memory ?? (async pid => procMemory(await readFile("/proc/" + pid + "/smaps_rollup", "utf8")));
+  const memory = sources.memory ?? (async pid => procMemory(await readFile("/proc/" + pid + "/smaps_rollup", "utf8"), true));
   let result, phase = "initial census";
   try {
     const before = descendants(root, scan(), seen);

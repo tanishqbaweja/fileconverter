@@ -33,6 +33,9 @@ jobs:
       - name: Check sandboxed Chrome launch and tree visibility before installing dependencies
         run: node scripts/linux-chromium-startup.mjs
       - run: npm ci
+      - name: Require the small headless transfer and release checks
+        if: contains(github.event.head_commit.message, '[slot-pair]')
+        run: node --test tests/mkv-transfer-writer.test.mjs tests/linux-mkv-roles.test.mjs
       - name: Build independent validators at the Windows and CPU fixture reference revision
         shell: bash
         run: |
@@ -53,7 +56,14 @@ jobs:
           make -s -j3 ffmpeg ffprobe
           echo "$validator" >> "$GITHUB_PATH"
       - run: npm run build
-      - run: node scripts/diagnose-linux-mkv.mjs
+      - name: Run the production pipeline control
+        id: control
+        run: node scripts/diagnose-linux-mkv.mjs
+      - name: Compare transferred ownership on the same runner with a fresh browser
+        if: ${{ !cancelled() && contains(github.event.head_commit.message, '[slot-pair]') && matrix.size == 'near10gb' && (steps.control.outcome == 'success' || steps.control.outcome == 'failure') }}
+        env:
+          WITHIN_MKV_WRITER: transfer
+        run: node scripts/diagnose-linux-mkv.mjs
       - name: Retain only compressed process measurements for synthetic scale checks
         if: always() && matrix.size != 'small' && env.TMPDIR != ''
         uses: actions/upload-artifact@v4
@@ -62,6 +72,8 @@ jobs:
           path: |
             ${{ env.TMPDIR }}/linux-mkv-native.json.gz
             ${{ env.TMPDIR }}/linux-mkv-report.json
+            ${{ env.TMPDIR }}/linux-mkv-transfer-native.json.gz
+            ${{ env.TMPDIR }}/linux-mkv-transfer-report.json
           if-no-files-found: error
           retention-days: 1
       - name: Remove owned runtime

@@ -96,7 +96,8 @@ const alternativeBrowser = edgeQualification ? "edge" : braveQualification ? "br
 const qualificationBrowserName = edgeQualification ? "Edge" : braveQualification ? "Brave" : "Chrome";
 const headerH264Regression = headerParserH264Regression(process.argv.slice(2, alternativeBrowser ? 5 : undefined));
 const headerStagedOriginalRepeats = process.argv[2] === "--hevc-header-parser-production-staged-original-repeats-cache";
-const pipelineSmall = process.argv[2] === "--mkv-pipeline-small-cache";
+const transferSmall = process.argv[2] === "--mkv-transfer-small-cache";
+const pipelineSmall = transferSmall || process.argv[2] === "--mkv-pipeline-small-cache";
 const pipelineAb = /^--mkv-pipeline-original-(?:ab|repeats)=(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
 const pipelineRepeats = !!pipelineAb && process.argv[2].startsWith("--mkv-pipeline-original-repeats=");
 const pipelineScale = /^--mkv-pipeline-scale-(?:5gb|near10gb)-repeats=(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
@@ -318,6 +319,7 @@ if (inputWindowAb) report.scope = "Tail-to-EOF versus 8 MiB physical source wind
 if (borrowedSmall) report.scope = "Private headless Brave unshared-JSPI borrowed writes, with exact small input and independent full output oracle, payload cancel, write failure and recovery. Not a speed comparison, scaling, native picker or public acceptance.";
 if (borrowWriteAb) report.scope = "Matched copy/borrow/borrow/copy on one exact 128–256 MiB input and the same unshared JSPI core, real production worker, writer and normal Brave measuring the whole tree. One app copy changes, not Chromium internal copies. No scaling, native picker or public acceptance.";
 if (pipelineSmall) report.scope = "One owned-slot MKV pipeline: actual static production assets, content, positive-payload cancellation, rejected write and recovery. Not a large-file result.";
+if (transferSmall) report.scope = "Private MKV transferred slot. One additional file worker. Three saves plus payload cancellation and rejected write; no release claim.";
 if (pipelineAb) {
   report.scope = "Serial/pipelined/pipelined/serial writes on the entire original in four fresh normal Chrome sessions. Same core, page, source, one owned slot and one pending write. Not a same-session repeat or a publication gate.";
   report.pipelineOrder = pipelineOrder;
@@ -330,7 +332,8 @@ const hashFile = async file => {
 };
 const prefix = headerProductionStaticSuspensionAb ? `evidence/${stamp}-mkv-hevc-header-core-production-static-suspension-${traceSuspensionCleanup ? "cleanup" : inputWindowAb ? "input-window-ab" : "ab"}` : `evidence/${stamp}-mkv-${headerProductionStatic ? `hevc-header-core-production-static-${headerProductionStaticSmall ? "small" : headerProductionStaticRetention ? "scale-5gb-renderer-diagnostic" : "scale-5gb-repeats"}` : headerProductionDirect ? `hevc-header-core-production-direct-${headerProductionDirectOriginal ? "original-repeats" : headerProductionDirectScaling ? `scale-${near10GbScaling ? "near10gb" : "5gb"}${headerProductionDirectReadAb ? "-read-ab" : headerProductionDirectIoProfile ? "-io-profile" : ""}` : "small"}` : headerStagedOriginalRepeats ? "hevc-header-core-production-staged-original-repeats" : headerStagedIntegration ? "hevc-header-core-production-staged" : near10GbScaling ? "hevc-header-core-scale-near10gb" : largeScaling ? `hevc-header-core-scale-5gb${largeScalingRepeats ? "-repeats" : ""}` : headerProtected ? `hevc-header-core-protected${headerProtectedRetention ? "-retention-diagnostic" : headerProtectedRepeats ? "-repeats" : ""}` : headerH264Regression ? `hevc-header-core-${headerH264Regression}` : hevcHeaderParser ? "hevc-header-parser-loop-source-control" : hevcKnownDts ? "hevc-known-dts-loop-source-control" : scalingLoopControl ? "startup-core-loop-source-control" : startupProtectedRepeats ? "startup-core-protected-repeats" : startupProtected ? "startup-core-protected" : startupHevcControl ? "startup-core-hevc-control" : startupSimpleControl ? "startup-core-no-b-control" : fixedHevcBaseline ? "fixed-input-hevc-baseline" : probeHevcControl ? "probe-decoder-hevc-control" : positiveStartCandidate ? "startup-dts-positive" : startupCandidate ? "startup-dts-bframes" : bframeControl ? "probe-decoder-bframes" : complexTimeline ? "exact-aac-complex" : protectedFullDecode ? "exact-aac-protected-full-decode" : protectedRepeats ? "exact-aac-protected-repeats" : protectedMode ? "exact-aac-protected" : sustained ? "exact-aac-sustained" : compareDestinations ? "exact-aac-destination-control" : exactAacCandidate ? "edit-list-aac-candidate" : editListCandidate ? "edit-list-candidate" : stagedDiagnostic ? "staged-clock" : "direct-reuse"}`;
 if (pipelineNear) report.scope = "9.51 GB normal Chrome static pipeline. Three same-page remuxes and a fresh session with exact full-content hash and structural validation. No public or speed claim.";
-const experimentPrefix = pipelineNear ? `evidence/${stamp}-mkv-pipeline-scale-near10gb-repeats` :
+const experimentPrefix = transferSmall ? `evidence/${stamp}-mkv-transfer-small` :
+  pipelineNear ? `evidence/${stamp}-mkv-pipeline-scale-near10gb-repeats` :
   pipelineAb || pipelineSmall ? `evidence/${stamp}-mkv-pipeline-${pipelineRepeats ? "original-repeats" : pipelineAb ? "original-ab" : "small"}` :
   borrowWriteAb ? `evidence/${stamp}-mkv-unshared-borrow-write-ab` :
   borrowedSmall ? `evidence/${stamp}-mkv-unshared-borrow-small` : prefix;
@@ -629,6 +632,7 @@ function observeCorrectedDirectLaunches() {
         ...(message.correctedDirectMkvInputWindow === true ? { inputWindow: true } : {}),
         ...(message.correctedDirectMkvBorrowedWrites === true ? { borrowedWrites: true } : {}),
         ...(message.correctedDirectMkvPipeline === true ? { pipeline: true } : {}),
+        ...(message.correctedDirectMkvTransfer === true ? { slotTransfer: true } : {}),
         mode: message.destination?.mode, realFileHandle: message.destination?.handle instanceof FileSystemFileHandle,
         hasStagingName: Object.hasOwn(message.destination ?? {}, "stagingName"), fault: message.testFault ?? null });
     }
@@ -658,7 +662,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
   const windowed = inputWindowAb && baseline.inputWindowMode === "window";
   const borrowing = borrowedSmall || (borrowWriteAb && baseline.writeTransferMode === "borrow");
   const pipeline = pipelineSmall || !!pipelineScale || baseline.schedule === "pipeline";
-  const directMode = pipeline ? CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE :
+  const directMode = transferSmall ? "pipeline-transfer" : pipeline ? CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE :
     borrowing ? CORRECTED_DIRECT_MKV_BORROW_QUERY_VALUE : windowed ? CORRECTED_DIRECT_MKV_WINDOW_QUERY_VALUE : null;
   const privatePage = directMode ? `/?test=1&directory=1&mkv-direct=${directMode}` : directQualificationPage;
   const result = { mode, status: "running", requests: 0, workerResponses: 0, directEngineRequests: { module: 0, wasm: 0 }, forbiddenRequests: [], cases: [], failures: [] };
@@ -1025,7 +1029,15 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
         row.destination = observed.at(-1);
         assert.deepEqual(row.destination, { profileId, corrected: true, mode: "handle", realFileHandle: true, hasStagingName: false,
           fault: fault ? "write" : null, ...(windowed ? { inputWindow: true } : {}), ...(borrowing ? { borrowedWrites: true } : {}),
-          ...(pipeline ? { pipeline: true } : {}) });
+          ...(pipeline ? { pipeline: true } : {}), ...(transferSmall ? { slotTransfer: true } : {}) });
+        if (transferSmall) {
+          const t = row.metrics?.mkvOutputTransfer;
+          assert.ok(t?.slotWorker?.stopped && t.slotWorker.sent > 0);
+          assert.equal(t.slotWorker.sent, t.slotWorker.returned);
+          assert.equal(t.slotWorker.slotBytes, 1048576);
+          assert.equal(t.slotWorker.sent, t.pipeline.submitted);
+          assert.equal(row.metrics.activeWorkerCount, 2);
+        }
         if (pipelineCheck) {
           const transfer = row.metrics?.mkvOutputTransfer;
           assert.equal(transfer?.strategy, "copy");
@@ -1250,7 +1262,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
           assert.equal(row.metrics.peakScratchBytes ?? 0, staged ? row.metrics.outputBytes : 0);
         }
         }
-        assert.equal(row.metrics.activeWorkerCount, 1);
+        assert.equal(row.metrics.activeWorkerCount, transferSmall ? 2 : 1);
         // The native bridge counts shared Wasm only when declared by the
         // authenticated package. The 4-byte cancellation flag is unchanged.
         assert.ok(row.metrics.peakWasmMemoryBytes >= 24 * 1048576 && row.metrics.peakWasmMemoryBytes <= 64 * 1048576);
@@ -1539,6 +1551,7 @@ try {
   if (borrowedSmall || borrowWriteAb) sourceFiles.push("lib/conversion-protocol.ts");
   if (pipelineCheck) {
     const styles = [...assets].filter(name => /^\/assets\/[\w-]+\.css$/.test(name));
+    if (transferSmall) sourceFiles.push("workers/mkv-transfer.worker.ts");
     assert.equal(styles.length, 1);
     sourceFiles.push("app/globals.css", "dist/client" + styles[0], "lib/conversion-protocol.ts", "workers/mkv-output-pipeline.ts",
       "scripts/lib/mkv-current-production-recovery.mjs", "scripts/lib/mkv-pipeline-original.mjs");

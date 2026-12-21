@@ -9,6 +9,7 @@ export interface MkvOutputTransfer {
   strategy: "copy" | "borrow";
   copiedBytes: number;
   borrowedBytes: number;
+  slotWorker?: { sent: number; returned: number; stopped: boolean; slotBytes: number };
   pipeline?: { submitted: number; completed: number; completedBytes: number; readsDuringWrite: number; blockedHandoffs: number };
 }
 
@@ -139,6 +140,7 @@ export interface StartConversionMessage {
   correctedDirectMkvInputWindow?: true;
   correctedDirectMkvBorrowedWrites?: true;
   correctedDirectMkvPipeline?: true;
+  correctedDirectMkvTransfer?: true;
   privateMkvMpeg4Aac?: true;
   privateIsoClock?: import("./mkv-iso-clock-qualification").PrivateIsoClock;
   /** Coordinator-owned static code only; never caller-provided user data. */

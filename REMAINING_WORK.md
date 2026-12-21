@@ -1,5 +1,26 @@
 # Remaining work audit
 
+2026-12-21 UTC T-03/A-09/T-07 — [Chrome 159 transfer recovery](evidence/2026-12-21T00-43-09-536Z-mkv-transfer-small.json)
+passed 3/3 identical saves of 11,894,121 B, cancellation after payload
+and injected write rejection. One additional writer, 14 slot trips per
+save, each returned; failed and cancelled runs also stopped their writer.
+Full-tree peak 128.922 MiB, cleanup +61.953. Owned processes, output,
+profile, test source and server removed. Build, lint, types and all
+40 affected checks passed. Diagnostic only; the paired Linux trial must
+compare the two real writers at identical size with birth-matched roles.
+
+2026-12-21 UTC T-03/A-09/P-08 — 8dd610f8's failed 9.51 GB receipt
+replayed. Root growth includes a late ~25 MiB step after completion;
+a second large child remains unclassified. No evidence of a retained
+output file. The October lock-only staged copy did not consistently
+improve anything. A distinct private pipeline now transfers its single
+1 MiB slot to a dedicated file worker and back, one operation at a
+time. No changes to the public selector. First build, types, lint,
+35 existing and 5 dedicated tests passed including real detach,
+>4 GiB addressing, backpressure, cancellation, truncation/write/close
+faults. Next: actual browser recovery with worker counts preserved in
+the fault wrapper, then measure with process-role evidence.
+
 2026-12-21 UTC A-09/T-03/P-06 — [9.51 GB Linux result](evidence/2026-12-21-linux-mkv-seek-aware.html)
 on 2565734e **held for cleanup**. 9,507,509,956 B input; 9,512,261,399 B
 MP4. Both complete hashes match the same engine's independent full
