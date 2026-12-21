@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { before3gpM4v } from "../scripts/lib/reviewed-m4v-profiler.mjs";
 
 const read = (p) => readFile(new URL(`../${p}`, import.meta.url));
 const evidence = JSON.parse(await read("evidence/production-native-memory-2026-10-04.json"));
@@ -54,7 +55,9 @@ test("every retained phase peak is an actual simultaneous process sum including 
 
 test("production observer proof remains source-bound and cleanup claims exclude policy-blocked runtime cache", async () => {
   for (const [file, expected] of Object.entries(evidence.currentSources)) {
-    assert.equal(createHash("sha256").update(await read(file)).digest("hex"), expected, file);
+    const current = await read(file);
+    const measured = file === "scripts/memory-profile.mjs" ? before3gpM4v(current) : current;
+    assert.equal(createHash("sha256").update(measured).digest("hex"), expected, file);
   }
   assert.equal(evidence.cleanup.protectedFixturePostHashVerified, true);
   assert.equal(evidence.cleanup.profileAndObserverScratchAbsent, true);

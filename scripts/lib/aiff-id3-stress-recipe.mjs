@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-export const AIFF_STRESS_BASE_SHA = "b4ab56636eb381df7eeae9f18a28db8a8301c4f20b0e0f9a106b7eb0bad1965c";
+import { reviewedProfilerSha } from "./reviewed-m4v-profiler.mjs";
+export const AIFF_STRESS_BASE_SHA = reviewedProfilerSha;
 export function makeAiffId3StressRecipe(source, root, directory) {
   assert.equal(createHash("sha256").update(source).digest("hex"), AIFF_STRESS_BASE_SHA);
   assert.equal(path.dirname(directory), path.join(root, "work"));

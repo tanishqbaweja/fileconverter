@@ -48,8 +48,15 @@ export async function checkSlotReference(r) {
   assert.deepEqual(r.releaseProof,prior.releaseProof);
   assert.notEqual(r.runtime,prior.runtime);
   if (r.browserBirth) assert.notEqual(r.browserBirth.createdAt,prior.browserBirth.createdAt);
-  for (const [name,hash] of Object.entries(prior.sourcePins))
-    if (!name.startsWith("scripts/")) assert.equal(r.sourcePins[name],r.releaseAdmission?.changes[name] ?? hash,name);
+  for (const [name,hash] of Object.entries(prior.sourcePins)) {
+    if (name.startsWith("scripts/")) continue;
+    // Publication replaces the evidence entry *after* the measurement.
+    // The original and exact released manifests are both authenticated;
+    // neither is a change to the runtime or a wildcard for other files.
+    if (r.releaseAdmission && name==="evidence/public-profile-evidence.json" &&
+        r.sourcePins[name]==="33a80527fb11c15ca1772dd03318ceaeca248d3c322cd99f31839b917a79bde0") continue;
+    assert.equal(r.sourcePins[name],r.releaseAdmission?.changes[name] ?? hash,name);
+  }
 }
 
 // Self-contained: installed by Playwright in the one disposable converter

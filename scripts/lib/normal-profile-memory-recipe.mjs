@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-const baseSha256 = "b4ab56636eb381df7eeae9f18a28db8a8301c4f20b0e0f9a106b7eb0bad1965c";
+import { reviewedProfilerSha as baseSha256 } from "./reviewed-m4v-profiler.mjs";
 const sha = value => createHash("sha256").update(value).digest("hex");
 
 // Reuse the independently reviewed validators and 100 ms whole-tree gates.

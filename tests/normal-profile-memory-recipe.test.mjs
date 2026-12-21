@@ -4,10 +4,21 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { makeNormalProfileMemoryRecipe } from "../scripts/lib/normal-profile-memory-recipe.mjs";
+import { before3gpM4v } from "../scripts/lib/reviewed-m4v-profiler.mjs";
+import { readArchivedGitSource } from "./helpers/archived-git-source.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const owned = path.join(root, "work", "mp4-avi-normal-aBcDe1");
 const base = await readFile(path.join(root, "scripts", "memory-profile.mjs"), "utf8");
+
+test("only the reviewed route entries reconstruct the exact prior profiler and do not alter current recipes", () => {
+  const original = readArchivedGitSource("afff24c0d6040d7826fb284da584c34b70744b40","scripts/memory-profile.mjs");
+  assert.deepEqual(before3gpM4v(base),original);
+  assert.throws(()=>before3gpM4v(base.replace("3gp-to-m4v","mp4-to-m4v")));
+  assert.throws(()=>before3gpM4v(base+"\n"));
+  const {generated} = makeNormalProfileMemoryRecipe(base,root,owned);
+  assert.equal(generated.split('"3gp-to-m4v"').length,4);
+});
 
 test("normal Chrome recheck keeps the original conversion and native AVI validators byte-for-byte", () => {
   const { generated, editCount } = makeNormalProfileMemoryRecipe(base, root, owned);

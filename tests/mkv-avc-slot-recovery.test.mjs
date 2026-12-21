@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import { armLateWrite, checkLateStop, rejectLateWrite, slotContent } from "../scripts/lib/mkv-avc-slot-recovery.mjs";
+import { armLateWrite, checkLateStop, checkSlotReference, rejectLateWrite, slotContent } from "../scripts/lib/mkv-avc-slot-recovery.mjs";
 import { readFile } from "node:fs/promises";
 import { checkReleasePicker, releaseStress, renderScale, scaleProof, slotJobFacts } from "../scripts/report-mkv-avc-scale.mjs";
 
@@ -13,6 +13,21 @@ test("the range needs actual production stress, not just the private 5.42 GB exc
   const picker = await checkReleasePicker();
   assert.equal(picker.compatibleDefault,"mkv-to-mp4-avc");
   await assert.rejects(releaseStress("evidence/2026-12-21T12-11-01-710Z-mkv-avc-mp4.json","b6e2bcb778dcbc8e0bd1d4ef0e6fcc9bf4aae5029e9e3f80d156c14f2fda23f5"),/proof\.production/);
+});
+
+test("the evidence update after publishing cannot authorize a different manifest or worker", async () => {
+  const file = new URL("../evidence/2026-12-21T12-57-38-565Z-mkv-avc-mp4.json",import.meta.url);
+  const report = JSON.parse(await readFile(file));
+  const key = "evidence/public-profile-evidence.json";
+  assert.equal(report.sourcePins[key],"724fc2a3d5ea5bf2716c989f9d4ec3669cbd275c899995f39bac05b4665ec336");
+  await checkSlotReference(report);
+  report.sourcePins[key] = "33a80527fb11c15ca1772dd03318ceaeca248d3c322cd99f31839b917a79bde0";
+  await checkSlotReference(report);
+  for (const name of [key,"workers/conversion.worker.ts","lib/mkv-iso-clock-qualification.ts"]) {
+    const changed = structuredClone(report);
+    changed.sourcePins[name] = "0".repeat(64);
+    await assert.rejects(checkSlotReference(changed),{name:"AssertionError"});
+  }
 });
 
 test("normal production range validates all three saves, both interruptions and the entire session",async()=>{

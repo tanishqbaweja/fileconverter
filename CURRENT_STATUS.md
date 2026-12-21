@@ -40,7 +40,7 @@ jobs. Earlier failed receipt below stands. Replay with
 `node --test tests/mkv-avc-slot-recovery.test.mjs`.
 The larger test is recorded above.
 
-## H.264 MKV → MP4 · three 5.42 GB saves; size increase on hold
+## Earlier 5.42 GB exact-size trial · automatic cleanup failure retained
 
 [Graph and runs](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-scale.html) · [cleanup receipt](evidence/2026-12-21T11-46-55-857Z-mkv-avc-mp4-cleanup.json)
 · [targeted CI](evidence/2026-12-21-avc-slot-ci.json). Private exact-size test
@@ -50,9 +50,9 @@ model service started between saves, session peak +359.996 MiB. The
 original run failed its post-close census length check. Replayed all
 11,329 readings, verified process exit, removed scratch. Preserve the
 failure. Replay with `node --test tests/mkv-avc-slot-scale.test.mjs`.
-407 focused passes. Next large check: independent clean browser,
-late cancel/write rejection and recovery, including automatic cleanup.
-Public cap unchanged. This does not cover the high-rate fixture or HEVC.
+407 focused passes. The clean browser, late cancellation, write rejection
+and production admission checks are now recorded above. This earlier
+trial alone does not prove release acceptance, high-rate support or HEVC.
 
 ## H.264 MKV → MP4 · reusable output buffer enabled
 

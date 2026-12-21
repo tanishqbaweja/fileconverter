@@ -33,12 +33,17 @@ test("M-02 historical inventory accounts for every current family and the exact 
       .map(([key]) => key)
       .sort(),
     evidence.implementation.currentCopyAndEncodeFamilies
-      .filter(family => family.copyProfile !== "mkv-to-mp4")
       .map((family) => `${family.input}:${family.destinationFamily}`)
       .sort(),
   );
   const held = conversionProfiles.find(p => p.id === "mkv-to-mp4");
   assert.equal(held.public, false); assert.equal(held.automatedTestStatus, "failed"); assert.ok(held.publicationHold);
+  // Same output family, but only the separately verified AVC writer can copy.
+  const copies = conversionProfiles.filter(p => p.public && p.input==="mkv" &&
+    mediaOutputFamily(p.output)==="mp4" && p.route==="stream-copy");
+  assert.deepEqual(copies.map(p=>p.id),["mkv-to-mp4-avc"]);
+  assert.equal(copies[0].automatedTestStatus,"passed");
+  assert.equal(copies[0].maxTestedBytes,5420421371);
 });
 
 test("browser evidence proves both retained copy and genuine fallback output", () => {

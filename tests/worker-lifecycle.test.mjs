@@ -75,7 +75,8 @@ test("every worker module has an explicit cross-job retained-state contract", ()
     "docx-colors.ts", "docx-conversion.ts", "docx-html-conversion.ts", "docx-hyperlinks.ts", "docx-numbering.ts", "docx-outline.ts", "docx-table-style.ts", "epub-conversion.ts", "gif-conversion.ts", "hevc-elementary-output.ts", "iso-timed-text-webvtt.ts",
     "json-array-records.ts", "json-reframing.ts", "json-table-projection.ts", "jxl-conversion.ts",
     "jxl-encoding.ts", "jxl-source-inspection-worker.ts", "media-remux.ts", "media-source-inspection.worker.ts", "mkv-ahead-input.ts", "mkv-corrected-direct-output.ts",
-    "mkv-input-reader-lifecycle.ts", "mkv-output-pipeline.ts", "mkv-subrip.ts", "mkv-transfer.worker.ts", "mkv-windowed-input.ts", "mpeg2-core-loader.ts",
+    "mkv-feed.worker.ts", "mkv-input-feed.ts", "mkv-input-reader-lifecycle.ts", "mkv-minimum-read.ts",
+    "mkv-output-pipeline.ts", "mkv-subrip.ts", "mkv-transfer.worker.ts", "mkv-windowed-input.ts", "mpeg2-core-loader.ts",
     "mpeg2-split-runtime.ts", "odf-conversion.ts", "pptx-conversion.ts", "pptx-namespace-candidate.ts",
     "random-access-destination.ts",
     "rgba-png-stream.ts", "sevenzip-conversion.ts", "staged-save-runtime.ts", "staged-save.worker.ts",
@@ -101,6 +102,7 @@ test("every worker module has an explicit cross-job retained-state contract", ()
     assert.doesNotMatch(source("workers/conversion.worker.ts"), /webcodecs-avc-bridge|avc-encoder-clock/);
   }
   const expectedMutable = new Map([
+    ["mkv-feed.worker.ts", ["started"]],
     ["staged-save.worker.ts", ["active", "cancelled"]],
     ["webcodecs-vp9-isolated.worker.ts", ["running"]],
     ["webcodecs-vp9-qualification.worker.ts", ["pendingCheckpoint", "running"]],
@@ -188,6 +190,7 @@ test("the only message-loop entrypoints have bounded responses and terminal clea
     "direct-file-writer.worker.ts",
     "jxl-source-inspection-worker.ts",
     "media-source-inspection.worker.ts",
+    "mkv-feed.worker.ts",
     "mkv-transfer.worker.ts",
     "staged-save.worker.ts",
     "webcodecs-vp9-isolated.worker.ts",
@@ -195,6 +198,17 @@ test("the only message-loop entrypoints have bounded responses and terminal clea
   ]);
 
   const conversionWorker = source("workers/conversion.worker.ts");
+  const feed = source("workers/mkv-feed.worker.ts");
+  assert.match(feed, /if \(started\) throw .*;\s*started = true;/);
+  assert.match(feed, /const capacity = 262144, slots = 4;/);
+  assert.match(feed, /if \(!available.length\) await new Promise/);
+  assert.match(feed, /finally\s*\{\s*await releaseMkvInputReader\(reader,/);
+  assert.match(feed, /scope\.postMessage\(\{ complete: true,.*released: true \}\);\s*scope\.close\(\)/);
+  assert.match(feed, /failure: String\(error\)\.slice\(0, 256\).*;\s*scope\.close\(\)/);
+  const consumer = source("workers/mkv-input-feed.ts");
+  assert.match(consumer,/queue\.length >= 4/);
+  assert.match(consumer,/reader\.terminate\(\);\s*queue\.length = 0;/);
+  assert.doesNotMatch(conversionWorker,/mkv-feed\.worker|mkv-input-feed/);
   assert.match(conversionWorker, /phase:\s*message\.phase\.slice\(0, MAX_PROGRESS_PHASE_CHARS\)/);
   assert.match(conversionWorker, /message:\s*message\.message\.slice\(0, MAX_WORKER_RESPONSE_TEXT_CHARS\)/);
   assert.match(conversionWorker, /now - lastProgressAt < MIN_PROGRESS_INTERVAL_MS/);

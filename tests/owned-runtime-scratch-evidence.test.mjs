@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { before3gpM4v } from "../scripts/lib/reviewed-m4v-profiler.mjs";
 const read = (p) => readFile(new URL(`../${p}`, import.meta.url));
 const e = JSON.parse(await read("evidence/owned-runtime-scratch-2026-10-04.json"));
 
@@ -25,7 +26,9 @@ test("actual runtime helper evidence proves local generated logs/update checks a
 
 test("runtime lifecycle proof binds current wiring without replacing historical executed conversion measurements", async () => {
   for (const [file, expected] of Object.entries(e.currentSources)) {
-    assert.equal(createHash("sha256").update(await read(file)).digest("hex"), expected, file);
+    const current = await read(file);
+    const measured = file === "scripts/memory-profile.mjs" ? before3gpM4v(current) : current;
+    assert.equal(createHash("sha256").update(measured).digest("hex"), expected, file);
   }
   for (const file of ["scripts/test-owned-runtime-scratch.mjs", "scripts/lib/owned-runtime-scratch.mjs"]) {
     assert.equal(e.currentSources[file], e.executedSources[file], "Real helper execution bytes stay exactly reproduced");
