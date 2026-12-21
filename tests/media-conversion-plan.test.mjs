@@ -152,8 +152,9 @@ function inspection(streams, metadataSignals = []) {
 test("initial MKV suggestions preserve all detected audio/video and respect the evidence size", () => {
   const candidates = publicProfilesFor("mkv");
   const source = inspection([stream("video", "H.264"), stream("audio", "AAC"), stream("subtitle", "SubRip")]);
-  const mov = profile("mkv-to-mov");
-  assert.equal(initialMkvCopyProfile(candidates, source, mov.maxTestedBytes), mov);
+  const mp4 = profile("mkv-to-mp4-avc");
+  assert.equal(initialMkvCopyProfile(candidates, source, mp4.maxTestedBytes), mp4);
+  assert.equal(initialMkvCopyProfile(candidates.filter(p => p.id !== mp4.id), source, 936003)?.id, "mkv-to-mov");
   assert.equal(initialMkvCopyProfile(candidates, source, 2958573265), null);
   assert.equal(initialMkvCopyProfile(candidates, inspection([stream("video", "Theora"), stream("audio", "Vorbis")]), 65536)?.id, "mkv-to-ogv");
   assert.equal(initialMkvCopyProfile(candidates, inspection([stream("video", "VP9"), stream("audio", "Opus")]), 65536)?.id, "mkv-to-webm-av1");
@@ -170,7 +171,7 @@ test("a batch needs a common copy route within each file's tested size, without 
   const withDelay = inspection([hevc, { ...aac, codecDelayNs: 21333333 }]);
   const files = [{ size: 30000 }, { size: 40000 }];
   assert.equal(initialMkvBatchProfile(profiles, [first, second], files)?.id, "mkv-to-mpeg-ts");
-  assert.equal(initialMkvBatchProfile(profiles, [first, first], files)?.id, "mkv-to-mov");
+  assert.equal(initialMkvBatchProfile(profiles, [first, first], files)?.id, "mkv-to-mp4-avc");
   assert.equal(initialMkvBatchProfile(profiles, [first, withDelay], files), null);
   assert.equal(initialMkvBatchProfile(profiles, [first], files), null);
   assert.equal(initialMkvBatchProfile(profiles, [first, second], [files[0], { size: 2958573265 }]), null);
@@ -192,8 +193,8 @@ test("AAC preroll is not silently dropped by an automatic MKV video choice", () 
   const plain = inspection([video, audio]);
   const delayed = inspection([video, audio, { ...audio, codecDelayNs: 21333333 }]);
   const candidates = publicProfilesFor("mkv");
-  assert.equal(initialMkvCopyProfile(candidates, delayed, 936003)?.id, "mkv-to-mov");
-  assert.equal(initialMkvBatchProfile(candidates, [plain, delayed], [{ size: 900000 }, { size: 936003 }])?.id, "mkv-to-mov");
+  assert.equal(initialMkvCopyProfile(candidates, delayed, 936003)?.id, "mkv-to-mp4-avc");
+  assert.equal(initialMkvBatchProfile(candidates, [plain, delayed], [{ size: 900000 }, { size: 936003 }])?.id, "mkv-to-mp4-avc");
   assert.equal(initialMkvCopyProfile(candidates, delayed, 163327854), null);
   for (const id of ["mkv-to-mov", "mkv-to-3gp"]) {
     const published = profile(id);
@@ -1163,6 +1164,6 @@ test("automatic selection inventories every current copy-plus-encode destination
       )
       .map(([key]) => key)
       .sort(),
-      ["mkv:webm", "mp4:webm"], // Lossless MKV/MP4 is temporarily held, not a public automatic route.
+      ["mkv:mp4", "mkv:webm", "mp4:webm"],
   );
 });

@@ -1,5 +1,6 @@
 import { AVC_WEBM_LIMIT } from "./avc-webm.ts";
 import { VIDEO_FLAC_INPUTS } from "./video-flac-qualification.ts";
+import { AVC_MP4_ID, AVC_MP4_LIMIT } from "./mkv-iso-clock-qualification.ts";
 import { isTimedTextQualification, MKV_SUBRIP_ID, MKV_SUBRIP_LIMIT, TIMED_TEXT_QUALIFICATION_INPUTS } from "./timed-text-qualification.ts";
 
 export type EngineId =
@@ -4396,6 +4397,25 @@ export const conversionProfiles: readonly ConversionProfile[] = (
       public: true,
     },
     {
+      id: AVC_MP4_ID,
+      input: "mkv",
+      output: "mp4",
+      engine: "ffmpeg-remux",
+      route: "stream-copy",
+      browserRequirements: ["WebAssembly", "WebAssembly JSPI", "Web Workers", "BYOB byte streams", "SharedArrayBuffer", "cross-origin isolation", "File System Access"],
+      cpuClass: "low",
+      memoryClass: "bounded-medium",
+      metadataLimitations: [
+        "Copies H.264 video and AAC audio tracks without re-encoding. HEVC and other codecs are not accepted.",
+        "Subtitles, attachments and chapters are excluded. Compatible language tags are copied; unsupported container metadata may be omitted.",
+        "Writes fragmented MP4 directly to the selected destination. Players must support fragments and track edit lists for synchronized playback.",
+      ],
+      fidelityLimitations: [mkvIsoTimingLimit],
+      maxTestedBytes: AVC_MP4_LIMIT,
+      automatedTestStatus: "passed",
+      public: true,
+    },
+    {
       id: "mkv-to-mp4",
       input: "mkv",
       output: "mp4",
@@ -4423,7 +4443,7 @@ export const conversionProfiles: readonly ConversionProfile[] = (
       automatedTestStatus: "failed",
       public: false,
       publicationHold: {
-        title: "Lossless MKV-to-MP4 is temporarily unavailable.",
+        title: "HEVC MKV to MP4 stream copy is temporarily unavailable.",
         reason: "The original muxer changed timestamps. A replacement passed four 2.96 GB saves, but Chrome exceeded the 250 MiB limit on larger files: 368.6 MiB on the second 5.35 GB save and 382.5 MiB on the second 9.51 GB save. MPEG-4 Part 2 re-encodes video without audio.",
         evidenceFiles: [
           "evidence/2026-11-08-mkv-staged-timeline-cause.json",

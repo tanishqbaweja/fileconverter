@@ -13,9 +13,10 @@ import { makeMkvExactAacMovSource } from "../media/ffmpeg/mkv-exact-aac-timeline
 import { avcMp4Source, checkAvcMp4Components } from "./lib/mkv-avc-mp4-build.mjs";
 
 const hevc = process.argv[2] === "--hevc-mov";
-const avcMp4 = process.argv[2] === "--avc-mp4";
-const local = process.argv[2] === "--local";
-assert.deepEqual(process.argv.slice(2), hevc ? ["--hevc-mov"] : avcMp4 ? ["--avc-mp4"] : local ? ["--local"] : []);
+const avcMp4 = ["--avc-mp4", "--local-avc-mp4"].includes(process.argv[2]);
+const local = ["--local", "--local-avc-mp4"].includes(process.argv[2]);
+assert.deepEqual(process.argv.slice(2), hevc ? ["--hevc-mov"] : avcMp4 ?
+  [local ? "--local-avc-mp4" : "--avc-mp4"] : local ? ["--local"] : []);
 const heapBytes = hevc ? hevcHeapBytes : h264HeapBytes;
 const stem = hevc ? "within-mkv-hevc-mov" : avcMp4 ? "within-mkv-avc-mp4" : "within-mkv-iso-clock";
 

@@ -1,5 +1,23 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **H.264 MKV → MP4 with AAC · published, limited to 163,327,853 bytes per input.**
+[Stress](evidence/2026-12-21T10-37-40-091Z-mkv-to-mp4-avc-stress.html) · [JSON](evidence/2026-12-21T10-37-40-091Z-mkv-to-mp4-avc-stress.json) · [CSV](evidence/2026-12-21T10-37-40-091Z-mkv-to-mp4-avc-stress.csv) · [Timing](evidence/2026-12-21T10-24-29-930Z-mkv-avc-mp4.json) · [Public selector](evidence/2026-12-21T10-43-35-787Z-mkv-publication-ui.json).
+Chrome 159 headless, production direct writer. This is packet copy into
+a new MP4 container, not re-encoding. Each save produced the same
+163,338,156-byte MP4. Independent checks covered all 1,800 pictures,
+3,376 AAC packets, decoded content, timestamps and 1,024-sample trim.
+Three consecutive engine times: 1.907, 1.892 and 1.880 seconds. A fresh
+save and two recoveries matched. Cancellation and injected write failure
+left no partial media. Across eight actions the full Chrome tree peaked
+155.648 MiB above blank (309 active samples, none missing); cleanup
+was at most 20.844 MiB above idle. Fixed 32 MiB Wasm, 256 KiB maximum
+read, write and queue, one outstanding write. No forbidden requests.
+Disposable data removed. The selector withheld this route for the original
+HEVC file and the worker refused it before writing. Original size and
+SHA-256 unchanged. No multi-GB or headed pass claimed.
+Replay: `node scripts/report-mkv-avc-mp4.mjs --check`. All 318 focused
+tests and the 405-profile public evidence audit passed.
+
 2026-12-21 UTC **HEVC MKV + 2 AAC tracks → private MP4, public MOV/3GP preview.**
 [Before](evidence/2026-12-21T10-07-07-774Z-mp4-picker-dual.json) · [After](evidence/2026-12-21T10-11-26-415Z-mp4-picker-dual.json).
 Two independent Chrome 159 headless sessions using the production
@@ -17153,8 +17171,8 @@ Updated 2026-11-16 from the capability registry, retained successful Chrome stre
 
 ## Current totals
 
-- Public passed conversion profiles: **404**
-- Public profiles with retained successful Chrome stress evidence: **404**
+- Public passed conversion profiles: **405**
+- Public profiles with retained successful Chrome stress evidence: **405**
 - PDF profiles: **0** (intentionally prohibited)
 
 ## Active optimization log
@@ -18336,6 +18354,7 @@ These are not public passed profiles. Historical measurements are retained, not 
 | mkv-to-m4v | video | ffmpeg-remux | stream-copy | 180,576,319 B | 3-run Chrome report |
 | mkv-to-mov | video | ffmpeg-remux | stream-copy | 163,327,853 B | 3-run Chrome report |
 | mkv-to-mp3 | video | ffmpeg-remux | stream-copy | 181,340,062 B | 3-run Chrome report |
+| mkv-to-mp4-avc | video | ffmpeg-remux | stream-copy | 163,327,853 B | 3-run Chrome report |
 | mkv-to-mp4-mpeg4 | video | ffmpeg-video | re-encode | 2,958,573,265 B | 3-run Chrome report |
 | mkv-to-mpeg-ts | video | ffmpeg-remux | stream-copy | 147,131,071 B | 3-run Chrome report |
 | mkv-to-ogg | video | ffmpeg-remux | stream-copy | 222,125,242 B | 3-run Chrome report |

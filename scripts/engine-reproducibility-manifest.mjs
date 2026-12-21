@@ -31,6 +31,18 @@ const engines = [
     emsdkCommit: "224ec5f9f2f72f09f9ce0e26d66bae7dbd8b692f",
   },
   {
+    id: "mkv-avc-mp4",
+    reproductionKind: "native-source",
+    command: "npm run build:mkv-avc-mp4",
+    output: "public/engines/mkv-avc-mp4",
+    installNodeModules: false,
+    buildEnvironment: "emscripten",
+    nonDockerCommand:
+      "source work/emsdk/emsdk_env.sh && bash media/ffmpeg/reproduce-mkv-avc-mp4.sh",
+    emscriptenVersion: "6.0.4",
+    emsdkCommit: "224ec5f9f2f72f09f9ce0e26d66bae7dbd8b692f",
+  },
+  {
     id: "mkv-iso",
     reproductionKind: "native-source",
     command: "npm run build:mkv-iso",

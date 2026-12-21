@@ -117,7 +117,7 @@ test("normal selector exposes only public profiles with passed evidence", () => 
 test("initial selection prefers an exact same-category stream copy", () => {
   assert.equal(
     preferredProfileFor("mkv", publicProfilesFor("mkv"))?.id,
-    "mkv-to-ogv",
+    "mkv-to-mp4-avc",
   );
   assert.equal(
     preferredProfileFor("mp4", publicProfilesFor("mp4"))?.id,
@@ -141,7 +141,7 @@ test("every public FFmpeg profile discloses route and metadata behavior", () => 
   const publicMedia = conversionProfiles.filter(
     (profile) => profile.public && profile.engine.startsWith("ffmpeg-"),
   );
-  assert.equal(publicMedia.length, 275); // Lossless MKV/MP4 and Opus/Vorbis q7 remain withheld.
+  assert.equal(publicMedia.length, 276); // The general HEVC/MP4 writer remains withheld.
   for (const profile of publicMedia) {
     const metadata = profile.metadataLimitations.join(" ");
     const allLimitations = [
@@ -693,7 +693,10 @@ test("every FFmpeg profile is declared by the reproducible Wasm manifest or its 
   assert.throws(() => browserRemuxProfiles(bytes, Buffer.concat([build, Buffer.from(" ")]), conversionProfiles));
   assert.throws(() => browserRemuxProfiles(bytes, build,
     conversionProfiles.map(p => p.id === mobile.profileId ? { ...p, route: "re-encode" } : p)));
-  const declared = new Set([...manifest.profiles, ...bindings]);
+  const specialist = readFileSync("public/engines/mkv-avc-mp4/build-manifest.json");
+  assert.equal(createHash("sha256").update(specialist).digest("hex"), "ca6bae2d1fda8c6d11ddc53337d40826c8ee8ac0fa32b23954884a740f1256c9");
+  assert.deepEqual(JSON.parse(specialist).profiles, ["mkv-to-mp4-avc"]);
+  const declared = new Set([...manifest.profiles, ...bindings, ...JSON.parse(specialist).profiles]);
   for (const profile of conversionProfiles.filter((candidate) =>
     candidate.engine.startsWith("ffmpeg-"),
   )) {

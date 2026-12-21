@@ -130,6 +130,7 @@
     "fixtures:media-stress": "node scripts/generate-media-stress-fixture.mjs",
     "build:mkv-aac": "bash media/ffmpeg/reproduce-mkv-aac.sh",
     "build:mkv-iso": "bash media/ffmpeg/reproduce-mkv-iso.sh",
+    "build:mkv-avc-mp4": "bash media/ffmpeg/reproduce-mkv-avc-mp4.sh",
     "build:avc-webm": "bash media/ffmpeg/reproduce-avc-webm.sh",
     "build:ffmpeg-remux": "docker build --file media/ffmpeg/Dockerfile --output type=local,dest=public/engines/remux media/ffmpeg",
     "build:bzip2": "docker build --file compression/bzip2/Dockerfile --output type=local,dest=public/engines/bzip2 compression/bzip2",

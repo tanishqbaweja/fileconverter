@@ -53,7 +53,7 @@ export const PublishedFormatsCatalogue = memo(function PublishedFormatsCatalogue
             <b aria-hidden="true">→</b>
             <span>{formatById(profile.output)?.label}</span>
             <small>
-              {profile.route} · {profile.id === MKV_HEVC_ID || profile.id === MKV_WEBM_COPY_ID || profile.id === MKV_TRANSPORT_ID ? "input limit" : "tested to"}{" "}
+              {profile.route} · {profile.id === MKV_HEVC_ID || profile.id === MKV_WEBM_COPY_ID || profile.id === MKV_TRANSPORT_ID || profile.id === "mkv-to-mp4-avc" ? "input limit" : "tested to"}{" "}
               {profile.maxTestedBytes == null ? "pending" : formatBytes(profile.maxTestedBytes)}
             </small>
           </article>

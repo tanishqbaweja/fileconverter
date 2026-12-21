@@ -1,5 +1,53 @@
 # Remaining work audit
 
+2026-12-21 UTC M-03/M-04/P-05 — [H.264 MKV → MP4 released](evidence/2026-12-21T10-37-40-091Z-mkv-to-mp4-avc-stress.html)
+with [production selector](evidence/2026-12-21T10-43-35-787Z-mkv-publication-ui.json). 405 public profiles,
+including the independent H.264/AAC writer, not the held HEVC writer.
+Chrome 159.0.8154.110 direct-handle adapter; three repeats, fresh
+session and two recoveries. 163,327,853 B → 163,338,156 B; same
+payload, timeline, decoded hashes and AAC edit. Engine 1.880–1.907 s
+for first three; 155.648 MiB peak across eight actions, +20.844 MiB
+max cleanup. 309 active tree samples, none missing. No outputs or
+profiles retained. Exact original size and SHA before/after separate
+public inspection; blocked before writes. All 318 focused tests,
+TypeScript, build, affected lint, 405-entry audit and report replay
+passed after reconciling changed automatic choices, counts, index
+and one local test variable collision. No fresh 5.35/9.51 GB trial.
+Recheck with `node scripts/report-mkv-avc-mp4.mjs --check`; new size
+coverage needs measured evidence. Goal remains open.
+
+2026-12-21 UTC M-03/T-07 — [H.264 MP4 private fresh + faults](evidence/2026-12-21T10-30-21-462Z-mkv-avc-mp4.json).
+Fresh and both post-fault saves matched the 163,338,156 B reference.
+Cancelled after 2,710,721 confirmed bytes; bounded write failure
+propagated, both empty or absent. All 211 active samples valid, peak
++148.309 MiB, cleanup +48.563 MiB. No original, service suppression,
+unapproved data or temporary outputs. Proceed to direct static release
+URL, assembly and final integration verification, not HEVC publication.
+
+2026-12-21 UTC M-03/T-07 — [initial specialist 3+0](evidence/2026-12-21T10-27-12-562Z-mkv-avc-mp4.json)
+Chrome 159.0.8154.110, 163,327,853-byte H.264/stereo AAC MKV to
+163,338,156-byte iso5 MP4. All three saves matched SHA-256; engine
+2.415 / 2.349 / 2.634 s. +115.633 / 124.883 / 110.789 MiB, 130
+valid active samples, none missing, max cleanup +36.168 MiB.
+No public claim. Qualify separate fresh, cancellation and rejected
+write cases against this exact receipt before release staging.
+
+2026-12-21 UTC M-03 — [private H.264 MP4 quality](evidence/2026-12-21T10-24-29-930Z-mkv-avc-mp4.json).
+All four browser remuxes passed in Chrome: standard H.264/AAC, dual
+track variable timing, B frames and +5 s start. MP4 iso5, packet and
+decoded matches, exact AAC trim, checked edit lists and fragment index.
+27 active tree samples, none missing; peak +102.285 MiB. All temporary
+media removed. New specialist only; not HEVC, stress, or publication.
+Proceed to independent 720p repeated, fresh and failure cases.
+
+2026-12-21 UTC M-03/M-04 — [two CPU builds](evidence/2026-12-21-mkv-avc-mp4-build.json)
+at c2f7a576, GitHub job pair 50778929040. Both completed with cleanup;
+two archive digests checked independently. Byte-identical manifest,
+1,813,647 B Wasm, 22,964 B JS, LGPL and component header. New route
+uses profile 1, not the published MOV/3GP muxers and not the old
+general MP4 binary. Candidate still private. Production bundle, 116
+tests, TS and scoped lint passed before browser qualification.
+
 2026-12-21 UTC M-03/M-04 — H.264/AAC MKV → MP4, new private
 single-worker 32 MiB unshared JSPI build. Existing MKV ISO component
 inventory has MP4 disabled, so MOV/3GP results are not MP4 evidence.

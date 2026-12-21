@@ -90,19 +90,27 @@ async function stressSource(runtime) {
   return [{ name, recipe, fixture: "synthetic-720p-stereo", sha256: await hashFile(file), facts, stress: true }];
 }
 
-export async function prepareIsoAac(root, runtime, variable = false, stress = false, offline = false) {
+export async function prepareIsoAac(root, runtime, variable = false, stress = false, offline = false, avcMp4 = false) {
   assert.ok(!offline || (!variable && !stress));
   if (stress) return stressSource(runtime);
   const inputs = [];
   const pinned = [complexMkvFixture, bframeMkvFixture, positiveBFrameMkvFixture];
+  if (avcMp4 && variable) {
+    const name = "within-test-timing-basic.mkv", file = path.join(runtime.directory, name);
+    await copyFile(path.join(root, "fixtures/media/remux-source.mkv"), file);
+    const facts = await inspect(runtime, file);
+    assert.deepEqual(facts.codecs, ["h264", "aac"]);
+    assert.equal(facts.streams[1].startup.skip, 1024);
+    inputs.push({ name, fixture: "remux-source", sha256: await hashFile(file), facts, variable: false });
+  }
   const fixtures = offline ? ["remux-source"] : variable ? pinned.map(f => path.basename(f.file, ".mkv")) :
     ["remux-source", "complex-remux-source", "within-test-h264-bframes"];
-  for (const fixture of fixtures) {
+  for (const [ordinal, fixture] of fixtures.entries()) {
     const name = "within-test-timing-" + inputs.length + ".mkv";
     const file = path.join(runtime.directory, name);
     await copyFile(path.join(root, "fixtures/media", fixture + ".mkv"), file);
     const sha256 = await hashFile(file);
-    if (variable) assert.equal(sha256, pinned[inputs.length].sha256);
+    if (variable) assert.equal(sha256, pinned[ordinal].sha256);
     const facts = await inspect(runtime, file);
     assert.deepEqual(facts.streams.map(s => s.codec_name), variable || inputs.length ? ["h264", "aac", "aac"] : ["h264", "aac"]);
     for (const s of facts.streams.slice(1)) assert.equal(s.startup.skip, 1024);
@@ -173,7 +181,7 @@ async function verifyVariableTimeline(runtime, input, source, file, job) {
     assert.ok(job.warnings.some(w => w.toLowerCase().includes(k)));
   assert.deepEqual(outputProbe.chapters, []);
   assert.deepEqual(outputProbe.streams.slice(1).map(s => s.disposition.default), [1, 0]);
-  if (job.extension === "mov") {
+  if (job.extension === "mov" || job.extension === "mp4") {
     assert.equal(outputProbe.format.tags.title, "Within complex remux fixture");
     assert.equal(outputProbe.format.tags.comment, "Deterministic multi-stream metadata");
   }
@@ -184,7 +192,8 @@ async function validate(job, runtime, input, source, file) {
   const expected = input.facts.streams;
   assert.equal(Number(v.format.size), job.metrics.outputBytes);
   assert.deepEqual(v.codecs, expected.map(s => s.codec_name));
-  assert.match(v.format.tags.major_brand, job.extension === "mov" ? /^qt  $/ : /^3g/);
+  assert.match(v.format.tags.major_brand, job.extension === "mov" ? /^qt  $/ :
+    job.extension === "mp4" ? /^(?:iso[m2-9]|mp4[12])$/ : /^3g/);
   v.timeline = await readMkvMp4TimelineBoxes(file, { sustained: Boolean(input.stress) });
   if (input.stress) {
     assert.ok(job.metrics.outputBytes > 147131073);
@@ -227,17 +236,20 @@ async function validate(job, runtime, input, source, file) {
 
 async function verifiedStress(report) {
   const { file, digest: expected } = report.referencePin;
-  assert.match(file, /^evidence\/\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z-mkv-iso-aac\.json$/);
+  assert.match(file, report.avcMp4 ? /^evidence\/\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z-mkv-avc-mp4\.json$/ :
+    /^evidence\/\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z-mkv-iso-aac\.json$/);
   const data = await readFile(new URL("../../" + file, import.meta.url));
   const digest = createHash("sha256").update(data).digest("hex");
   assert.equal(digest, expected);
   const prior = JSON.parse(data);
-  assert.equal(prior.status, "passed-release-mkv-iso-stress");
-  assert.ok(prior.staged.directReleaseAssets && prior.birthCleanup.allObservedBirthsAbsent && prior.ownedRuntimeRemoved);
+  assert.equal(prior.status, report.avcMp4 ? "passed-release-mkv-avc-mp4-stress" : "passed-release-mkv-iso-stress");
+  assert.ok(prior.staged.directReleaseAssets);
+  if (report.avcMp4) assert.ok(prior.avcMp4 && prior.staged.avcMp4);
+  assert.ok(prior.birthCleanup.allObservedBirthsAbsent && prior.ownedRuntimeRemoved);
   assert.deepEqual(prior.forbiddenRequests, []);
   assert.deepEqual(prior.failures, []);
   assert.deepEqual(prior.sourcePins, report.sourcePins);
-  assert.equal(prior.jobs.length, 6);
+  assert.equal(prior.jobs.length, report.avcMp4 ? 3 : 6);
   assert.ok(prior.jobs.every(j => j.state === "complete" && !j.validation.errors.length && j.outputRemoved));
   assert.deepEqual(report.inputs, prior.inputs);
   assert.deepEqual(report.staged.build, prior.staged.build);
@@ -258,14 +270,15 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
   assert.ok(rounds === 1 || rounds === 3);
   const sequence = offline ? ["online", "offline"] :
     reference ? ["fresh", "cancel", "save", "reject", "save"] : Array(rounds).fill("save");
-  for (const [index, action] of sequence.entries()) for (const input of report.inputs) for (const extension of ["mov", "3gp"]) {
+  const extensions = report.avcMp4 ? ["mp4"] : ["mov", "3gp"];
+  for (const [index, action] of sequence.entries()) for (const input of report.inputs) for (const extension of extensions) {
     const round = index + 1;
     if (action === "offline" && extension === "mov") await offline.disconnect();
-    if (reference && index >= 3 && extension === "mov")
+    if (reference && index >= 3 && extension === extensions[0])
       await page.goto(baseURL + isoQuery + (action === "reject" ? "&fault=write" : ""));
     const source = path.join(runtime.directory, input.name);
     const name = input.name.replace(/mkv$/, extension);
-    const job = { round, action, fixture: input.fixture, extension, id: "mkv-to-" + extension };
+    const job = { round, action, fixture: input.fixture, extension, id: report.avcMp4 ? "mkv-to-mp4-avc" : "mkv-to-" + extension };
     report.jobs.push(job);
     await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
     if ((input.stress || offline) && report.jobs.length > 1) {
@@ -384,6 +397,6 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
     }
   }
   const completed = report.jobs.filter(j => j.state === "complete");
-  assert.equal(completed.length, reference ? 6 : sequence.length * report.inputs.length * 2);
+  assert.equal(completed.length, (reference ? 3 : sequence.length) * report.inputs.length * extensions.length);
   assert.deepEqual(completed.flatMap(j => j.validation.errors.map(error => j.fixture + ":" + j.extension + ": " + error)), []);
 }

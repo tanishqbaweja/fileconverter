@@ -1,6 +1,6 @@
 import { isAvcWebm } from "./avc-webm.ts";
 import { isVideoFlac } from "./video-flac-qualification.ts";
-import { isMkvIsoCopy, isPrivateHevcMov } from "./mkv-iso-clock-qualification.ts";
+import { AVC_MP4_ID, isMkvIsoCopy, isPrivateHevcMov } from "./mkv-iso-clock-qualification.ts";
 import { MAX_M4A_EDIT_TRACKS, mkvAacTiming } from "./mkv-aac-timing.ts";
 import type { ConversionProfile } from "./capability-registry";
 import { assertMpeg2Options, MPEG2_JOB_PROFILE } from "./mpeg2-stage-policy.ts";
@@ -300,7 +300,7 @@ function containerCodecCompatible(
   const codec = normalizedCodec(stream.codec);
   if (profile.output === "mkv") return mkvCompatible(stream);
   if (stream.mediaType === "subtitle") return false;
-  if (profile.id === "mkv-to-mov")
+  if (profile.id === "mkv-to-mov" || profile.id === AVC_MP4_ID)
     return stream.mediaType === "video" ? codec === (isPrivateHevcMov(profile) ? "HEVC" : "H.264") : codec === "AAC";
   if (
     profile.input === "avi" &&
@@ -893,6 +893,15 @@ export function planMpeg2Conversion(
 
 // Shared by the public picker and the worker. Never rely on batch item 1
 // to establish codec compatibility for the remaining files.
+export function mkvAvcMp4SourceProblem(inspection: MediaSourceInspection | null): string | null {
+  const tracks = inspection?.streams;
+  if (!tracks?.some(s => s.mediaType === "video") ||
+      tracks.some(s => (s.mediaType === "video" && normalizedCodec(s.codec) !== "H.264") ||
+        (s.mediaType === "audio" && normalizedCodec(s.codec) !== "AAC")))
+    return "This MP4 stream-copy route requires H.264 video and accepts only AAC audio. HEVC is not supported.";
+  return null;
+}
+
 export function mkvMovSourceProblem(inspection: MediaSourceInspection | null, privateHevc = false): string | null {
   const streams = inspection?.streams;
   if (privateHevc) {
@@ -961,6 +970,10 @@ export function planMediaConversion(
         ? stream.detail
         : `Stream ${stream.streamIndex + 1} (${stream.codec}) is incompatible with this fixed profile.`,
     );
+  if (profile.id === AVC_MP4_ID) {
+    const reason = mkvAvcMp4SourceProblem(inspection);
+    if (reason) blockingReasons.push(reason);
+  }
   if (profile.id === "mkv-to-mov") {
     const reason = mkvMovSourceProblem(inspection, isPrivateHevcMov(profile));
     if (reason) blockingReasons.push(reason);

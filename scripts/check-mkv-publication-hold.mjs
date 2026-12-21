@@ -93,10 +93,11 @@ const hevcSeries = /^--hevc-mov-(repeats|recovery)$/.exec(process.argv[2] ?? "")
 const hevcMov = !!hevcSeries || process.argv[2] === "--hevc-mov";
 const journaled = longVideo || originalFlac || (hevcMov && !hevcSeries);
 const videoFlac = originalFlac || flacRecovery || mp4FlacOnly || process.argv[2] === "--video-flac";
-const isoVariable = process.argv[2] === "--iso-clock-vfr";
+const avcMp4 = /^--avc-mp4-(?:quality|stress|recovery=\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z:[a-f0-9]{64})$/.test(process.argv[2] ?? "");
+const isoVariable = process.argv[2] === "--iso-clock-vfr" || process.argv[2] === "--avc-mp4-quality";
 const isoOffline = process.argv[2] === "--iso-clock-offline";
-const isoReference = /^--iso-clock-recovery=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
-const isoStress = isoReference ? "recovery" : /^--iso-clock-(stress|fresh)$/.exec(process.argv[2] ?? "")?.[1];
+const isoReference = /^--(?:iso-clock|avc-mp4)-recovery=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
+const isoStress = isoReference ? "recovery" : /^--(?:iso-clock|avc-mp4)-(stress|fresh)$/.exec(process.argv[2] ?? "")?.[1];
 const isoClock = isoOffline || !!isoStress || isoVariable || process.argv[2] === "--iso-clock";
 const avcHigh = process.argv[2] === "--software-avc-high-quality-4m";
 const avc = avcHigh ? "quality" : /^--software-avc-(quality|realtime)(?:-4m)?$/.exec(process.argv[2] ?? "")?.[1];
@@ -113,7 +114,7 @@ const egress = process.argv[2] === "--media-egress";
 const mobile = /^--3gp-m4v-(control|repeat|recovery)$/.exec(process.argv[2] ?? "")?.[1];
 const chapters = egress || process.argv[2] === "--media-chapters";
 const videoCheck = !!mobile || mkvPicker || chapters || avc || hevcMov || isoAac || videoFlac || elementary || mediaBatch || mpeg4 || !!subrip || !!webmScale;
-const suffix = pickerDual ? "-mp4-picker-dual" : mobile ? "-3gp-m4v-" + mobile : pickerPrivacy ? "-mp4-picker-privacy" : mkvPicker ? "-mkv-mp4-picker" : raw ? "-mkv-raw-" + raw : trialOriginal ? "-mkv-aac-" + (recovery ? "recovery" : fresh ? "clean" : "original") :
+const suffix = avcMp4 ? "-mkv-avc-mp4" : pickerDual ? "-mp4-picker-dual" : mobile ? "-3gp-m4v-" + mobile : pickerPrivacy ? "-mp4-picker-privacy" : mkvPicker ? "-mkv-mp4-picker" : raw ? "-mkv-raw-" + raw : trialOriginal ? "-mkv-aac-" + (recovery ? "recovery" : fresh ? "clean" : "original") :
   aacOffline ? "-mkv-aac-offline" : aacChoice ? "-mkv-aac-choice" : egress ? "-media-egress" : chapters ? "-media-chapters" : avcWebm ? "-avc-webm-" + avcWebm : avc ? "-software-avc" : webmScale ? "-webm-scale-" + webmScale :
   isoAac ? "-mkv-iso-aac" : originalFlac ? "-video-flac-original" : videoFlac ? "-video-flac" : subrip ? "-mkv-subrip-" + subrip : fullM4a ? (fresh ? "-m4a-clean" : recovery ? "-m4a-recovery" : "-m4a-original") :
   hevcMov ? "-mkv-hevc-mov" + (hevcSeries ? "-" + hevcSeries : "") : longVideo ? "-mkv-mpeg4-original" : mpeg4 ? "-mkv-mpeg4-aac-" + (mpeg4Recovery ? "recovery-" : "") + decisions :
@@ -284,7 +285,7 @@ try {
       "lib/m4a-aac-edits.ts", "lib/media-source-inspection.ts", "workers/random-access-destination.ts",
       "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
-    report.inputs = await prepareIsoAac(root, runtime, isoVariable, !!isoStress, isoOffline);
+    report.inputs = await prepareIsoAac(root, runtime, isoVariable, !!isoStress, isoOffline, avcMp4);
     if (isoVariable) {
       for (const file of ["mkv-gap-aware-video-fidelity", "mkv-complex-presentation-timeline", "mkv-complex-fidelity",
         "mkv-direct-packet-clocks", "copied-audio-timing"]) {
@@ -298,7 +299,15 @@ try {
       for (const file of ["scripts/lib/stage-mkv-iso-clock.mjs", "scripts/lib/mkv-iso-clock-build.mjs",
         "lib/mkv-iso-clock-qualification.ts", "lib/conversion-protocol.ts", "media/ffmpeg/within_remux.c"])
         report.sourcePins[file] = sha(await readFile(path.join(root, file)));
-      report.staged = await stageIsoClock(root, runtime.directory);
+      if (avcMp4) {
+        report.avcMp4 = true;
+        for (const file of ["scripts/lib/mkv-avc-mp4-build.mjs", "scripts/lib/stage-mkv-avc-mp4.mjs",
+          "scripts/build-mkv-iso-clock.mjs", "media/ffmpeg/h264-startup-prefix.inc", "media/ffmpeg/h264-startup-dts.h",
+          "scripts/lib/windows-census-monitor.mjs"])
+          report.sourcePins[file] = sha(await readFile(path.join(root, file)));
+        const { stageAvcMp4 } = await import("./lib/stage-mkv-avc-mp4.mjs");
+        report.staged = await stageAvcMp4(root);
+      } else report.staged = await stageIsoClock(root, runtime.directory);
       if (isoOffline) {
         report.scope = "Production H.264 + AAC MOV/3GP: online vs server-stopped offline; headless picker.";
         for (const file of ["scripts/lib/iso-clock-offline.mjs", "scripts/lib/select-owned-local-browser-file.mjs",
@@ -309,8 +318,9 @@ try {
         report.scope = "Production H.264 and stereo AAC synthetic 720p direct saves, not original HEVC. " + isoStress;
         report.isoRounds = isoStress === "stress" ? 3 : 1;
         report.isoRecovery = isoStress === "recovery";
-        if (isoReference) report.referencePin = { file: "evidence/" + isoReference[1] + "-mkv-iso-aac.json", digest: isoReference[2] };
+        if (isoReference) report.referencePin = { file: "evidence/" + isoReference[1] + (avcMp4 ? "-mkv-avc-mp4.json" : "-mkv-iso-aac.json"), digest: isoReference[2] };
       }
+      if (avcMp4) report.scope = "Release H.264 MKV to MP4, production pipeline, direct handle and synthetic input only. No HEVC or multi-GB acceptance. " + (isoStress || "timing and content");
     }
   } else if (transport) {
     for (const file of ["scripts/lib/check-original-mpeg-ts.mjs", "scripts/lib/mpeg2-original-gate.mjs",
@@ -431,7 +441,7 @@ try {
   let spawnError; child.on("error", error => { spawnError = error; });
   identity = await queryReliableProcessIdentity(child.pid); assert.ok(identity); report.browserBirth = identity;
   await writeFile(path.join(runtime.directory, "browser-launch.json"), JSON.stringify({ identity, args: report.launch, windowsHide: true }) + "\n", { flag: "wx" });
-  monitor = censusTrial || aacTrial || mkvPicker || mobile ? await startCensusMonitor(child.pid, runtime)
+  monitor = censusTrial || aacTrial || mkvPicker || mobile || avcMp4 ? await startCensusMonitor(child.pid, runtime)
     : await startClassifiedChromiumMemoryMonitor(child.pid, runtime.directory, 100);
   if (journaled) journal = await originalJournal(child.pid, runtime.directory, report);
   let debugPort;
@@ -588,11 +598,19 @@ try {
         for (const asset of report.served) assert.ok(report.engineRequests.includes("/" + asset.relative));
         report.status = hevcSeries ? "passed-private-hevc-mov-" + hevcSeries : "passed-single-private-hevc-mov";
       } else if (isoAac) {
+        if (avcMp4) uiDrainTimer = setInterval(() => {
+          if (!draining && !uiDrainError) drain().catch(error => { uiDrainError = error; });
+        }, 500);
         try {
           await checkIsoAac({ runtime, page, profile, report, samples, drain, baseURL: server.baseURL, offline });
           if (offline) await offline.verify();
         } finally { await offline?.close(); }
         if (isoClock) for (const asset of report.served) assert.ok(report.engineRequests.includes("/" + asset.relative));
+        if (avcMp4) {
+          assert.deepEqual(report.pageErrors, []);
+          assert.deepEqual(report.forbiddenRequests, []);
+          assert.deepEqual([...new Set(report.engineRequests)].sort(), report.served.map(a => "/" + a.relative).sort());
+        }
         report.status = isoOffline ? "passed-release-mkv-iso-offline" : isoStress ? "passed-release-mkv-iso-" + isoStress :
           isoVariable ? "passed-release-mkv-iso-vfr-timelines" : isoClock ? "passed-release-mkv-iso-clock" : "passed-mkv-iso-aac";
       } else if (videoFlac) {
@@ -646,12 +664,13 @@ try {
   report.publicSelection = await selectOwnedLocalBrowserFile(page, fixture, runtime.directory);
   const select = page.getByTestId("format-select"); await select.waitFor();
   const held = conversionProfiles.find(p => p.id === "mkv-to-mp4");
-  const notice = page.locator('[data-testid="withheld-profile-notice"][data-profile-id="mkv-to-mp4"]'); await notice.waitFor();
-  assert.equal(await notice.locator("strong").textContent(), held.publicationHold.title);
-  assert.equal(await notice.locator("span").textContent(), held.publicationHold.reason);
-  await page.waitForFunction(() => document.querySelector('[data-testid="format-select"]')?.value === "mkv-to-mov");
+  const notice = page.locator('[data-testid="withheld-profile-notice"][data-profile-id="mkv-to-mp4"]');
+  await page.waitForFunction(() => document.querySelector('[data-testid="format-select"]')?.value === "mkv-to-mp4-avc");
   report.compatibleDefault = await select.inputValue();
-  assert.equal(report.compatibleDefault, "mkv-to-mov");
+  assert.equal(report.compatibleDefault, "mkv-to-mp4-avc");
+  assert.equal(await notice.count(), 0);
+  report.avcPlan = await page.getByTestId("media-conversion-plan").innerText();
+  assert.match(report.avcPlan, /copy.*H\.264.*copy.*AAC.*21\.333 ms.*MP4 track edit list/is);
   report.isoTimingWarnings = {};
   for (const ext of ["mov", "3gp"]) {
     await select.selectOption("mkv-to-" + ext);
@@ -684,15 +703,23 @@ try {
   await search.fill("mkv-to-mp4");
   await page.waitForFunction(() => ![...document.querySelectorAll("#catalogue-results article")].some(n => n.dataset.profileId === "mkv-to-mp4"));
   assert.equal(await page.locator('#catalogue-results article[data-profile-id="mkv-to-mp4"]').count(), 0);
-  report.publishedRoutes = conversionProfiles.filter(isPublishedProfile).length; assert.equal(report.publishedRoutes, 404);
+  const avcCard = page.locator('#catalogue-results article[data-profile-id="mkv-to-mp4-avc"]');
+  report.avcCatalogue = await avcCard.innerText();
+  assert.match(report.avcCatalogue, /input limit 156 MiB/);
+  report.publishedRoutes = conversionProfiles.filter(isPublishedProfile).length; assert.equal(report.publishedRoutes, 405);
   const screenshots = path.join(root, "output/playwright", stamp + "-mkv-publication-hold"); await mkdir(screenshots, { recursive: true });
+  await avcCard.scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(screenshots, "avc-copy.png") });
+  report.avcScreenshot = path.relative(root, path.join(screenshots, "avc-copy.png")); await drain();
+  report.fullSelection = await selectExactLocalOriginal(page, original);
+  await notice.waitFor();
+  assert.equal(await notice.locator("strong").textContent(), held.publicationHold.title);
+  assert.equal(await notice.locator("span").textContent(), held.publicationHold.reason);
   await notice.scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(screenshots, "public-hold.png") });
   report.screenshot = path.relative(root, path.join(screenshots, "public-hold.png")); await drain();
-  report.fullSelection = await selectExactLocalOriginal(page, original);
   await page.getByTestId("mkv-mov-unavailable").filter({ hasText: /HEVC/ }).waitFor();
   await page.getByTestId("mkv-destination-choice").filter({ hasText: /No automatic copy choice/ }).waitFor();
   report.originalOptions = await select.locator("option").evaluateAll(nodes => nodes.map(n => n.value));
-  for (const id of ["mkv-to-mp4", "mkv-to-mov", "mkv-to-hevc", "mkv-to-webm-av1", "mkv-to-mpeg-ts"]) assert.ok(!report.originalOptions.includes(id));
+  for (const id of ["mkv-to-mp4", "mkv-to-mp4-avc", "mkv-to-mov", "mkv-to-hevc", "mkv-to-webm-av1", "mkv-to-mpeg-ts"]) assert.ok(!report.originalOptions.includes(id));
   report.transportRestriction = await page.getByTestId("mkv-transport-size-limit").innerText();
   assert.match(report.transportRestriction, /147,131,071 bytes.*250 MiB/);
   assert.ok(report.originalOptions.includes("mkv-to-webm"));
@@ -733,6 +760,10 @@ try {
     } finally { clearTimeout(timer); probe.terminate(); }
   }, { url: worker.url(), id: profileId });
   report.webmWorkerRefusal = await refuseBeforeSave("mkv-to-webm-av1");
+  report.avcWorkerRefusal = await refuseBeforeSave("mkv-to-mp4-avc");
+  assert.match(report.avcWorkerRefusal.message, /163,327,853 bytes/);
+  for (const key of ["inputBytes", "outputBytes", "peakWasmMemoryBytes", "peakPendingOperations"])
+    assert.equal(report.avcWorkerRefusal.metrics[key], 0);
   assert.equal(report.webmWorkerRefusal.message, report.webmRestriction);
   for (const key of ["inputBytes", "outputBytes", "peakWasmMemoryBytes", "peakPendingOperations"])
     assert.equal(report.webmWorkerRefusal.metrics[key], 0);
@@ -847,6 +878,7 @@ finally {
   if (mkvPicker && report.failures.length) report.status = "failed-private-mkv-mp4-picked-file";
   if (pickerPrivacy && report.failures.length) report.status = "failed-private-mp4-picker-privacy";
   if (pickerDual) report.status = report.failures.length ? "failed-private-mp4-picker-dual" : "passed-private-mp4-picker-dual";
+  if (avcMp4) report.status = (report.failures.length ? "failed" : "passed") + "-release-mkv-avc-mp4-" + (isoStress || "quality");
   report.finishedAt = new Date().toISOString();
   const file = path.join(root, "evidence", stamp + suffix + ".json"); await writeFile(file, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
   console.log(JSON.stringify({ path: path.relative(root, file), status: report.status, failures: report.failures }));

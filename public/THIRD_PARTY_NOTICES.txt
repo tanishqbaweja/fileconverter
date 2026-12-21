@@ -19,6 +19,15 @@ https://github.com/tanishqbaweja/fileconverter/blob/media-options/scripts/build-
 https://github.com/tanishqbaweja/fileconverter/blob/media-options/scripts/lib/mkv-aac-native.mjs
 https://github.com/tanishqbaweja/fileconverter/tree/media-options/media/ffmpeg
 
+The separate engines/mkv-avc-mp4 H.264/AAC packet-copy module uses
+FFmpeg 8.1.2 under LGPL-2.1-or-later. No GPL or nonfree components.
+License: /engines/mkv-avc-mp4/LICENSE.LGPLv2.1
+Source and link settings: /engines/mkv-avc-mp4/build-manifest.json
+Changes: bounded AVIO, H.264 startup decoding clock and AAC edit lists.
+https://github.com/tanishqbaweja/fileconverter/blob/media-options/scripts/lib/mkv-avc-mp4-build.mjs
+https://github.com/tanishqbaweja/fileconverter/blob/media-options/scripts/build-mkv-iso-clock.mjs
+https://github.com/tanishqbaweja/fileconverter/tree/media-options/media/ffmpeg
+
 The separate engines/mkv-iso H.264 packet-copy module uses FFmpeg 8.1.2
 from the same archive under LGPL-2.1-or-later (no GPL, nonfree or version3
 switch). License: /engines/mkv-iso/LICENSE.LGPLv2.1.

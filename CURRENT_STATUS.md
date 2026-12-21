@@ -4,6 +4,18 @@ Updated 2026-12-21 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## H.264 MKV → MP4 with AAC · 405 public profiles
+
+[Release and recovery](evidence/2026-12-21T10-37-40-091Z-mkv-to-mp4-avc-stress.html)
+· [Selector](evidence/2026-12-21T10-43-35-787Z-mkv-publication-ui.json)
+· [CPU builds](evidence/2026-12-21-mkv-avc-mp4-build.json).
+The browser now defaults to direct H.264 MP4 stream copy when every
+selected MKV has compatible audio and is at most 163,327,853 B.
+HEVC is still withheld. The unchanged original was inspected only.
+Six matching release saves, two fault cases, peak +155.648 MiB.
+Replay: `node scripts/report-mkv-avc-mp4.mjs --check`. Older 404/403
+counts and broader MP4 holds below are historical.
+
 ## MKV audio-track details
 
 [Chrome dual-track control](evidence/2026-12-21T10-11-26-415Z-mp4-picker-dual.json): MOV and 3GP

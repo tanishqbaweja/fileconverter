@@ -20,7 +20,7 @@ import { requiresPersistentVorbisInput } from "../lib/audio-input-policy";
 import { createMediaTimelineObserver } from "../lib/media-progress";
 import { CORRECTED_DIRECT_MKV_CORE, CORRECTED_DIRECT_MKV_PROFILE, CORRECTED_DIRECT_MKV_WRITE_BYTES } from "../lib/mkv-corrected-direct-qualification";
 import { VIDEO_FLAC_BASE, isVideoFlac } from "../lib/video-flac-qualification";
-import { HEVC_MOV_BASE, ISO_CLOCK_BASE, isMkvIsoCopy, type PrivateIsoClock } from "../lib/mkv-iso-clock-qualification";
+import { AVC_MP4_BASE, AVC_MP4_ID, HEVC_MOV_BASE, ISO_CLOCK_BASE, isMkvIsoCopy, type PrivateIsoClock } from "../lib/mkv-iso-clock-qualification";
 import { MKV_MPEG4_AAC_BASE, MKV_MPEG4_AAC_PROFILE } from "../lib/mkv-mpeg4-aac-qualification";
 import { releaseMkvInputReader } from "./mkv-input-reader-lifecycle";
 import { isMkvAacCopy, MKV_AAC_BASE, needsMkvAacSpecialist } from "../lib/mkv-aac-timing";
@@ -193,10 +193,10 @@ export async function runMediaRemux({
   if (hevcMov && (profileId !== "mkv-to-mov" || !metrics.mkvOutputTransfer?.pipeline ||
       writable.maximumWriteBytes !== CORRECTED_DIRECT_MKV_WRITE_BYTES || writable.requiresOwnedWriteBuffer))
     throw new Error("HEVC MOV requires the direct single-slot writer.");
-  if (isoClock && (remuxProfile !== (profileId === "mkv-to-mov" ? 26 : 25) ||
+  if (isoClock && (remuxProfile !== (profileId === AVC_MP4_ID ? 1 : profileId === "mkv-to-mov" ? 26 : 25) ||
       writable.writeSync || correctedDirectMkv || correctedDirectMkvInputWindow || privateMkvMpeg4Aac ||
       webCodecsVp9Core || vpxDecoderCore || mpeg2SplitCore || aiffSpecialistCore || singleThreadVideoCore || lowMemoryVideoCore))
-    throw new Error("The MOV and 3GP timing engine requires a matching asynchronous MKV job.");
+    throw new Error("The ISO timing engine requires a matching asynchronous MKV job.");
   if (videoFlac !== (remuxProfile === 41) || (videoFlac && (!forceAsynchronousInput || writable.writeSync ||
       privateMkvMpeg4Aac || vpxDecoderCore || webCodecsVp9Core || mpeg2SplitCore || aiffSpecialistCore ||
       correctedDirectMkv || correctedDirectMkvInputWindow || singleThreadVideoCore || lowMemoryVideoCore)))
@@ -823,6 +823,7 @@ export async function runMediaRemux({
     smallCore ? MKV_AAC_BASE + ".mjs" :
     avcWebm ? avcWebm + ".mjs" :
     hevcMov ? HEVC_MOV_BASE + ".mjs" :
+    profileId === AVC_MP4_ID ? AVC_MP4_BASE + ".mjs" :
     isoClock ? ISO_CLOCK_BASE + ".mjs" :
     videoFlac ? VIDEO_FLAC_BASE + ".mjs" :
     privateMkvMpeg4Aac ? MKV_MPEG4_AAC_BASE + ".mjs" :
@@ -849,6 +850,7 @@ export async function runMediaRemux({
     smallCore ? MKV_AAC_BASE + ".wasm" :
     avcWebm ? avcWebm + ".wasm" :
     hevcMov ? HEVC_MOV_BASE + ".wasm" :
+    profileId === AVC_MP4_ID ? AVC_MP4_BASE + ".wasm" :
     isoClock ? ISO_CLOCK_BASE + ".wasm" :
     videoFlac ? VIDEO_FLAC_BASE + ".wasm" :
     privateMkvMpeg4Aac ? MKV_MPEG4_AAC_BASE + ".wasm" :

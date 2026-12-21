@@ -10,7 +10,7 @@ import { acquireOpfsActivity, batchUsesOpfs, describeOpfsSweep, sweepOpfsTempora
 import { isTimedTextPickerQualification, isTimedTextQualification, MKV_SUBRIP_ID, MKV_SUBRIP_LIMIT, timedTextTrackChoices, TIMED_TEXT_QUALIFICATION_INPUTS } from "../../lib/timed-text-qualification";
 import { CORRECTED_DIRECT_MKV_BORROW_QUERY_VALUE, CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE, CORRECTED_DIRECT_MKV_PROFILE, CORRECTED_DIRECT_MKV_QUERY, CORRECTED_DIRECT_MKV_WINDOW_QUERY_VALUE } from "../../lib/mkv-corrected-direct-qualification";
 import { isVideoFlac } from "../../lib/video-flac-qualification";
-import { privateHevcMovPreview, type PrivateIsoClock } from "../../lib/mkv-iso-clock-qualification";
+import { AVC_MP4_ID, mkvAvcSizeProblem, privateHevcMovPreview, type PrivateIsoClock } from "../../lib/mkv-iso-clock-qualification";
 import { MKV_MPEG4_AAC_PROFILE, privateMkvMpeg4Preview } from "../../lib/mkv-mpeg4-aac-qualification";
 import { MKV_HEVC_ID, mkvHevcSizeProblem } from "../../lib/mkv-hevc-limit";
 import { addMkvPickerCandidate, localMkvPicker } from "../../lib/mkv-picker-qualification";
@@ -62,6 +62,7 @@ import {
   initialMkvBatchProfile,
   initialMkvCopyProfile,
   mkvMovSourceProblem,
+  mkvAvcMp4SourceProblem,
   selectAutomaticMediaProfile,
   type MediaPlanAction,
 } from "../../lib/media-conversion-plan";
@@ -560,6 +561,10 @@ export function ConverterApp() {
     }
     return null;
   }, [inputFormat, testMode, inspections, mediaBatch]);
+  const avcMp4Limit = useMemo(() => inputFormat === "mkv" ? mkvAvcSizeProblem(batchFiles) : null,
+    [inputFormat, batchFiles]);
+  const avcMp4Eligible = inputFormat === "mkv" && !avcMp4Limit &&
+    !!inspections?.length && inspections.length === batchFiles.length && inspections.every(s => !mkvAvcMp4SourceProblem(s));
   const hevcSizeProblem = useMemo(() => inputFormat === "mkv"
     ? mkvHevcSizeProblem(batchFiles) : null, [inputFormat, batchFiles]);
   const transportSizeProblem = useMemo(() => inputFormat === "mkv"
@@ -574,13 +579,14 @@ export function ConverterApp() {
     const available = testHevcMov ? base.map(privateHevcMovPreview) :
       testMkvMpeg4Aac ? base.map(privateMkvMpeg4Preview) : base;
     return available.filter(profile =>
+      (profile.id !== AVC_MP4_ID || avcMp4Eligible) &&
       !(subripTooLarge && profile.id === MKV_SUBRIP_ID) &&
       !(movProblem && profile.id === "mkv-to-mov") &&
       !(webmCopyProblem && profile.id === MKV_WEBM_COPY_ID) &&
       !(transportSizeProblem && profile.id === MKV_TRANSPORT_ID) &&
       !(avcSizeProblem && isAvcWebm(profile.id)) &&
       !(hevcSizeProblem && profile.id === MKV_HEVC_ID));
-  }, [availableProfiles, inputFormat, movProblem, hevcSizeProblem, transportSizeProblem, avcSizeProblem, webmCopyProblem, subripTooLarge, testMkvMpeg4Aac, testHevcMov]);
+  }, [availableProfiles, inputFormat, movProblem, hevcSizeProblem, transportSizeProblem, avcSizeProblem, webmCopyProblem, subripTooLarge, testMkvMpeg4Aac, testHevcMov, avcMp4Eligible]);
   const requestedProfile = useMemo(() => {
     if (requestedRoute.id === null && inputFormat === "mkv" && mediaBatch && inspections)
       return initialMkvBatchProfile(profiles, inspections, batchFiles);
@@ -2079,15 +2085,18 @@ export function ConverterApp() {
           {file && mkvPicker && inputFormat === "mkv" ? (
             <div className="honesty-note" role="status" data-testid="private-mkv-picker">
               <strong>Private MKV to MP4 check</strong>
-              <span>Choose the corrected writer explicitly. The public MP4 copy route is still on hold.</span>
+              <span>Choose the corrected writer explicitly. HEVC to MP4 copy is still on hold.</span>
             </div>
-          ) : file && !testMode ? temporarilyWithheldProfiles.map(profile => (
+          ) : file && !testMode && !avcMp4Eligible ? temporarilyWithheldProfiles.map(profile => (
             <div key={profile.id} className="honesty-note" role="status"
               data-testid="withheld-profile-notice" data-profile-id={profile.id}>
               <strong>{profile.publicationHold!.title}</strong>
               <span>{profile.publicationHold!.reason}</span>
             </div>
           )) : null}
+          {file && avcMp4Limit && !movProblem ? (
+            <p className="warning" role="status" data-testid="mkv-avc-mp4-limit">{avcMp4Limit}</p>
+          ) : null}
           {file && movProblem ? (
             <p className="warning" role="status" data-testid="mkv-mov-unavailable">{movProblem}</p>
           ) : null}
@@ -2146,6 +2155,7 @@ export function ConverterApp() {
                           formatById(profile.output)?.label ?? profile.output}
                         {timedTextPicker && isTimedTextQualification(profile.id) ? " (local qualification)" : ""}
                         {mkvPicker && profile.id === CORRECTED_DIRECT_MKV_PROFILE ? " (private corrected writer)" : ""}
+                        {profile.id === AVC_MP4_ID ? " (H.264 + AAC stream copy)" : ""}
                       </option>
                     ))}
                   </select>

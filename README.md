@@ -517,7 +517,7 @@ checklist, not a claim that the native dialog has been tested.
 The selector and published matrix are generated from
 `lib/capability-registry.ts`. A route is visible only when its implementation,
 independent output validation, three-run repeatability check, cleanup check, and
-complete-Chromium memory profile have passed. The current registry publishes 404
+complete-Chromium memory profile have passed. The current registry publishes 405
 routes:
 
 The published catalogue mounts at most 24 display cards at a time. Search
@@ -538,7 +538,7 @@ current release gaps are tracked in [RELEASE_BLOCKERS.md](RELEASE_BLOCKERS.md).
 | Presentations    | PPTX/ODP -> slide/page-ordered TXT                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |         135,296,355 B |
 | Structured data  | CSV <-> TSV; CSV/TSV <-> JSON/NDJSON; NDJSON <-> JSON; XML -> NDJSON                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |         293,633,883 B |
 | Images           | PNG/APNG/JPEG/WebP/GIF/AVIF/BMP to implemented PNG/JPEG/WebP/BMP/ICO/JPEG XL destinations; PNG/APNG/JPEG/WebP/GIF/BMP to AVIF; animated GIF or WebP to APNG; animated PNG/APNG or WebP to GIF; animated PNG/APNG or GIF to WebP; animated PNG/APNG, GIF, WebP, AVIF, or JPEG XL to all-frame PNG ZIP; JPEG XL to PNG; TIFF to PNG or multipage PNG ZIP                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |          50,374,456 B |
-| Video/container  | MP4/MOV/3GP/MPEG-TS/FLV/AVI/WebM/OGV -> lossless-copy MKV for certified codec sets; MKV/MP4/MOV/MPEG-TS -> raw HEVC for certified HEVC video; MKV/MP4/MOV/AVI/MPEG-TS -> raw MPEG-2 M2V for certified MPEG-2 video; raw M2V -> MPEG-TS; MKV/MP4/MOV/AVI/3GP -> raw MPEG-4 Part 2 M4V; raw M4V -> MP4; AV1/VP8/VP9 MKV or WebM -> IVF elementary video; Theora/Vorbis MKV -> lossless-copy OGV; AV1/VP8/VP9 plus Opus/Vorbis MKV/MP4 -> lossless-copy WebM; MKV/MP4/MOV/AVI/MPEG-TS/FLV -> lossless-copy MP3 when the source contains MP3 audio; MKV/MP4/MOV/3GP/MPEG-TS/FLV -> raw AAC when the source contains AAC audio; MKV/WebM/OGV -> Ogg Vorbis when the source contains Vorbis audio; MKV/WebM -> Ogg Opus when the source contains Opus audio; 3GP/AMR-NB -> lossless-copy raw AMR-NB; MKV/MP4/MOV/3GP/MPEG-TS/FLV with AAC, AVI with MP3, OGV with Vorbis, and WebM with Opus -> WMA2 or signed 16-bit AIFF; certified MKV/MP4/MOV/MPEG-TS/FLV with AAC and AVI with MP3 -> AMR-NB; certified AVI/MP3, OGV/Vorbis, and WebM/Opus -> fragmented AAC-LC M4A; certified WebM/Opus also -> signed 16-bit WAV, FLAC, AMR-NB, MP3, or raw AAC-LC; MKV -> video-only MPEG-4 MP4/M4A/WAV/FLAC/H.264/VP8 or VP9 WebM; MP4/MOV -> M4A/WAV/FLAC/H.264/VP8 or VP9 WebM (MOV also to MP4); 3GP/MPEG-TS/FLV -> MP4/M4A/WAV/FLAC/H.264; AVI -> MP4/OGV/WAV/FLAC; OGV -> VP8 or VP9 WebM/WAV/FLAC; raw H.264 -> MP4/VP8 or VP9 WebM; raw HEVC -> VP8 WebM; MPEG-2 M2V -> MPEG-4 MP4/VP8 or VP9 WebM/OGV Theora |      2,964,855,971 B |
+| Video/container  | MP4/MOV/3GP/MPEG-TS/FLV/AVI/WebM/OGV -> lossless-copy MKV for certified codec sets; MKV/MP4/MOV/MPEG-TS -> raw HEVC for certified HEVC video; MKV/MP4/MOV/AVI/MPEG-TS -> raw MPEG-2 M2V for certified MPEG-2 video; raw M2V -> MPEG-TS; MKV/MP4/MOV/AVI/3GP -> raw MPEG-4 Part 2 M4V; raw M4V -> MP4; AV1/VP8/VP9 MKV or WebM -> IVF elementary video; Theora/Vorbis MKV -> lossless-copy OGV; AV1/VP8/VP9 plus Opus/Vorbis MKV/MP4 -> lossless-copy WebM; MKV/MP4/MOV/AVI/MPEG-TS/FLV -> lossless-copy MP3 when the source contains MP3 audio; MKV/MP4/MOV/3GP/MPEG-TS/FLV -> raw AAC when the source contains AAC audio; MKV/WebM/OGV -> Ogg Vorbis when the source contains Vorbis audio; MKV/WebM -> Ogg Opus when the source contains Opus audio; 3GP/AMR-NB -> lossless-copy raw AMR-NB; MKV/MP4/MOV/3GP/MPEG-TS/FLV with AAC, AVI with MP3, OGV with Vorbis, and WebM with Opus -> WMA2 or signed 16-bit AIFF; certified MKV/MP4/MOV/MPEG-TS/FLV with AAC and AVI with MP3 -> AMR-NB; certified AVI/MP3, OGV/Vorbis, and WebM/Opus -> fragmented AAC-LC M4A; certified WebM/Opus also -> signed 16-bit WAV, FLAC, AMR-NB, MP3, or raw AAC-LC; H.264 MKV -> MP4 with AAC (163,327,853 B limit); MKV -> video-only MPEG-4 MP4/M4A/WAV/FLAC/H.264/VP8 or VP9 WebM; MP4/MOV -> M4A/WAV/FLAC/H.264/VP8 or VP9 WebM (MOV also to MP4); 3GP/MPEG-TS/FLV -> MP4/M4A/WAV/FLAC/H.264; AVI -> MP4/OGV/WAV/FLAC; OGV -> VP8 or VP9 WebM/WAV/FLAC; raw H.264 -> MP4/VP8 or VP9 WebM; raw HEVC -> VP8 WebM; MPEG-2 M2V -> MPEG-4 MP4/VP8 or VP9 WebM/OGV Theora |      2,964,855,971 B |
 | Standalone audio | AAC -> M4A/WAV/FLAC/AIFF/AMR-NB/MP3/Opus/Ogg Vorbis/WMA2; raw AMR-NB -> WAV/FLAC/AIFF/MP3/AAC/Opus/Ogg Vorbis; AMR-WB in `.awb` -> WAV/FLAC/AIFF/MP3/AAC/Opus/Ogg Vorbis/WMA2; 3GP with AMR-NB -> WAV/FLAC/AIFF/MP3/Opus/Ogg Vorbis; M4A (AAC/ALAC), MP3, FLAC, WMA, OGG, or Opus -> WAV/FLAC/AIFF/AMR-NB/MP3/AAC where applicable; M4A (AAC/ALAC), AAC, AMR-WB, MP3, AIFF, Ogg Vorbis, or Ogg Opus -> WMA2; M4A (AAC/ALAC), AAC, AMR-NB, MP3, FLAC, WAV, WMA, or AIFF -> Ogg Vorbis; M4A (AAC/ALAC), MP3, FLAC, WMA, OGG Vorbis -> Opus; WAV -> FLAC/AIFF/AMR-NB/MP3/AAC/Opus/ALAC M4A/WMA2; FLAC -> WAV/AIFF/AMR-NB/MP3/AAC/Opus/ALAC M4A/WMA2; AIFF -> WAV/FLAC/AMR-NB/MP3/AAC/Opus/WMA2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |         220,800,108 B |
 
 Opus-to-Ogg Vorbis is currently private/pending requalification: its previous
@@ -620,6 +620,20 @@ private engine is not shipped. The result does not establish completed
 conversion speed or media fidelity. Reproduce the recorded graph and
 checks with `node scripts/report-transport-census.mjs --check --buffered`.
 
+**H.264 MKV → MP4.** For an inspected H.264 source with AAC audio, the initial selection now prefers packet copy. Every file
+in a batch must qualify and be at most **163,327,853 bytes**. This is
+not an HEVC route. Audio is retained, including per-track AAC startup
+trim and language tags; subtitles, chapters, attachments and unsupported
+metadata are excluded. Players must support fragmented MP4 and edit lists.
+The MPEG-4 Part 2 option is a separate, lossy video-only encode.
+
+The `mkv-avc-mp4` engine uses FFmpeg's MP4 muxer, a fixed 32 MiB
+unshared Wasm heap and one worker. AVIO reads, writes and peak queued
+data are bounded to 256 KiB each. [Release results](evidence/2026-12-21T10-37-40-091Z-mkv-to-mp4-avc-stress.html)
+and [two independent builds](evidence/2026-12-21-mkv-avc-mp4-build.json).
+To rebuild with the pinned Emscripten toolchain use
+`npm run build:mkv-avc-mp4` on Linux. This requires no Docker.
+
 **H.264 MKV → MOV and 3GP.** These two routes load the separate
 `mkv-iso` engine lazily. They need WebAssembly JSPI, SIMD and BYOB
 streams. A single worker reads up to 256 KiB at a time and awaits each
@@ -631,8 +645,8 @@ edit list. Players must honor edits for sync. In the conversion plan,
 each AAC row shows its own source language, sample rate and startup
 skip when the MKV header supplies those details. Even equal sample
 counts can represent different delays: 1,024 samples are 21.333 ms at
-48 kHz but 23.220 ms at 44.1 kHz. The app can again suggest
-MOV for compatible tracks within the tested size, including batches.
+48 kHz but 23.220 ms at 44.1 kHz. MOV remains selectable when
+the new H.264 MP4 route is the initial suggestion.
 Subtitles, attachments, chapters, some track flags and custom metadata
 may not transfer. MPEG-TS still drops declared trim and is not suggested
 when it would do so. The HEVC restriction remains separate.
@@ -810,7 +824,7 @@ Pushed commit `c3a525a` passed the exact no-Docker `within-direct` rebuild in
 [run 35809382089](https://github.com/tanishqbaweja/fileconverter/actions/runs/35809382089)
 with no retained build artifact.
 
-Lossless MKV → MP4 is **not supported by the current builds**. It is absent
+Lossless **HEVC** MKV → MP4 is **not supported by the current builds**. It is absent
 from both the public selector and the catalogue. The original muxer changes
 timing. The corrected staged version exceeded 250 MiB on the third full
 original (405.113 MiB). The corrected direct writer passed three original
@@ -855,7 +869,7 @@ Each 5,350,648,699-byte MP4 matched the independently decoded reference.
 These results do not establish support for arbitrary MKVs.
 
 The [three-size comparison](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-comparison.html)
-explains why lossless MKV → MP4 stays private. The first 9.51 GB remux
+explains why lossless HEVC MKV → MP4 stays private. The first 9.51 GB remux
 passed at 203.344 MiB in 102.810 s. During job two, Chrome's on-device
 model service accounted for 265.184 MiB at a **382.535 MiB** whole-tree
 increase. The browser job was cancelled. The [session records](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-sessions.json)
@@ -1167,18 +1181,18 @@ and a 524,288-byte reusable final-copy buffer.
 Hard limits:
 
 - AVIO input buffer: 262,144 bytes
-- AVIO output buffer: 262,144 bytes normally; 1,048,576 bytes for direct MKV -> MP4
+- AVIO output buffer: 262,144 bytes including H.264 MKV -> MP4; 1,048,576 bytes for historical staged MKV -> MP4
 - maximum browser read chunk: 262,144 bytes
-- maximum browser write and queued output: 262,144 bytes normally; direct MKV -> MP4 mux stage 1,048,576 bytes and selected-destination copy 524,288 bytes
+- maximum browser write and queued output: 262,144 bytes including H.264 MKV -> MP4; historical staged MKV -> MP4 mux stage 1,048,576 bytes and selected-destination copy 524,288 bytes
 - direct audio packet-coalescing buffer: 262,144 bytes
 - BZIP2 input/output buffers: 262,144 / 65,536 bytes; fixed Wasm memory: 8 MiB
 - XZ input/output buffers: 262,144 / 65,536 bytes; fixed Wasm memory: 48 MiB;
   decoder allocation limit: 32 MiB
 - outstanding output operations: 1
 - direct-writer shared command, payload, and error storage: up to 1,052,704 bytes on shared-writer routes; staged MKV -> MP4 does not create that writer worker
-- active workers during direct media output: normally 2; staged MKV -> MP4 uses 1
-- initial Wasm memory: 32 MiB normally; route-specialized MKV -> MP4 starts at 24 MiB
-- maximum Wasm memory: 96 MiB normally; route-specialized MKV -> MP4 is capped at 64 MiB
+- active workers during direct media output: normally 2; H.264 MKV -> MP4 and historical staged MKV -> MP4 each use 1
+- initial Wasm memory: 32 MiB normally; historical staged MKV -> MP4 starts at 24 MiB
+- maximum Wasm memory: 96 MiB normally; historical staged MKV -> MP4 is capped at 64 MiB; the released H.264 MP4 writer is fixed at 32 MiB
 - shared Wasm memory: 96 MiB hard maximum; 32 MiB observed for lean media
   routes including AV1 WebM copy, 80 MiB for VP8 WebM, and 88 MiB for VP9 WebM
 - completed large input/output in MEMFS: prohibited
@@ -3029,7 +3043,7 @@ That historical single save does not qualify repeated conversions.
 In a [new Linux Chrome repeat](evidence/2026-12-21T03-13-12Z-mkv-scheduled-series.html)
 the private worker produced two verified 9.51 GB MP4s, then cancelled
 the third when whole-tree private resident memory rose 252.395 MiB
-above blank. Lossless MKV → MP4 remains unavailable.
+above blank. Lossless HEVC MKV → MP4 remains unavailable.
 
 That fast result is a stream-copy remux, not a codec re-encode. Separate
 production-browser evidence proves genuine HEVC-to-VP8 scaling: a valid
@@ -4008,7 +4022,7 @@ restored. Do not repeat the unchanged candidate; other profiler integrations
 and the broader original codec/quality/legal gates remain open.
 
 Both `npm run audit:public-evidence` and the CI command
-`npm run audit:public-evidence:manifest` check the 404 published profiles
+`npm run audit:public-evidence:manifest` check the 405 published profiles
 against [the evidence index](evidence/public-profile-evidence.json).
 An original report that exists must match its SHA-256. A damaged, failed
 or redirected file cannot fall back to its summary.

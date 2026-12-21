@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 1,
+  "scope": "Two independent CPU builds, not conversion evidence. Each archive was checked against its GitHub digest and each file against the common manifest.",
+  "head": "c2f7a57689a9679a8a966f3afc3284d948acea66",
+  "status": "completed",
+  "conclusion": "success",
+  "jobs": [
+    {
+      "name": "mkv-iso-clock (avc-mp4-repeat)",
+      "url": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50778929040/job/156700032714",
+      "startedAt": "2026-12-21T10:19:20Z",
+      "completedAt": "2026-12-21T10:22:16Z",
+      "conclusion": "success",
+      "steps": [
+        {
+          "completedAt": "2026-12-21T10:22:13Z",
+          "conclusion": "success",
+          "name": "Compile CPU-only engine",
+          "number": 8,
+          "startedAt": "2026-12-21T10:20:22Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-21T10:22:14Z",
+          "conclusion": "success",
+          "name": "Retain private engine and build proof only",
+          "number": 10,
+          "startedAt": "2026-12-21T10:22:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-21T10:22:14Z",
+          "conclusion": "success",
+          "name": "Remove owned SDK, compiled files and candidate package",
+          "number": 11,
+          "startedAt": "2026-12-21T10:22:14Z",
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "name": "mkv-iso-clock (avc-mp4)",
+      "url": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50778929040/job/156700033355",
+      "startedAt": "2026-12-21T10:19:21Z",
+      "completedAt": "2026-12-21T10:23:19Z",
+      "conclusion": "success",
+      "steps": [
+        {
+          "completedAt": "2026-12-21T10:23:13Z",
+          "conclusion": "success",
+          "name": "Compile CPU-only engine",
+          "number": 8,
+          "startedAt": "2026-12-21T10:20:25Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-21T10:23:15Z",
+          "conclusion": "success",
+          "name": "Retain private engine and build proof only",
+          "number": 10,
+          "startedAt": "2026-12-21T10:23:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-21T10:23:16Z",
+          "conclusion": "success",
+          "name": "Remove owned SDK, compiled files and candidate package",
+          "number": 11,
+          "startedAt": "2026-12-21T10:23:15Z",
+          "status": "completed"
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "digest": "sha256:200016d72cbed5feb350ff35c91f08c5317c91710ff5ef8bcbd7efdf038e2e98",
+      "expired": false,
+      "id": 17428656730,
+      "name": "private-mkv-avc-mp4-repeat-50778929040",
+      "size_in_bytes": 563393,
+      "buildSha256": "f2f1af7dbc93d54c67ed9435865febd9e34c7abf544fa9e27b2e31532f2aeb17"
+    },
+    {
+      "digest": "sha256:0bfbb7d5a32a32be1ec36c245ad4e6563a9131901f3a360ed87c175bbf8c9ca6",
+      "expired": false,
+      "id": 17428461440,
+      "name": "private-mkv-avc-mp4-50778929040",
+      "size_in_bytes": 563393,
+      "buildSha256": "f2f1af7dbc93d54c67ed9435865febd9e34c7abf544fa9e27b2e31532f2aeb17"
+    }
+  ],
+  "pin": "f2f1af7dbc93d54c67ed9435865febd9e34c7abf544fa9e27b2e31532f2aeb17",
+  "build": {
+    "head": "c2f7a57689a9679a8a966f3afc3284d948acea66",
+    "run": "50778929040",
+    "sdk": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.4 (fe5be6afdff43ad58860d821fcc8572a23f92d19)\nCopyright (C) 2026 the Emscripten authors (see AUTHORS.txt)\nThis is free and open source software under the MIT license.\nThere is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n",
+    "release": "464beb5e7bf0c311e68b45ae2f04e9cc2af88851abb4082231742a74d97b524c",
+    "config": [
+      "--cc=emcc",
+      "--cxx=em++",
+      "--ar=emar",
+      "--ranlib=emranlib",
+      "--nm=emnm",
+      "--arch=wasm",
+      "--target-os=none",
+      "--enable-cross-compile",
+      "--disable-everything",
+      "--disable-autodetect",
+      "--disable-programs",
+      "--disable-doc",
+      "--disable-debug",
+      "--disable-network",
+      "--disable-devices",
+      "--disable-avdevice",
+      "--disable-avfilter",
+      "--enable-avformat",
+      "--enable-avcodec",
+      "--enable-avutil",
+      "--disable-swscale",
+      "--enable-swresample",
+      "--enable-demuxer=matroska",
+      "--enable-decoder=h264",
+      "--enable-parser=h264,aac",
+      "--enable-bsf=aac_adtstoasc",
+      "--enable-muxer=mp4",
+      "--disable-pthreads",
+      "--disable-w32threads",
+      "--disable-os2threads",
+      "--disable-asm",
+      "--disable-runtime-cpudetect",
+      "--disable-iconv",
+      "--disable-zlib",
+      "--disable-bzlib",
+      "--disable-lzma",
+      "--extra-cflags=-O3 -fno-math-errno -msimd128",
+      "--extra-ldflags=-O3"
+    ],
+    "link": [
+      "specialist.c",
+      "-I.",
+      "-DWITHIN_VIDEO_THREADS=1",
+      "libavformat/libavformat.a",
+      "libavcodec/libavcodec.a",
+      "libswresample/libswresample.a",
+      "libavutil/libavutil.a",
+      "-O3",
+      "-flto",
+      "-msimd128",
+      "-sMALLOC=emmalloc",
+      "-sFILESYSTEM=0",
+      "-sMODULARIZE=1",
+      "-sEXPORT_ES6=1",
+      "-sENVIRONMENT=worker",
+      "-sASSERTIONS=0",
+      "-sWASM_BIGINT=1",
+      "-sJSPI=1",
+      "-sJSPI_EXPORTS=[\"within_remux\"]",
+      "-sJSPI_IMPORTS=[\"within_input_read\",\"within_output_write\",\"within_output_truncate\",\"within_output_flush\",\"within_output_rotate\"]",
+      "-sALLOW_MEMORY_GROWTH=0",
+      "-sIMPORTED_MEMORY=1",
+      "-sINITIAL_MEMORY=33554432",
+      "-sMAXIMUM_MEMORY=33554432",
+      "-sSTACK_SIZE=1048576",
+      "-sEXPORTED_FUNCTIONS=[\"_within_remux\"]",
+      "-sEXPORTED_RUNTIME_METHODS=[\"ccall\"]",
+      "-Wl,--no-entry",
+      "-o",
+      "../package/within-mkv-avc-mp4.mjs"
+    ],
+    "files": {
+      "within-mkv-avc-mp4.wasm": {
+        "sha256": "22c0e5a164b46ba464f6c299f8357e3b8b7a2c0a271bc1b7a66a54e7cfd3d610",
+        "bytes": 1813647
+      },
+      "within-mkv-avc-mp4.mjs": {
+        "sha256": "ddc86820f3fe7bcb5d394fa58a38515f788cf9dba1b1ae53b35fdb2a7b77821f",
+        "bytes": 22964
+      },
+      "LICENSE.LGPLv2.1": {
+        "sha256": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30",
+        "bytes": 26517
+      },
+      "config_components.h": {
+        "sha256": "d7ae0a09f7828a96296f238339133296cb1a915cf9a4b56506101cad23fa0228",
+        "bytes": 75831
+      }
+    },
+    "patches": {},
+    "wrapper": "49150996b6f415d4490929e9915102ba33574d4ab8725e18d50d98eee6770d7b",
+    "muxer": "f927c6e1919a17186cade3b67565f4f418c3247b464e92f4f0a9eaeafdac1d6e",
+    "header": "c818a5337b0ee7d9d6644fe9db46777ae150008a37e34173bbda6fc06fe3a712",
+    "heapBytes": 33554432,
+    "publicAcceptance": false
+  }
+}

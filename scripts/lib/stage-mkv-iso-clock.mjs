@@ -8,7 +8,7 @@ import { isoSource, checkBinary, checkComponents, heapBytes, hevcHeapBytes } fro
 export const isoQuery = "/?test=1&directory=1";
 export const hevcMovQuery = "/?test=1&directory=1&mkv-direct=hevc-mov";
 const sha = data => createHash("sha256").update(data).digest("hex");
-const assets = hevc => [".mjs", ".wasm"].map(ext => (hevc ? "within-mkv-hevc-mov" : "within-mkv-iso-clock") + ext);
+const assets = (hevc, avcMp4 = false) => [".mjs", ".wasm"].map(ext => (avcMp4 ? "within-mkv-avc-mp4" : hevc ? "within-mkv-hevc-mov" : "within-mkv-iso-clock") + ext);
 const prefix = "engines/remux-qualification/";
 
 export async function stageIsoClock(root, directory, hevc = false) {
@@ -48,7 +48,7 @@ export async function stageIsoClock(root, directory, hevc = false) {
 }
 
 export async function verifyIsoClock(baseURL, staged) {
-  const base = staged.hevc ? prefix : "engines/mkv-iso/";
-  return Promise.all(assets(staged.hevc).map((name, i) => verifyStaticAsset(baseURL, base + name, staged.build.files[name],
+  const base = staged.avcMp4 ? "engines/mkv-avc-mp4/" : staged.hevc ? prefix : "engines/mkv-iso/";
+  return Promise.all(assets(staged.hevc, staged.avcMp4).map((name, i) => verifyStaticAsset(baseURL, base + name, staged.build.files[name],
     i ? /^application\/wasm/ : /^(?:text|application)\/javascript/)));
 }

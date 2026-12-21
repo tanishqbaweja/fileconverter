@@ -13,8 +13,14 @@ const manifestSource = await readFile(manifestPath, "utf8");
 const manifest = JSON.parse(manifestSource);
 const buildScript = await readFile(buildScriptPath, "utf8");
 const browser = browserRemuxProfiles(manifestSource, buildScript, conversionProfiles);
+// This timing specialist has its own build manifest, not a general Wasm entry.
+const dedicated = JSON.parse(await readFile(path.join(projectRoot, "public/engines/mkv-avc-mp4/build-manifest.json")));
+if (dedicated.engine !== "mkv-avc-mp4" || dedicated.profiles.length !== 1 ||
+    dedicated.profiles[0] !== "mkv-to-mp4-avc" ||
+    !conversionProfiles.some(p => p.id === dedicated.profiles[0] && p.engine === "ffmpeg-remux" && p.route === "stream-copy"))
+  throw new Error("Missing or mismatched MKV H.264/MP4 specialist declaration.");
 const registryProfiles = conversionProfiles
-  .filter((profile) => profile.engine.startsWith("ffmpeg-") && !browser.has(profile.id))
+  .filter((profile) => profile.engine.startsWith("ffmpeg-") && !browser.has(profile.id) && !dedicated.profiles.includes(profile.id))
   .map((profile) => profile.id);
 const registryProfileSet = new Set(registryProfiles);
 const synchronizedProfiles = manifest.profiles.filter((profile) =>

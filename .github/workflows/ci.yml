@@ -28,6 +28,7 @@ on:
           - ffmpeg-remux
           - mkv-aac
           - mkv-iso
+          - mkv-avc-mp4
           - avc-webm
           - bzip2
           - xz

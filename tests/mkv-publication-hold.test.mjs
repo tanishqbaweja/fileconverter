@@ -27,7 +27,8 @@ test("production Chrome rendered the current hold, video-only fallback and trim 
   assert.deepEqual(r.originalBefore, r.originalAfter);
   assert.deepEqual(r.forbiddenRequests, []);
   assert.equal(r.publishedRoutes, 403);
-  assert.equal(r.publishedRoutes, conversionProfiles.filter(p => isPublishedProfile(p) && p.id !== "3gp-to-m4v").length);
+  assert.equal(r.publishedRoutes, conversionProfiles.filter(p =>
+    isPublishedProfile(p) && !["3gp-to-m4v", "mkv-to-mp4-avc"].includes(p.id)).length);
   assert.equal(r.conversions, 0);
 });
 test("MKV transport limit follows public evidence and applies to each batch member", async () => {
@@ -105,7 +106,7 @@ test("hold is supported by exact retained failure receipts and unchanged shippin
   assert.equal(gate.qualifiedLosslessMkvMp4StillRequiredByGoal, true);
   for (const key of ["wholeGoalComplete", "publicEngineReplacement", "fidelityMemoryPrivacyOrCleanupThresholdsWeakened", "otherPublicProfilesOrNativeEnginesChanged"]) assert.equal(gate[key], false);
 });
-test("active evidence withholds MP4, adds SubRip, refreshes ISO and audio copy, and corrects two historical references", async () => {
+test("active evidence withholds general MP4 but adds the independent AVC writer, SubRip and refreshed audio, ISO and M4V proofs", async () => {
   const beforeBytes = readArchivedGitSource("149e6241be68dbd8dbfdff25627c14ebb99f302f", "evidence/public-profile-evidence.json");
   assert.equal(sha(beforeBytes), gate.historicalPublicManifestSha256);
   const before = JSON.parse(beforeBytes), current = JSON.parse(await readFile("evidence/public-profile-evidence.json"));
@@ -179,10 +180,15 @@ test("active evidence withholds MP4, adds SubRip, refreshes ISO and audio copy, 
   assert.equal(hash, "6cdd7706c23cac128b4cee5870c3ab7b156a0c87cba176f11e1ca479ee62ec31");
   const extraction = { report: mobile, reportSha256: hash, runs: 3, sourceBytes: 173294378, incrementalPrivateMiB: 186.52734375 };
   profiles.push({ profileId: "3gp-to-m4v", maxTestedBytes: 173294378, repeatableEvidence: extraction, maximumSizeEvidence: extraction });
+  const avcName = "2026-12-21T10-37-40-091Z-mkv-to-mp4-avc-stress.json";
+  const avcHash = sha(await readFile("evidence/" + avcName));
+  assert.equal(avcHash, "fc941d00071d488b84faa635068634e294402980a01d13a0125c1b2097734c5d");
+  const avcMp4 = { report: avcName, reportSha256: avcHash, runs: 3, sourceBytes: 163327853, incrementalPrivateMiB: 155.6484375 };
+  profiles.push({ profileId: "mkv-to-mp4-avc", maxTestedBytes: avcMp4.sourceBytes, repeatableEvidence: avcMp4, maximumSizeEvidence: avcMp4 });
   profiles.sort((a,b) => a.profileId.localeCompare(b.profileId));
   assert.deepEqual(current, { ...before, profiles });
-  assert.equal(before.profiles.length, 403); assert.equal(current.profiles.length, 404);
-  assert.equal(conversionProfiles.filter(isPublishedProfile).length, 404);
+  assert.equal(before.profiles.length, 403); assert.equal(current.profiles.length, 405);
+  assert.equal(conversionProfiles.filter(isPublishedProfile).length, 405);
 });
 
 test("historical registry adapter reverses only exact reviewed hold; unrelated mutations remain rejected", async () => {
