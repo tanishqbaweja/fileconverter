@@ -1,0 +1,255 @@
+// Recompute the matched CPU-only Linux writer trial from its bounded native
+// time series. Never restore input, browser profile, or any converted file.
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readFile, writeFile } from "node:fs/promises";
+import { promisify } from "node:util";
+import { gunzipSync } from "node:zlib";
+import { unzipSync } from "fflate";
+import { linuxScalePlan, verifyScaleSave } from "./lib/linux-mkv-scale.mjs";
+import { medianObservation } from "./lib/linux-mkv-roles.mjs";
+import { summarizeProtectedWindow } from "./lib/mkv-protected-repeat-contract.mjs";
+
+const MiB = 1048576;
+const run = 50703274589, head = "93fde998bb3879c5e30f1ac728982cc30917a0f5";
+const base = "2026-12-21T00-48-22Z-mkv-writer-pair";
+const file = suffix => new URL("../evidence/" + base + suffix, import.meta.url);
+const sha = b => createHash("sha256").update(b).digest("hex");
+const names = ["control", "transfer"];
+const parts = names.flatMap(k => [k + ".json", k + "-native.json.gz"]);
+const collect = process.argv[2] === "--collect";
+assert.ok(process.argv.length === 3 && (collect || process.argv[2] === "--check"));
+async function api(endpoint) {
+  assert.ok(collect);
+  return (await promisify(execFile)("gh", ["api", "repos/tanishqbaweja/fileconverter/actions/" + endpoint],
+    { windowsHide: true, encoding: "buffer", maxBuffer: 34 * MiB, timeout: 90000 })).stdout;
+}
+async function archive() {
+  if (!collect) {
+    const meta = JSON.parse(await readFile(file(".json"))).archive;
+    return { meta, data: Object.fromEntries(await Promise.all(parts.map(async k => [k, await readFile(file("-" + k))]))) };
+  }
+  const [jobs, list] = await Promise.all(["jobs", "artifacts"].map(async key => JSON.parse(await api("runs/" + run + "/" + key))[key]));
+  assert.equal(jobs.length, 1);
+  const [job] = jobs;
+  assert.equal(job.head_sha, head);
+  assert.equal(job.status, "completed");
+  assert.equal(job.steps.find(s => s.name === "Remove owned runtime").conclusion, "success");
+  const artifact = list.find(a => a.name === "linux-mkv-native-near10gb");
+  assert.ok(artifact && !artifact.expired && artifact.workflow_run.head_sha === head);
+  const zip = await api("artifacts/" + artifact.id + "/zip");
+  assert.equal("sha256:" + sha(zip), artifact.digest);
+  assert.equal(zip.length, artifact.size_in_bytes);
+  const files = unzipSync(zip, { filter(entry) {
+    assert.match(entry.name, /^linux-mkv-(transfer-)?(report\.json|native\.json\.gz)$/);
+    assert.ok(entry.originalSize > 0 && entry.originalSize <= (entry.name.endsWith(".gz") ? 16 * MiB : 256 * 1024));
+    return true;
+  } });
+  const data = {}, receipts = {};
+  for (const key of parts) {
+    const path = "linux-mkv-" + (key.startsWith("transfer") ? "transfer-" : "") +
+      (key.endsWith(".gz") ? "native.json.gz" : "report.json");
+    data[key] = Buffer.from(files[path]);
+    receipts[key] = sha(data[key]);
+  }
+  return { data, meta: { job: job.id, conclusion: job.conclusion, artifact: artifact.id, sha256: sha(zip), receipts } };
+}
+
+const birth = p => p.pid + ":" + p.startTicks;
+const map = row => new Map(row.processes.map(p => [birth(p), p]));
+const clean = v => v?.privateCleanBytes ?? 0;
+const dirty = v => v?.privateDirtyBytes ?? 0;
+const total = v => v?.privateBytes ?? 0;
+
+function atStable(samples, window) {
+  assert.ok(window.stable && window.minimumElapsedMs >= 8000 && window.sampleCount >= 5);
+  assert.ok(window.spreadBytes >= 0 && window.spreadBytes <= window.privateBytes * 0.02);
+  return medianObservation(samples, window);
+}
+
+function roles(report, samples) {
+  const labels = new Map();
+  for (const [phase, info] of Object.entries(report.phases)) {
+    const proof = info.witness;
+    if (!proof) continue;
+    const observed = samples[proof.sequence - 1], table = map(observed);
+    assert.ok(proof.durationMs >= 0 && proof.durationMs <= 1000);
+    assert.equal(proof.roles.length, table.size);
+    if (phase !== "terminal") assert.equal(atStable(samples, report[phase]).sequence, proof.sequence);
+    for (const p of proof.roles) {
+      const id = birth(p);
+      assert.ok(table.has(id));
+      if (!p.type) continue;
+      assert.ok(p.sameBirth);
+      assert.match(p.type, /^[\w. -]{1,96}$/);
+      if (labels.has(id)) assert.equal(labels.get(id), p.type);
+      labels.set(id, p.type);
+    }
+  }
+  if (labels.has(birth(report.birth))) assert.equal(labels.get(birth(report.birth)), "browser");
+  return labels;
+}
+
+function breakdown(loaded, peak, after, labels) {
+  const before = map(loaded), high = map(peak), last = map(after);
+  const keys = new Set([...before.keys(), ...high.keys(), ...last.keys()]);
+  return [...keys].map(id => {
+    const a = before.get(id), b = last.get(id);
+    return { id, type: labels.get(id) ?? "unclassified",
+      loadedMiB: a ? total(a) / MiB : null, peakSnapshotMiB: high.has(id) ? total(high.get(id)) / MiB : null,
+      afterMiB: b ? total(b) / MiB : null, deltaMiB: (total(b) - total(a)) / MiB,
+      cleanDeltaMiB: (clean(b) - clean(a)) / MiB, dirtyDeltaMiB: (dirty(b) - dirty(a)) / MiB };
+  }).sort((a,b) => b.deltaMiB - a.deltaMiB);
+}
+
+const { data, meta } = await archive();
+const expected = await linuxScalePlan("near10gb");
+const rows = [], details = [], timeline = {};
+let first;
+for (const key of parts) assert.equal(sha(data[key]), meta.receipts[key]);
+for (const writer of names) {
+  const r = JSON.parse(data[writer + ".json"]);
+  const candidate = writer === "transfer";
+  assert.equal(r.writer, writer);
+  assert.deepEqual(r.scale, expected);
+  assert.ok(r.syntheticOnly && r.privateResidentOnly && r.privateEngine && !r.windowsAcceptance && !r.release && !r.gpuRequested);
+  assert.ok(r.freeBytes >= expected.requiredDiskBytes && r.availablePhysicalKiB >= 2097152);
+  assert.equal(r.denied, 0);
+  assert.ok(r.serverClosed && r.profileRemoved && r.ownedBrowserClosed && r.outputRemoved && r.ownedScratchRemoved);
+  assert.equal(r.sourceSha256, expected.sourceSha256);
+  if (first) {
+    for (const k of ["version", "served", "validatorHead", "input", "sourceSha256", "selection"])
+      assert.deepEqual(r[k], first[k], k);
+    assert.notEqual(birth(first.birth), birth(r.birth));
+    assert.ok(first.end < r.start);
+  } else first = r;
+  const packed = data[writer + "-native.json.gz"];
+  assert.equal(r.nativeSha256, sha(packed));
+  const samples = JSON.parse(gunzipSync(packed, { maxOutputLength: 96 * MiB }));
+  assert.equal(samples.length, r.samples);
+  assert.equal(samples.filter(s => s.sampleError).length, r.missing);
+  assert.equal(samples.filter(s => s.failedAttempt).length, r.recoveredReads);
+  for (const [i, row] of samples.entries()) {
+    assert.equal(row.sequence, i + 1);
+    if (row.sampleError) {
+      assert.deepEqual([row.privateBytes, row.rssBytes, row.processes], [null, null, null]);
+      continue;
+    }
+    if (row.failedAttempt) {
+      const bad = row.failedAttempt;
+      assert.match(bad.sampleError, /^(?:second census: Tree changed|owned \d+:\d+: (?:ENOENT|ESRCH))$/);
+      assert.deepEqual([bad.privateBytes, bad.rssBytes, bad.processes], [null, null, null]);
+      assert.equal(row.totalReadMs, row.elapsedMs + row.nativeElapsedMs - bad.elapsedMs);
+      assert.ok(row.totalReadMs >= 0 && row.totalReadMs < 100);
+    }
+    assert.equal(row.swapBytes, 0);
+    assert.equal(map(row).size, row.processes.length);
+    assert.ok(map(row).has(birth(r.birth)));
+    for (const p of row.processes) assert.equal(p.privateBytes, p.privateCleanBytes + p.privateDirtyBytes + p.privateHugeBytes);
+    for (const k of ["privateBytes", "rssBytes"]) assert.equal(row[k], row.processes.reduce((v,p) => v + p[k], 0));
+  }
+  const blank = atStable(samples, r.blank), loaded = atStable(samples, r.loaded);
+  const active = samples.filter(s => s.elapsedMs >= r.start && s.elapsedMs <= r.end);
+  const valid = active.filter(s => !s.sampleError);
+  assert.ok(valid.length > 0);
+  const peak = valid.reduce((a,b) => a.privateBytes >= b.privateBytes ? a : b);
+  const peakMiB = (peak.privateBytes - blank.privateBytes) / MiB;
+  const after = r.after ? atStable(samples, r.after) : null;
+  const labels = roles(r, samples);
+  const processes = after ? breakdown(loaded, peak, after, labels) : null;
+  const cleanupMiB = after ? (after.privateBytes - loaded.privateBytes) / MiB : null;
+  if (after) {
+    assert.equal(cleanupMiB, r.cleanupAboveLoadedMiB);
+    assert.equal(processes.reduce((n,p) => n + p.deltaMiB, 0), cleanupMiB);
+  }
+  const m = r.metrics, t = m.mkvOutputTransfer;
+  assert.equal(m.activeWorkerCount, candidate ? 2 : 1);
+  assert.ok(m.peakWasmMemoryBytes > 0 && m.peakWasmMemoryBytes <= 64 * MiB);
+  assert.equal(m.peakPendingOperations, 1);
+  assert.equal(m.pendingOperations, 0);
+  assert.equal(m.queuedBytes, 0);
+  for (const k of ["maxReadChunkBytes", "maxWriteChunkBytes", "peakQueuedBytes"]) assert.ok(m[k] > 0 && m[k] <= MiB);
+  assert.equal(t.strategy, "copy");
+  if (candidate) {
+    assert.ok(t.slotWorker.stopped && t.slotWorker.slotBytes === MiB);
+    assert.equal(t.slotWorker.sent, t.pipeline.submitted);
+    assert.equal(t.slotWorker.returned, t.pipeline.completed);
+  } else assert.equal(t.slotWorker, undefined);
+  if (r.completeByteMatch) {
+    verifyScaleSave(expected, r);
+    assert.equal(t.pipeline.completed, t.pipeline.submitted);
+    assert.equal(t.pipeline.completedBytes, m.outputBytes);
+    assert.equal(t.copiedBytes, m.outputBytes);
+  }
+  if (r.memory) assert.deepEqual(summarizeProtectedWindow(samples, { start: r.start, end: r.end }, blank.privateBytes), r.memory);
+  if (r.pilotPassed) {
+    assert.ok(r.completeByteMatch && r.memory && after && cleanupMiB <= 96 && peakMiB <= 250);
+    assert.deepEqual(r.failures, []);
+    assert.equal(active.length, valid.length);
+    assert.equal(r.activeSamples, active.length);
+    assert.equal(r.activeRetries, active.filter(s => s.failedAttempt).length);
+  } else assert.ok(r.failures.length);
+  rows.push({ writer, passed: r.pilotPassed, inputBytes: expected.sourceBytes, outputBytes: r.completeByteMatch ? m.outputBytes : null,
+    workerMs: r.completeByteMatch ? m.elapsedMs : null, MiBps: r.completeByteMatch ? expected.sourceBytes / MiB * 1000 / m.elapsedMs : null,
+    loadedMiB: (loaded.privateBytes - blank.privateBytes) / MiB, peakMiB, activeAboveLoadedMiB: (peak.privateBytes - loaded.privateBytes) / MiB,
+    rssPeakMiB: Math.max(...valid.map(s => s.rssBytes)) / MiB, cleanupMiB, active: active.length, missing: active.length - valid.length,
+    retries: active.filter(s => s.failedAttempt).length, queue: m.peakQueuedBytes, writes: t.pipeline.completed,
+    wasm: m.peakWasmMemoryBytes, shared: m.sharedArrayBufferBytes, workers: m.activeWorkerCount });
+  details.push({ writer, chrome: r.version, root: birth(r.birth), sourceSha256: r.sourceSha256, outputSha256: r.outputSha256 ?? null,
+    processes, cleanupVerified: r.ownedScratchRemoved && r.profileRemoved && r.outputRemoved,
+    failures: r.failures.map(e => e.split("    at ")[0].trim()) });
+  timeline[writer] = samples.filter(s => s.elapsedMs >= loaded.elapsedMs && s.elapsedMs <= (after?.elapsedMs ?? r.end))
+    .map(s => [(s.elapsedMs - r.start) / 1000, s.sampleError ? null : (s.privateBytes - blank.privateBytes) / MiB]);
+}
+const summary = { head, run, archive: meta, privateOnly: true, windowsAcceptance: false, publicAcceptance: false,
+  scope: "Fresh headless Linux Chrome sessions on one runner, control before transfer. A single observation per arm, not a repeat or causal speed finding.",
+  rows, details };
+const columns = Object.keys(rows[0]);
+const csv = [columns.join(","), ...rows.map(r => columns.map(k => r[k]).join(","))].join("\n") + "\n";
+const fmt = (value, digits = 2) => typeof value === "number" ? value.toFixed(digits) : "—";
+const chart = () => {
+  const series = Object.values(timeline).flat();
+  const width = Math.ceil(Math.max(...series.map(p => p[0]))), min = Math.floor(Math.min(...series.map(p => p[0])));
+  const top = Math.max(275, Math.ceil(Math.max(...series.map(p => p[1] ?? 0)) / 25) * 25);
+  const floor = Math.min(0, Math.floor(Math.min(...series.map(p => p[1] ?? 0)) / 25) * 25);
+  const x = t => fmt(54 + (t - min) * 750 / (width - min));
+  const y = n => fmt(16 + (top - n) * 228 / (top - floor));
+  const path = name => {
+    let cmd = "M", d = "";
+    for (const [t,n] of timeline[name]) {
+      if (n === null) { cmd = "M"; continue; }
+      d += cmd + x(t) + " " + y(n);
+      cmd = "L";
+    }
+    return d;
+  };
+  return `<svg viewBox="0 0 830 290" role="img" aria-label="Full Linux tree private resident MiB above each blank by second relative to conversion start">
+  ${[0,100,200,250].map(n => `<path d="M54 ${y(n)}H804" stroke="${n === 250 ? "#a44024" : "#d7e0e6"}"/><text x="44" y="${y(n)}" text-anchor="end">${n}</text>`).join("")}
+  ${Array.from({length: Math.floor(width / 10) + 1}, (_,i) => `<text x="${x(i * 10)}" y="268" text-anchor="middle">${i * 10}s</text>`).join("")}
+  <g stroke-width="2" fill="none"><path d="${path("control")}" stroke="#ad4a12"/><path d="${path("transfer")}" stroke="#056768"/></g></svg>`;
+};
+const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>9.51 GB MKV · writer comparison</title>
+<style>body{font:16px/1.5 system-ui;color:#193344;margin:4% auto;max-width:970px;padding:0 18px}h1,h2{line-height:1.2}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:8px;border-bottom:1px solid #ccd7db}td:first-child,th:first-child{text-align:left}a{color:#056768}svg{width:100%;font-size:13px;fill:#415a66}.scroll{overflow:auto}</style>
+<h1>9.51 GB MKV → MP4 · writer comparison</h1>
+<p>Lossless stream copy, not re-encoding. ${summary.scope} Not a public release or Windows private-commit result.</p>
+<div class="scroll"><table><tr><th>Writer</th><th>Hash matched B</th><th>Worker s</th><th>MiB/s</th><th>Peak MiB</th><th>Cleanup Δ MiB</th><th>Result</th></tr>
+${rows.map(r => `<tr><td><a href="${base}-${r.writer}.json">${r.writer}</a></td><td>${r.outputBytes ?? "—"}</td><td>${fmt(r.workerMs && r.workerMs/1000,3)}</td><td>${fmt(r.MiBps)}</td><td>${fmt(r.peakMiB)}</td><td>${fmt(r.cleanupMiB)}</td><td>${r.passed ? "Pass" : "Held"}</td></tr>`).join("")}</table></div>
+<p>Active limit: 250 MiB above blank. Cleanup: 96 MiB above loaded idle. Time excludes generation and independent hash validation. The slot is 1 MiB in both arms.</p>
+<h2>Private resident memory above blank (MiB)</h2>
+<span style="color:#ad4a12">● Control</span> · <span style="color:#056768">● Transfer</span> · Seconds from start through cleanup; missing readings break the line.
+${chart()}
+<h2>Largest process changes after cleanup</h2>
+<p>MiB relative to loaded idle. The job's peak includes all processes. A role is shown only after a matching process birth on both sides of a browser query.</p>
+<div class="scroll"><table><tr><th>Writer</th><th>Role</th><th>PID:start</th><th>Clean Δ</th><th>Dirty Δ</th><th>Total Δ</th></tr>
+${details.map(d => [...(d.processes ?? [])].sort((a,b) => Math.abs(b.deltaMiB)-Math.abs(a.deltaMiB)).slice(0,4)
+  .map(p => `<tr><td>${d.writer}</td><td>${p.type}</td><td>${p.id}</td><td>${fmt(p.cleanDeltaMiB)}</td><td>${fmt(p.dirtyDeltaMiB)}</td><td>${fmt(p.deltaMiB)}</td></tr>`).join("")).join("")}</table></div>
+<p><a href="${base}.json">Receipts and full breakdown</a> · <a href="${base}.csv">CSV</a> · <a href="https://github.com/tanishqbaweja/fileconverter/actions/runs/${run}">CPU job</a></p>
+</html>\n`;
+
+if (collect) for (const key of parts) await writeFile(file("-" + key), data[key], { flag: "wx" });
+for (const [suffix, body] of Object.entries({ csv, html, json: JSON.stringify(summary, null, 2) + "\n" })) {
+  if (collect) await writeFile(file("." + suffix), body, { flag: "wx" });
+  else assert.equal(await readFile(file("." + suffix), "utf8"), body);
+}
+console.log(JSON.stringify(rows));

@@ -34,8 +34,11 @@ jobs:
         run: node scripts/linux-chromium-startup.mjs
       - run: npm ci
       - name: Require the small headless transfer and release checks
-        if: contains(github.event.head_commit.message, '[slot-pair]')
+        if: contains(github.event.head_commit.message, '[slot-pair]') || contains(github.event.head_commit.message, '[slot-repeat]')
         run: node --test tests/mkv-transfer-writer.test.mjs tests/linux-mkv-roles.test.mjs
+      - name: Authenticate the earlier A/B evidence before a same-session test
+        if: contains(github.event.head_commit.message, '[slot-repeat]')
+        run: node scripts/report-linux-mkv-writer-pair.mjs --check
       - name: Build independent validators at the Windows and CPU fixture reference revision
         shell: bash
         run: |
@@ -56,8 +59,10 @@ jobs:
           make -s -j3 ffmpeg ffprobe
           echo "$validator" >> "$GITHUB_PATH"
       - run: npm run build
-      - name: Run the production pipeline control
+      - name: Run the requested production pipeline
         id: control
+        env:
+          WITHIN_MKV_WRITER: ${{ contains(github.event.head_commit.message, '[slot-repeat]') && 'repeat' || 'control' }}
         run: node scripts/diagnose-linux-mkv.mjs
       - name: Compare transferred ownership on the same runner with a fresh browser
         if: ${{ !cancelled() && contains(github.event.head_commit.message, '[slot-pair]') && matrix.size == 'near10gb' && (steps.control.outcome == 'success' || steps.control.outcome == 'failure') }}

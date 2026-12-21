@@ -1,5 +1,19 @@
 # Remaining work audit
 
+2026-12-21 UTC A-09/T-03/P-08 — [same-runner 9.51 GB comparison](evidence/2026-12-21T00-48-22Z-mkv-writer-pair.html)
+in [50703274589](https://github.com/tanishqbaweja/fileconverter/actions/runs/50703274589).
+Both outputs matched the full 9,512,261,399-byte reference. Control
+39.264 s, 163.680 MiB, cleanup +98.246 (failed); transfer 39.516 s,
+182.996 MiB, cleanup +64.012 (passed). Control and transfer accounted
+for 395/395 and 399/399 active ticks (one immediate transfer retry).
+The dominant retained child was a renderer: +55.883 vs +26.156 MiB,
+while browser root retained +60.949 vs +56.531. Not a speed improvement;
+active peak higher. Single observation per arm, Linux resident only.
+All 9,602 writes acknowledged, every slot returned and worker stopped.
+Cleanup verified on both. The red workflow reflects the preserved
+control failure. Next: require three saves in a single fresh session,
+without rerunning the rejected control.
+
 2026-12-21 UTC T-03/A-09/T-07 — [Chrome 159 transfer recovery](evidence/2026-12-21T00-43-09-536Z-mkv-transfer-small.json)
 passed 3/3 identical saves of 11,894,121 B, cancellation after payload
 and injected write rejection. One additional writer, 14 slot trips per

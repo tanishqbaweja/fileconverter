@@ -38,14 +38,16 @@ const scale = size === "small" ? null : await linuxScalePlan(size);
 const root = path.resolve(import.meta.dirname, "..");
 const MiB = 1048576;
 const writer = process.env.WITHIN_MKV_WRITER ?? "control";
-assert.ok(["control", "transfer"].includes(writer));
-const transferred = writer === "transfer";
+assert.ok(["control", "transfer", "repeat"].includes(writer));
+const transferred = writer !== "control";
+const repeated = writer === "repeat";
 const portal = "/?test=1&directory=1&mkv-direct=" + (transferred ? "pipeline-transfer" : "pipeline");
 const reportPrefix = transferred ? "linux-mkv-transfer-" : "linux-mkv-";
 const report = { platform: "linux", browser: "standard headless Google Chrome", privateResidentOnly: true,
   windowsAcceptance: false, release: false, privateEngine: true, syntheticOnly: true, gpuRequested: false,
   samples: 0, requests: 0, denied: 0, missing: 0, failures: [] };
 const samples = [];
+let activeJob;
 report.scale = scale;
 report.writer = writer;
 report.phases = {};
@@ -82,8 +84,8 @@ async function independent(file) {
   assert.match(pcm, /^SHA256=[a-f0-9]{64}$/);
   return { format: info.format.format_name, streams: info.streams, payloads, pcm: pcm.slice(7) };
 }
-async function capture(label, row) {
-  const result = report.phases[label] = { at: Date.now(), readers: page.workers().length };
+async function capture(label, row, owner = report) {
+  const result = owner.phases[label] = { at: Date.now(), readers: page.workers().length };
   const session = await browser.newBrowserCDPSession();
   try {
     result.witness = await linuxRoleWitness(born, row, () => session.send("SystemInfo.getProcessInfo"));
@@ -130,7 +132,20 @@ async function closeOwned() {
 async function pilot() {
   const disk = await statfs(directory);
   assert.ok(disk.bavail * disk.bsize > 2048 * MiB);
-  if (transferred) {
+  if (repeated) {
+    assert.equal(size, "near10gb");
+    const file = "evidence/2026-12-21T00-48-22Z-mkv-writer-pair.json";
+    const bytes = await readFile(path.join(root, file));
+    const hash = createHash("sha256").update(bytes).digest("hex");
+    assert.equal(hash, "89da822b68ad7d532883ff0a22b2faab291e9ce28395dcf50fb5435c8d8091e7");
+    const previous = JSON.parse(bytes);
+    const candidate = previous.rows.find(r => r.writer === "transfer");
+    assert.ok(candidate.passed && candidate.peakMiB <= 250 && candidate.cleanupMiB <= 96 && !candidate.missing);
+    const proof = previous.details.find(r => r.writer === "transfer");
+    assert.equal(proof.sourceSha256, scale.sourceSha256);
+    assert.equal(proof.outputSha256, scale.outputSha256);
+    report.reference = { file, hash, head: previous.head };
+  } else if (transferred) {
     assert.equal(size, "near10gb");
     const ci = process.env.TMPDIR;
     assert.equal(path.dirname(ci), path.join(root, "work"));
@@ -204,10 +219,10 @@ async function pilot() {
       error = new Error(sample.failure ?? "Missing sequence"); return;
     }
     samples.push(sample);
-    if (report.start && !report.cutoff && sample.elapsedMs >= report.start &&
-        (!report.end || sample.elapsedMs <= report.end) &&
+    if (activeJob?.start && !activeJob.cutoff && sample.elapsedMs >= activeJob.start &&
+        (!activeJob.end || sample.elapsedMs <= activeJob.end) &&
         (sample.sampleError || sample.privateBytes - report.blank.privateBytes > 250 * MiB)) {
-      report.cutoff = sample;
+      activeJob.cutoff = sample;
       error = new Error("Missing or over-limit active sample");
     }
     sampler.postMessage(true);
@@ -243,8 +258,32 @@ async function pilot() {
   await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
   report.loaded = await settleTree(live, samples);
   await capture("loaded", medianObservation(samples, report.loaded));
+  if (repeated) report.jobs = [];
+  for (let index = 0; index < (repeated ? 3 : 1); index++) {
+    if (index) {
+      // Keep the original session and both original baselines. No reload,
+      // artificial cooldown or rebase between real selected-handle saves.
+      await page.waitForFunction(() => window.__WITHIN_TEST__.getState().workerStatus === "ready");
+      await page.getByTestId("file-input").evaluate(el => { el.value = ""; });
+      const disk = await statfs(directory);
+      assert.ok(disk.bavail * disk.bsize >= scale.requiredDiskBytes - scale.sourceBytes);
+      live();
+    }
+    activeJob = repeated ? { index, phases: {}, sourceSha256: report.sourceSha256, blank: report.blank,
+      loaded: report.loaded, pageStart: await page.evaluate(() => performance.timeOrigin) } : report;
+    if (repeated) {
+      report.jobs.push(activeJob);
+      assert.equal(activeJob.pageStart, report.jobs[0].pageStart);
+    }
+    await save(profile, wanted, activeJob);
+    activeJob = null;
+  }
+}
+
+async function save(profile, wanted, report) {
   report.selection = await selectOwnedLocalBrowserFile(page, source, directory);
   assert.equal(report.selection.selectedFileBytes, scale?.sourceBytes ?? seed.bytes);
+  if (repeated && report.index) await page.waitForFunction(() => window.__WITHIN_TEST__.getState().jobState === "idle");
   await page.getByTestId("media-inspection-status").getByText(/These stream facts came from bounded local header reads/)
     .waitFor({ state: "attached", timeout: 10000 });
   await page.getByTestId("format-select").selectOption("mkv-to-mp4");
@@ -267,7 +306,7 @@ async function pilot() {
     const end = Date.now();
     report.end = end;
     const m = report.metrics = result.metrics;
-    await capture("terminal", samples.findLast(s => s.processes));
+    await capture("terminal", samples.findLast(s => s.processes), report);
     assert.equal(result.state, "complete");
     assert.deepEqual(result.names, ["within-test-scaled-hevc.mp4"]);
     assert.equal(wanted.size, 0);
@@ -331,7 +370,7 @@ async function pilot() {
     assert.ok(report.outputRemoved);
   }
   report.after = await settleTree(live, samples);
-  await capture("after", medianObservation(samples, report.after));
+  await capture("after", medianObservation(samples, report.after), report);
   report.cleanupAboveLoadedMiB = (report.after.privateBytes - report.loaded.privateBytes) / MiB;
   assert.ok(report.cleanupAboveLoadedMiB <= 96);
   assert.equal(await hashLocalFile(source), scale?.sourceSha256 ?? seed.sha256);
