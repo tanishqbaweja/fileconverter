@@ -1,11 +1,20 @@
 // Read-only application-code proof, never selected file data or a conversion.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-export async function verifyProductionWorkerBinding({ baseURL, asset, expectedBytes, expectedSha256, fetchAsset = fetch }) {
+export async function verifyProductionWorkerBinding(options) {
+  assert.match(options.asset, /^\/assets\/conversion\.worker-[\w-]+\.js$/);
+  return verifyWorkerBytes(options);
+}
+
+export async function verifyMkvTransferBinding(options) {
+  assert.match(options.asset, /^\/assets\/mkv-transfer\.worker-[\w-]+\.js$/);
+  return verifyWorkerBytes(options);
+}
+
+async function verifyWorkerBytes({ baseURL, asset, expectedBytes, expectedSha256, fetchAsset = fetch }) {
   const origin = new URL(baseURL);
   assert.equal(origin.protocol, "http:"); assert.equal(origin.hostname, "127.0.0.1"); assert.ok(origin.port);
   assert.equal(origin.username, ""); assert.equal(origin.password, ""); assert.equal(origin.search, ""); assert.equal(origin.hash, "");
-  assert.match(asset, /^\/assets\/conversion\.worker-[\w-]+\.js$/);
   assert.ok(Number.isSafeInteger(expectedBytes) && expectedBytes > 0 && expectedBytes <= 1048576);
   assert.match(expectedSha256, /^[a-f0-9]{64}$/);
   const response = await fetchAsset(new URL(asset, origin).href, { method: "GET", redirect: "error", signal: AbortSignal.timeout(10000) });

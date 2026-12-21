@@ -93,8 +93,33 @@ export function assertPipelineProgress(arm, pins) {
   });
 }
 
+const pipelineReference = /^evidence\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-mkv-(pipeline|transfer)-small\.json$/;
+
+export function assertTransferredWriter(arm, expected) {
+  const writer = arm.fileWorker;
+  assert.match(writer.asset, /^\/assets\/mkv-transfer\.worker-[\w-]+\.js$/);
+  assert.match(writer.sha256, hashPattern);
+  if (expected) assert.deepEqual(writer, expected);
+  assert.ok(Number.isSafeInteger(writer.bytes) && writer.bytes > 0 && writer.bytes <= 1048576);
+  const binding = arm.fileWorkerBinding;
+  assert.equal(binding.sha256, writer.sha256);
+  assert.equal(binding.bytes, writer.bytes);
+  assert.equal(binding.browserWorkerResponseOverridden, false);
+  assert.equal(binding.applicationSourcesPatched, false);
+  assert.equal(binding.status, "verified-exact-built-production-worker-served-with-security-headers");
+  assert.deepEqual(arm.fileWorkerEvents, { created: arm.cases.length, closed: arm.cases.length });
+  for (const job of arm.cases) {
+    assert.equal(job.destination.slotTransfer, true);
+    assert.equal(job.metrics.activeWorkerCount, 2);
+    const t = job.metrics.mkvOutputTransfer;
+    assert.ok(Number.isSafeInteger(t.pipeline.submitted) && t.pipeline.submitted > 0);
+    assert.deepEqual(t.slotWorker, { slotBytes: 1048576, sent: t.pipeline.submitted, returned: t.pipeline.submitted, stopped: true });
+  }
+}
+
 export function readPipelineMkvRecovery(bytes, currentTools, currentSourcePins, reference, installedChrome) {
-  assert.match(reference.file, /^evidence\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-mkv-pipeline-small\.json$/);
+  assert.match(reference.file, pipelineReference);
+  const transferred = reference.file.endsWith("-mkv-transfer-small.json");
   const proof = readServedMkvProductionRecovery(bytes, currentTools, currentSourcePins, reference);
   const report = JSON.parse(bytes), [arm] = report.arms;
   assertTimedTextBrowserPinsEqual("chrome", installedChrome, arm.browser);
@@ -102,6 +127,15 @@ export function readPipelineMkvRecovery(bytes, currentTools, currentSourcePins, 
   assert.equal(arm.status, "passed-loop-source-fidelity-control");
   assert.deepEqual(arm.failures, []);
   assert.deepEqual(report.failures, []);
+  if (transferred) {
+    for (const name of ["workers/mkv-transfer.worker.ts", "scripts/lib/production-worker-binding.mjs"]) {
+      assert.match(currentSourcePins[name] ?? "", hashPattern);
+      assert.equal(currentSourcePins[name], report.sourcePins[name], name);
+    }
+    assertTransferredWriter(arm);
+  } else {
+    assert.ok(arm.cases.every(job => !job.destination.slotTransfer && !job.metrics.mkvOutputTransfer.slotWorker));
+  }
   // Historical receipts predate the progress change. A new build must never
   // inherit an earlier recovery by matching just the converter JS and worker.
   if ("app/globals.css" in currentSourcePins || "app/globals.css" in report.sourcePins) {
@@ -135,7 +169,7 @@ export function readPipelineMkvRecovery(bytes, currentTools, currentSourcePins, 
       assert.equal(job.metrics.outputBytes, 0);
     }
   }
-  return { ...proof, browserPin: arm.browser, pipelineChecked: true };
+  return { ...proof, browserPin: arm.browser, pipelineChecked: true, ...(transferred ? { fileWorker: arm.fileWorker } : {}) };
 }
 
 function readAlternativeMkvRecovery(bytes, currentTools, currentSourcePins, installed, browserId, reference) {
@@ -171,7 +205,7 @@ export function assertMkvRecoveryPage(binding, recovery) {
 /** Historical reports may resolve only explicitly named, hash-pinned receipts. */
 export async function replayMkvProductionRecovery(report, read) {
   const { file } = report.productionDirectRecoveryReference;
-  if (/^evidence\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-mkv-pipeline-small\.json$/.test(file)) {
+  if (pipelineReference.test(file)) {
     const { sha256, browserPin } = report.productionDirectRecoveryReference;
     for (const arm of report.arms) {
       assert.equal(arm.schedule, "pipeline");

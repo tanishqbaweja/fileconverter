@@ -1,5 +1,30 @@
 # Remaining work audit
 
+2026-12-21 UTC T-07/A-09 — [served nested worker recovery](evidence/2026-12-21T01-47-49-604Z-mkv-transfer-small.json)
+in Chrome 159 verified a 1,637 B second worker, served SHA-256
+634631456a1eb73ccd816d4f070b398f3091b604d6750c55a7546b16afd8ccdd,
+five starts and five closes. Same converter hash 96ef0bbd… as the
+changed Linux source's Windows build. Three 11,894,121 B MP4s matched;
+15,918,852 B cancellation, write rejection with zero bytes, both
+recoveries passed. All owned data removed, original SHA-256 unchanged.
+Peak +176.617 MiB, final +35.523. 281 valid readings in the broad
+small-test window, one unavailable (birth query, sequence 280);
+not complete scale measurement. The previous small adverse run had
+zero unavailable. 97 affected tests + lint passed, including rejection
+of altered child identity, false closure or lost slot acknowledgements.
+No original or 5.35/9.51 GB Windows qualification implied.
+
+2026-12-21 UTC T-03/T-07 — [CPU job 50709341518](https://github.com/tanishqbaweja/fileconverter/actions/runs/50709341518)
+on 5be1fc8b passed the earlier receipt checks, validator build and
+production build. Old Linux reports replay unmodified. Separate
+Windows test harness change: require the actual compiled nested worker
+bytes (local and served), its reference in the converter, one real
+start and close per save, and the entire static recovery before any
+full original job. 96 checks + lint passed; the original gate also
+requires all active observations. Previous small recovery did not
+bind this second asset so it cannot qualify a new Windows large job.
+No change to the actual converter or public options.
+
 2026-12-21 UTC T-03/T-07 — 86/86 affected checks and scoped ESLint
 passed. Dispatch one CPU-only 9.51 GB repeat on the worker code bound
 to recovery sha256 86192a80…; trigger authenticates the prior A/B and

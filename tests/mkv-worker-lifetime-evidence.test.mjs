@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { gunzipSync } from "node:zlib";
 import { summarizeProtectedWindow } from "../scripts/lib/mkv-protected-repeat-contract.mjs";
+import { readPipelineMkvRecovery } from "../scripts/lib/mkv-current-production-recovery.mjs";
 
 const sha = b => createHash("sha256").update(b).digest("hex");
 async function verifySmallSession(file, digest) {
@@ -68,5 +69,27 @@ test("three same-tab saves: distinguish unresponsive control targets from verifi
     assert.equal(workers[0].worker, 4 + 3 * i);
     assert.ok(workers[0].available);
     assert.deepEqual(p.readers, [4 + 3 * i]);
+  }
+});
+
+test("new nested-writer recovery requires matching code, real retirement, acknowledgement and the correct route", async () => {
+  const file = "evidence/2026-12-21T01-47-49-604Z-mkv-transfer-small.json";
+  const bytes = await readFile(file), report = JSON.parse(bytes);
+  const verify = (value, pins = report.sourcePins, filename = file) =>
+    readPipelineMkvRecovery(value, report.candidateBuild, pins, { file: filename, sha256: sha(value) }, report.arms[0].browser);
+  assert.equal(sha(bytes), "afb0b0057a4b7d38edb11b096773e3b9ef5293914204430c49a90773a1057b38");
+  assert.deepEqual(verify(bytes).fileWorker, report.arms[0].fileWorker);
+  assert.throws(() => verify(bytes, report.sourcePins, file.replace("transfer-small", "pipeline-small")));
+  assert.throws(() => verify(bytes, { ...report.sourcePins, "workers/mkv-transfer.worker.ts": "0".repeat(64) }));
+  for (const mutate of [
+    a => a.fileWorkerEvents.closed--,
+    a => { a.fileWorker.sha256 = "0".repeat(64); },
+    a => { a.cases[1].metrics.mkvOutputTransfer.slotWorker.returned--; },
+    a => { a.cases[3].metrics.mkvOutputTransfer.slotWorker.stopped = false; },
+    a => { a.cases[4].destination.slotTransfer = false; },
+  ]) {
+    const altered = structuredClone(report);
+    mutate(altered.arms[0]);
+    assert.throws(() => verify(Buffer.from(JSON.stringify(altered))));
   }
 });

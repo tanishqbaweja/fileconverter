@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { verifyProductionWorkerBinding } from "../scripts/lib/production-worker-binding.mjs";
+import { verifyMkvTransferBinding, verifyProductionWorkerBinding } from "../scripts/lib/production-worker-binding.mjs";
 const bytes = Buffer.from("immutable-built-application-worker"), sha = b => createHash("sha256").update(b).digest("hex");
 const headers = { "cross-origin-embedder-policy": "require-corp", "cross-origin-resource-policy": "same-origin",
   "cross-origin-opener-policy": "same-origin", "content-security-policy": "script-src 'self' 'wasm-unsafe-eval'" };
@@ -14,6 +14,14 @@ test("read-only static-code proof binds every served byte and security header wi
   } });
   assert.equal(r.sha256, options.expectedSha256); assert.equal(r.bytes, bytes.length); assert.ok(r.maximumReadBytes <= 262144);
   assert.equal(r.staticCodeOnly, true); assert.equal(r.browserWorkerResponseOverridden, false); assert.equal(r.applicationSourcesPatched, false);
+});
+test("the nested MKV file worker and the converter require distinct exact assets", async () => {
+  const transfer = { ...options, asset: "/assets/mkv-transfer.worker-a1_b.js", fetchAsset: async () => response() };
+  assert.equal((await verifyMkvTransferBinding(transfer)).sha256, options.expectedSha256);
+  await assert.rejects(verifyProductionWorkerBinding(transfer));
+  await assert.rejects(verifyMkvTransferBinding({ ...transfer, asset: options.asset }));
+  await assert.rejects(verifyMkvTransferBinding({ ...transfer, expectedSha256: "0".repeat(64) }));
+  await assert.rejects(verifyMkvTransferBinding({ ...transfer, asset: transfer.asset + "?file=secret" }));
 });
 test("changed worker bytes, truncated/oversized code and wrong response security cannot masquerade as unchanged production code", async () => {
   for (const fetchAsset of [async () => response(Buffer.from("mutated-built-application-worker!")),

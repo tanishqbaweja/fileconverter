@@ -6,7 +6,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
 import { headerProtectedReference, readHeaderProtectedReference } from "./mkv-header-protected-reference.mjs";
-import { assertMkvRecoveryPage, assertPipelineProgress, readPipelineMkvRecovery } from "./mkv-current-production-recovery.mjs";
+import { assertMkvRecoveryPage, assertPipelineProgress, assertTransferredWriter, readPipelineMkvRecovery } from "./mkv-current-production-recovery.mjs";
 import { mkvProtectedCopy } from "./mkv-protected-copy-contract.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
@@ -14,7 +14,8 @@ const read = file => readFile(path.join(root, file));
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
 const MiB = 1048576;
 export async function auditPipelineOriginal(file, expectedSha256) {
-  assert.match(file, /^evidence\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-mkv-pipeline-original-(?:ab|repeats)\.json$/);
+  assert.match(file, /^evidence\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-mkv-(?:pipeline-original-(?:ab|repeats)|transfer-original-repeats)\.json$/);
+  const transferred = file.endsWith("-mkv-transfer-original-repeats.json");
   const bytes = await read(file);
   if (expectedSha256 !== undefined) assert.equal(sha(bytes), expectedSha256);
   const report = JSON.parse(bytes);
@@ -27,7 +28,8 @@ export async function auditPipelineOriginal(file, expectedSha256) {
   assert.equal(report.cleanupLimitMiB, 96);
   const reference = readHeaderProtectedReference(await read(headerProtectedReference.file), report.candidateBuild);
   const { file: small, sha256 } = report.productionDirectRecoveryReference;
-  assert.match(small, /^evidence\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-mkv-pipeline-small\.json$/);
+  assert.match(small, /^evidence\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-mkv-(?:pipeline|transfer)-small\.json$/);
+  assert.equal(small.endsWith("-mkv-transfer-small.json"), transferred);
   const recovery = readPipelineMkvRecovery(await read(small), report.candidateBuild, report.sourcePins,
     { file: small, sha256 }, report.arms[0].browser);
   assert.deepEqual(report.productionDirectRecoveryReference, recovery);
@@ -40,6 +42,11 @@ export async function auditPipelineOriginal(file, expectedSha256) {
     assert.deepEqual(arm.forbiddenRequests, []);
     assert.equal(arm.staticPackage.browserResponseBodiesOverridden, 0);
     assert.equal(arm.releaseWorker.sha256, recovery.workerSha256);
+    if (transferred && (report.status !== "failed-not-acceptance" || arm.status !== "failed-not-acceptance")) {
+      assert.equal(arm.schedule, "pipeline");
+      assert.ok(recovery.fileWorker);
+      assertTransferredWriter(arm, recovery.fileWorker);
+    }
     assert.equal(arm.mediaInspection.sha256, recovery.inspector.sha256);
     assertMkvRecoveryPage(arm.productionPageBinding, recovery);
     assert.ok(arm.blank.stable && arm.loaded.stable);
@@ -76,7 +83,7 @@ export async function auditPipelineOriginal(file, expectedSha256) {
           assert.ok(p.completedBytes >= job.metrics.outputBytes && p.readsDuringWrite > 0);
         }
       }
-      jobs.push({ session, job: number + 1, schedule: arm.schedule, complete, delta,
+      jobs.push({ session, job: number + 1, schedule: transferred ? "transfer" : arm.schedule, complete, delta,
         loaded: (arm.loaded.privateBytes - arm.blank.privateBytes) / MiB, conversion: (peak - arm.loaded.privateBytes) / MiB,
         seconds: complete ? job.metrics.elapsedMs / 1000 : null, output: complete ? reference.outputBytes : null,
         valid: valid.length, missing: active.length - valid.length, cleanup: job.cleanupAboveIdleMiB ?? null,
@@ -87,7 +94,7 @@ export async function auditPipelineOriginal(file, expectedSha256) {
   const passed = report.status === "passed-pipeline-original-repeats-not-public-acceptance";
   if (passed) {
     assert.deepEqual(report.arms.map(a => a.cases.length), [3, 1]);
-    assert.ok(jobs.every(j => j.schedule === "pipeline" && j.complete && j.memoryPassed));
+    assert.ok(jobs.every(j => j.schedule === (transferred ? "transfer" : "pipeline") && j.complete && j.memoryPassed && (!transferred || !j.missing)));
     for (const arm of report.arms) {
       assert.deepEqual(arm.failures, []);
       assert.equal(arm.status, "passed-protected-repeat-session");
