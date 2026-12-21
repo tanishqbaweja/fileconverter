@@ -1,5 +1,15 @@
 # Remaining work audit
 
+2026-12-21 UTC T-10/U-08 — [Hosted 36eaf7d6](https://github.com/tanishqbaweja/fileconverter/actions/runs/50717618745)
+passed build, lint, types, public evidence, Wasm audit and 3,457
+portable tests (4 skips). 24/25 browser cases passed. The first
+failure expected 1,122 B for M4A; the browser and byte-range tests
+both measured 1,130 B. Match all four exact counts to the extra
+8-byte child header. No product changes; keep the 65,536 B limit,
+AMR-WB expectation and privacy assertions. Recheck these suites via
+privacy-verify only. CI owned runtime cleanup passed. 50/50 local
+read-range and track checks, TypeScript, scoped lint and diff passed.
+
 2026-12-21 UTC M-03/U-06/U-08 — [Chapter regression results](TESTED.md#chapter-aware-container-copy).
 140/140 targeted tests passed, including independent replay of the
 over-budget run and nine subsequent saves from the process archives.

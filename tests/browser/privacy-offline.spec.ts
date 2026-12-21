@@ -736,7 +736,9 @@ test("source inspection displays genuine audio and multi-stream video families f
   await expect(sourceInspection).toContainText("48,000 Hz");
   await expect(sourceInspection).toContainText("Mono");
   await expect(sourceInspection).toContainText("User metadata box");
-  await expect(sourceInspection).toContainText("1,122 bytes (max 65,536)");
+  // The M4A, MOV and video 3GP fixtures each add one 8-byte udta
+  // child header for chapter detection. No metadata payload is read.
+  await expect(sourceInspection).toContainText("1,130 bytes (max 65,536)");
   await expect(status).toContainText("encoded sample bytes");
 
   await page.locator('[data-testid="file-input"]').setInputFiles(alacFixturePath);
@@ -745,7 +747,7 @@ test("source inspection displays genuine audio and multi-stream video families f
   await expect(sourceInspection).toContainText("48,000 Hz");
   await expect(sourceInspection).toContainText("Stereo");
   await expect(sourceInspection).toContainText("16-bit");
-  await expect(sourceInspection).toContainText("780 bytes (max 65,536)");
+  await expect(sourceInspection).toContainText("788 bytes (max 65,536)");
 
   await page.locator('[data-testid="file-input"]').setInputFiles(amrWbFixturePath);
   await expect(sourceInspection).toContainText("3GP / ISO-BMFF");
@@ -777,14 +779,14 @@ test("source inspection displays genuine audio and multi-stream video families f
   await expect(sourceInspection).toContainText("AAC");
   await expect(sourceInspection).toContainText("48,000 Hz");
   await expect(sourceInspection).toContainText("Mono");
-  await expect(sourceInspection).toContainText("1,844 bytes (max 65,536)");
+  await expect(sourceInspection).toContainText("1,852 bytes (max 65,536)");
 
   await page.locator('[data-testid="file-input"]').setInputFiles(threeGpFixturePath);
   await expect(sourceInspection).toContainText("3GP / ISO-BMFF");
   await expect(sourceInspection).toContainText("H.264/AVC");
   await expect(sourceInspection).toContainText("640×360");
   await expect(sourceInspection).toContainText("AAC");
-  await expect(sourceInspection).toContainText("1,842 bytes (max 65,536)");
+  await expect(sourceInspection).toContainText("1,850 bytes (max 65,536)");
 
   await page.locator('[data-testid="file-input"]').setInputFiles(webmFixturePath);
   await expect(sourceInspection).toContainText("WebM");
