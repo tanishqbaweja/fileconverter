@@ -7,6 +7,25 @@ import { checkScaleContent, verifyFirstScale } from "../scripts/lib/hevc-mp4-sca
 import { scale5, sameScaleSession, verifyPackedInterruption, rejectPackedWrite } from "../scripts/lib/check-hevc-mp4-scale-series.mjs";
 import { analyzeScale, renderScale, prefix } from "../scripts/report-hevc-packed-scale.mjs";
 import { analyzeReaders, renderReaders, prefix as readerPrefix } from "../scripts/report-hevc-input-pair.mjs";
+import { analyzeWriters, decide, renderWriters, prefix as writerPrefix } from "../scripts/report-hevc-writer-pair.mjs";
+
+test("banked writes overlapped the original but cost more time in both directions", async () => {
+  const {data,csv}=await analyzeWriters();
+  assert.deepEqual(data.rows.map(r=>r.acknowledgedWrites),[2908,5651,5651,2908]);
+  assert.ok(data.rows.slice(1,3).every(row=>row.overlapBytes>2960000000));
+  assert.ok(data.firstSavingPercent < -14 && data.reverseSavingPercent < -2);
+  assert.ok(data.memoryOK && !data.advance && data.bothComplete);
+  assert.equal(data.rows.reduce((n,r)=>n+r.activeReadings,0),1279);
+  const read = ext=>readFile(new URL("../"+writerPrefix+"."+ext,import.meta.url),"utf8");
+  assert.deepEqual(JSON.parse(await read("json")),data);
+  assert.equal(await read("csv"),csv);
+  assert.equal(await read("html"),renderWriters(data));
+  const synthetic=data.rows.map((r,i)=>({...r,workerMs:[100,90,89,100][i]}));
+  assert.ok(decide(synthetic).advance);
+  assert.equal(decide(synthetic.slice(0,3)).advance,false);
+  for (const change of [{workerMs:99},{excessReadings:1},{exactPeakMiB:200},{outcome:"cancelled"}])
+    assert.equal(decide(synthetic.with(1,{...synthetic[1],...change})).advance,false);
+});
 
 test("a slower full-file reader and an interrupted reverse pair do not qualify as an optimization", async () => {
   const {data,csv} = await analyzeReaders();

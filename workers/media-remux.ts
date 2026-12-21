@@ -189,9 +189,7 @@ export async function runMediaRemux({
   const videoFlac = isVideoFlac(profileId);
   const hevcMov = privateIsoClock === "hevc-mov";
   const avcSlot = profileId === AVC_MP4_ID && privateIsoClock !== "avc-baseline";
-  const packedHevc = privateIsoClock === "hevc-mp4-packed" || privateIsoClock === "hevc-mp4-banked";
-  if (Boolean(metrics.mkvOutputTransfer?.banks) !== (privateIsoClock === "hevc-mp4-banked"))
-    throw new Error("Incorrect HEVC output bank configuration.");
+  const packedHevc = privateIsoClock === "hevc-mp4-packed";
   const hevcMp4 = privateIsoClock === "hevc-mp4" || packedHevc;
   if ((profileId === HEVC_MP4_ID) !== hevcMp4)
     throw new Error("Private HEVC MP4 cannot substitute for any other writer.");

@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>HEVC write scheduling comparison</title>
+<style>body{max-width:1000px;margin:3rem auto;padding:0 1rem;color:#183041;font:16px/1.55 system-ui}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:9px;text-align:left;border-bottom:1px solid #acbdc6}
+h1{line-height:1.15}a{color:#076963}div{overflow:auto}</style><main>
+<h1>HEVC packet copy: keep single-slot packing</h1>
+<p>Same 2,958,573,265-byte original, Chrome session, 24 MiB Wasm, 256 KiB input and 1 MiB output allocation.
+Splitting the output into two banks took 14.68% and 2.44% longer.
+All four complete MP4s matched the decoded reference by SHA-256. No public release.</p>
+<div><table><thead><tr><th>Writer / run</th><th>Writes</th><th>Prepared during writes (MiB)</th>
+<th>Blocked</th><th>Worker s</th><th>Peak Δ MiB</th><th>Cleanup Δ MiB</th></tr></thead><tbody><tr><td>serial 1</td><td>2908</td>
+<td>0.0</td><td>2907</td><td>18.414</td>
+<td><meter value="157.41" min="0" max="250"></meter> 157.41</td>
+<td>40.504</td></tr><tr><td>banked 2</td><td>5651</td>
+<td>2824.5</td><td>5649</td><td>21.118</td>
+<td><meter value="161.297" min="0" max="250"></meter> 161.297</td>
+<td>46.953</td></tr><tr><td>banked 3</td><td>5651</td>
+<td>2824.6</td><td>5650</td><td>19.69</td>
+<td><meter value="162.984" min="0" max="250"></meter> 162.984</td>
+<td>22.512</td></tr><tr><td>serial 4</td><td>2908</td>
+<td>0.0</td><td>2907</td><td>19.22</td>
+<td><meter value="193.879" min="0" max="250"></meter> 193.879</td>
+<td>32.539</td></tr></tbody></table></div>
+<p>Peak uses every private byte in the Chrome process tree relative to stable blank idle (limit 250 MiB).
+Cleanup uses loaded idle. Only acknowledged bytes counted as saved; one file operation outstanding at most.</p>
+<p>Outputs and the browser profile were removed. <a href="2026-12-21T15-52-36-100Z-mkv-hevc-mp4-packed-writer-pair.json">Original measurements</a> ·
+<a href="2026-12-21T15-52-36-100Z-mkv-hevc-mp4-packed-writer-pair-summary.json">Run data</a> · <a href="2026-12-21T15-52-36-100Z-mkv-hevc-mp4-packed-writer-pair-summary.csv">Timeline</a></p></main></html>

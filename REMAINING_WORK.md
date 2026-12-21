@@ -1,5 +1,11 @@
 # Remaining work audit
 
+2026-12-21 UTC P-08 — [comparison and trace replay](evidence/2026-12-21T15-52-36-100Z-mkv-hevc-mp4-packed-writer-pair-summary.html).
+Restored the source to d3cd8caa after archiving cb07fa20. Build,
+affected lint, TS, 406/406 manifest audit, 43 focused tests and six
+scale/replay checks passed. Both orders reject banked writes. No
+fresh media required for replay. No change to HEVC publication.
+
 2026-12-21 UTC P-08 — [banked HEVC writes](evidence/2026-12-21T15-52-36-100Z-mkv-hevc-mp4-packed-writer-pair.json) **rejected**.
 One normal Windows Chrome session, 4/4 complete original MP4 hashes
 and timelines match the independently decoded control. Worker times

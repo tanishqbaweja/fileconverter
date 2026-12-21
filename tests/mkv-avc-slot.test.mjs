@@ -68,11 +68,10 @@ test("H.264 write comparison admits only local selected-handle trials", () => {
     assert.throws(()=>requireIsoClock("avc-baseline",...args));
 });
 
-function trial(packed = false, banked = false) {
+function trial(packed = false) {
   const pipeline = {submitted:0,completed:0,completedBytes:0,readsDuringWrite:0,blockedHandoffs:0};
   const avcSlot = {capacityBytes:262144,allocations:0,released:false};
   const transfer = {strategy:"copy",borrowedBytes:0,copiedBytes:0,pipeline,
-    ...(banked ? {banks:{bytesDuringWrite:0,waits:0}} : {}),
     ...(packed ? { localPackedSlot: {capacityBytes:1048576,allocations:0,released:false} } : { avcSlot })};
   const metrics = {mkvOutputTransfer:transfer,outputBytes:0,maxWriteChunkBytes:0,peakQueuedBytes:0};
   const writes = [];
@@ -84,69 +83,6 @@ function trial(packed = false, banked = false) {
   const queue = createMkvOutputPipeline(writer,metrics,()=>{if(cancelled)throw new DOMException("Cancelled","AbortError");});
   return {transfer,metrics,writes,dest,writer,queue,cancel:()=>{cancelled=true;}};
 }
-
-test("banked HEVC packs into an idle half of the only allocation during the other half's write", async () => {
-  const {queue,writer,writes,metrics,transfer}=trial(true,true);
-  const base=2**32+21, block=262144, chunk=new Uint8Array(block);
-  assert.throws(()=>writer.mkvSlot(),/bank/);
-  await assert.rejects(writer.write(writer.mkvSlot(0).subarray(1)),/bank prefix/);
-  for (let i=0;i<3;i++) await queue.write(base+i*block,chunk.fill(i+1));
-  assert.equal(writes.length,1);
-  assert.equal(metrics.queuedBytes,3*block);
-  assert.equal(metrics.outputBytes,0);
-  assert.throws(()=>writer.mkvSlot(0),/not available/);
-  assert.equal(writer.mkvSlot(1).buffer,writes[0].data.buffer);
-  const backpressure=queue.write(base+3*block,chunk.fill(4));
-  assert.equal(metrics.queuedBytes,4*block);
-  assert.equal(writes.length,1);
-  assert.deepEqual([writes[0].data[0],writes[0].data.at(-1)],[1,2]);
-  writes[0].task.resolve();
-  await backpressure;
-  assert.equal(writes.length,2);
-  assert.equal(writes[1].position,base+2*block);
-  assert.deepEqual([writes[1].data[0],writes[1].data.at(-1)],[3,4]);
-  assert.throws(()=>writer.mkvSlot(1),/not available/);
-  assert.equal(metrics.outputBytes,base+2*block);
-  assert.equal(metrics.queuedBytes,2*block);
-  await queue.write(base+4*block,chunk.subarray(0,43));
-  writes[1].task.resolve();
-  const seek=queue.write(12,chunk.subarray(0,7));
-  await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(writes[2].data.byteLength,43);
-  writes[2].task.resolve();
-  await seek;
-  const done=queue.drain();
-  assert.equal(writes[3].position,12);
-  assert.equal(writes[3].data.byteLength,7);
-  writes[3].task.resolve();
-  await done; await writer.close();
-  assert.ok(writes.every(w=>w.data.buffer===writes[0].data.buffer));
-  assert.equal(metrics.outputBytes,base+4*block+43);
-  assert.deepEqual([metrics.peakPendingOperations,metrics.pendingOperations,metrics.peakQueuedBytes,metrics.queuedBytes],[1,0,1048576,0]);
-  assert.equal(transfer.banks.bytesDuringWrite,2*block+43);
-  assert.equal(transfer.localPackedSlot.allocations,1);
-  assert.ok(transfer.localPackedSlot.released);
-});
-
-test("banked cancellation or rejection never submits the prepared half or loses an error",async()=>{
-  for (const reject of [false,true]) {
-    const {queue,writer,writes,metrics,transfer,cancel}=trial(true,true);
-    const chunk=new Uint8Array(262144);
-    for (let i=0;i<3;i++) await queue.write(i*chunk.length,chunk);
-    const blocked=queue.write(3*chunk.length,chunk);
-    if (reject) writes[0].task.reject(new Error("disk error"));
-    else { cancel(); writes[0].task.resolve(); }
-    await assert.rejects(blocked,reject ? /disk error/ : /Cancelled/);
-    if (reject) await assert.rejects(queue.drain(false),/disk error/);
-    else await queue.drain(false);
-    await writer.abort();
-    assert.equal(writes.length,1);
-    assert.equal(metrics.outputBytes,reject ? 0 : 524288);
-    assert.equal(transfer.packing.discardedBytes,524288);
-    assert.equal(metrics.queuedBytes,0);
-    assert.ok(transfer.localPackedSlot.released);
-  }
-});
 
 test("local HEVC packing snapshots four callbacks and locks one slot until the destination settles", async () => {
   const { queue, writer, metrics, transfer, writes } = trial(true);

@@ -25,7 +25,7 @@ export function mkvAvcSizeProblem(
 export const HEVC_MOV_BASE = "/engines/remux-qualification/within-mkv-hevc-mov";
 export const HEVC_MP4_BASE = "/engines/remux-qualification/within-mkv-hevc-mp4";
 export const HEVC_MP4_ID = "mkv-to-mp4-hevc";
-export type PrivateIsoClock = "hevc-mov" | "hevc-mp4" | "hevc-mp4-packed" | "hevc-mp4-banked" | "avc-baseline";
+export type PrivateIsoClock = "hevc-mov" | "hevc-mp4" | "hevc-mp4-packed" | "avc-baseline";
 
 export function isMkvIsoCopy(id: string) {
   return id === "mkv-to-mov" || id === "mkv-to-3gp" || id === AVC_MP4_ID || id === HEVC_MP4_ID;
@@ -58,7 +58,7 @@ export function isPrivateHevcMov(profile: ConversionProfile) {
 }
 
 export function requireIsoClock(requested: unknown, hostname: string, id: string, destination: string): PrivateIsoClock | false {
-  const hevcMp4 = requested === "hevc-mp4" || requested === "hevc-mp4-packed" || requested === "hevc-mp4-banked";
+  const hevcMp4 = requested === "hevc-mp4" || requested === "hevc-mp4-packed";
   if (id === HEVC_MP4_ID || hevcMp4) {
     if (id !== HEVC_MP4_ID || !hevcMp4 || destination !== "handle" ||
         !["127.0.0.1","localhost","[::1]"].includes(hostname))

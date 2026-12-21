@@ -1,0 +1,511 @@
+{
+  "receipt": "evidence/2026-12-21T15-52-36-100Z-mkv-hevc-mp4-packed-writer-pair.json",
+  "candidateCommit": "cb07fa20906932bfaf41f7f5020c8c80b79253fc",
+  "trace": {
+    "runtimeMs": 152335,
+    "valid": 2387,
+    "missing": 0,
+    "blankMiB": 316.18359375,
+    "peakAfterBlankMiB": 193.87890625,
+    "jobs": [
+      {
+        "job": 1,
+        "valid": 300,
+        "unavailable": 0,
+        "peakSequence": 440,
+        "incrementalMiB": 157.41015625,
+        "overLimitSamples": 0,
+        "largestNewChildAtPeakMiB": null
+      },
+      {
+        "job": 2,
+        "valid": 346,
+        "unavailable": 0,
+        "peakSequence": 923,
+        "incrementalMiB": 161.296875,
+        "overLimitSamples": 0,
+        "largestNewChildAtPeakMiB": null
+      },
+      {
+        "job": 3,
+        "valid": 319,
+        "unavailable": 0,
+        "peakSequence": 1621,
+        "incrementalMiB": 162.984375,
+        "overLimitSamples": 0,
+        "largestNewChildAtPeakMiB": null
+      },
+      {
+        "job": 4,
+        "valid": 314,
+        "unavailable": 0,
+        "peakSequence": 1886,
+        "incrementalMiB": 193.87890625,
+        "overLimitSamples": 0,
+        "largestNewChildAtPeakMiB": 48.7734375
+      }
+    ],
+    "children": []
+  },
+  "rows": [
+    {
+      "id": "serial 1",
+      "source": "evidence/2026-12-21T15-52-36-100Z-mkv-hevc-mp4-packed-writer-pair.json",
+      "outcome": "saved",
+      "inputBytes": 2958573265,
+      "observedBytes": 2962295958,
+      "outputSha256": "8ea3ec717b010684df6a1de9d4e0a6b0ad68364fd242c12d9424daa93b12bf6a",
+      "workerSeconds": 18.414,
+      "activeSeconds": 18.641,
+      "inputMiBps": 153.223,
+      "blankMiB": 316.184,
+      "loadedMiB": 369.723,
+      "peakOverBlankMiB": 157.41,
+      "peakOverLoadedMiB": 103.871,
+      "peakRssMiB": 878.164,
+      "cleanedOverLoadedMiB": 40.504,
+      "activeReadings": 300,
+      "unavailable": 0,
+      "excessReadings": 0,
+      "maxRead": 262144,
+      "maxWrite": 1048576,
+      "maxQueued": 1048576,
+      "peakPending": 1,
+      "peakWasm": 25165824,
+      "workers": 1,
+      "acknowledgedWrites": 2908,
+      "processPeak": [
+        [
+          3364,
+          "134423419926297929",
+          4005888,
+          19595264
+        ],
+        [
+          4588,
+          "134423419729947095",
+          84312064,
+          192028672
+        ],
+        [
+          7184,
+          "134423419734555560",
+          15147008,
+          41426944
+        ],
+        [
+          14276,
+          "134423419741044104",
+          22278144,
+          42606592
+        ],
+        [
+          21612,
+          "134423419741061044",
+          23068672,
+          44961792
+        ],
+        [
+          26652,
+          "134423419730274363",
+          2801664,
+          10223616
+        ],
+        [
+          26804,
+          "134423419779287306",
+          24104960,
+          48746496
+        ],
+        [
+          31072,
+          "134423419925895697",
+          3227648,
+          15638528
+        ],
+        [
+          31460,
+          "134423419734441024",
+          115560448,
+          140066816
+        ],
+        [
+          31732,
+          "134423419773070648",
+          121401344,
+          175935488
+        ],
+        [
+          33208,
+          "134423419926637053",
+          3223552,
+          15642624
+        ],
+        [
+          34128,
+          "134423419735613867",
+          28528640,
+          66281472
+        ],
+        [
+          34504,
+          "134423419739603379",
+          22548480,
+          42733568
+        ],
+        [
+          35780,
+          "134423419925587264",
+          3547136,
+          16588800
+        ],
+        [
+          37472,
+          "134423419861372849",
+          14622720,
+          30277632
+        ],
+        [
+          41096,
+          "134423419734862743",
+          8220672,
+          18067456
+        ]
+      ],
+      "workerMs": 18414.42000001669,
+      "exactPeakMiB": 157.41015625,
+      "readWaitMs": 1081.5149995684624,
+      "blocked": 2907,
+      "overlapBytes": 0
+    },
+    {
+      "id": "banked 2",
+      "source": "evidence/2026-12-21T15-52-36-100Z-mkv-hevc-mp4-packed-writer-pair.json",
+      "outcome": "saved",
+      "inputBytes": 2958573265,
+      "observedBytes": 2962295958,
+      "outputSha256": "8ea3ec717b010684df6a1de9d4e0a6b0ad68364fd242c12d9424daa93b12bf6a",
+      "workerSeconds": 21.118,
+      "activeSeconds": 21.556,
+      "inputMiBps": 133.61,
+      "blankMiB": 316.184,
+      "loadedMiB": 369.723,
+      "peakOverBlankMiB": 161.297,
+      "peakOverLoadedMiB": 107.758,
+      "peakRssMiB": 838.676,
+      "cleanedOverLoadedMiB": 46.953,
+      "activeReadings": 346,
+      "unavailable": 0,
+      "excessReadings": 0,
+      "maxRead": 262144,
+      "maxWrite": 524288,
+      "maxQueued": 1048576,
+      "peakPending": 1,
+      "peakWasm": 25165824,
+      "workers": 1,
+      "acknowledgedWrites": 5651,
+      "processPeak": [
+        [
+          4588,
+          "134423419729947095",
+          89493504,
+          198782976
+        ],
+        [
+          7184,
+          "134423419734555560",
+          14598144,
+          41205760
+        ],
+        [
+          14276,
+          "134423419741044104",
+          22278144,
+          42655744
+        ],
+        [
+          21612,
+          "134423419741061044",
+          23068672,
+          45010944
+        ],
+        [
+          26136,
+          "134423420263897166",
+          15093760,
+          30724096
+        ],
+        [
+          26652,
+          "134423419730274363",
+          2801664,
+          10223616
+        ],
+        [
+          26804,
+          "134423419779287306",
+          24104960,
+          48795648
+        ],
+        [
+          31460,
+          "134423419734441024",
+          120254464,
+          144523264
+        ],
+        [
+          31732,
+          "134423419773070648",
+          132055040,
+          190652416
+        ],
+        [
+          34128,
+          "134423419735613867",
+          26222592,
+          65957888
+        ],
+        [
+          34504,
+          "134423419739603379",
+          22548480,
+          42786816
+        ],
+        [
+          41096,
+          "134423419734862743",
+          8155136,
+          18096128
+        ]
+      ],
+      "workerMs": 21117.53499996662,
+      "exactPeakMiB": 161.296875,
+      "readWaitMs": 1294.915000975132,
+      "blocked": 5649,
+      "overlapBytes": 2961676668
+    },
+    {
+      "id": "banked 3",
+      "source": "evidence/2026-12-21T15-52-36-100Z-mkv-hevc-mp4-packed-writer-pair.json",
+      "outcome": "saved",
+      "inputBytes": 2958573265,
+      "observedBytes": 2962295958,
+      "outputSha256": "8ea3ec717b010684df6a1de9d4e0a6b0ad68364fd242c12d9424daa93b12bf6a",
+      "workerSeconds": 19.69,
+      "activeSeconds": 19.888,
+      "inputMiBps": 143.297,
+      "blankMiB": 316.184,
+      "loadedMiB": 369.723,
+      "peakOverBlankMiB": 162.984,
+      "peakOverLoadedMiB": 109.445,
+      "peakRssMiB": 841.457,
+      "cleanedOverLoadedMiB": 22.512,
+      "activeReadings": 319,
+      "unavailable": 0,
+      "excessReadings": 0,
+      "maxRead": 262144,
+      "maxWrite": 524288,
+      "maxQueued": 1048576,
+      "peakPending": 1,
+      "peakWasm": 25165824,
+      "workers": 1,
+      "acknowledgedWrites": 5651,
+      "processPeak": [
+        [
+          4588,
+          "134423419729947095",
+          92958720,
+          202436608
+        ],
+        [
+          7184,
+          "134423419734555560",
+          14336000,
+          41422848
+        ],
+        [
+          14276,
+          "134423419741044104",
+          22278144,
+          42692608
+        ],
+        [
+          21612,
+          "134423419741061044",
+          23068672,
+          45039616
+        ],
+        [
+          26136,
+          "134423420263897166",
+          14704640,
+          30490624
+        ],
+        [
+          26652,
+          "134423419730274363",
+          2801664,
+          10223616
+        ],
+        [
+          26804,
+          "134423419779287306",
+          24367104,
+          48861184
+        ],
+        [
+          31460,
+          "134423419734441024",
+          96776192,
+          120516608
+        ],
+        [
+          31732,
+          "134423419773070648",
+          154230784,
+          213393408
+        ],
+        [
+          34128,
+          "134423419735613867",
+          26222592,
+          65957888
+        ],
+        [
+          34504,
+          "134423419739603379",
+          22548480,
+          42819584
+        ],
+        [
+          41096,
+          "134423419734862743",
+          8151040,
+          18092032
+        ]
+      ],
+      "workerMs": 19690.049999952316,
+      "exactPeakMiB": 162.984375,
+      "readWaitMs": 1309.1600025296211,
+      "blocked": 5650,
+      "overlapBytes": 2961771670
+    },
+    {
+      "id": "serial 4",
+      "source": "evidence/2026-12-21T15-52-36-100Z-mkv-hevc-mp4-packed-writer-pair.json",
+      "outcome": "saved",
+      "inputBytes": 2958573265,
+      "observedBytes": 2962295958,
+      "outputSha256": "8ea3ec717b010684df6a1de9d4e0a6b0ad68364fd242c12d9424daa93b12bf6a",
+      "workerSeconds": 19.22,
+      "activeSeconds": 19.525,
+      "inputMiBps": 146.8,
+      "blankMiB": 316.184,
+      "loadedMiB": 369.723,
+      "peakOverBlankMiB": 193.879,
+      "peakOverLoadedMiB": 140.34,
+      "peakRssMiB": 874.574,
+      "cleanedOverLoadedMiB": 32.539,
+      "activeReadings": 314,
+      "unavailable": 0,
+      "excessReadings": 0,
+      "maxRead": 262144,
+      "maxWrite": 1048576,
+      "maxQueued": 1048576,
+      "peakPending": 1,
+      "peakWasm": 25165824,
+      "workers": 1,
+      "acknowledgedWrites": 2908,
+      "processPeak": [
+        [
+          4588,
+          "134423419729947095",
+          82116608,
+          193687552
+        ],
+        [
+          7184,
+          "134423419734555560",
+          14290944,
+          41406464
+        ],
+        [
+          14276,
+          "134423419741044104",
+          22278144,
+          42692608
+        ],
+        [
+          21612,
+          "134423419741061044",
+          23068672,
+          45039616
+        ],
+        [
+          26652,
+          "134423419730274363",
+          2801664,
+          10223616
+        ],
+        [
+          26804,
+          "134423419779287306",
+          24367104,
+          48861184
+        ],
+        [
+          31460,
+          "134423419734441024",
+          120045568,
+          143671296
+        ],
+        [
+          31732,
+          "134423419773070648",
+          121696256,
+          179781632
+        ],
+        [
+          32284,
+          "134423420934488273",
+          51142656,
+          54046720
+        ],
+        [
+          34128,
+          "134423419735613867",
+          26222592,
+          65957888
+        ],
+        [
+          34504,
+          "134423419739603379",
+          22548480,
+          42819584
+        ],
+        [
+          35600,
+          "134423420922781049",
+          16109568,
+          30777344
+        ],
+        [
+          41096,
+          "134423419734862743",
+          8151040,
+          18092032
+        ]
+      ],
+      "workerMs": 19220.12999999523,
+      "exactPeakMiB": 193.87890625,
+      "readWaitMs": 1228.0899995565414,
+      "blocked": 2907,
+      "overlapBytes": 0
+    }
+  ],
+  "firstSavingPercent": -14.679338257449782,
+  "reverseSavingPercent": -2.4449366365222325,
+  "bothComplete": true,
+  "memoryOK": true,
+  "advance": false
+}

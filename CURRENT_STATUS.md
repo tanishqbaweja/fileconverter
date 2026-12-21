@@ -15,7 +15,9 @@ sessions, plus cancel and write rejection. Maximum full-tree deltas:
 The larger **HEVC/AAC MKV → MP4** writer is still private. [5.35 GB
 recovery](evidence/2026-12-21T14-46-03-363Z-mkv-hevc-mp4-packed-5gb-series-summary.html)
 reached +292.219 MiB including Chrome's model service. [Larger reads](evidence/2026-12-21T15-01-21-729Z-mkv-hevc-mp4-packed-input-pair-summary.html)
-were slower. Keep the 256 KiB reader and the unchanged process-tree rule.
+were slower. [Overlapping packing and file writes](evidence/2026-12-21T15-52-36-100Z-mkv-hevc-mp4-packed-writer-pair-summary.html)
+was also slower in **both** orders on the full original. Keep the 256 KiB
+reader, one local packed slot and the unchanged process-tree rule.
 Do not repeat these trials unchanged. The H.264 result below does not
 apply to HEVC. No Colab VM is required for the Windows memory gate.
 

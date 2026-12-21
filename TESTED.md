@@ -1,5 +1,19 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **HEVC MP4: rejected banked packing, retained the serial slot.**
+[Full comparison](evidence/2026-12-21T15-52-36-100Z-mkv-hevc-mp4-packed-writer-pair-summary.html) · [JSON](evidence/2026-12-21T15-52-36-100Z-mkv-hevc-mp4-packed-writer-pair-summary.json) · [CSV](evidence/2026-12-21T15-52-36-100Z-mkv-hevc-mp4-packed-writer-pair-summary.csv) ·
+[trial code](https://github.com/tanishqbaweja/fileconverter/commit/cb07fa20906932bfaf41f7f5020c8c80b79253fc).
+Same full original, same stock headless Chrome, 24 MiB fixed Wasm,
+one 256 KiB input and one 1 MiB output allocation. Alternating two
+halves let packing overlap an unacknowledged write, but required
+5,651 writes vs 2,908. Times serial/banked/banked/serial: 18.414,
+21.118, 19.690, 19.220 s (+14.68%, +2.44%). Both writers produced
+the exact 2,962,295,958 B MP4 matching the independent full decode.
+All 1,279 active samples available; peak +193.879 MiB; recovery
+≤+46.954 MiB. Removed four outputs and profile. Original hash matched
+after cleanup. No change to the HEVC hold; no larger retry. Replay:
+`node scripts/report-hevc-writer-pair.mjs --check`.
+
 2026-12-21 UTC **MP4 → IVF (video only) released with codec-specific limits.**
 [VP9](evidence/2026-12-21T15-16-51-434Z-mp4-to-ivf-stress.html) · [AV1](evidence/2026-12-21T15-24-15-224Z-mp4-to-ivf-stress.html) · [public picker and small saves](evidence/2026-12-21T15-39-09-241Z-mp4-ivf-picker.json).
 
