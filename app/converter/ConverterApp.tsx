@@ -13,6 +13,7 @@ import { isVideoFlac } from "../../lib/video-flac-qualification";
 import { privateHevcMovPreview, type PrivateIsoClock } from "../../lib/mkv-iso-clock-qualification";
 import { MKV_MPEG4_AAC_PROFILE, privateMkvMpeg4Preview } from "../../lib/mkv-mpeg4-aac-qualification";
 import { MKV_HEVC_ID, mkvHevcSizeProblem } from "../../lib/mkv-hevc-limit";
+import { addMkvPickerCandidate, localMkvPicker } from "../../lib/mkv-picker-qualification";
 import { MKV_TRANSPORT_ID, mkvTransportSizeProblem } from "../../lib/mkv-transport-limit";
 import { MKV_WEBM_COPY_ID, mkvWebmCopyProblem } from "../../lib/mkv-webm-limit";
 import { avcWebmSizeProblem, isAvcWebm } from "../../lib/avc-webm";
@@ -138,6 +139,8 @@ interface TestBridge {
 }
 
 type TestBridgeState = ReturnType<TestBridge["getState"]>;
+
+declare const __WITHIN_LOCAL_MKV_PICKER__: boolean;
 
 interface ActiveBatch {
   files: File[];
@@ -528,6 +531,8 @@ export function ConverterApp() {
   const requestedDirectMkv = testDirectoryMode ? new URLSearchParams(window.location.search).get(CORRECTED_DIRECT_MKV_QUERY) : null;
   const testWindowedDirectMkv = requestedDirectMkv === CORRECTED_DIRECT_MKV_WINDOW_QUERY_VALUE;
   const testBorrowedDirectMkv = requestedDirectMkv === CORRECTED_DIRECT_MKV_BORROW_QUERY_VALUE;
+  const mkvPicker = __WITHIN_LOCAL_MKV_PICKER__ &&
+    localMkvPicker(true, typeof window === "undefined" ? undefined : window.location);
   const testMkvTransfer = testDirectoryMode && requestedDirectMkv === "pipeline-transfer";
   const testMkvPipeline = requestedDirectMkv === CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE || testMkvTransfer;
   const testMkvMpeg4Aac = testDirectoryMode && requestedDirectMkv === "mpeg4-aac";
@@ -540,10 +545,12 @@ export function ConverterApp() {
     isTimedTextPickerQualification(window.location.hostname, window.location.search);
   const timedTextQualification = testMode || timedTextPicker;
   const availableProfiles = useCallback(
-    (format: string) => timedTextPicker
+    (format: string) => mkvPicker
+      ? addMkvPickerCandidate(format, publicProfilesFor(format), conversionProfiles)
+      : timedTextPicker
       ? timedTextPickerProfilesFor(format)
       : publicProfilesFor(format, testMode),
-    [testMode, timedTextPicker],
+    [testMode, timedTextPicker, mkvPicker],
   );
   const movProblem = useMemo(() => {
     if (inputFormat !== "mkv" || testMode || !inspections) return null;
@@ -585,10 +592,11 @@ export function ConverterApp() {
   // Derive the effective route from both, so an older/default choice never
   // replaces the latest selection when the worker eventually replies.
   const automaticRoute = useMemo(
-    () => requestedRoute.automatic && requestedProfile && sourceMediaInspection && batchFiles.length === 1
+    () => requestedRoute.automatic && requestedProfile && sourceMediaInspection && batchFiles.length === 1 &&
+      !(mkvPicker && requestedProfile.id === CORRECTED_DIRECT_MKV_PROFILE)
       ? selectAutomaticMediaProfile(requestedProfile, profiles, sourceMediaInspection, batchFiles[0].size)
       : null,
-    [batchFiles, profiles, requestedProfile, requestedRoute.automatic, sourceMediaInspection],
+    [batchFiles, profiles, requestedProfile, requestedRoute.automatic, sourceMediaInspection, mkvPicker],
   );
   const selectedProfile = automaticRoute?.profile ?? requestedProfile;
   const profileId = selectedProfile?.id ?? null;
@@ -1419,11 +1427,11 @@ export function ConverterApp() {
         ? { ...videoOptions }
         : undefined,
       ...(selectedTimedTextTrackId !== undefined ? { timedTextTrackId: selectedTimedTextTrackId } : {}),
-      ...(testCorrectedDirectMkv && selectedProfile.id === CORRECTED_DIRECT_MKV_PROFILE ? { correctedDirectMkv: true } : {}),
+      ...((mkvPicker || testCorrectedDirectMkv) && selectedProfile.id === CORRECTED_DIRECT_MKV_PROFILE ? { correctedDirectMkv: true } : {}),
       ...(testWindowedDirectMkv && selectedProfile.id === CORRECTED_DIRECT_MKV_PROFILE ? { correctedDirectMkvInputWindow: true } : {}),
       ...(testBorrowedDirectMkv && selectedProfile.id === CORRECTED_DIRECT_MKV_PROFILE ? { correctedDirectMkvBorrowedWrites: true } : {}),
-      ...(testMkvPipeline && selectedProfile.id === CORRECTED_DIRECT_MKV_PROFILE ? { correctedDirectMkvPipeline: true } : {}),
-      ...(testMkvTransfer && selectedProfile.id === CORRECTED_DIRECT_MKV_PROFILE ? { correctedDirectMkvTransfer: true } : {}),
+      ...((mkvPicker || testMkvPipeline) && selectedProfile.id === CORRECTED_DIRECT_MKV_PROFILE ? { correctedDirectMkvPipeline: true } : {}),
+      ...((mkvPicker || testMkvTransfer) && selectedProfile.id === CORRECTED_DIRECT_MKV_PROFILE ? { correctedDirectMkvTransfer: true } : {}),
       ...(testMkvMpeg4Aac && selectedProfile.id === MKV_MPEG4_AAC_PROFILE ? { privateMkvMpeg4Aac: true } : {}),
       ...(testHevcMov && selectedProfile.id === "mkv-to-mov" ? { privateIsoClock: "hevc-mov" as const } : {}),
       outputNames: batchOutputNames(files, selectedProfile),
@@ -2068,7 +2076,12 @@ export function ConverterApp() {
             <ConversionError message={error} />
           ) : null}
 
-          {file && !testMode ? temporarilyWithheldProfiles.map(profile => (
+          {file && mkvPicker && inputFormat === "mkv" ? (
+            <div className="honesty-note" role="status" data-testid="private-mkv-picker">
+              <strong>Private MKV to MP4 check</strong>
+              <span>Choose the corrected writer explicitly. The public MP4 copy route is still on hold.</span>
+            </div>
+          ) : file && !testMode ? temporarilyWithheldProfiles.map(profile => (
             <div key={profile.id} className="honesty-note" role="status"
               data-testid="withheld-profile-notice" data-profile-id={profile.id}>
               <strong>{profile.publicationHold!.title}</strong>
@@ -2132,6 +2145,7 @@ export function ConverterApp() {
                         {isVideoFlac(profile.id) ? "Matroska · keep video, convert AAC to FLAC (private)" :
                           formatById(profile.output)?.label ?? profile.output}
                         {timedTextPicker && isTimedTextQualification(profile.id) ? " (local qualification)" : ""}
+                        {mkvPicker && profile.id === CORRECTED_DIRECT_MKV_PROFILE ? " (private corrected writer)" : ""}
                       </option>
                     ))}
                   </select>

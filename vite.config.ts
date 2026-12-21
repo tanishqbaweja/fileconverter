@@ -40,7 +40,7 @@ const localBindingConfig = {
     : [],
 };
 
-export default defineConfig(async () => {
+export default defineConfig(async ({ command }) => {
   // Keep Wrangler and Miniflare state project-local. These are non-secret tool
   // settings; application environment belongs in ignored `.env*` files.
   process.env.WRANGLER_WRITE_LOGS ??= "false";
@@ -52,7 +52,10 @@ export default defineConfig(async () => {
   const localSvgQualification = process.env.WITHIN_LOCAL_SVG_QUALIFICATION === "1";
 
   return {
-    define: { __WITHIN_LOCAL_SVG_QUALIFICATION__: JSON.stringify(localSvgQualification) },
+    define: {
+      __WITHIN_LOCAL_SVG_QUALIFICATION__: JSON.stringify(localSvgQualification),
+      __WITHIN_LOCAL_MKV_PICKER__: JSON.stringify(command === "build" && process.env.WITHIN_LOCAL_MKV_PICKER === "1"),
+    },
     server: isCodexSeatbeltSandbox
       ? { watch: { useFsEvents: false, usePolling: true } }
       : undefined,

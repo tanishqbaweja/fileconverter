@@ -1,5 +1,32 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **Windows private picked-file MKV → MP4, no test bridge.**
+[Graph](evidence/2026-12-21T08-45-58-198Z-mkv-mp4-picker.html) · [CSV](evidence/2026-12-21T08-45-58-198Z-mkv-mp4-picker.csv) · [Browser](evidence/2026-12-21T08-45-58-198Z-mkv-mp4-picker.json) ·
+[Native samples](evidence/2026-12-21T08-45-58-198Z-mkv-mp4-picker-native.json.gz) · [Restored selector](evidence/2026-12-21T08-49-14-056Z-mkv-publication-ui.json).
+Local Chrome 159.0.8154.110. Separate production build using the normal
+home page, no test switches, explicit profile selection and normal
+destination checks. Only the OS dialog was adapted to return a real
+browser storage handle. Dismissal left conversion disabled with no
+output; both retries saved. Same worker binaries as the prior recovery
+check. Two HEVC/AAC stream copies matched independent full references.
+
+| Source | MP4 bytes | Click to save | Private over blank | Cleanup over loaded |
+| --- | ---: | ---: | ---: | ---: |
+| Synthetic, 11,887,449 B | 11,894,121 | 0.433 s | 165.340 MiB | −1.434 MiB |
+| Original, 2,958,573,265 B | 2,962,151,594 | 64.202 s | 183.441 MiB | 5.977 MiB |
+
+1,035/1,035 active readings, all six worker targets closed. No forbidden
+requests in the successful session. All outputs and owned scratch removed.
+Original SHA-256 and size unchanged. No manual picker, speedup, repeat,
+larger-input or release claim. The [first attempt](evidence/2026-12-21T08-36-47-340Z-mkv-mp4-picker.json)
+blocked two unattributed POSTs. The [second attempt](evidence/2026-12-21T08-40-27-159Z-mkv-mp4-picker.json)
+missed the terminal state because of a decorative arrow. All workers
+retired by 23.990 s, but the checker measured through 181.746 s and
+failed at +279.180 MiB, including 237.602 MiB from the on-device model
+service. Both are failures; neither selected the original. No network
+exemption or changed memory formula. The passing checker uses the accessible
+button name. Replay `node --test tests/mkv-picked-file-evidence.test.mjs`.
+
 2026-12-21 UTC **Hosted Windows CPU · 9.51 GB MKV → MP4 passed 3+1 (private).**
 [Scaling chart](evidence/2026-12-21T08-07-36Z-windows-mkv-near10gb.html) · [CSV](evidence/2026-12-21T08-07-36Z-windows-mkv-near10gb.csv) ·
 [Processes and storage](evidence/2026-12-21T08-07-36Z-windows-mkv-near10gb.json) · [Raw](evidence/2026-12-21T08-07-36Z-windows-mkv-near10gb-report.json) ·

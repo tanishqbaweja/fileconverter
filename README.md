@@ -3287,6 +3287,21 @@ The [private minimum-read trial](evidence/2026-12-21T07-03-55-762Z-mkv-transfer-
 also passed on that file, using one 256 KiB input buffer and 11,290
 reads per save. Neither result makes this a public conversion.
 
+The [picked-file check](evidence/2026-12-21T08-45-58-198Z-mkv-mp4-picker.html)
+uses the normal destination button in a separate loopback-only
+production build. Only the OS dialog is adapted to return a browser
+file handle. No test bridge, automatic MP4 selection or full-size
+staging copy. The corrected writer ran after a picker dismissal and
+retry on a synthetic case, then on the entire 2,958,573,265-byte
+original. The latter produced a 2,962,151,594-byte MP4 in 64.202 s
+from click to confirmed save, with +183.441 MiB peak private memory.
+Both complete files matched independently validated references.
+The [ordinary build](evidence/2026-12-21T08-49-14-056Z-mkv-publication-ui.json)
+still withholds the route. This did not exercise a physical drive
+picker or resolve the separate local scale and network failures.
+Use `node scripts/report-mkv-picker.mjs --check` to replay the graph
+and CSV without creating any files.
+
 With the new reader the [5.35 GB trial](evidence/2026-12-21T07-09-48-251Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html)
 produced one verified MP4 in 87.047 s. Peak private memory on the
 second attempt reached 368.574 MiB above blank. Chrome’s on-device

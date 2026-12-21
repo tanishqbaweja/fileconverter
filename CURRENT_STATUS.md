@@ -59,6 +59,18 @@ four stale expected header sizes. Only the test and ledger changed.
 
 ## Large MKV → MP4 • new output worker, still private
 
+**Local picked-file flow passed on the original.**
+[Chart](evidence/2026-12-21T08-45-58-198Z-mkv-mp4-picker.html) · [Receipt](evidence/2026-12-21T08-45-58-198Z-mkv-mp4-picker.json) · [Public selector](evidence/2026-12-21T08-49-14-056Z-mkv-publication-ui.json).
+Windows Chrome 159.0.8154.110, no test bridge. Cancelled the picker
+and selected a destination on retry. The OS dialog was substituted;
+both writes used real file handles. Verified a small output first,
+then the entire 2,962,151,594 B MP4 from the protected original in
+64.202 s, +183.441 MiB, +5.977 after cleanup. Both matching hashes
+and the earlier failed controls are pinned. No public promotion.
+Replay with `node scripts/report-mkv-picker.mjs --check`.
+Don't repeat this baseline. The two blocked POSTs from the first
+control remain unattributed, and the 5.35 GB local hold still applies.
+
 **Matched hosted Windows 5.35 and 9.51 GB: 8/8 passed.**
 [Scaling and time series](evidence/2026-12-21T08-07-36Z-windows-mkv-near10gb.html) ·
 [Windows 5.35](evidence/2026-12-21T07-56-21Z-windows-mkv-5gb.html) · [9.51 GB measurements](evidence/2026-12-21T08-07-36Z-windows-mkv-near10gb.json).
@@ -98,7 +110,7 @@ worker targets closed. Replay with
 No fresh session or manual external picker in this test. Do not
 repeat the same series. This does not resolve Windows private bytes.
 
-**Latest local Windows test: stop on the second 5.35 GB save.**
+**Local Windows scaling: stop on the second 5.35 GB save.**
 [2.96 GB, four valid saves](evidence/2026-12-21T07-03-55-762Z-mkv-transfer-original-repeats.html) ·
 [5.35 GB, repeat rejected](evidence/2026-12-21T07-09-48-251Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html) ·
 [process attribution](evidence/2026-12-21T07-09-48-251Z-mkv-hevc-header-core-production-static-scale-5gb-repeats-sessions.json).
