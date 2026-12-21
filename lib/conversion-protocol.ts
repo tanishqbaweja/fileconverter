@@ -16,6 +16,8 @@ export interface MkvOutputTransfer {
   slotWorker?: { sent: number; returned: number; stopped: boolean; slotBytes: number };
   packing?: { callbacks: number; split: number; seeks: number; full: number; tails: number; discardedBytes: number };
   minimumReads?: { calls: number; bytes: number; maxBytes: number; short: number; allocations: number; waitMs: number };
+  /** Demand-filled private HEVC input. minimumReads records physical calls, not AVIO deliveries. */
+  inputBlock?: { capacityBytes: number; callbacks: number; cachedCallbacks: number; released: boolean };
   pipeline?: { submitted: number; completed: number; completedBytes: number; readsDuringWrite: number; blockedHandoffs: number };
 }
 

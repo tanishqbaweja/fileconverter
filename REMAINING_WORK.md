@@ -1,5 +1,36 @@
 # Remaining work audit
 
+2026-12-21 UTC P-08 — [1 MiB input rejected](evidence/2026-12-21T15-01-21-729Z-mkv-hevc-mp4-packed-input-pair.json).
+Headless stock Chrome, protected full MKV, 256/1024/1024/256 KiB.
+First three identical 2,962,295,958 B saves in 25.206 / 31.353 /
+26.084 s. BYOB wait 3.862 / 7.938 / 6.322 s; observed 11,290 /
+2,824 / 2,824 reads, unchanged 2,908 writes. No speed gain in pair
+one. Final baseline cancelled at 1,121,962,444 B when the Chrome
+model service overlapped. +314.852 MiB including 239.656 MiB from
+that verified process. 7/186 active readings over cap. No second
+pair or larger trial claim. 2,923 valid samples; zero missing.
+Original unchanged, all media and profile removed. Retain evidence,
+remove candidate from shipping sources and do not retest unchanged.
+
+2026-12-21 UTC P-08 — matched full-source reader gate, current commit base
+104f85b0. ABBA: 256 KiB / 1 MiB / 1 MiB / 256 KiB on normal Chrome
+in the same session. Require all four original-source MP4 SHA-256 matches,
+2,908 real writes per job and 2,958,853,140 AVIO bytes across 11,290
+calls. Require both orders to improve worker time by at least 5%, reduce
+consumer read wait, and no regression in worst active peak. An interrupted
+pair cannot establish a gain. The prior 5.35 GB memory failure stays
+rejected. Baseline replay, 18 focused checks, lint and diff checks passed.
+
+2026-12-21 UTC P-08 — private 1 MiB demand-filled BYOB block for the
+packed HEVC path. One reader, one backing and at most one physical
+call at a time; 256 KiB AVIO limit retained. Unlike earlier read-ahead,
+reader-worker and short-stream experiments, no background read, transfer
+queue or periodic reopen. Initial retention inventory rejected the new
+module. Added it to the cross-job audit. Fresh build, TS, lint and
+158 tests passed including EOF, 64-bit seeks, failure, cancellation
+and release. Original size/hash rechecked. Benchmark against unchanged
+input and writer in both orders. No public or performance claim.
+
 2026-12-21 UTC P-08/T-03 — [final replay and graph](evidence/2026-12-21T14-46-03-363Z-mkv-hevc-mp4-packed-5gb-series-summary.html).
 148 focused tests, affected lint and replay checks passed. Checksum
 and directory verification passed again after cleanup. BYOB wait was

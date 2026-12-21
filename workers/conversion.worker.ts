@@ -3992,7 +3992,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
     const videoFlac = qualifyVideoFlac(workerScope.location.hostname, profileId, message.destination.mode);
     const privateIsoClock = requireIsoClock(message.privateIsoClock, workerScope.location.hostname, profileId, message.destination.mode);
     const hevcMov = privateIsoClock === "hevc-mov";
-    const packedHevc = privateIsoClock === "hevc-mp4-packed";
+    const packedHevc = privateIsoClock === "hevc-mp4-packed" || privateIsoClock === "hevc-mp4-block";
     const hevcMp4 = privateIsoClock === "hevc-mp4" || packedHevc;
     if (isAvcWebm(profileId)) {
       const problem = avcWebmSizeProblem([file]);

@@ -30,7 +30,7 @@ export async function prepareHevcMp4Control(root,runtime) {
   return {...info,sha256:await hashLocalFile(target)};
 }
 
-export function checkHevcSlot(m, packed = false) {
+export function checkHevcSlot(m, packed = false, block = false) {
   assert.deepEqual([m.activeWorkerCount,m.peakWasmMemoryBytes,m.sharedArrayBufferBytes],[1,24*1048576,4]);
   assert.deepEqual([m.peakPendingOperations,m.pendingOperations,m.queuedBytes],[1,0,0]);
   assert.ok(m.maxReadChunkBytes > 0 && m.maxReadChunkBytes <= 262144);
@@ -51,7 +51,15 @@ export function checkHevcSlot(m, packed = false) {
   assert.equal(t.pipeline.submitted,t.pipeline.completed);
   assert.equal(t.pipeline.completedBytes,m.outputBytes);
   assert.equal(t.copiedBytes,m.outputBytes);
-  assert.ok(t.pipeline.readsDuringWrite>0 && t.minimumReads.calls>0 && t.minimumReads.maxBytes<=262144);
+  assert.ok(t.pipeline.readsDuringWrite>0 && t.minimumReads.calls>0);
+  if (block) {
+    assert.ok(packed && t.inputBlock.released && t.inputBlock.capacityBytes === 1048576);
+    assert.ok(t.inputBlock.callbacks > t.minimumReads.calls && t.inputBlock.cachedCallbacks > 0);
+    assert.equal(t.minimumReads.maxBytes,1048576);
+  } else {
+    assert.ok(t.minimumReads.maxBytes<=262144);
+    assert.equal(t.inputBlock,undefined);
+  }
   assert.deepEqual([t.minimumReads.allocations,m.audioInputTransport.explicitBufferAllocations,
     m.audioInputTransport.peakInFlight,m.audioInputTransport.inFlight],[1,1,1,0]);
 }

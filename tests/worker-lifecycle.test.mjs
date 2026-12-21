@@ -74,7 +74,7 @@ test("every worker module has an explicit cross-job retained-state contract", ()
     "direct-file-writer.worker.ts", "direct-writer-protocol.ts", "document-conversion.ts",
     "docx-colors.ts", "docx-conversion.ts", "docx-html-conversion.ts", "docx-hyperlinks.ts", "docx-numbering.ts", "docx-outline.ts", "docx-table-style.ts", "epub-conversion.ts", "gif-conversion.ts", "hevc-elementary-output.ts", "iso-timed-text-webvtt.ts",
     "json-array-records.ts", "json-reframing.ts", "json-table-projection.ts", "jxl-conversion.ts",
-    "jxl-encoding.ts", "jxl-source-inspection-worker.ts", "media-remux.ts", "media-source-inspection.worker.ts", "mkv-ahead-input.ts", "mkv-corrected-direct-output.ts",
+    "jxl-encoding.ts", "jxl-source-inspection-worker.ts", "media-remux.ts", "media-source-inspection.worker.ts", "mkv-ahead-input.ts", "mkv-block-input.ts", "mkv-corrected-direct-output.ts",
     "mkv-feed.worker.ts", "mkv-input-feed.ts", "mkv-input-reader-lifecycle.ts", "mkv-minimum-read.ts",
     "mkv-output-pipeline.ts", "mkv-subrip.ts", "mkv-transfer.worker.ts", "mkv-windowed-input.ts", "mpeg2-core-loader.ts",
     "mpeg2-split-runtime.ts", "odf-conversion.ts", "pptx-conversion.ts", "pptx-namespace-candidate.ts",
