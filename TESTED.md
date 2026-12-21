@@ -1,5 +1,45 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **5.39 GB H.264 MKV → MP4 · first full save verified, repeat rejected.**
+[Report](evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4-scale.html) · [CSV](evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4-scale.csv) · [JSON](evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4-scale.json) · [Raw receipt](evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4.json).
+Windows Chrome 159.0.8154.110 headless, identical input SHA and same
+private build source digest as the failed startup run below. The new
+5,000,000-byte probe produced a genuine 5,389,027,555-byte fragmented
+MP4 from 5,388,722,601 bytes in 69.281 s of engine time (69.561 s
+wall). All 7,950 H.264 pictures and 14,908 stereo AAC packets matched,
+including complete decodes, no video timing drift, 1,024-sample trim.
+1,590 fragments, 323 offsets beyond 4 GiB on each track. One worker,
+fixed 32 MiB Wasm, 256 KiB read/write/queue maximum, one write at once.
+
+First peak +161.066 MiB (1,118 samples). Second aborted: first breach
++253.750 MiB, peak through stop +322.102 MiB (83 samples). All present.
+Chrome started its on-device model service at 180.567 s. It used
+199.227 MiB at the peak through stop, 284.449 MiB at the separate
+whole-session peak 583 ms later. Cleanup +12.430 / +26.066 MiB.
+Cancelled partial output, verified MP4, fixtures and profile removed.
+No forbidden requests. No third run, no public cap increase, no HEVC
+or native-dialog claim. No rerun of these same builds. Replay and
+regression: `node --test tests/mkv-avc-scale.test.mjs`.
+
+2026-12-21 UTC **High-bitrate H.264 startup · production failure and private repair.**
+[5.39 GB rejection](evidence/2026-12-21T10-53-55-483Z-mkv-avc-mp4-scale.html) · [Matched two-GOP control](evidence/2026-12-21T11-00-57-365Z-mkv-avc-mp4.json) · [Candidate](evidence/2026-12-21T11-04-01-341Z-mkv-avc-mp4.json) · [Reproducible builds](evidence/2026-12-21-avc-probe-build.json).
+The 5,388,722,601-byte MKV was generated from a closed x264 GOP and
+continuous stereo AAC, with 7,950 video frames and 14,908 audio packets.
+The first attempt and the smaller 33,891,532-byte reproduction both
+failed after reading 2,162,688 bytes, before the first write. With two
+seconds of generated input, FFprobe found no DTS for the first three
+video packets using 2, 3 or 4 MiB. At 5,000,000 bytes it recovered
+0, 40, 80 and 120 ms without changing PTS or payloads.
+
+Two CPU builds at 1a369421 made the same private engine. Only the
+stream-info byte ceiling changed; 2 s analysis cap, 32 MiB Wasm,
+timestamp rejection and full browser memory rule unchanged. The new
+writer saved 33,894,143 bytes in 0.673 s of engine time. All 50 video
+and 95 audio packets, decoded content, 1,024-sample AAC trim and
+fragment offsets verified. Peak +139.977 MiB. No public asset changes.
+Replay `node --test tests/mkv-avc-scale.test.mjs`; don't repeat the
+rejected builds. The control and candidate are not HEVC conversions.
+
 2026-12-21 UTC **H.264 MKV → MP4 with AAC · published, limited to 163,327,853 bytes per input.**
 [Stress](evidence/2026-12-21T10-37-40-091Z-mkv-to-mp4-avc-stress.html) · [JSON](evidence/2026-12-21T10-37-40-091Z-mkv-to-mp4-avc-stress.json) · [CSV](evidence/2026-12-21T10-37-40-091Z-mkv-to-mp4-avc-stress.csv) · [Timing](evidence/2026-12-21T10-24-29-930Z-mkv-avc-mp4.json) · [Public selector](evidence/2026-12-21T10-43-35-787Z-mkv-publication-ui.json).
 Chrome 159 headless, production direct writer. This is packet copy into

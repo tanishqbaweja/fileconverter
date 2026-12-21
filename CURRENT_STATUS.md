@@ -4,6 +4,20 @@ Updated 2026-12-21 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## H.264 MKV → MP4 · first 5.39 GB save verified; repeat blocked
+
+[Results](evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4-scale.html) · [JSON](evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4-scale.json) · [Original failure](evidence/2026-12-21T10-53-55-483Z-mkv-avc-mp4-scale.html).
+The private 5,000,000-byte probe fixed a reproducible high-rate
+startup failure. 5,388,722,601 B to 5,389,027,555 B, engine 69.281 s,
++161.066 MiB, full independent packet and decode checks. The second
+save stopped at +322.102 MiB through the stop request. Same local
+on-device model service as the HEVC blocker, confirmed by process
+birth. Keep the public engine and cap. No identical trial, service
+exclusion, or timing workaround. Replay the comparison with
+`node --test tests/mkv-avc-scale.test.mjs`. The early timestamp
+failure is separate from the service peak; the control failed even
+at 33.9 MB. Review the timing limitation before changing the selector.
+
 ## H.264 MKV → MP4 with AAC · 405 public profiles
 
 [Release and recovery](evidence/2026-12-21T10-37-40-091Z-mkv-to-mp4-avc-stress.html)

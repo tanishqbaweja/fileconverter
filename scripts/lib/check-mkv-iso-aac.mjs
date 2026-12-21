@@ -93,8 +93,8 @@ async function stressSource(runtime) {
   return [{ name, recipe, fixture: "synthetic-720p-stereo", sha256: await hashFile(file), facts, stress: true }];
 }
 
-export async function prepareScaleAac(runtime) {
-  const input = await generateAvcScale(runtime);
+export async function prepareScaleAac(runtime, startupOnly = false) {
+  const input = await generateAvcScale(runtime, startupOnly);
   const facts = await inspect(runtime, path.join(runtime.directory, input.name), true);
   assert.deepEqual(facts.codecs, ["h264", "aac"]);
   const [v, a] = facts.streams;
@@ -215,7 +215,8 @@ async function validate(job, runtime, input, source, file) {
     assert.ok(Math.abs(job.metrics.outputBytes - Number(input.facts.format.size)) < Number(input.facts.format.size) * 0.01);
   }
   if (input.stress) {
-    assert.ok(job.metrics.outputBytes > 147131073);
+    if (input.probes) assert.ok(job.metrics.outputBytes > 8 * 1048576 && input.seconds === 2);
+    else assert.ok(job.metrics.outputBytes > 147131073);
     assert.ok(Math.abs(Number(v.format.duration) - Number(input.facts.format.duration)) < 0.05);
     v.sha256 = await hashFile(file);
   }

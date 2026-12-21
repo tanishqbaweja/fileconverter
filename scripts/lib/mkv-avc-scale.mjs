@@ -70,7 +70,7 @@ export async function inspectScaleIndex(reader, size) {
     headersAndTrailerSha256: digest.digest("hex") };
 }
 
-export async function generateAvcScale(runtime) {
+export async function generateAvcScale(runtime, startupOnly = false) {
   const { directory, env } = runtime;
   const disk = await statfs(directory);
   assert.ok(disk.bavail * disk.bsize >= 24 * 1024 ** 3);
@@ -90,7 +90,7 @@ export async function generateAvcScale(runtime) {
   try {
     const seedBytes = (await lstat(seedFile)).size;
     assert.ok(seedBytes > 2 ** 22 && seedBytes < 32 * 1048576);
-    const seconds = Math.ceil(5350000000 / seedBytes) + 1;
+    const seconds = startupOnly ? 2 : Math.ceil(5350000000 / seedBytes) + 1;
     const recipe = ["-stream_loop", String(seconds - 1), "-i", seed, "-f", "lavfi", "-i",
       "aevalsrc=0.25*sin(440*2*PI*t)|0.4*sin(740*2*PI*t):s=48000:d=" + seconds,
       "-map", "0:v", "-map", "1:a", "-map_metadata", "-1", "-c:v", "copy",
@@ -98,10 +98,27 @@ export async function generateAvcScale(runtime) {
       "-fflags", "+bitexact", "-f", "matroska", trialName];
     await ffmpeg(recipe);
     const file = path.join(directory, trialName), bytes = (await lstat(file)).size;
-    assert.ok(bytes >= 5350000000 && bytes < 5550000000);
+    assert.ok(startupOnly ? bytes > 8 * 1048576 && bytes <= 64 * 1048576 : bytes >= 5350000000 && bytes < 5550000000);
     console.log(JSON.stringify({ phase: "source-validation", bytes, seconds }));
-    return { name: trialName, fixture: "synthetic-720p-stereo-5gb", seedBytes, seedRecipe, recipe,
-      seconds, sha256: await hashLocalFile(file), stress: true, scaled: true };
+    const input = { name: trialName, fixture: startupOnly ? "synthetic-720p-startup" : "synthetic-720p-stereo-5gb",
+      seedBytes, seedRecipe, recipe, seconds, sha256: await hashLocalFile(file), stress: true, scaled: !startupOnly };
+    if (!startupOnly) {
+      assert.equal(input.sha256, "91893be1bef895ec3e6023a2b0fcd1fa1a0d229e04d80481ab41b03f6baa790b");
+    } else {
+      input.probes = [];
+      for (const limit of [2097152, 3145728, 4194304, 5000000]) {
+        const { stdout, stderr } = await run("ffprobe", ["-v", "error", "-probesize", String(limit),
+          "-analyzeduration", "2000000", "-select_streams", "v:0", "-show_packets", "-read_intervals", "%+#13",
+          "-show_entries", "packet=pts,dts,duration,size,data_hash", "-show_data_hash", "sha256", "-of", "json", trialName], options);
+        assert.equal(stderr.trim(), "");
+        const packets = JSON.parse(stdout).packets.slice(0, 4);
+        assert.deepEqual(packets.map(p => p.pts), [0,40,80,120]);
+        input.probes.push({ limit, packets });
+      }
+      assert.deepEqual(input.probes[3].packets.map(p => p.dts), [0,40,80,120]);
+      assert.ok(input.probes[0].packets.slice(0,3).every(p => p.dts === undefined));
+    }
+    return input;
   } finally { await unlink(seedFile); }
 }
 

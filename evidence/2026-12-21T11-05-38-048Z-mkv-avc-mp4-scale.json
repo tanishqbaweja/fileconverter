@@ -1,0 +1,107 @@
+{
+  "file": "evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4.json",
+  "pin": "22924ba7afdabc08584547524cc82fb46c72e3ac19261df231417d33c9a6f2cf",
+  "passed": false,
+  "publicAcceptance": false,
+  "probeBytes": 5000000,
+  "burst": {
+    "role": "on_device_model.mojom.OnDeviceModelService",
+    "identity": {
+      "pid": 14376,
+      "parentPid": 7992,
+      "createdAt": "2026-12-21T11:10:45.3297857Z",
+      "creationFileTime": "134423250453297857"
+    },
+    "serviceBornAfterBrowserMs": 180567,
+    "firstOverLimit": {
+      "sequence": 2853,
+      "relativeToStopMs": -283,
+      "treeAboveBlankMiB": 253.75,
+      "serviceMiB": 133.20703125
+    },
+    "throughStop": {
+      "sequence": 2857,
+      "relativeToStopMs": -35,
+      "treeAboveBlankMiB": 322.1015625,
+      "serviceMiB": 199.2265625
+    },
+    "wholeSessionAfterStop": {
+      "sequence": 2867,
+      "relativeToStopMs": 583,
+      "treeAboveBlankMiB": 365.05078125,
+      "serviceMiB": 284.44921875
+    },
+    "postStopOutsideActiveWindow": true,
+    "processesExcluded": false
+  },
+  "browser": "159.0.8154.110",
+  "bytes": 5388722601,
+  "seconds": 318,
+  "sha256": "91893be1bef895ec3e6023a2b0fcd1fa1a0d229e04d80481ab41b03f6baa790b",
+  "blankMiB": 298.50390625,
+  "idleMiB": 348.99609375,
+  "rows": [
+    {
+      "round": 1,
+      "state": "complete",
+      "verified": true,
+      "outputBytes": 5389027555,
+      "elapsedMs": 69280.7350000143,
+      "wallMs": 69561,
+      "peakMiB": 161.06640625,
+      "activeOnlyMiB": 110.57421875,
+      "cleanupMiB": 12.4296875,
+      "valid": 1118,
+      "missing": 0,
+      "peakSequence": 428,
+      "peakAt": "2026-12-21T11:08:15.3842436Z",
+      "maxRead": 262144,
+      "maxWrite": 262144,
+      "peakQueued": 262144,
+      "peakPending": 1
+    },
+    {
+      "round": 2,
+      "state": "cancelled",
+      "verified": false,
+      "outputBytes": 31538467,
+      "elapsedMs": 4859.645000040531,
+      "wallMs": 5182,
+      "peakMiB": 322.1015625,
+      "activeOnlyMiB": 271.609375,
+      "cleanupMiB": 26.06640625,
+      "valid": 83,
+      "missing": 0,
+      "peakSequence": 2857,
+      "peakAt": "2026-12-21T11:10:46.5619159Z",
+      "maxRead": 262144,
+      "maxWrite": 262144,
+      "peakQueued": 262144,
+      "peakPending": 1
+    }
+  ],
+  "failures": [
+    "Error: Scaled AVC full process tree exceeded 250 MiB\n    at checkIsoAac (file:///H:/Github%20Repositories/fileconverter/scripts/lib/check-mkv-iso-aac.mjs:350:21)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async file:///H:/Github%20Repositories/fileconverter/scripts/check-mkv-publication-hold.mjs:629:11"
+  ],
+  "outputSha256": "8f757484ba2467b5d0c539832ede351e859c504e0cfca925dbc99717edd8fb7e",
+  "index": {
+    "tracks": [
+      {
+        "id": 1,
+        "entries": 1590,
+        "above4GiB": 323,
+        "last": 5388293490
+      },
+      {
+        "id": 2,
+        "entries": 1590,
+        "above4GiB": 323,
+        "last": 5388293490
+      }
+    ],
+    "fragments": 1590,
+    "boxes": 3183,
+    "trailerBytes": 60492,
+    "headersAndTrailerSha256": "be0ce0b06903b4b409741dfc594ba2fec5e21a305af41ef67c9036a9f5ebc07a"
+  }
+}

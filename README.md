@@ -627,6 +627,13 @@ trim and language tags; subtitles, chapters, attachments and unsupported
 metadata are excluded. Players must support fragmented MP4 and edit lists.
 The MPEG-4 Part 2 option is a separate, lossy video-only encode.
 
+File size alone does not establish timing compatibility. The released
+writer uses a 2 MiB stream-information probe budget. At
+high bitrates this can leave the first decode times unknown. The writer
+rejects such inputs rather than guessing frame times. A [33.9 MB example](evidence/2026-12-21T11-00-57-365Z-mkv-avc-mp4.json)
+hit this limit. The [larger inspection window](evidence/2026-12-21T11-04-01-341Z-mkv-avc-mp4.json)
+is still a private experiment.
+
 The `mkv-avc-mp4` engine uses FFmpeg's MP4 muxer, a fixed 32 MiB
 unshared Wasm heap and one worker. AVIO reads, writes and peak queued
 data are bounded to 256 KiB each. [Release results](evidence/2026-12-21T10-37-40-091Z-mkv-to-mp4-avc-stress.html)

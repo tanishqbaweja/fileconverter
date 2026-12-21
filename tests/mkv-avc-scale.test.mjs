@@ -1,8 +1,119 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { scaleProof, renderScale, serviceTrace } from "../scripts/report-mkv-avc-scale.mjs";
+import { gunzipSync } from "node:zlib";
+import { replay } from "../scripts/lib/mkv-iso-clock-replay.mjs";
+import { avcProbeSource } from "../scripts/lib/mkv-avc-mp4-build.mjs";
 import test from "node:test";
 import { inspectScaleIndex, trialPolicy } from "../scripts/lib/mkv-avc-scale.mjs";
 import { AVC_MP4_LIMIT, mkvAvcSizeProblem } from "../lib/mkv-iso-clock-qualification.ts";
+
+const read = name => readFile(new URL("../" + name, import.meta.url), "utf8");
+const sha = text => createHash("sha256").update(text).digest("hex");
+const originalRun = "evidence/2026-12-21T10-53-55-483Z-mkv-avc-mp4";
+const originalPin = "44791e47613bb8a97a703472543ad6e7fc51dcccb488be72003ca62531993ee4";
+const repair = "evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4";
+test("full corrected 5.39 GB output validates; the second attempt still fails the complete-tree limit", async () => {
+  const result = await scaleProof(repair + ".json", "22924ba7afdabc08584547524cc82fb46c72e3ac19261df231417d33c9a6f2cf");
+  assert.ok(!result.passed && !result.publicAcceptance);
+  assert.deepEqual(result.rows.map(j => [j.state,j.verified,j.valid,j.missing]), [
+    ["complete",true,1118,0],["cancelled",false,83,0],
+  ]);
+  assert.equal(result.rows[0].outputBytes, 5389027555);
+  assert.equal(result.outputSha256, "8f757484ba2467b5d0c539832ede351e859c504e0cfca925dbc99717edd8fb7e");
+  assert.equal(result.index.fragments, 1590);
+  assert.deepEqual(result.index.tracks.map(t => t.above4GiB), [323,323]);
+  assert.equal(result.rows[0].peakMiB, 161.06640625);
+  assert.equal(result.rows[1].peakMiB, 322.1015625);
+  assert.equal(result.burst.throughStop.treeAboveBlankMiB, result.rows[1].peakMiB);
+  assert.equal(result.burst.firstOverLimit.treeAboveBlankMiB, 253.75);
+  assert.equal(result.burst.wholeSessionAfterStop.treeAboveBlankMiB, 365.05078125);
+  assert.equal(result.burst.serviceBornAfterBrowserMs, 180567);
+  assert.ok(result.burst.postStopOutsideActiveWindow && !result.burst.processesExcluded);
+  for (const [ext, data] of Object.entries(renderScale(result)))
+    assert.equal(await read(repair + "-scale." + ext), data);
+});
+
+test("process attribution rejects same pid with a different creation time", async () => {
+  const r = JSON.parse(await read(repair + ".json"));
+  const data = await readFile(new URL("../" + repair + "-native.json.gz", import.meta.url));
+  assert.equal(sha(data), r.archive.sha256);
+  const samples = JSON.parse(gunzipSync(data, { maxOutputLength: 32 * 1048576 }));
+  const row = r.burstRoleWitness.rows[0];
+  const target = samples.find(s => s.sequence === row.before.sequence);
+  const child = target.processes.find(p => p.pid === row.candidates[0].identity.pid);
+  child.creationFileTime = String(BigInt(child.creationFileTime) + 1n);
+  assert.throws(() => serviceTrace(r, samples, r.jobs[1], 2857));
+});
+test("identical high-rate startup packets fail at 2 MiB and preserve every timestamp with the private probe", async () => {
+  const [before, after] = await Promise.all([
+    replay("evidence/2026-12-21T11-00-57-365Z-mkv-avc-mp4.json", "d538c670542c1375463196c71f015587419a633bcb1eebd649ef6839bd63161f"),
+    replay("evidence/2026-12-21T11-04-01-341Z-mkv-avc-mp4.json", "c3a0a887d6c9c38998baf198c03336cd29e19d7f23fd6732dcd0b9b77dd17734"),
+  ]);
+  assert.deepEqual(before.browser, after.browser);
+  assert.deepEqual(before.inputs, after.inputs);
+  assert.equal(before.status, "failed-mkv-avc-probe-control");
+  assert.equal(after.status, "passed-mkv-avc-probe-candidate");
+  const [control] = before.jobs, [candidate] = after.jobs;
+  assert.equal(control.metrics.inputBytes, 2162688);
+  assert.equal(control.metrics.outputBytes, 0);
+  assert.match(control.error, /invalid or missing input timestamps/);
+  const [{ facts, probes }] = after.inputs;
+  assert.deepEqual(probes.map(p => p.limit), [2097152,3145728,4194304,5000000]);
+  for (const probe of probes) {
+    assert.deepEqual(probe.packets.map(p => p.data_hash), probes[0].packets.map(p => p.data_hash));
+    assert.deepEqual(probe.packets.map(p => p.pts), [0,40,80,120]);
+    if (probe.limit < 5000000) assert.ok(probe.packets.slice(0,3).every(p => p.dts === undefined));
+    else assert.deepEqual(probe.packets.map(p => p.dts), [0,40,80,120]);
+  }
+  const v = candidate.validation;
+  assert.equal(candidate.state, "complete");
+  assert.deepEqual(v.errors, []);
+  assert.deepEqual(v.streams.map(s => s.decoded), facts.streams.map(s => s.decoded));
+  assert.deepEqual(v.streams.map(s => s.packetProof.packets), [50,95]);
+  assert.ok(v.streams.every(s => s.packetProof.packetBytesIdentical));
+  assert.equal(v.timeline.tracks[1].edits.at(-1).mediaTimeTicks, "1024");
+  assert.equal(candidate.metrics.outputBytes, 33894143);
+  assert.deepEqual([candidate.metrics.peakWasmMemoryBytes, candidate.metrics.peakPendingOperations], [33554432,1]);
+  assert.equal(after.staged.pin, "59eb3882337aa85428532de71fcb743703be3caa9e7c14c108a067ba230e9955");
+  assert.ok(!after.staged.directReleaseAssets && after.staged.privateOnly);
+});
+
+test("5.39 GB high-rate AVC failure replays from full native samples and cannot count as a save", async () => {
+  const result = await scaleProof(originalRun + ".json", originalPin);
+  assert.ok(!result.passed && !result.publicAcceptance);
+  assert.equal(result.bytes, 5388722601);
+  assert.equal(result.rows.length, 1);
+  assert.equal(result.rows[0].outputBytes, 0);
+  assert.match(result.failures[0], /Cannot preserve invalid or missing input timestamps/);
+  for (const [ext, data] of Object.entries(renderScale(result)))
+    assert.equal(await read(originalRun + "-scale." + ext), data);
+});
+
+test("both high-rate AVC packages match, only the private wrapper and Wasm differ from release", async () => {
+  const proof = JSON.parse(await read("evidence/2026-12-21-avc-probe-build.json"));
+  const published = JSON.parse(await read("public/engines/mkv-avc-mp4/build-manifest.json"));
+  assert.equal(proof.pin, "59eb3882337aa85428532de71fcb743703be3caa9e7c14c108a067ba230e9955");
+  assert.equal(sha(JSON.stringify(proof.build,null,2) + "\n"), proof.pin);
+  assert.equal(proof.head, proof.build.head);
+  assert.equal(proof.run, proof.build.run);
+  assert.equal(proof.artifacts.length, 2);
+  assert.equal(new Set(proof.artifacts.map(a => a.id)).size, 2);
+  assert.ok(proof.artifacts.every(a => a.buildSha256 === proof.pin));
+  assert.equal(proof.jobs.length, 2);
+  for (const job of proof.jobs) {
+    assert.equal(job.conclusion, "success");
+    assert.ok(job.steps.some(s => s.name.startsWith("Remove owned") && s.conclusion === "success"));
+  }
+  const wrapper = avcProbeSource(await read("media/ffmpeg/within_remux.c"), await read("media/ffmpeg/h264-startup-prefix.inc"));
+  assert.equal(sha(wrapper), proof.build.wrapper);
+  for (const k of ["link","config","muxer","header","heapBytes"]) assert.deepEqual(proof.build[k], published[k]);
+  for (const [name, file] of Object.entries(published.files)) {
+    if (name.endsWith(".wasm")) assert.notEqual(file.sha256, proof.build.files[name].sha256);
+    else assert.deepEqual(file, proof.build.files[name]);
+  }
+});
 
 test("scaled AVC trial is one exact exception in a separate build; no public threshold change", async () => {
   const source = await readFile(new URL("../lib/mkv-iso-clock-qualification.ts", import.meta.url), "utf8");

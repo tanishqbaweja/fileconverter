@@ -1,5 +1,36 @@
 # Remaining work audit
 
+2026-12-21 UTC M-03/M-04/P-05/T-07 — [5.39 GB private H.264 MP4](evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4-scale.html)
+· [source and validation](evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4.json) · [data](evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4-scale.csv).
+Matched exact source, browser, private admission rule and production
+build inputs. Corrected engine saved 5,389,027,555 bytes in 69.281 s;
+all 7,950 pictures and 14,908 stereo AAC packets, decoded hashes and
+timing verified. First +161.066 MiB, 1,118 active samples. Second
+cancelled: 83 readings through stop, +322.102 MiB. None missing.
+On-device model service started at 180.567 s. Session peak after
+stop +365.051 MiB, not the active reading. All owned files removed;
+no HEVC input, remote media or service exclusion. Keep public engine
+and 163,327,853 B cap. No identical retest. Replay via
+`node --test tests/mkv-avc-scale.test.mjs`. 336 focused tests,
+affected lint, replay and 405-profile evidence audit passed.
+
+2026-12-21 UTC M-03/M-04 — [CPU build pair](evidence/2026-12-21-avc-probe-build.json) and
+[high-rate startup fix](evidence/2026-12-21T11-04-01-341Z-mkv-avc-mp4.json) passed on the identical control input.
+Both wasm builds match. Source 33,891,532 B to 33,894,143 B genuine MP4,
+50 pictures (0 µs video clock deltas), 95 AAC packets, independent video
+and PCM hashes, AAC skip 1024, 16/16 valid active samples, +139.977 MiB,
+cleanup -5.215 MiB. Only private probe window changed; no new public cap.
+Proceed to exact SHA full source via `--avc-mp4-probe-5gb`.
+
+2026-12-21 UTC M-03/M-04 — [matched high-bitrate startup control](evidence/2026-12-21T11-00-57-365Z-mkv-avc-mp4.json)
+reproduced the 5.39 GB failure on a 33,891,532 B, two-GOP synthetic
+source. Both read 2,162,688 B and wrote zero. Complete independent
+input video and PCM decode, 2/3/4 MiB FFprobe windows missing startup
+DTS and 5,000,000 B returning 0/40/80/120 ms. Headless local Chrome
+peak +125.359 MiB, cleanup -4.156 MiB. No independent media left.
+Do not repeat the control or the original scale command. Compare
+the build pair from 1a369421 to this same SHA before scaling.
+
 2026-12-21 UTC M-03/M-04/T-07 — [5.39 GB H.264 MP4 trial rejected](evidence/2026-12-21T10-53-55-483Z-mkv-avc-mp4-scale.html)
 · [browser receipt](evidence/2026-12-21T10-53-55-483Z-mkv-avc-mp4.json). Exact 5,388,722,601 B, 7,950 frames,
 14,908 AAC packets, 318 s, fully decoded reference. The production worker

@@ -10,6 +10,12 @@ is now public through 163,327,853 bytes per file. The 405-profile
 catalogue still excludes the general MKV → MP4 writer. This separate
 engine does not resolve the full-size HEVC failures in B06.
 
+The [5.39 GB AVC candidate](evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4-scale.html)
+now has one fully verified output. Its second save exceeded the limit
+after Chrome started its model service. The private probe change fixes
+startup timestamps, not the service peak. Neither the private engine
+nor a larger public size limit is approved.
+
 - **B06: large video.** The [corrected MP4 repeat](evidence/2026-12-20T14-09-16-945Z-mkv-pipeline-scale-near10gb-repeats-comparison.html)
   failed at 9.51 GB (382.535 MiB). The [full HEVC MOV repeat](evidence/2026-12-20T20-02-25-088Z-mkv-hevc-mov-repeats-summary.html)
   also failed (329.309 MiB). A [blank control](evidence/2026-12-20T20-14-52-961Z-normal-blank-large-child-comparison.html)
