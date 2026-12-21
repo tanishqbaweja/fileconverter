@@ -113,3 +113,34 @@ test("scheduled reads: two exact 9.51 GB copies, then a measured renderer spike,
   assert.deepEqual(renderer.map(p => p.privateDirtyBytes / 1048576), [124.6171875, 187.83203125, 125.359375]);
   assert.equal(renderer[1].privateBytes - renderer[0].privateBytes, renderer[1].rssBytes - renderer[0].rssBytes);
 });
+
+test("moving the slot eliminated transfers but not renderer spikes, and the incomplete repeat stays rejected", async () => {
+  const base = "evidence/2026-12-21T03-36-43Z-mkv-snapshot-pair";
+  const bytes = await readFile(base + ".json");
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), "25384cd9bff931329b388d2bc4c0888eda641464415f760c36369b406c7e314f");
+  const r = JSON.parse(bytes), rows = replay("--snapshot");
+  assert.deepEqual(rows, r.rows);
+  assert.ok(r.privateOnly && !r.publicAcceptance && !r.windowsAcceptance && !r.firstPair.generalSpeedClaim);
+  assert.deepEqual([r.archive.conclusion, r.archive.snapshotStep], ["failure", "failure"]);
+  const [a,b,c] = rows;
+  assert.notEqual(r.details[0].root, r.details[1].root);
+  assert.equal(r.details[1].root, r.details[2].root);
+  assert.deepEqual(rows.map(j => j.passed), [true,true,false]);
+  assert.deepEqual(rows.map(j => j.active), [421,756,368]);
+  assert.deepEqual(rows.map(j => j.missing), [0,0,1]);
+  assert.ok(rows.every(j => j.pendingPeak === 1 && j.outputRemoved && j.queue <= 1048576));
+  assert.deepEqual(rows.map(j => j.transferredBuffers), [19204,0,0]);
+  assert.deepEqual(rows.map(j => j.snapshotCopies), [0,9602,8559]);
+  assert.deepEqual(rows.map(j => j.outputBytes), [9512261399,9512261399,null]);
+  assert.equal(r.details[0].outputSha256, r.details[1].outputSha256);
+  assert.ok(b.workerMs > a.workerMs && b.peakMiB > a.peakMiB && b.cleanupMiB > a.cleanupMiB);
+  assert.equal(r.details[1].renderer.largest.dirtyDeltaMiB, 51.02734375);
+  assert.deepEqual([c.workerMs,c.cleanupMiB,r.details[2].acknowledgedBytes], [null,null,8479525344]);
+  const report = JSON.parse(await readFile(base + "-transfer.json"));
+  const cutoff = report.jobs[1].cutoff;
+  assert.deepEqual([cutoff.sequence, cutoff.privateBytes, cutoff.totalReadMs], [1808,null,125]);
+  assert.equal(cutoff.sampleError, "second census: Tree changed");
+  assert.ok(cutoff.failedRetry.privateBytes > 0 && cutoff.failedRetry.sampleError === null);
+  assert.equal(r.details[2].state, "cancelled");
+  assert.ok(report.workerLifetimes.targets.every(t => t.closed >= t.born));
+});

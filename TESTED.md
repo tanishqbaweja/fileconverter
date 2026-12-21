@@ -1,5 +1,42 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **Reject file-worker snapshots; original writer restored**.
+[Report](evidence/2026-12-21T03-36-43Z-mkv-snapshot-pair.html) · [CSV](evidence/2026-12-21T03-36-43Z-mkv-snapshot-pair.csv) · [Recomputed results](evidence/2026-12-21T03-36-43Z-mkv-snapshot-pair.json).
+One CPU runner, Chrome 158.0.8127.88, fresh sessions, identical
+9,507,509,956-byte inputs. Each first MP4 matched the entire
+9,512,261,399-byte reference MP4 by SHA-256. Independent decode
+had previously validated that reference. Transfer
+control first, then candidate; no general speed inference.
+
+| Writer | Seconds | Peak over blank (MiB) | Cleanup over loaded (MiB) | Active readings |
+| --- | ---: | ---: | ---: | ---: |
+| Transfer | 41.789 | 175.160 | 61.090 | 421/421 |
+| Snapshot 1 | 75.070 | 184.094 | 73.246 | 756/756 |
+| Snapshot 2 | cancelled | 198.113 observed | unavailable | 367/368 |
+
+Snapshot 1 bound one 24 MiB shared heap, allocated one 1 MiB slot
+and received 9,602 copy acknowledgements. No buffer transfers, yet
+renderer private dirty memory rose by 51.027 MiB over 99 ms. No
+allocator attribution. Tick 1808 of the candidate session had a
+membership change; fresh read at 125 ms was too late. Save 2
+cancelled after 8,479,525,344 B. No third save. Both arms removed
+all generated media and runtime data. 58 focused checks passed
+after removal, including archive replay. No public profile change.
+
+2026-12-21 UTC **File-worker snapshot, Windows recovery passed**.
+[Windows 159.0.8154.110](evidence/2026-12-21T03-27-12-629Z-mkv-snapshot-small.json) ·
+[Native samples](evidence/2026-12-21T03-27-12-629Z-mkv-snapshot-small-production-direct-native.json.gz). Private remux on
+70266b75, headless. Each of three 11,887,449 B sources produced
+11,894,121 B of independently verified MP4. Each save bound the heap
+once and acknowledged 14 copies and 14 writes through one slot.
+Payload cancellation and injected write rejection both recovered.
+5/5 file workers retired; 281/281 whole-tree samples present,
+173.445 MiB peak and 38.156 MiB cleanup. No media retained. First
+[Linux setup](evidence/2026-12-21T03-31-38Z-mkv-snapshot-preflight.json) failed before
+generation on the filename check. No conversion credit.
+The [hosted production checks](evidence/2026-12-21-mkv-snapshot-ci.json)
+passed: 3,466 portable tests (4 skipped) and all 25 browser checks.
+
 2026-12-21 UTC **9.51 GB MKV → MP4, Linux repeat rejected**.
 [Browser and process report](evidence/2026-12-21T03-13-12Z-mkv-scheduled-series.html) · [Data](evidence/2026-12-21T03-13-12Z-mkv-scheduled-series.csv) ·
 [Reader comparison](evidence/2026-12-21-linux-scheduled-rollups.json). The reader was

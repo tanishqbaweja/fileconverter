@@ -10,13 +10,18 @@ import { unzipSync } from "fflate";
 import { linuxScalePlan, verifyScaleSave } from "./lib/linux-mkv-scale.mjs";
 import { medianObservation } from "./lib/linux-mkv-roles.mjs";
 import { summarizeProtectedWindow } from "./lib/mkv-protected-repeat-contract.mjs";
+import { snapshotRecovery, readSnapshotRecovery, assertSnapshotMetrics } from "./lib/mkv-current-production-recovery.mjs";
+import { loadQualifiedHeaderNativeCache } from "./lib/mkv-header-native-cache.mjs";
 
 const MiB = 1048576;
-const scheduled = process.argv[3] === "--scheduled";
+const snapshot = process.argv[3] === "--snapshot";
+const scheduled = snapshot || process.argv[3] === "--scheduled";
 const cooperative = scheduled || process.argv[3] === "--cooperative";
 const burst = cooperative || process.argv[3] === "--series";
 const repeat = burst || process.argv[3] === "--repeat";
-const [run, head, base] = scheduled
+const [run, head, base] = snapshot
+  ? [50722354719, "a05278336edc8777afae870a6bf48194cbb0e4a2", "2026-12-21T03-36-43Z-mkv-snapshot-pair"]
+  : scheduled
   ? [50719598149, "8cf4b342e1459c2211b0981f867e8f4b020be321", "2026-12-21T03-13-12Z-mkv-scheduled-series"]
   : cooperative
   ? [50709341518, "5be1fc8bd2b22ea490bafef19d33f770eeb6689a", "2026-12-21T01-43-19Z-mkv-cooperative-series"]
@@ -27,8 +32,8 @@ const [run, head, base] = scheduled
   : [50703274589, "93fde998bb3879c5e30f1ac728982cc30917a0f5", "2026-12-21T00-48-22Z-mkv-writer-pair"];
 const file = suffix => new URL("../evidence/" + base + suffix, import.meta.url);
 const sha = b => createHash("sha256").update(b).digest("hex");
-const names = repeat ? ["transfer"] : ["control", "transfer"];
-const parts = names.flatMap(k => [k + ".json", k + "-native.json.gz"]);
+const arms = skipped => skipped ? ["control"] : repeat && !snapshot ? ["transfer"] : ["control", "transfer"];
+const members = names => names.flatMap(k => [k + ".json", k + "-native.json.gz"]);
 const collect = process.argv[2] === "--collect";
 assert.ok(process.argv.length === (repeat ? 4 : 3) && (collect || process.argv[2] === "--check"));
 async function api(endpoint) {
@@ -39,6 +44,7 @@ async function api(endpoint) {
 async function archive() {
   if (!collect) {
     const meta = JSON.parse(await readFile(file(".json"))).archive;
+    const parts = members(arms(snapshot && meta.snapshotStep === "skipped"));
     return { meta, data: Object.fromEntries(await Promise.all(parts.map(async k => [k, await readFile(file("-" + k))]))) };
   }
   const [jobs, list] = await Promise.all(["jobs", "artifacts"].map(async key => JSON.parse(await api("runs/" + run + "/" + key))[key]));
@@ -63,13 +69,22 @@ async function archive() {
     return true;
   } });
   const data = {}, receipts = {};
+  const snapshotStep = job.steps.find(s => s.name === "Compare file-worker snapshots in a fresh Chrome on this runner")?.conclusion;
+  if (snapshot) {
+    assert.ok(["success","failure","skipped"].includes(snapshotStep));
+    assert.equal(job.steps.find(s => s.name === "Run the requested production pipeline").conclusion,
+      snapshotStep === "skipped" ? "failure" : "success");
+    assert.equal(Object.keys(files).length, snapshotStep === "skipped" ? 2 : 4);
+  }
+  const parts = members(arms(snapshot && snapshotStep === "skipped"));
   for (const key of parts) {
     const path = "linux-mkv-" + (key.startsWith("transfer") ? "transfer-" : "") +
       (key.endsWith(".gz") ? "native.json.gz" : "report.json");
     data[key] = Buffer.from(files[path]);
     receipts[key] = sha(data[key]);
   }
-  return { data, meta: { job: job.id, conclusion: job.conclusion, artifact: artifact.id, sha256: sha(zip), receipts } };
+  return { data, meta: { job: job.id, conclusion: job.conclusion, artifact: artifact.id, sha256: sha(zip), receipts,
+    ...(snapshot ? { snapshotStep } : {}) } };
 }
 
 const birth = p => p.pid + ":" + p.startTicks;
@@ -120,6 +135,9 @@ function breakdown(loaded, peak, after, labels) {
 }
 
 const { data, meta } = await archive();
+const skipped = snapshot && meta.snapshotStep === "skipped";
+const names = arms(skipped), parts = members(names);
+if (snapshot) assert.equal(meta.conclusion, meta.snapshotStep === "success" ? "success" : "failure");
 const expected = await linuxScalePlan("near10gb");
 const rows = [], details = [], timeline = {};
 let first;
@@ -127,7 +145,7 @@ for (const key of parts) assert.equal(sha(data[key]), meta.receipts[key]);
 for (const writer of names) {
   const r = JSON.parse(data[writer + ".json"]);
   const candidate = writer === "transfer";
-  assert.equal(r.writer, repeat ? "repeat" : writer);
+  assert.equal(r.writer, snapshot ? candidate ? "snapshot" : "snapshot-control" : repeat ? "repeat" : writer);
   assert.deepEqual(r.scale, expected);
   assert.ok(r.syntheticOnly && r.privateResidentOnly && r.privateEngine && !r.windowsAcceptance && !r.release && !r.gpuRequested);
   assert.ok(r.freeBytes >= expected.requiredDiskBytes && r.availablePhysicalKiB >= 2097152);
@@ -138,7 +156,11 @@ for (const writer of names) {
     for (const k of ["version", "served", "validatorHead", "input", "sourceSha256", "selection"])
       assert.deepEqual(r[k], first[k], k);
     assert.notEqual(birth(first.birth), birth(r.birth));
-    assert.ok(first.end < r.start);
+    if (snapshot) {
+      assert.deepEqual(r.productionPins, first.productionPins);
+      assert.deepEqual(first.scheduledReader, r.scheduledReader);
+      assert.ok(first.jobs[0].end < r.jobs[0].start);
+    } else assert.ok(first.end < r.start);
   } else first = r;
   const packed = data[writer + "-native.json.gz"];
   assert.equal(r.nativeSha256, sha(packed));
@@ -193,14 +215,16 @@ for (const writer of names) {
   assert.ok(r.jobs.length > 0 && r.jobs.length <= 3);
   assert.equal(r.reference.hash, "89da822b68ad7d532883ff0a22b2faab291e9ce28395dcf50fb5435c8d8091e7");
   assert.equal(sha(await readFile(new URL("../evidence/2026-12-21T00-48-22Z-mkv-writer-pair.json", import.meta.url))), r.reference.hash);
-  assert.equal(r.pilotPassed, meta.conclusion === "success");
-  if (r.pilotPassed || (burst && !cooperative)) assert.equal(r.jobs.length, 3);
+  const control = snapshot && !candidate;
+  assert.equal(r.pilotPassed, control ? !skipped : meta.conclusion === "success");
+  if (r.pilotPassed || (burst && !cooperative)) assert.equal(r.jobs.length, control ? 1 : 3);
   if (cooperative) {
     const prior = r.cooperativeShutdown;
-    assert.equal(prior.recoveryPath, "evidence/2026-12-21T01-40-18-358Z-mkv-transfer-small.json");
+    assert.equal(prior.recoveryPath, snapshot ? snapshotRecovery.file : "evidence/2026-12-21T01-40-18-358Z-mkv-transfer-small.json");
     const bytes = await readFile(new URL("../" + prior.recoveryPath, import.meta.url));
     assert.equal(sha(bytes), prior.digest);
-    assert.equal(prior.digest, "86192a8052bb871eed9942699bb5299c551bd5948c76c21e40b4dd28df346163");
+    assert.equal(prior.digest, snapshot ? snapshotRecovery.sha256 : "86192a8052bb871eed9942699bb5299c551bd5948c76c21e40b4dd28df346163");
+    if (snapshot) readSnapshotRecovery(bytes, (await loadQualifiedHeaderNativeCache(process.cwd())).proof, r.productionPins);
     assert.equal(prior.sourceSha256, JSON.parse(bytes).sourcePins["workers/conversion.worker.ts"]);
     assert.ok(r.workerLifetimes.passive && r.workerLifetimes.stopped && !r.workerLifetimes.overflow);
   }
@@ -211,8 +235,13 @@ for (const writer of names) {
     assert.deepEqual(job.loaded, r.loaded);
     assert.deepEqual(job.blank, r.blank);
     const interrupted = !r.pilotPassed && i === r.jobs.length - 1;
+    if (snapshot) {
+      if (candidate) assertSnapshotMetrics(job.metrics);
+      else assert.equal(job.metrics.mkvOutputTransfer.snapshot, undefined);
+    }
+    const name = snapshot ? control ? "transfer" : "snapshot-" + (i + 1) : "save-" + (i + 1);
     analyze({ ...r, ...job, phases: { ...r.phases, ...job.phases }, pilotPassed: !interrupted,
-      failures: interrupted ? r.failures : [] }, samples, "save-" + (i + 1), true);
+      failures: interrupted ? r.failures : [] }, samples, name, true);
   }
 }
 
@@ -234,6 +263,33 @@ function retiredWorkers(r) {
   }
   return { browser: counts(targets), playwright: counts(playwright),
     liveWorkerIds: checkpoint.realms.map(w => w.worker), handleIds: checkpoint.readers };
+}
+
+// Only link consecutive readings of exactly the same renderer birth.
+// A process that disappears, has no role witness or has an unreadable
+// neighbour is not a zero. This diagnostic never changes the tree sum.
+function rendererChanges(active, labels) {
+  let largest = null, highest = null;
+  for (const [i, row] of active.entries()) {
+    if (!row.processes) continue;
+    for (const p of row.processes) {
+      const id = birth(p);
+      if (labels.get(id) !== "renderer") continue;
+      const privateMiB = p.privateBytes / MiB;
+      if (!highest || highest.privateMiB < privateMiB)
+        highest = { id, sequence: row.sequence, privateMiB };
+      const previous = active[i-1]?.processes?.find(q => birth(q) === id);
+      if (!previous) continue;
+      const deltaMiB = (p.privateBytes - previous.privateBytes) / MiB;
+      if (!largest || deltaMiB > largest.deltaMiB) {
+        const next = active[i+1]?.processes?.find(q => birth(q) === id);
+        largest = { id, sequence: row.sequence, ms: row.elapsedMs - active[i-1].elapsedMs,
+          deltaMiB, dirtyDeltaMiB: (p.privateDirtyBytes - previous.privateDirtyBytes) / MiB,
+          nextDeltaMiB: next ? (next.privateBytes - p.privateBytes) / MiB : null };
+      }
+    }
+  }
+  return { highest, largest };
 }
 
 function analyze(r, samples, writer, candidate) {
@@ -297,6 +353,9 @@ function analyze(r, samples, writer, candidate) {
     rssPeakMiB: Math.max(...valid.map(s => s.rssBytes)) / MiB, cleanupMiB, active: active.length, missing: active.length - valid.length,
     retries: active.filter(s => s.failedAttempt).length, queue: m.peakQueuedBytes, writes: t.pipeline.completed,
     wasm: m.peakWasmMemoryBytes, shared: m.sharedArrayBufferBytes, workers: m.activeWorkerCount,
+    ...(snapshot ? { heapBindings: t.snapshot?.heapBindings ?? 0,
+      snapshotCopies: t.snapshot?.acknowledged ?? 0, transferredBuffers: t.snapshot ? 0 : t.slotWorker.sent + t.slotWorker.returned,
+      workerSlots: t.snapshot?.slotAllocations ?? 0, peakSequence: peak.sequence } : {}),
     ...(scheduled ? { medianReadMs: cost(.5), p95ReadMs: cost(.95), longestReadMs: cost(1),
       longestStartGapMs: active.length < 2 ? null : Math.max(...active.slice(1).map((s,i) => s.elapsedMs - active[i].elapsedMs)),
       cutShort: !r.completeByteMatch, stableBlankMiB: blank.privateBytes / MiB } : {}),
@@ -306,20 +365,38 @@ function analyze(r, samples, writer, candidate) {
   details.push({ writer, chrome: r.version, root: birth(r.birth), sourceSha256: r.sourceSha256, outputSha256: r.outputSha256 ?? null,
     processes, cleanupVerified: r.ownedScratchRemoved && r.profileRemoved && r.outputRemoved,
     ...(cooperative ? { retirement: retiredWorkers(r) } : {}),
+    ...(snapshot ? { renderer: rendererChanges(active, labels), state: r.cleanup?.terminalState,
+      acknowledgedBytes: t.pipeline.completedBytes } : {}),
     failures: r.failures.map(e => e.split("    at ")[0].trim()) });
   const begin = repeat ? r.start - 500 : loaded.elapsedMs;
   timeline[writer] = samples.filter(s => s.elapsedMs >= begin && s.elapsedMs <= (after?.elapsedMs ?? r.end))
     .map(s => [(s.elapsedMs - r.start) / 1000, s.sampleError ? null : (s.privateBytes - blank.privateBytes) / MiB]);
 }
+const [controlSave, firstSnapshot] = rows;
+const firstPair = snapshot && firstSnapshot?.outputBytes && controlSave.outputBytes === firstSnapshot.outputBytes &&
+  details[0].outputSha256 === details[1].outputSha256 ? {
+    order: ["transfer", "snapshot-1"], outputSha256: details[0].outputSha256,
+    workerMsDelta: firstSnapshot.workerMs - controlSave.workerMs,
+    workerTimePercentDelta: 100 * (firstSnapshot.workerMs / controlSave.workerMs - 1),
+    peakMiBDelta: firstSnapshot.peakMiB - controlSave.peakMiB,
+    cleanupMiBDelta: firstSnapshot.cleanupMiB === null ? null : firstSnapshot.cleanupMiB - controlSave.cleanupMiB,
+    bothPassed: controlSave.passed && firstSnapshot.passed,
+    generalSpeedClaim: false,
+  } : null;
 const summary = { head, run, archive: meta, privateOnly: true, windowsAcceptance: false, publicAcceptance: false,
-  scope: repeat ? "Transferred slot in one Linux Chrome session, using the same blank and loaded baseline for all saves. Stop at first failure." :
+  ...(snapshot ? { firstPair } : {}),
+  scope: skipped ? "Control failed. No snapshot results; no comparison." :
+    snapshot ? "One transfer control, then up to three worker snapshots in a fresh browser on the same CPU runner. Each session retains its own original blank and loaded baseline. One matched first-save timing, not a general speed claim." :
+    repeat ? "Transferred slot in one Linux Chrome session, using the same blank and loaded baseline for all saves. Stop at first failure." :
     "Fresh headless Linux Chrome sessions on one runner, control before transfer. A single observation per arm, not a repeat or causal speed finding.",
   rows, details };
 const columns = Object.keys(rows[0]);
 const csv = [columns.join(","), ...rows.map(r => columns.map(k => r[k]).join(","))].join("\n") + "\n";
 const fmt = (value, digits = 2) => typeof value === "number" ? value.toFixed(digits) : "—";
-const colors = repeat ? ["#056768", "#ad4a12", "#5c4fad"] : ["#ad4a12", "#056768"];
-const title = scheduled ? "cooperative shutdown · scheduled process reads" :
+const colors = snapshot ? ["#6c7583", "#056768", "#ad4a12", "#5c4fad"] :
+  repeat ? ["#056768", "#ad4a12", "#5c4fad"] : ["#ad4a12", "#056768"];
+const title = snapshot ? "transferred buffer vs file-worker snapshot" :
+  scheduled ? "cooperative shutdown · scheduled process reads" :
   cooperative ? "cooperative shutdown" : repeat ? "same-session transfer results" : "writer comparison";
 const chart = () => {
   const series = Object.values(timeline).flat();
@@ -347,16 +424,23 @@ const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>9.51 G
 <h1>9.51 GB MKV → MP4 · ${title}</h1>
 <p>Lossless stream copy, not re-encoding. ${summary.scope} Not a public release or Windows private-commit result.</p>
 <div class="scroll"><table><tr><th>Writer</th><th>Hash matched B</th><th>Worker s</th><th>MiB/s</th><th>Peak MiB</th><th>Cleanup Δ MiB</th><th>Result</th></tr>
-${rows.map(r => `<tr><td><a href="${base}-${repeat ? "transfer" : r.writer}.json">${r.writer}</a></td><td>${r.outputBytes ?? "—"}</td><td>${fmt(r.workerMs && r.workerMs/1000,3)}</td><td>${fmt(r.MiBps)}</td><td>${fmt(r.peakMiB)}</td><td>${fmt(r.cleanupMiB)}</td><td>${r.passed ? "Pass" : "Held"}</td></tr>`).join("")}</table></div>
+${rows.map(r => `<tr><td><a href="${base}-${snapshot && r.writer === "transfer" ? "control" : repeat ? "transfer" : r.writer}.json">${r.writer}</a></td><td>${r.outputBytes ?? "—"}</td><td>${fmt(r.workerMs && r.workerMs/1000,3)}</td><td>${fmt(r.MiBps)}</td><td>${fmt(r.peakMiB)}</td><td>${fmt(r.cleanupMiB)}</td><td>${r.passed ? "Pass" : "Held"}</td></tr>`).join("")}</table></div>
 <p>Active limit: 250 MiB above blank. Cleanup: 96 MiB above loaded idle. Time excludes generation and independent hash validation. The slot is 1 MiB in ${repeat ? "every save" : "both arms"}.</p>
-<h2>Private resident memory above blank (MiB)</h2>
+${firstPair ? `<p><strong>First saves only:</strong> snapshot minus transfer: ${fmt(firstPair.workerMsDelta / 1000,3)} s (${fmt(firstPair.workerTimePercentDelta,1)}%), ${fmt(firstPair.peakMiBDelta)} MiB peak, ${fmt(firstPair.cleanupMiBDelta)} MiB after cleanup. The control ran first. A negative value means less time or memory.</p>` : ""}${snapshot ? `<h2>File-worker handoff and renderer growth</h2>
+<p>The control sends and returns the output buffer. The candidate binds the existing shared Wasm heap and sends ranges. It resumes FFmpeg after a copy into one worker-owned slot. Only a completed write advances progress. Incomplete files are not counted.</p>
+<div class="scroll"><table><tr><th>Writer</th><th>Buffer transfers</th><th>Copy replies</th><th>Disk writes</th><th>Renderer high MiB</th><th>Largest rise MiB</th><th>Over ms</th></tr>
+${rows.map((r,i) => {
+  const { highest, largest } = details[i].renderer;
+  return `<tr><td>${r.writer}</td><td>${r.transferredBuffers}</td><td>${r.snapshotCopies}</td><td>${r.writes}</td><td>${fmt(highest?.privateMiB)}</td><td>${fmt(largest?.deltaMiB)}</td><td>${largest?.ms ?? "—"}</td></tr>`;
+}).join("")}</table></div>
+<p>Only consecutive valid observations of a birth-matched renderer contribute to the change column. High is absolute renderer memory. The acceptance test includes the whole tree, regardless of process role.</p>` : ""}<h2>Private resident memory above blank (MiB)</h2>
 ${rows.map((r,i) => `<span style="color:${colors[i]}">● ${r.writer[0].toUpperCase() + r.writer.slice(1)}</span>`).join(" · ")} · Seconds from start through cleanup; missing readings break the line.
 ${chart()}${scheduled ? `
 <h2>Whole-tree sampling cost</h2>
 <p>All readings during each save, including work on failed attempts. Target interval 100 ms; at most three complete attempts within that interval for process churn. A missing active reading fails the save. Reader timing is not conversion speed.</p>
 <div class="scroll"><table><tr><th>Save</th><th>Valid / total</th><th>Recovered</th><th>Median ms</th><th>p95 ms</th><th>Max ms</th><th>Longest start gap ms</th></tr>
 ${rows.map(r => `<tr><td>${r.writer}</td><td>${r.active - r.missing} / ${r.active}</td><td>${r.retries}</td><td>${fmt(r.medianReadMs)}</td><td>${fmt(r.p95ReadMs)}</td><td>${fmt(r.longestReadMs)}</td><td>${fmt(r.longestStartGapMs,0)}</td></tr>`).join("")}</table></div>
-<p><a href="2026-12-21-linux-scheduled-rollups.json">Matched reader benchmark</a> · <a href="${base}-transfer-native.json.gz">All process samples</a>. Baseline ${fmt(rows[0].stableBlankMiB)} MiB private resident, taken before loading the site. Correctness requires matching the entire 9,512,261,399-byte MP4 against the hash of the independently validated reference.</p>` : ""}
+<p><a href="2026-12-21-linux-scheduled-rollups.json">Matched reader benchmark</a> · ${snapshot ? rows.slice(0,2).map((r,i) => `<a href="${base}-${i ? "transfer" : "control"}-native.json.gz">${i ? "Snapshot" : "Control"} samples</a> (blank ${fmt(r.stableBlankMiB)} MiB)`).join(" · ") : `<a href="${base}-transfer-native.json.gz">All process samples</a>. Baseline ${fmt(rows[0].stableBlankMiB)} MiB private resident`}, taken before loading the site. Correctness requires matching the entire 9,512,261,399-byte MP4 against the hash of the independently validated reference.</p>` : ""}
 ${cooperative ? `<h2>Worker retirement at cleanup</h2>
 <p>The converter now closes itself after replying. The page still owns termination.
 Before closing the browser we compared its dedicated-worker targets with Playwright handles.

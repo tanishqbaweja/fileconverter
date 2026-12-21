@@ -2,8 +2,8 @@ import type { ConversionMetrics } from "../lib/conversion-protocol";
 import { CORRECTED_DIRECT_MKV_WRITE_BYTES } from "../lib/mkv-corrected-direct-qualification";
 import type { RandomAccessDestination } from "./random-access-destination";
 
-// The AVIO source is borrowed only until the writer confirms a snapshot:
-// synchronously here, or explicitly from the file worker. There is no second
+// The AVIO source is borrowed only until reuseCorrectedDirectMkvOutput has
+// synchronously copied it into the writer's existing slot. There is no second
 // slot and no queue of promises. Never report native offsets as saved bytes.
 export function createMkvOutputPipeline(
   writer: RandomAccessDestination,
@@ -59,11 +59,10 @@ export function createMkvOutputPipeline(
           metrics.outputBytes = Math.max(metrics.outputBytes, position + bytes);
           settled();
         }, reason => { failure = { reason }; settled(); });
-        if (writer.waitForMkvSnapshot) await writer.waitForMkvSnapshot();
         if (transfer.copiedBytes !== previous + bytes) {
           // A changed writer must never release a borrowed native pointer.
           await drain();
-          throw new Error("The MKV writer did not snapshot the entire chunk before resuming.");
+          throw new Error("The MKV writer did not snapshot the entire chunk before suspension.");
         }
         return bytes;
       } finally { handingOff = false; }

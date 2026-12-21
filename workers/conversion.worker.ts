@@ -420,7 +420,6 @@ function injectDestinationFault(
     requiresOwnedWriteBuffer: writable.requiresOwnedWriteBuffer,
     additionalWorkerCount: writable.additionalWorkerCount,
     sharedBufferBytes: writable.sharedBufferBytes,
-    waitForMkvSnapshot: writable.waitForMkvSnapshot,
     async write(operation) {
       await writable.write(operation);
       failOnce();
@@ -4006,8 +4005,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
     const correctedDirectMkvInputWindow = requireCorrectedDirectMkvInputWindow(message.correctedDirectMkvInputWindow, correctedDirectMkv);
     const borrowedMkvWrites = requireCorrectedDirectMkvBorrowedWrites(message.correctedDirectMkvBorrowedWrites, correctedDirectMkv, correctedDirectMkvInputWindow);
     const pipelineMkv = requireMkvOutputPipeline(message.correctedDirectMkvPipeline, correctedDirectMkv, correctedDirectMkvInputWindow, borrowedMkvWrites);
-    if (message.correctedDirectMkvTransfer !== undefined &&
-        (!pipelineMkv || (message.correctedDirectMkvTransfer !== true && message.correctedDirectMkvTransfer !== "snapshot")))
+    if (message.correctedDirectMkvTransfer !== undefined && (message.correctedDirectMkvTransfer !== true || !pipelineMkv))
       throw new Error("MKV transfer requires an explicit localhost direct pipeline.");
     if (message.correctedDirectMkvTransfer) singleUseWorker = true;
     let vpxDecoderCore: VpxDecoderCore | undefined;
@@ -4090,8 +4088,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
       const transfer = metrics.mkvOutputTransfer = { strategy: borrowedMkvWrites ? "borrow" : "copy", copiedBytes: 0, borrowedBytes: 0,
         ...(pipelineMkv || hevcMov ? { pipeline: { submitted: 0, completed: 0, completedBytes: 0, readsDuringWrite: 0, blockedHandoffs: 0 } } : {}) };
       if (message.correctedDirectMkvTransfer)
-        destination = { writable: await openTransferredMkvOutput(message.destination.handle, transfer,
-          undefined, message.correctedDirectMkvTransfer === "snapshot") };
+        destination = { writable: await openTransferredMkvOutput(message.destination.handle, transfer) };
       else destination = { writable: await openCorrectedDirectMkvOutput(message.destination.handle, transfer) };
     } else if (message.destination.mode === "staged-handle") {
       destination = await openStagedDirectDestination(

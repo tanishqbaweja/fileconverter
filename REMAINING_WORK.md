@@ -1,5 +1,27 @@
 # Remaining work audit
 
+2026-12-21 UTC P-08/P-06/T-03/T-07 — **Reject file-worker snapshots**.
+[Matched results](evidence/2026-12-21T03-36-43Z-mkv-snapshot-pair.html) on a0527833,
+Chrome 158 Linux CPU. Same worker and exact input/output digests,
+first saves control → snapshot: 41.789 → 75.070 s, peak 175.160 →
+184.094 MiB, cleanup 61.090 → 73.246 MiB. One ordered comparison.
+Despite zero buffer transfers, same-birth renderer +51.027 MiB
+private dirty in 99 ms. Second snapshot cancelled at 8,479,525,344 B
+because census 1808 changed and retry was late (125 ms); 367/368
+active, no complete output/time. Both environments removed including
+generated inputs and saves. No service or threshold changes. Restore
+the exact ece2085b application and drivers. 58/58 focused checks,
+production build, TypeScript, scoped lint, public audit and diff
+passed after removal. Do not repeat the approach or weaken the monitor.
+
+2026-12-21 UTC T-10 — [Snapshot hosted CI](evidence/2026-12-21-mkv-snapshot-ci.json)
+on 05bc15b3: build, lint, types, public evidence and 21 Wasm memory
+checks passed. 3,466 portable passes, 4 skips, 165 qualification
+files not run. 25/25 browser checks passed without skips or flakiness:
+22 privacy/offline, one host policy and two SVG publication. Verified
+artifact digest, 105 native files matched, runtime cleaned up.
+The corrected Linux trial a0527833 has identical application sources.
+
 2026-12-21 UTC T-03/P-08 — [First CPU setup](evidence/2026-12-21T03-31-38Z-mkv-snapshot-preflight.json)
 stopped before generation. The new source filename rule rejected
 workers/conversion.worker.ts. No media, zero readings or conversion

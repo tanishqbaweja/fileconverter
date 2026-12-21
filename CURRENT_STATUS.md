@@ -18,6 +18,18 @@ four stale expected header sizes. Only the test and ledger changed.
 
 ## Large MKV → MP4 • new output worker, still private
 
+**File-worker snapshot rejected and removed.** [Comparison](evidence/2026-12-21T03-36-43Z-mkv-snapshot-pair.html)
+· [CSV](evidence/2026-12-21T03-36-43Z-mkv-snapshot-pair.csv) · [Windows recovery](evidence/2026-12-21T03-27-12-629Z-mkv-snapshot-small.json).
+The a0527833 CPU trial verified both first MP4s but the new writer
+was slower (75.070 vs 41.789 s), with a higher peak and higher
+cleanup. Despite no per-write transfers, a renderer still grew
+51.027 MiB in 99 ms. On its second save a changing tree and a
+125 ms retry caused cancellation; this is not proof of an overage.
+The application is back at ece2085b. Do not repeat either trial.
+Investigate renderer allocation independently of buffer ownership
+before another large job. No Windows or public qualification.
+Replay: `node scripts/report-linux-mkv-writer-pair.mjs --check --snapshot`.
+
 **Linux now has the missing measurement, and it fails.** [Graph](evidence/2026-12-21T03-13-12Z-mkv-scheduled-series.html)
 · [CSV](evidence/2026-12-21T03-13-12Z-mkv-scheduled-series.csv) · [Diagnostic](evidence/2026-12-21T03-13-12Z-mkv-scheduled-series-transfer.json).
 At 8cf4b342, Chrome 158.0.8127.88 on the CPU runner saved two exact

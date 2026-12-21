@@ -3212,6 +3212,27 @@ process, cancelled the job and deleted the partial file. The
 [production selector](evidence/2026-12-21T02-15-04-108Z-mkv-publication-ui.json) keeps stream copy
 unavailable and warns that MPEG-4 Part 2 output has no audio.
 
+**Rejected experiment: file-worker snapshot** (a0527833). Instead
+of transferring the output buffer, this variant kept one 1 MiB slot
+in the file worker and let it read from the same shared Wasm heap.
+FFmpeg waited for a copy acknowledgement before reusing AVIO memory.
+Only a second acknowledgement advanced saved bytes and released the
+slot. It still made one application copy per chunk.
+
+On [Windows Chrome 159](evidence/2026-12-21T03-27-12-629Z-mkv-snapshot-small.json),
+three small saves reproduced the exact reference MP4, including
+recovery from payload cancellation and an injected write rejection.
+All five workers closed. The peak over blank was 173.445 MiB and
+cleanup was +38.156 MiB above loaded idle. This is a separate private
+test, not evidence for the original file, native picker or release.
+
+The [matched Linux test](evidence/2026-12-21T03-36-43Z-mkv-snapshot-pair.html) eliminated
+19,204 buffer transfers but went from 41.789 to 75.070 seconds for the
+first 9.51 GB save, with 8.934 MiB higher peak and 12.156 MiB higher
+cleanup. The next save stopped on an unavailable sample. This variant
+is removed. Replay the retained data without regenerating the fixture:
+`node scripts/report-linux-mkv-writer-pair.mjs --check --snapshot`.
+
 [H.264 software encoder comparison](evidence/2026-12-21T02-20-13-283Z-software-avc-comparison.html):
 the private High and Constrained Baseline trials both produced real
 AVC output at the requested 4 Mb/s within tolerance. Neither achieved
