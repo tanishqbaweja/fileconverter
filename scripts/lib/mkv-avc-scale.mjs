@@ -1,0 +1,154 @@
+// One production build in owned loopback scratch. The only source delta is
+// admission of one deterministic synthetic input size in the UI and worker.
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
+import { copyFile, lstat, mkdir, readFile, realpath, rename, statfs, unlink, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { promisify } from "node:util";
+import { stageAvcMp4 } from "./stage-mkv-avc-mp4.mjs";
+import { hashLocalFile } from "./linux-mkv-scale.mjs";
+
+const run = promisify(execFile);
+const sha = bytes => createHash("sha256").update(bytes).digest("hex");
+const policy = "lib/mkv-iso-clock-qualification.ts";
+export const trialName = "within-test-scaled-avc.mkv";
+
+// Read only the box headers and the bounded MP4 index. A wrapping 32-bit
+// implementation may produce a plausible first hour and a corrupt tail.
+export async function inspectScaleIndex(reader, size) {
+  assert.ok(Number.isSafeInteger(size) && size > 2 ** 32 && size <= 6 * 1024 ** 3);
+  const moofs = new Set(), header = Buffer.alloc(8), digest = createHash("sha256");
+  let at = 0, count = 0, trailer, previous;
+  while (at < size) {
+    assert.ok(++count <= 12288);
+    assert.equal((await reader.read(header, 0, 8, at)).bytesRead, 8);
+    digest.update(header);
+    const length = header.readUInt32BE(), type = header.toString("latin1", 4);
+    assert.ok(length >= 8 && length <= size - at);
+    if (count <= 2) assert.equal(type, count === 1 ? "ftyp" : "moov");
+    else if (type === "mfra") {
+      assert.equal(previous, "mdat");
+      assert.ok(at + length === size && length <= 256 * 1024);
+      trailer = Buffer.alloc(length);
+      assert.equal((await reader.read(trailer, 0, length, at)).bytesRead, length);
+      digest.update(trailer);
+    } else {
+      assert.equal(type, previous === "moof" ? "mdat" : "moof");
+      if (type === "moof") moofs.add(at);
+    }
+    previous = type;
+    at += length;
+  }
+  assert.ok(trailer && trailer.length >= 72);
+  const end = trailer.length - 16;
+  assert.equal(trailer.readUInt32BE(end), 16);
+  assert.equal(trailer.toString("latin1", end + 4, end + 8), "mfro");
+  assert.equal(trailer.readUInt32BE(end + 12), trailer.length);
+  const tracks = [];
+  for (let pos = 8; pos < end;) {
+    assert.ok(pos + 24 <= end && tracks.length < 2);
+    const n = trailer.readUInt32BE(pos + 20), length = trailer.readUInt32BE(pos);
+    assert.equal(trailer.toString("latin1", pos + 4, pos + 8), "tfra");
+    assert.equal(trailer.readUInt8(pos + 8), 1);
+    assert.equal(trailer.readUInt32BE(pos + 16), 0);
+    assert.ok(n && n <= moofs.size && length === 24 + n * 19 && pos + length <= end);
+    let last = -1, above4GiB = 0;
+    for (let i = 0; i < n; ++i) {
+      const offset = Number(trailer.readBigUInt64BE(pos + 32 + i * 19));
+      assert.ok(offset > last && moofs.has(offset), "Missing, wrapped or unordered movie fragment");
+      if (offset >= 2 ** 32) ++above4GiB;
+      last = offset;
+    }
+    assert.ok(above4GiB > 0);
+    tracks.push({ id: trailer.readUInt32BE(pos + 12), entries: n, above4GiB, last });
+    pos += length;
+  }
+  assert.deepEqual(tracks.map(t => t.id), [1, 2]);
+  return { tracks, fragments: moofs.size, boxes: count, trailerBytes: trailer.length,
+    headersAndTrailerSha256: digest.digest("hex") };
+}
+
+export async function generateAvcScale(runtime) {
+  const { directory, env } = runtime;
+  const disk = await statfs(directory);
+  assert.ok(disk.bavail * disk.bsize >= 24 * 1024 ** 3);
+  const options = { cwd: directory, env, windowsHide: true, timeout: 480000, maxBuffer: 65536 };
+  const ffmpeg = async args => {
+    const { stderr } = await run("ffmpeg", ["-v", "error", "-nostdin", "-n", ...args], options);
+    assert.equal(stderr.trim(), "");
+  };
+  // A closed, independently decodable one-second GOP. Repetition is only
+  // for fixture generation. No padding, sparse data or recycled audio.
+  const seed = "within-test-avc-gop.mkv";
+  const seedRecipe = ["-f", "lavfi", "-i", "testsrc2=s=1280x720:r=25:d=1,noise=alls=36:allf=t+u:all_seed=3721",
+    "-c:v", "libx264", "-threads:v", "1", "-preset", "ultrafast", "-qp", "17", "-bf", "0", "-g", "25",
+    "-sc_threshold", "0", "-fflags", "+bitexact", "-f", "matroska", seed];
+  await ffmpeg(seedRecipe);
+  const seedFile = path.join(directory, seed);
+  try {
+    const seedBytes = (await lstat(seedFile)).size;
+    assert.ok(seedBytes > 2 ** 22 && seedBytes < 32 * 1048576);
+    const seconds = Math.ceil(5350000000 / seedBytes) + 1;
+    const recipe = ["-stream_loop", String(seconds - 1), "-i", seed, "-f", "lavfi", "-i",
+      "aevalsrc=0.25*sin(440*2*PI*t)|0.4*sin(740*2*PI*t):s=48000:d=" + seconds,
+      "-map", "0:v", "-map", "1:a", "-map_metadata", "-1", "-c:v", "copy",
+      "-c:a", "aac", "-threads:a", "1", "-b:a", "192k", "-metadata:s:a:0", "language=eng",
+      "-fflags", "+bitexact", "-f", "matroska", trialName];
+    await ffmpeg(recipe);
+    const file = path.join(directory, trialName), bytes = (await lstat(file)).size;
+    assert.ok(bytes >= 5350000000 && bytes < 5550000000);
+    console.log(JSON.stringify({ phase: "source-validation", bytes, seconds }));
+    return { name: trialName, fixture: "synthetic-720p-stereo-5gb", seedBytes, seedRecipe, recipe,
+      seconds, sha256: await hashLocalFile(file), stress: true, scaled: true };
+  } finally { await unlink(seedFile); }
+}
+
+export function trialPolicy(source, size) {
+  assert.ok(Number.isSafeInteger(size) && size >= 5350000000 && size < 5550000000);
+  const before = "f.size > AVC_MP4_LIMIT";
+  assert.equal(source.split(before).length, 2);
+  assert.match(source, /const AVC_MP4_LIMIT = 163_327_853;/);
+  return source.replace(before, "(" + before + " && f.size !== " + size + ")");
+}
+
+export async function buildAvcTrial(root, runtime, size) {
+  const { directory, env } = runtime;
+  assert.equal(path.dirname(directory), path.join(root, "work"));
+  assert.equal(await realpath(directory), directory);
+  assert.match(path.basename(directory), /^mkv-static-delivery-[a-zA-Z0-9]{6}$/);
+  const candidate = path.join(directory, "source");
+  await mkdir(candidate);
+  const options = { cwd: root, env, windowsHide: true, timeout: 30000, maxBuffer: 4 * 1048576 };
+  const files = (await run("git", ["ls-files", "-z", "--", "lib", "workers", "worker", "app", "build", "public",
+    "package.json", "vite.config.ts", "tsconfig.json", ".openai/hosting.json", "postcss.config.mjs", "next.config.ts",
+    "scripts/lib/mpeg2-split-*.mjs"], options)).stdout.split("\0").filter(Boolean);
+  assert.ok(files.includes(policy) && files.length < 700);
+  const pins = {};
+  let total = 0;
+  for (const name of files) {
+    assert.ok(!path.isAbsolute(name) && !name.split("/").includes(".."));
+    const src = path.join(root, name), dest = path.join(candidate, name);
+    assert.equal(await realpath(src), src);
+    const info = await lstat(src);
+    assert.ok(info.isFile() && (total += info.size) <= 512 * 1048576);
+    await mkdir(path.dirname(dest), { recursive: true });
+    if (name === policy) await writeFile(dest, trialPolicy(await readFile(src, "utf8"), size), { flag: "wx" });
+    else await copyFile(src, dest);
+    pins[name] = await hashLocalFile(dest);
+  }
+  const preload = pathToFileURL(path.join(root, "scripts/lib/hidden-unit-subprocesses.mjs")).href;
+  await run(process.execPath, [path.join(root, "node_modules/vinext/dist/cli.js"), "build"], {
+    ...options, cwd: candidate, env: { ...env, NODE_OPTIONS: "--import=" + preload, npm_config_offline: "true",
+      WRANGLER_SEND_METRICS: "false", NEXT_TELEMETRY_DISABLED: "1", WITHIN_LOCAL_MKV_PICKER: "0" }, timeout: 180000,
+  });
+  const staged = await stageAvcMp4(candidate);
+  assert.deepEqual(staged, await stageAvcMp4(root));
+  const site = path.join(directory, "site");
+  await assert.rejects(lstat(site), { code: "ENOENT" });
+  assert.equal(await realpath(path.join(candidate, "dist")), path.join(candidate, "dist"));
+  await rename(path.join(candidate, "dist"), site);
+  return { ...staged, privateOnly: true, trialBytes: size, publicLimitChanged: false,
+    trialPolicySha256: pins[policy], sourceDigest: sha(JSON.stringify(pins)), sourceCount: files.length };
+}

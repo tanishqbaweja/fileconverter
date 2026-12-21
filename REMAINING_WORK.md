@@ -1,5 +1,24 @@
 # Remaining work audit
 
+2026-12-21 UTC M-03/M-04/T-07 — [5.39 GB H.264 MP4 trial rejected](evidence/2026-12-21T10-53-55-483Z-mkv-avc-mp4-scale.html)
+· [browser receipt](evidence/2026-12-21T10-53-55-483Z-mkv-avc-mp4.json). Exact 5,388,722,601 B, 7,950 frames,
+14,908 AAC packets, 318 s, fully decoded reference. The production worker
+stopped after 2,162,688 B read, zero written: missing initial DTS. Six
+valid samples, +111.875 MiB. Removed all media and profile. FFprobe on
+the same GOP with 2, 3, 4 MiB probes lacked initial DTS; 5,000,000 B
+restored 0/40/80 ms. Try that one private probe change before another
+large run. Keep 32 MiB Wasm, 2 s analysis, 250 MiB, and clock rules.
+33 focused tests passed. No change to the public limit or HEVC hold.
+
+2026-12-21 UTC M-03/M-04/T-07 — first >4 GiB specialist AVC scale trial.
+The disposable production build completed from 273 tracked sources
+with exact-size admission for one generated H.264/AAC file. Public size
+and engine assets unchanged. Existing 30 focused checks, two new tests
+(64-bit fragment positions and admission isolation), affected lint passed.
+Trial command: `node scripts/check-mkv-publication-hold.mjs --avc-mp4-scale-5gb`.
+The MP4 index reader checks both tracks through the last fragment;
+supplied test.mkv not involved. Pending browser result, not acceptance.
+
 2026-12-21 UTC M-03/M-04/P-05 — [H.264 MKV → MP4 released](evidence/2026-12-21T10-37-40-091Z-mkv-to-mp4-avc-stress.html)
 with [production selector](evidence/2026-12-21T10-43-35-787Z-mkv-publication-ui.json). 405 public profiles,
 including the independent H.264/AAC writer, not the held HEVC writer.

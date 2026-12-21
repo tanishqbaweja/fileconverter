@@ -10,13 +10,14 @@ import { isoMuxer, isoSource, hevcMovRoles, checkBinary, checkComponents, heapBy
 import { makeHevcKnownDtsParser } from "../media/ffmpeg/mkv-hevc-known-dts-candidate.mjs";
 import { makeHevcMatroskaHeaderParser } from "../media/ffmpeg/mkv-hevc-header-parser-candidate.mjs";
 import { makeMkvExactAacMovSource } from "../media/ffmpeg/mkv-exact-aac-timeline-candidate.mjs";
-import { avcMp4Source, checkAvcMp4Components } from "./lib/mkv-avc-mp4-build.mjs";
+import { avcMp4Source, avcProbeSource, checkAvcMp4Components } from "./lib/mkv-avc-mp4-build.mjs";
 
 const hevc = process.argv[2] === "--hevc-mov";
-const avcMp4 = ["--avc-mp4", "--local-avc-mp4"].includes(process.argv[2]);
+const avcProbe = process.argv[2] === "--avc-mp4-probe";
+const avcMp4 = avcProbe || ["--avc-mp4", "--local-avc-mp4"].includes(process.argv[2]);
 const local = ["--local", "--local-avc-mp4"].includes(process.argv[2]);
 assert.deepEqual(process.argv.slice(2), hevc ? ["--hevc-mov"] : avcMp4 ?
-  [local ? "--local-avc-mp4" : "--avc-mp4"] : local ? ["--local"] : []);
+  [local ? "--local-avc-mp4" : avcProbe ? "--avc-mp4-probe" : "--avc-mp4"] : local ? ["--local"] : []);
 const heapBytes = hevc ? hevcHeapBytes : h264HeapBytes;
 const stem = hevc ? "within-mkv-hevc-mov" : avcMp4 ? "within-mkv-avc-mp4" : "within-mkv-iso-clock";
 
@@ -66,7 +67,7 @@ if (hevc) {
   }
 }
 const prefix = await text("h264-startup-prefix.inc");
-const wrapper = avcMp4 ? avcMp4Source(master, prefix) : isoSource(master, prefix, hevc);
+const wrapper = avcProbe ? avcProbeSource(master, prefix) : avcMp4 ? avcMp4Source(master, prefix) : isoSource(master, prefix, hevc);
 await writeFile(path.join(ff, "specialist.c"), wrapper, { flag: "wx" });
 const config = [
   "--cc=emcc", "--cxx=em++", "--ar=emar", "--ranlib=emranlib", "--nm=emnm", "--arch=wasm", "--target-os=none",

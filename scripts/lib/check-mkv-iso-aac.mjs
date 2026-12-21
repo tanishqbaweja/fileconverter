@@ -12,7 +12,8 @@ import { settleTree } from "./protected-mkv-mov.mjs";
 import { summarizeProtectedWindow } from "./mkv-protected-repeat-contract.mjs";
 import { selectOwnedLocalBrowserFile } from "./select-owned-local-browser-file.mjs";
 import { cancelBrowserConversionBeforeCleanup } from "./cancel-browser-conversion-before-cleanup.mjs";
-import { assertOpfsOutputValidationBackingUnchanged, bindOpfsOutputValidationBacking, bindLargeAudioOutputValidationBacking } from "./opfs-output-validation-backing.mjs";
+import { assertOpfsOutputValidationBackingUnchanged, bindOpfsOutputValidationBacking, bindLargeAudioOutputValidationBacking, bindScaledAvcOutput } from "./opfs-output-validation-backing.mjs";
+import { generateAvcScale, inspectScaleIndex } from "./mkv-avc-scale.mjs";
 import { readMkvMp4TimelineBoxes } from "./mkv-mp4-timeline-boxes.mjs";
 import { boundedNativeLines, parseCompactAacPacket } from "./bounded-native-lines.mjs";
 import { compareMkvSustainedAac } from "./mkv-sustained-aac-fidelity.mjs";
@@ -23,9 +24,11 @@ import { validateComplexFragmentedTimeline } from "./mkv-complex-presentation-ti
 import { isoQuery } from "./stage-mkv-iso-clock.mjs";
 
 const options = runtime => ({ cwd: runtime.directory, env: runtime.env, windowsHide: true, timeout: 30000, maxBuffer: 131072 });
-async function inspect(runtime, input) {
+async function inspect(runtime, input, scaled = false) {
   const run = async (cmd, args) => {
-    const { stdout, stderr } = await promisify(execFile)(cmd, ["-v", "error", ...args], options(runtime));
+    const opts = options(runtime);
+    if (scaled) opts.timeout = 600000;
+    const { stdout, stderr } = await promisify(execFile)(cmd, ["-v", "error", ...args], opts);
     assert.equal(stderr.trim(), "");
     return stdout.trim();
   };
@@ -35,7 +38,7 @@ async function inspect(runtime, input) {
   const streams = info.streams.filter(s => ["video", "audio"].includes(s.codec_type));
   for (const s of streams) {
     const hash = async codec => {
-      const result = await run("ffmpeg", ["-nostdin", "-xerror", "-threads", "1", "-noautorotate", "-i", input,
+      const result = await run("ffmpeg", ["-nostdin", "-xerror", "-threads", scaled && s.codec_type === "video" ? "4" : "1", "-noautorotate", "-i", input,
         "-map", "0:" + s.index, ...(s.codec_type === "video" ? ["-fps_mode", "passthrough"] : []),
         "-c", codec, "-threads", "1", "-f", "hash", "-hash", "sha256", "-"]);
       assert.match(result, /^SHA256=[a-f0-9]{64}$/);
@@ -90,6 +93,17 @@ async function stressSource(runtime) {
   return [{ name, recipe, fixture: "synthetic-720p-stereo", sha256: await hashFile(file), facts, stress: true }];
 }
 
+export async function prepareScaleAac(runtime) {
+  const input = await generateAvcScale(runtime);
+  const facts = await inspect(runtime, path.join(runtime.directory, input.name), true);
+  assert.deepEqual(facts.codecs, ["h264", "aac"]);
+  const [v, a] = facts.streams;
+  assert.deepEqual([v.width, v.height, v.r_frame_rate, Number(v.nb_read_packets)], [1280, 720, "25/1", input.seconds * 25]);
+  assert.deepEqual([a.startup.skip, a.channels, a.sample_rate, a.tags.language], [1024, 2, "48000", "eng"]);
+  assert.ok(Math.abs(Number(facts.format.duration) - input.seconds) < 0.05);
+  return [{ ...input, facts }];
+}
+
 export async function prepareIsoAac(root, runtime, variable = false, stress = false, offline = false, avcMp4 = false) {
   assert.ok(!offline || (!variable && !stress));
   if (stress) return stressSource(runtime);
@@ -121,9 +135,10 @@ export async function prepareIsoAac(root, runtime, variable = false, stress = fa
 
 // Read serialized sizes, not payloads. Every tfra absolute position must
 // point to a real moof, including entries for the secondary soundtrack.
-async function checkIndexes(file, size) {
+async function checkIndexes(file, size, scaled = false) {
   const reader = await open(file, "r"), moofs = new Set(), headers = [];
   try {
+    if (scaled) return await inspectScaleIndex(reader, size);
     const data = Buffer.alloc(8);
     for (let at = 0; at < size;) {
       assert.ok(headers.length < 512);
@@ -188,19 +203,23 @@ async function verifyVariableTimeline(runtime, input, source, file, job) {
 }
 
 async function validate(job, runtime, input, source, file) {
-  const v = job.validation = await inspect(runtime, file);
+  const v = job.validation = await inspect(runtime, file, input.scaled);
   const expected = input.facts.streams;
   assert.equal(Number(v.format.size), job.metrics.outputBytes);
   assert.deepEqual(v.codecs, expected.map(s => s.codec_name));
   assert.match(v.format.tags.major_brand, job.extension === "mov" ? /^qt  $/ :
     job.extension === "mp4" ? /^(?:iso[m2-9]|mp4[12])$/ : /^3g/);
-  v.timeline = await readMkvMp4TimelineBoxes(file, { sustained: Boolean(input.stress) });
+  v.timeline = await readMkvMp4TimelineBoxes(file, input.scaled ? { scalingPrefix: true } : { sustained: Boolean(input.stress) });
+  if (input.scaled) {
+    assert.equal(v.streams[0].r_frame_rate, expected[0].r_frame_rate);
+    assert.ok(Math.abs(job.metrics.outputBytes - Number(input.facts.format.size)) < Number(input.facts.format.size) * 0.01);
+  }
   if (input.stress) {
     assert.ok(job.metrics.outputBytes > 147131073);
     assert.ok(Math.abs(Number(v.format.duration) - Number(input.facts.format.duration)) < 0.05);
     v.sha256 = await hashFile(file);
   }
-  v.index = await checkIndexes(file, Number(v.format.size));
+  v.index = await checkIndexes(file, Number(v.format.size), input.scaled);
   assert.deepEqual(v.index.tracks.map(t => t.id), v.timeline.tracks.map(t => t.id));
   v.errors = [];
   const opts = options(runtime);
@@ -295,6 +314,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
     assert.ok(await button.isEnabled());
     if (action === "offline") await offline.checkPhase(extension + " ready");
     await drain();
+    let seen = samples.length;
     job.start = Date.now();
     try {
       await button.click({ timeout: 10000 });
@@ -318,7 +338,19 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
         if (["complete", "error", "cancelled"].includes(job.state)) job.end = Date.now();
         await drain();
         assert.deepEqual(report.forbiddenRequests, []);
-        assert.ok(Date.now() - job.start < 60000);
+        if (input.scaled) {
+          for (; seen < samples.length; ++seen) {
+            const row = samples[seen], t = Date.parse(row.timestamp);
+            if (t < job.start || t > (job.end ?? Infinity) || row.privateBytes === null) continue;
+            if (!job.livePeak || row.privateBytes > job.livePeak.privateBytes) job.livePeak = row;
+            job.liveIncrementMiB = (job.livePeak.privateBytes - report.blank.privateBytes) / 1048576;
+            if (job.liveIncrementMiB > 250) {
+              job.stoppedAt = Date.now();
+              throw new Error("Scaled AVC full process tree exceeded 250 MiB");
+            }
+          }
+        }
+        assert.ok(Date.now() - job.start < (input.scaled ? 420000 : 60000));
       } while (!job.end);
       job.warnings = state.warnings;
       if (action === "offline") await offline.checkPhase(extension + " terminal");
@@ -351,19 +383,20 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
       assert.deepEqual([m.peakPendingOperations, m.queuedBytes, m.pendingOperations], [1, 0, 0]);
       for (const k of ["maxReadChunkBytes", "maxWriteChunkBytes", "peakQueuedBytes"])
         assert.ok(m[k] > 0 && m[k] <= 262144);
-      const bind = input.stress ? bindLargeAudioOutputValidationBacking : bindOpfsOutputValidationBacking;
+      const bind = input.scaled ? bindScaledAvcOutput : input.stress ? bindLargeAudioOutputValidationBacking : bindOpfsOutputValidationBacking;
+      if (input.scaled) console.log(JSON.stringify({ phase: "saved", round, bytes: m.outputBytes, engineMs: m.elapsedMs }));
       const binding = await bind(page, profile, name, m.outputBytes);
       job.binding = binding.proof;
-      const control = reference?.find(j => j.extension === extension);
+      const control = reference?.find(j => j.extension === extension) ?? (input.scaled && index > 0 ? report.jobs[0] : null);
       try {
-        if (reference && action === "save") {
+        if (control && action === "save") {
           // Only after a fully decoded fresh run. Check every byte, the edits
           // and all index offsets again without decoding identical bytes.
           assert.equal(m.outputBytes, control.metrics.outputBytes);
           const sha256 = await hashFile(binding.file);
           assert.equal(sha256, control.validation.sha256);
-          assert.deepEqual(await readMkvMp4TimelineBoxes(binding.file, { sustained: true }), control.validation.timeline);
-          assert.deepEqual(await checkIndexes(binding.file, m.outputBytes), control.validation.index);
+          assert.deepEqual(await readMkvMp4TimelineBoxes(binding.file, input.scaled ? { scalingPrefix: true } : { sustained: true }), control.validation.timeline);
+          assert.deepEqual(await checkIndexes(binding.file, m.outputBytes, input.scaled), control.validation.index);
           job.validation = { sha256, identicalToDecodedControl: true, timelineAndIndexVerified: true, errors: [] };
         } else await validate(job, runtime, input, source, binding.file);
         if (offline) {

@@ -3,9 +3,18 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { isoSource, checkBinary, checkComponents, heapBytes, hevcHeapBytes } from "../scripts/lib/mkv-iso-clock-build.mjs";
 import { createHash } from "node:crypto";
-import { avcMp4Source, checkAvcMp4Components } from "../scripts/lib/mkv-avc-mp4-build.mjs";
+import { avcMp4Source, avcProbeSource, checkAvcMp4Components } from "../scripts/lib/mkv-avc-mp4-build.mjs";
 
 const read = file => readFile(new URL("../media/ffmpeg/" + file, import.meta.url), "utf8");
+test("private high-rate AVC probe changes one byte ceiling, never heap, time or timestamp rules", async () => {
+  const master = await read("within_remux.c"), prefix = await read("h264-startup-prefix.inc");
+  const probe = avcProbeSource(master, prefix);
+  assert.match(probe, /input_format->probesize = 5000000;/);
+  assert.equal(probe.replace("probesize = 5000000;", "probesize = 2 * 1024 * 1024;"), avcMp4Source(master, prefix));
+  assert.match(probe, /max_analyze_duration = 2 \* AV_TIME_BASE/);
+  assert.match(probe, /Cannot preserve invalid or missing input timestamps/);
+  assert.equal(heapBytes, 32 * 1048576);
+});
 test("H.264-only MP4 specialist retains timing, rejects HEVC and has no encoder or protocol", async () => {
   const source = avcMp4Source(await read("within_remux.c"), await read("h264-startup-prefix.inc"));
   assert.equal(createHash("sha256").update(source).digest("hex"),

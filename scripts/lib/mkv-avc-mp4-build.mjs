@@ -24,6 +24,16 @@ export function avcMp4Source(master, prefix) {
   return source;
 }
 
+// Private high-bitrate qualification. A 2 MiB packet probe can end after
+// just three pictures, before libavformat can recover the first DTS. Keep
+// the 2 s time cap, 32 MiB fixed heap and all timestamp checks unchanged.
+export function avcProbeSource(master, prefix) {
+  const source = avcMp4Source(master, prefix);
+  const limit = "input_format->probesize = 2 * 1024 * 1024;";
+  assert.equal(source.split(limit).length, 2);
+  return source.replace(limit, "input_format->probesize = 5000000;");
+}
+
 export function checkAvcMp4Components(config) {
   const enabled = [...config.matchAll(/^#define CONFIG_(\w+_(?:DECODER|ENCODER|DEMUXER|MUXER|PROTOCOL|PARSER|BSF)) 1$/gm)]
     .map(m => m[1]).sort();

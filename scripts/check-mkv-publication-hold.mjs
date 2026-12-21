@@ -31,7 +31,7 @@ import { checkAacChoice, prepareAacChoice } from "./lib/check-mkv-aac-choice.mjs
 import { stageAacCopy, verifyAacCopy } from "./lib/stage-mkv-aac.mjs";
 import { checkWebmScale, prepareWebmScale } from "./lib/check-webm-scale.mjs";
 import { checkAvc, stageAvc, verifyAvc } from "./lib/check-avc-frame-feed.mjs";
-import { checkIsoAac, prepareIsoAac } from "./lib/check-mkv-iso-aac.mjs";
+import { checkIsoAac, prepareIsoAac, prepareScaleAac } from "./lib/check-mkv-iso-aac.mjs";
 import { prepareOfflineClock } from "./lib/iso-clock-offline.mjs";
 import { hevcMovQuery, isoQuery, stageIsoClock, verifyIsoClock } from "./lib/stage-mkv-iso-clock.mjs";
 import { checkOriginalHevcMov } from "./lib/check-original-hevc-mov.mjs";
@@ -93,18 +93,19 @@ const hevcSeries = /^--hevc-mov-(repeats|recovery)$/.exec(process.argv[2] ?? "")
 const hevcMov = !!hevcSeries || process.argv[2] === "--hevc-mov";
 const journaled = longVideo || originalFlac || (hevcMov && !hevcSeries);
 const videoFlac = originalFlac || flacRecovery || mp4FlacOnly || process.argv[2] === "--video-flac";
-const avcMp4 = /^--avc-mp4-(?:quality|stress|recovery=\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z:[a-f0-9]{64})$/.test(process.argv[2] ?? "");
+const avcScale = process.argv[2] === "--avc-mp4-scale-5gb";
+const avcMp4 = avcScale || /^--avc-mp4-(?:quality|stress|recovery=\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z:[a-f0-9]{64})$/.test(process.argv[2] ?? "");
 const isoVariable = process.argv[2] === "--iso-clock-vfr" || process.argv[2] === "--avc-mp4-quality";
 const isoOffline = process.argv[2] === "--iso-clock-offline";
 const isoReference = /^--(?:iso-clock|avc-mp4)-recovery=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
 const isoStress = isoReference ? "recovery" : /^--(?:iso-clock|avc-mp4)-(stress|fresh)$/.exec(process.argv[2] ?? "")?.[1];
-const isoClock = isoOffline || !!isoStress || isoVariable || process.argv[2] === "--iso-clock";
+const isoClock = avcScale || isoOffline || !!isoStress || isoVariable || process.argv[2] === "--iso-clock";
 const avcHigh = process.argv[2] === "--software-avc-high-quality-4m";
 const avc = avcHigh ? "quality" : /^--software-avc-(quality|realtime)(?:-4m)?$/.exec(process.argv[2] ?? "")?.[1];
 const pickerDual = process.argv[2] === "--mp4-picker-dual";
 const pickerPrivacy = pickerDual || process.argv[2] === "--mp4-picker-privacy";
 const mkvPicker = pickerPrivacy || process.argv[2] === "--mp4-picker";
-const privateSite = mkvPicker || mpeg4 || videoFlac || hevcMov || avc;
+const privateSite = avcScale || mkvPicker || mpeg4 || videoFlac || hevcMov || avc;
 const isoAac = isoClock || process.argv[2] === "--iso-aac";
 const webmScale = /^--webm-scale-(control|5gb)$/.exec(process.argv[2] ?? "")?.[1];
 if (webmScale && (conversionProfiles.find(p => p.id === "mkv-to-webm-av1" && isPublishedProfile(p))?.maxTestedBytes ?? 0)
@@ -140,7 +141,7 @@ async function drain() {
       if (samples.length > 256) samples.splice(0, samples.length - 256);
       return;
     }
-    assert.ok(samples.length + batch.samples.length <= 10000);
+    assert.ok(samples.length + batch.samples.length <= (avcScale ? 30000 : 10000));
     samples.push(...batch.samples);
   }).finally(() => { draining = null; });
   return draining;
@@ -285,7 +286,8 @@ try {
       "lib/m4a-aac-edits.ts", "lib/media-source-inspection.ts", "workers/random-access-destination.ts",
       "public/engines/remux/within-remux.mjs", "public/engines/remux/within-remux.wasm"])
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
-    report.inputs = await prepareIsoAac(root, runtime, isoVariable, !!isoStress, isoOffline, avcMp4);
+    report.inputs = avcScale ? await prepareScaleAac(runtime) :
+      await prepareIsoAac(root, runtime, isoVariable, !!isoStress, isoOffline, avcMp4);
     if (isoVariable) {
       for (const file of ["mkv-gap-aware-video-fidelity", "mkv-complex-presentation-timeline", "mkv-complex-fidelity",
         "mkv-direct-packet-clocks", "copied-audio-timing"]) {
@@ -306,7 +308,16 @@ try {
           "scripts/lib/windows-census-monitor.mjs"])
           report.sourcePins[file] = sha(await readFile(path.join(root, file)));
         const { stageAvcMp4 } = await import("./lib/stage-mkv-avc-mp4.mjs");
-        report.staged = await stageAvcMp4(root);
+        if (avcScale) {
+          for (const file of ["scripts/lib/mkv-avc-scale.mjs", "scripts/lib/linux-mkv-scale.mjs",
+            "scripts/lib/mkv-protected-repeat-contract.mjs", "scripts/lib/bounded-native-lines.mjs"])
+            report.sourcePins[file] = sha(await readFile(path.join(root, file)));
+          const { buildAvcTrial } = await import("./lib/mkv-avc-scale.mjs");
+          report.staged = await buildAvcTrial(root, runtime, Number(report.inputs[0].facts.format.size));
+          report.preLaunch = await inspectStressHostMemory();
+          assert.ok(report.preLaunch.safeToStart);
+          report.isoRounds = 3;
+        } else report.staged = await stageAvcMp4(root);
       } else report.staged = await stageIsoClock(root, runtime.directory);
       if (isoOffline) {
         report.scope = "Production H.264 + AAC MOV/3GP: online vs server-stopped offline; headless picker.";
@@ -321,6 +332,7 @@ try {
         if (isoReference) report.referencePin = { file: "evidence/" + isoReference[1] + (avcMp4 ? "-mkv-avc-mp4.json" : "-mkv-iso-aac.json"), digest: isoReference[2] };
       }
       if (avcMp4) report.scope = "Release H.264 MKV to MP4, production pipeline, direct handle and synthetic input only. No HEVC or multi-GB acceptance. " + (isoStress || "timing and content");
+      if (avcScale) report.scope = "Private H.264 MKV + AAC to MP4, 5.35 GB synthetic input. Exact-size admission only in owned production build. Not HEVC or public qualification.";
     }
   } else if (transport) {
     for (const file of ["scripts/lib/check-original-mpeg-ts.mjs", "scripts/lib/mpeg2-original-gate.mjs",
@@ -453,7 +465,7 @@ try {
   }
   assert.ok(debugPort); browser = await chromium.connectOverCDP(`http://127.0.0.1:${debugPort}`);
   const context = browser.contexts()[0], page = context.pages()[0], assets = new Set();
-  const client = censusTrial || aacTrial || mkvPicker ? path.join(runtime.directory, "site/client") : path.join(root, "dist/client");
+  const client = censusTrial || aacTrial || mkvPicker || avcScale ? path.join(runtime.directory, "site/client") : path.join(root, "dist/client");
   for (const dir of ["assets", "engines"]) for (const name of await readdir(path.join(client, dir), { recursive: true }))
     if (!name.includes("..")) assets.add(`/${dir}/${name.replaceAll("\\", "/")}`);
   for (const name of await readdir(client)) assets.add("/" + name);
@@ -525,7 +537,7 @@ try {
     // or choosing between baselines. Stop at the first stable window.
     if (report.isoRecovery) report.blankTimeoutMs = 90000;
     report.blank = await settleTree(drain, samples, report.blankTimeoutMs);
-    if (journaled || hevcSeries || fullCopy || runMov || webmScale || mkvPicker) {
+    if (journaled || hevcSeries || fullCopy || runMov || webmScale || mkvPicker || avcScale) {
       const script = "scripts/lib/chromium-burst-role-witness.mjs";
       report.sourcePins[script] = sha(await readFile(path.join(root, script)));
       try {
@@ -879,6 +891,7 @@ finally {
   if (pickerPrivacy && report.failures.length) report.status = "failed-private-mp4-picker-privacy";
   if (pickerDual) report.status = report.failures.length ? "failed-private-mp4-picker-dual" : "passed-private-mp4-picker-dual";
   if (avcMp4) report.status = (report.failures.length ? "failed" : "passed") + "-release-mkv-avc-mp4-" + (isoStress || "quality");
+  if (avcScale) report.status = (report.failures.length ? "failed" : "passed") + "-private-mkv-avc-mp4-5gb";
   report.finishedAt = new Date().toISOString();
   const file = path.join(root, "evidence", stamp + suffix + ".json"); await writeFile(file, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
   console.log(JSON.stringify({ path: path.relative(root, file), status: report.status, failures: report.failures }));

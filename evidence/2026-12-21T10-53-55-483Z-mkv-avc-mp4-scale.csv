@@ -1,0 +1,2 @@
+round,state,verified,outputBytes,elapsedMs,wallMs,peakMiB,activeOnlyMiB,cleanupMiB,valid,missing,peakSequence,peakAt,maxRead,maxWrite,peakQueued,peakPending
+1,error,false,0,221.04000002145767,348,111.875,67.4765625,6.07421875,6,0,325,2026-12-21T10:57:05.5588496Z,262144,0,0,0

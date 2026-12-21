@@ -1,0 +1,36 @@
+{
+  "file": "evidence/2026-12-21T10-53-55-483Z-mkv-avc-mp4.json",
+  "pin": "44791e47613bb8a97a703472543ad6e7fc51dcccb488be72003ca62531993ee4",
+  "passed": false,
+  "publicAcceptance": false,
+  "browser": "159.0.8154.110",
+  "bytes": 5388722601,
+  "seconds": 318,
+  "sha256": "91893be1bef895ec3e6023a2b0fcd1fa1a0d229e04d80481ab41b03f6baa790b",
+  "blankMiB": 311.21875,
+  "idleMiB": 355.6171875,
+  "rows": [
+    {
+      "round": 1,
+      "state": "error",
+      "verified": false,
+      "outputBytes": 0,
+      "elapsedMs": 221.04000002145767,
+      "wallMs": 348,
+      "peakMiB": 111.875,
+      "activeOnlyMiB": 67.4765625,
+      "cleanupMiB": 6.07421875,
+      "valid": 6,
+      "missing": 0,
+      "peakSequence": 325,
+      "peakAt": "2026-12-21T10:57:05.5588496Z",
+      "maxRead": 262144,
+      "maxWrite": 0,
+      "peakQueued": 0,
+      "peakPending": 0
+    }
+  ],
+  "failures": [
+    "AssertionError [ERR_ASSERTION]: [mp4 @ 0x20a0a0] track 1: codec frame size is not set | Cannot preserve invalid or missing input timestamps. | Remux failed: Invalid data found when processing input\n+ actual - expected\n\n+ 'error'\n- 'complete'\n\n    at checkIsoAac (file:///H:/Github%20Repositories/fileconverter/scripts/lib/check-mkv-iso-aac.mjs:372:14)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async file:///H:/Github%20Repositories/fileconverter/scripts/check-mkv-publication-hold.mjs:617:11"
+  ]
+}
