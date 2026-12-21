@@ -1,5 +1,22 @@
 # Remaining work audit
 
+2026-12-21 UTC T-03/T-07 — 30 focused checks including cost replay,
+unchanged prior failures, lifetime and single-slot worker tests passed.
+Scoped lint, diff checks and workflow parse with installed js-yaml passed
+(yaml alias unavailable). Only repeated Linux mode selects scheduled
+reads and records monotonic cost. Exact benchmark and previous small
+recovery digests required. Use one three-save trial on generated
+9,507,509,956 B input with real CPU Chrome. Stop at first failure.
+
+2026-12-21 UTC A-09/T-03 — [Matched CPU startup](evidence/2026-12-21-linux-scheduled-rollups.json)
+29988e1b, 763 ticks, no unresolved under either reader. 152 control-first
+pairs, 148 scheduled-first, 5 changed/retried pairs, two unpaired
+boundary ticks; medians 7.86% and 6.54%
+lower respectively, pooled p95 8.285 → 7.490 ms. Runtime removed.
+Meets preregistered cost gate for changing measurement on the single
+Linux cooperative series interrupted by churn. No Windows rerun, no
+conversion speed inference. Do not change retries or acceptance.
+
 2026-12-21 UTC A-09/T-03/T-07 — The 9.51 GB Linux cooperative
 trial stopped on the missing tick, not a measured memory overage.
 No change to the 100 ms window, three-attempt ceiling, two full

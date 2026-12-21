@@ -162,6 +162,12 @@ async function pilot() {
     assert.ok(arm.cases.every(c => c.outputRemoved && c.metrics.mkvOutputTransfer.slotWorker.stopped));
     assert.ok(arm.memory.incrementalPrivateMiB <= 250 && arm.memory.cleanupAboveIdleMiB <= 96);
     report.cooperativeShutdown = { recoveryPath, digest, sourceSha256: recovery.sourcePins[source] };
+    const benchmark = "evidence/2026-12-21-linux-scheduled-rollups.json";
+    const pin = await sha(path.join(root, benchmark));
+    assert.equal(pin, "f4bc003e7b81c9a978431a1b066ffc5d6326bee9b52b40f328102278f218b74a");
+    report.scheduledReader = { benchmark, pin, periodMs: 100, maxAttempts: 3,
+      readerSha256: await sha(path.join(root, "scripts/lib/linux-chromium-memory.mjs")),
+      samplerSha256: await sha(path.join(root, "scripts/lib/linux-chromium-sampler.mjs")) };
   } else if (transferred) {
     assert.equal(size, "near10gb");
     const ci = process.env.TMPDIR;
@@ -229,7 +235,8 @@ async function pilot() {
   born = linuxIdentity(child.pid);
   assert.equal(born.session, born.pid);
   report.birth = born;
-  sampler = new Worker(new URL("./lib/linux-chromium-sampler.mjs", import.meta.url), { workerData: born });
+  sampler = new Worker(new URL("./lib/linux-chromium-sampler.mjs", import.meta.url),
+    { workerData: { root: born, scheduled: repeated } });
   sampler.on("error", e => { error = e; });
   sampler.on("message", sample => {
     if (sample.failure || sample.sequence !== samples.length + 1) {
