@@ -7,6 +7,24 @@ import { hevcHeaderLoopReference } from "../scripts/lib/mkv-hevc-header-core-ref
 const read = file => readFile(new URL(`../${file}`, import.meta.url));
 const sha = b => createHash("sha256").update(b).digest("hex");
 
+test("the current non-Docker MKV rebuild matches every native output and package entry", async () => {
+  const record = JSON.parse(await read("evidence/2026-12-21-mkv-engine-rebuild.json"));
+  const earlier = JSON.parse(await read("evidence/2026-11-22-mkv-hevc-header-hosted-reproduction.json"));
+  const { receipt, artifact, job } = record;
+  assert.equal(record.headSha, "e96647d621058c8bbbcec7f8075f0943ffded43b");
+  assert.equal(receipt.job.GITHUB_SHA, record.headSha);
+  assert.equal(artifact.name, "corrected-mkv-reproduction-receipt-" + receipt.job.GITHUB_RUN_ID);
+  assert.equal(artifact.digest, "sha256:76f442a1169785cf80446c505e7cc79d6fc62eeb978d84427b584a7e4b60f491");
+  assert.equal(sha(JSON.stringify(receipt, null, 2) + "\n"), "1739e79e2f48e7885f9e587621b170ed8e166f54f4383b4f6b73219c65db268f");
+  assert.equal(record.conclusion, "success");
+  assert.ok(job.steps.length === 4 && job.steps.every(s => s.conclusion === "success"));
+  assert.match(job.steps.at(-1).name, /^Remove owned SDK/);
+  assert.equal(Object.keys(receipt.rebuiltArtifacts).length, 10);
+  for (const key of ["rebuiltArtifacts", "wasmMemory", "abi", "packaged", "previousQualifiedBuild"])
+    assert.deepEqual(receipt[key], earlier.verifierLogReceipt[key], key);
+  assert.deepEqual([receipt.mediaInputs, receipt.deployed, receipt.publicAcceptance, receipt.browserRun], [0, false, false, false]);
+});
+
 test("hosted fresh rebuild, owned cleanup and local real static responses bind the same qualified code", async () => {
   const ci = JSON.parse(await read("evidence/2026-11-22-mkv-hevc-header-hosted-reproduction.json"));
   const bytes = await read("evidence/2026-11-22T07-43-18-367Z-mkv-private-static-delivery.json");

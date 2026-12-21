@@ -33,25 +33,40 @@ import { IO_BATCH_BYTES, IO_BATCH_INTERVAL_MS, IO_FIXTURE_BYTES, IO_OUTPUT_NAME,
 
 assert.equal(process.platform, "win32");
 const finalizationDiagnostic = process.argv[2] === "--finalization";
-const minimum = process.argv[2] === "--byob-minimum";
+const feed = process.argv[2] === "--reader-worker";
+const minimum = feed || process.argv[2] === "--byob-minimum";
 const browserId = minimum ? "chrome" : "brave";
-const candidate = minimum ? "minimum" : "ahead";
+const candidate = feed ? "feed" : minimum ? "minimum" : "ahead";
 const readAheadComparison = minimum || process.argv[2] === "--read-ahead";
-const readAheadOrder = ["ordered-first", candidate + "-first", candidate + "-second", "ordered-second"];
+const control = feed ? "minimum" : "ordered";
+const readAheadOrder = [control + "-first", candidate + "-first", candidate + "-second", control + "-second"];
 assert.equal(process.argv.length, finalizationDiagnostic || readAheadComparison ? 3 : 2);
 const root = path.resolve(import.meta.dirname, ".."), pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const sha = bytes => createHash("sha256").update(bytes).digest("hex"), mib = 1048576;
 const digest = async file => {
   const h = createHash("sha256"); for await (const part of createReadStream(file, { highWaterMark: 65536 })) h.update(part); return h.digest("hex");
 };
-const scope = readAheadComparison ? "Counterbalanced, unpaced, byte-identical synthetic file copies in fresh normal-service " + browserId + " sessions; same production 1 MiB writer and single bounded input slot. Not MKV/FFmpeg conversion, public acceptance, or a throughput guarantee."
+const scope = feed ? "Stock Chrome I/O only. Minimum BYOB versus a separate reader with four 256 KiB credits. Same bounded direct writer. Not conversion, full video throughput or release evidence."
+  : readAheadComparison ? "Counterbalanced, unpaced, byte-identical synthetic file copies in fresh normal-service " + browserId + " sessions; same production 1 MiB writer and single bounded input slot. Not MKV/FFmpeg conversion, public acceptance, or a throughput guarantee."
   : finalizationDiagnostic
   ? "Matched synthetic writes with the production direct writer in fresh normal-service Brave sessions: commit versus abort, with separate pre-finalization, post-finalization, validation and unlink observations. No selected input, media engine, conversion, speed or acceptance."
   : "Paced read-only, write-only and copy controls in normal installed Brave, with the real bounded direct writer. No converter UI, Wasm, media, conversion, native picker, or acceptance/throughput claim.";
 const stamp = new Date().toISOString().replaceAll(/[:.]/g, "-");
-const prefix = `evidence/${stamp}-mkv-io-${minimum ? "byob-minimum" : readAheadComparison ? "read-ahead-ab" : finalizationDiagnostic ? "finalization-controls" : "allocation-controls"}`;
+const prefix = `evidence/${stamp}-mkv-io-${feed ? "reader-worker" : minimum ? "byob-minimum" : readAheadComparison ? "read-ahead-ab" : finalizationDiagnostic ? "finalization-controls" : "allocation-controls"}`;
 const report = { schemaVersion: 1, scope, status: "running", unchangedLimitMiB: 250, cleanupLimitMiB: 96, sourcePins: {}, arms: [], failures: [] };
 let runtime, server;
+let activeTraffic;
+
+function checkTraffic(arm) {
+  const expected = arm.timing === "feed" ? ["/", "/worker.js", "/reader.js"] : ["/", "/worker.js"];
+  assert.deepEqual(arm.serverRequests, { paths: expected, refused: 0 });
+  // Nested dedicated worker script requests can bypass Playwright routing.
+  // Require each static GET at the local listener even when CDP misses one.
+  assert.equal(arm.network.refused, 0);
+  assert.equal(arm.network.static, arm.routedPaths.length);
+  assert.deepEqual(arm.routedPaths, expected.slice(0, arm.routedPaths.length));
+  assert.ok(arm.routedPaths.length >= 2);
+}
 
 async function fixture(file) {
   const handle = await open(file, "wx"), buffer = newIoPatternBuffer();
@@ -82,6 +97,10 @@ async function armRun(mode, base, file) {
   const timing = readAheadComparison ? mode.split("-")[0] : undefined;
   const arm = { mode, network: { static: 0, refused: 0 }, state: "running", ...(timing ? { timing, ownedDirectory: path.relative(root, owned.directory) } : {}) };
   report.arms.push(arm);
+  if (feed) {
+    arm.routedPaths = [];
+    activeTraffic = arm.serverRequests = { paths: [], refused: 0 };
+  }
   const profile = path.join(owned.directory, "profile"), samples = [];
   let child, identity, cdp, monitor, page, pumping, timer, monitorError, activeStart, stopRequested;
   const drain = () => pumping ??= (async () => {
@@ -130,7 +149,9 @@ async function armRun(mode, base, file) {
     page = selectTimedTextBlankPage(context.pages()); arm.blank = await settle();
     await context.route("**/*", route => {
       const request = route.request();
-      if ([`${base}/`, `${base}/worker.js`].includes(request.url()) && request.method() === "GET" && request.postData() === null) {
+      if ([`${base}/`, `${base}/worker.js`, ...(timing === "feed" ? [`${base}/reader.js`] : [])].includes(request.url()) &&
+          request.method() === "GET" && request.postData() === null) {
+        if (feed && arm.routedPaths.length < 4) arm.routedPaths.push(new URL(request.url()).pathname);
         arm.network.static++; return route.continue();
       }
       arm.network.refused++; return route.abort();
@@ -214,7 +235,14 @@ async function armRun(mode, base, file) {
     if (minimum) {
       assert.equal(arm.memory.unavailable, 0);
       assert.ok(arm.io.readWaitMs > 0 && arm.io.readWaitMs <= arm.io.elapsedMs);
-      if (timing === "minimum") assert.equal(arm.io.readCalls, IO_FIXTURE_BYTES / IO_READ_BYTES);
+      if (timing === "minimum" || timing === "feed") assert.equal(arm.io.readCalls, IO_FIXTURE_BYTES / IO_READ_BYTES);
+      if (feed) checkTraffic(arm);
+      if (timing === "feed") {
+        const s = arm.io.feedStats;
+        assert.ok(s.released && s.complete && s.peak <= 4 && s.peakQueue <= 4);
+        assert.deepEqual([s.sent, s.consumed, s.position, s.slots, s.capacity],
+          [arm.io.readCalls, IO_FIXTURE_BYTES, IO_FIXTURE_BYTES, 4, IO_READ_BYTES]);
+      }
     }
     if (finalizationDiagnostic) {
       await page.evaluate(() => { window.controlWorker.terminate(); window.controlWorker = null; window.controlResult = null; });
@@ -299,6 +327,10 @@ async function armRun(mode, base, file) {
         return [{ pid: birth.pid, peakMiB: birth.privateBytes / mib, loadedMiB: before ? before.privateBytes / mib : null }];
       });
     }
+    if (feed) {
+      activeTraffic = undefined;
+      if (!failure && arm.state === "completed-io-control") checkTraffic(arm);
+    }
     if (failure) throw failure;
   }
 }
@@ -313,23 +345,44 @@ try {
     "workers/mkv-corrected-direct-output.ts", "workers/random-access-destination.ts", "scripts/lib/birth-type-capture.mjs", "scripts/lib/select-owned-local-browser-file.mjs"];
   if (finalizationDiagnostic) paths.push("scripts/lib/mkv-io-finalization-phases.mjs", "scripts/lib/reconcile-chromium-births.mjs");
   if (readAheadComparison) paths.push("workers/mkv-ahead-input.ts", "workers/mkv-input-reader-lifecycle.ts");
+  if (feed) paths.push("workers/mkv-feed.worker.ts", "workers/mkv-input-feed.ts", "workers/mkv-minimum-read.ts");
   if (minimum) paths.push("scripts/lib/windows-census-monitor.mjs", "scripts/lib/windows-memory-census.cs",
     "scripts/lib/windows-memory-census-source.mjs", "scripts/lib/windows-tree-monitor.cs", "scripts/lib/windows-tree-monitor-birth-aware.ps1");
   for (const name of paths) report.sourcePins[name] = sha(await readFile(path.join(root, name)));
   const { outputFiles } = await build({ absWorkingDir: root, entryPoints: [paths[2]], bundle: true, platform: "browser", format: "esm", write: false, logLevel: "silent" });
   assert.equal(outputFiles.length, 1); const body = outputFiles[0].contents; assert.ok(body.byteLength < 32768);
   report.workerSha256 = sha(body);
+  let readerBody;
+  if (feed) {
+    const result = await build({ absWorkingDir: root, entryPoints: ["workers/mkv-feed.worker.ts"],
+      bundle: true, platform: "browser", format: "esm", write: false, logLevel: "silent" });
+    assert.equal(result.outputFiles.length, 1);
+    readerBody = result.outputFiles[0].contents;
+    assert.ok(readerBody.byteLength < 8192);
+    report.readerSha256 = sha(readerBody);
+  }
   const file = finalizationDiagnostic ? undefined : path.join(runtime.directory, "diagnostic-input.bin");
   if (file) await fixture(file);
   report.fixture = { bytes: IO_FIXTURE_BYTES, sha256: file ? await digest(file) : expectedSyntheticSha256(),
     batchBytes: readAheadComparison ? null : IO_BATCH_BYTES, batchIntervalMs: readAheadComparison ? null : IO_BATCH_INTERVAL_MS, syntheticNonMedia: true,
     ...(finalizationDiagnostic ? { inputMaterialized: false } : {}) };
   server = createServer((request, response) => {
+    if (feed) {
+      if (!activeTraffic || request.method !== "GET" || !["/", "/worker.js", "/reader.js"].includes(request.url) ||
+          activeTraffic.paths.length >= 3 || request.headers["transfer-encoding"] !== undefined ||
+          ![undefined, "0"].includes(request.headers["content-length"])) {
+        if (activeTraffic) activeTraffic.refused++;
+        response.writeHead(403).end();
+        return;
+      }
+      activeTraffic.paths.push(request.url);
+    }
     const headers = { "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Embedder-Policy": "require-corp",
       "Content-Security-Policy": "default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'none'", "Cache-Control": "no-store" };
     if (request.method !== "GET") { response.writeHead(405).end(); return; }
     if (request.url === "/") response.writeHead(200, { ...headers, "Content-Type": "text/html; charset=utf-8" }).end('<!doctype html><title>Owned file I/O controls</title><input id="input" data-testid="file-input" type="file">');
     else if (request.url === "/worker.js") response.writeHead(200, { ...headers, "Content-Type": "application/javascript" }).end(body);
+    else if (readerBody && request.url === "/reader.js") response.writeHead(200, { ...headers, "Content-Type": "application/javascript" }).end(readerBody);
     else response.writeHead(404, headers).end();
   });
   await new Promise((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", resolve); });
@@ -341,7 +394,7 @@ try {
     const pair = (a, b) => ({ timeRatio: b.io.elapsedMs / a.io.elapsedMs, readWaitRatio: b.io.readWaitMs / a.io.readWaitMs,
       callsSaved: a.io.readCalls - b.io.readCalls, peakChangeMiB: b.memory.incrementalPrivateMiB - a.memory.incrementalPrivateMiB });
     report.matched = [pair(report.arms[0], report.arms[1]), pair(report.arms[3], report.arms[2])];
-    report.promising = report.matched.every(p => p.timeRatio <= 0.95 && p.readWaitRatio < 1 && p.callsSaved > 0) &&
+    report.promising = report.matched.every(p => p.timeRatio <= 0.95 && p.readWaitRatio < 1 && (feed ? p.callsSaved === 0 : p.callsSaved > 0)) &&
       Math.max(...report.arms.slice(1, 3).map(a => a.memory.incrementalPrivateMiB)) <=
       Math.max(report.arms[0].memory.incrementalPrivateMiB, report.arms[3].memory.incrementalPrivateMiB);
   } else if (readAheadComparison) {
@@ -350,7 +403,7 @@ try {
       aheadCleanupDeltaMiB: ahead.cleanupDriftMiB - ordered.cleanupDriftMiB });
     report.matched = [pair(report.arms[0], report.arms[1]), pair(report.arms[3], report.arms[2])];
   }
-  report.status = minimum ? "completed-minimum-ab-not-conversion-acceptance" :
+  report.status = feed ? "completed-reader-ab-not-conversion-acceptance" : minimum ? "completed-minimum-ab-not-conversion-acceptance" :
     readAheadComparison ? "completed-read-ahead-ab-not-conversion-acceptance" : finalizationDiagnostic ? "completed-finalization-controls-not-conversion-acceptance" : "completed-io-controls-not-conversion-acceptance";
 } catch (error) { report.status = "failed-io-control"; report.failures.push(String(error.stack ?? error).slice(0, 5000)); process.exitCode = 1; }
 finally {

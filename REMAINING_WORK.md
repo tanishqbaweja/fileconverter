@@ -1,5 +1,34 @@
 # Remaining work audit
 
+2026-12-21 UTC P-08/A-09 — [separate reader rejected](evidence/2026-12-21T09-58-55-820Z-mkv-io-reader-worker.json).
+Same 256 MiB synthetic input, four fresh stock Chrome 159 profiles.
+Both orders slower: 888.775→1,482.625 ms and 1,109.790→1,192.090 ms.
+Peaks 25.918→45.434 and 34.066→38.250 MiB. Even with all 1,024
+blocks waiting in time in each dedicated run, message/worker overhead
+did not pay off. All four independent hashes matched, 75/75 active
+readings, zero forbidden requests, outputs and runtime removed. No
+video speed or memory claim. Keep the minimum reader; do not retry
+this idea on larger files. [First attempt](evidence/2026-12-21T09-56-37-948Z-mkv-io-reader-worker.json)
+stopped before candidate validation: nested GET not visible to CDP.
+Server now verifies every expected static path separately. No weakening.
+
+[Hosted exact engine reproduction](evidence/2026-12-21-mkv-engine-rebuild.json) on e96647d6:
+GitHub 50774051570, archive digest verified, all ten files, ABI,
+Wasm settings, private package and cleanup matched, no deployment.
+No access to the original. Continue the M-03 and T-03 holds.
+
+2026-12-21 UTC P-08/M-03 — private reader isolation gate. On the held
+5.35 GB route 20,401 input callbacks waited 74.687 s within 87.047 s;
+14,570 reads overlapped a write. This is not exclusive disk time.
+Do not repeat the rejected December 12 one-slot read-ahead test.
+A dedicated reader now has four transferable 256 KiB buffers with
+explicit return credits; one read call in flight, no extra write slots.
+No public routing or production-worker changes. TypeScript, lint, 10
+existing checks and 3 buffer ownership/error checks passed. Compare
+minimum/feed/feed/minimum on identical synthetic 256 MiB copies;
+require both pairs at least 5% faster, lower consumer wait with equal
+calls, and no worse worst-case peak before any video trial.
+
 2026-12-21 UTC M-04/U-06 — [public-build controls](evidence/2026-12-21T09-44-53-188Z-3gp-m4v-control.json),
 3/3 3GP/MP4/MOV after the I/O change: 386,139 B, +133.980 /
 123.172 / 135.406 MiB. Exact packet and picture matches, no missing

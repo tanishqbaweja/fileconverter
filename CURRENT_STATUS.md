@@ -4,6 +4,15 @@ Updated 2026-12-21 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## MKV reader and build decision
+
+[Separate reader](evidence/2026-12-21T09-58-55-820Z-mkv-io-reader-worker.json)
+lost both matched Chrome I/O comparisons. Retain the minimum BYOB
+reader. Do not run this separate worker on the original or scaled
+files. [Fresh hosted rebuild](evidence/2026-12-21-mkv-engine-rebuild.json)
+at e96647d6 reproduced all ten artifacts and the private package,
+not a new video save. The local service overage still holds.
+
 ## 3GP video extraction · 404 public profiles
 
 [3GP → raw M4V](evidence/2026-12-21T09-37-03-496Z-3gp-to-m4v-stress.html) now extracts MPEG-4 Part 2

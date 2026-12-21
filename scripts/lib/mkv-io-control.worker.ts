@@ -1,6 +1,7 @@
 // Lab-only I/O controls with the real corrected direct writer. No Wasm or media.
 import { openCorrectedDirectMkvOutput } from "../../workers/mkv-corrected-direct-output";
 import { createMkvAheadInput } from "../../workers/mkv-ahead-input";
+import { createInputFeed } from "../../workers/mkv-input-feed";
 import { releaseMkvInputReader } from "../../workers/mkv-input-reader-lifecycle";
 import { IO_BATCH_BYTES, IO_BATCH_INTERVAL_MS, IO_FIXTURE_BYTES, IO_OUTPUT_NAME, IO_READ_BYTES, IO_WRITE_BYTES,
   newIoPatternBuffer, tagIoPatternBlock } from "./mkv-io-control-pattern.mjs";
@@ -27,36 +28,42 @@ async function waitForFinalization(writtenBytes: number) {
   }
 }
 
-async function probe(mode: "read" | "write" | "copy", file: File | undefined, finalization?: Finalization, timing?: "ordered" | "ahead" | "minimum") {
+async function probe(mode: "read" | "write" | "copy", file: File | undefined, finalization?: Finalization, timing?: "ordered" | "ahead" | "minimum" | "feed") {
   if (finalization === undefined) {
     ensure(["read", "write", "copy"].includes(mode) && file instanceof File && file.size === IO_FIXTURE_BYTES, "Invalid I/O control bounds");
   } else ensure(mode === "write" && file === undefined && ["commit", "abort"].includes(finalization), "Invalid isolated finalization control");
   const reads = mode !== "write", writes = mode !== "read";
-  ensure(timing === undefined || (mode === "copy" && !finalization && !!file && ["ordered", "ahead", "minimum"].includes(timing)), "Invalid timing arm");
+  ensure(timing === undefined || (mode === "copy" && !finalization && !!file && ["ordered", "ahead", "minimum", "feed"].includes(timing)), "Invalid timing arm");
+  let feed: ReturnType<typeof createInputFeed> | undefined;
   let readWaitMs = 0;
   const ahead = timing === "ahead" && file ? createMkvAheadInput(file, active) : undefined;
   let reader: ReadableStreamBYOBReader | undefined;
   let sink: Awaited<ReturnType<typeof openCorrectedDirectMkvOutput>> | undefined;
   let directory: FileSystemDirectoryHandle | undefined;
   let committed = false, abortedWithPlaceholder = false;
-  let buffer: Uint8Array<ArrayBuffer> | undefined = reads && !ahead ? new Uint8Array(IO_READ_BYTES) : undefined;
+  let buffer: Uint8Array<ArrayBuffer> | undefined = reads && !ahead && timing !== "feed" ? new Uint8Array(IO_READ_BYTES) : undefined;
   const block = reads ? new Uint8Array(IO_WRITE_BYTES) : newIoPatternBuffer();
   const start = Date.now(), t = performance.now();
   const counts = { readCalls: 0, maxReadBytes: 0, writeCalls: 0, maxWriteBytes: 0, diskReadBytes: 0, diskWrittenBytes: 0, tagChecks: 0 };
   try {
-    if (reads && file && !ahead) reader = file.slice(0).stream().getReader({ mode: "byob" });
+    if (timing === "feed" && file) feed = createInputFeed(new Worker("/reader.js", { type: "module" }), file);
+    else if (reads && file && !ahead) reader = file.slice(0).stream().getReader({ mode: "byob" });
     if (writes) {
       directory = await navigator.storage.getDirectory();
       sink = await openCorrectedDirectMkvOutput(await directory.getFileHandle(IO_OUTPUT_NAME, { create: true }));
     }
     for (let offset = 0; offset < IO_FIXTURE_BYTES; offset += IO_WRITE_BYTES) {
       active();
-      if ((reader && buffer) || ahead) {
+      if ((reader && buffer) || ahead || feed) {
         let filled = 0;
         while (filled < block.byteLength) {
           const request = Math.min(IO_READ_BYTES, block.byteLength - filled);
-          if (ahead) {
-            const length = await ahead.read(offset + filled, block.subarray(filled, filled + request));
+          const source = feed ?? ahead;
+          if (source) {
+            const begin = performance.now();
+            const length = await source.read(offset + filled, block.subarray(filled, filled + request));
+            if (feed) readWaitMs += performance.now() - begin;
+            active();
             ensure(length > 0 && length <= request, "Invalid read-ahead result");
             filled += length;
             counts.readCalls++; counts.maxReadBytes = Math.max(counts.maxReadBytes, length); counts.diskReadBytes += length;
@@ -103,6 +110,7 @@ async function probe(mode: "read" | "write" | "copy", file: File | undefined, fi
       if (ahead) await ahead.close();
       else if (reader) { const owned = reader; reader = undefined; await releaseMkvInputReader(owned, "Ordered copy completed"); }
     }
+    const feedStats = await feed?.finish();
     let finalizationWindow;
     if (sink) {
       if (finalization) await waitForFinalization(counts.diskWrittenBytes);
@@ -112,9 +120,10 @@ async function probe(mode: "read" | "write" | "copy", file: File | undefined, fi
       else { await sink.close(); committed = true; }
       if (finalization) finalizationWindow = { operation: finalization, started, ended: Date.now() };
     }
-    return { start, end: Date.now(), ...counts, committed, ...(finalizationWindow ? { finalizationWindow } : {}),
+    return { start, end: Date.now(), ...counts, committed, ...(feedStats ? { feedStats } : {}), ...(finalizationWindow ? { finalizationWindow } : {}),
       ...(timing ? { timing, elapsedMs: performance.now() - t, readWaitMs, readAhead: ahead?.stats ?? null } : {}) };
   } finally {
+    feed?.stop();
     await Promise.allSettled([ahead?.close(), reader && timing ? releaseMkvInputReader(reader, "Ordered copy stopped") : reader?.cancel(),
       !committed && !abortedWithPlaceholder ? sink?.abort() : undefined]);
     if (!committed && !abortedWithPlaceholder && directory) await directory.removeEntry(IO_OUTPUT_NAME);

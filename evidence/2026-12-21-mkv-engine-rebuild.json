@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "scope": "Rebuilt artifacts and private package only. No files selected, browser acceptance or deployment.",
+  "headSha": "e96647d621058c8bbbcec7f8075f0943ffded43b",
+  "status": "completed",
+  "conclusion": "success",
+  "job": {
+    "name": "corrected-mkv-reproduction",
+    "url": "https://github.com/tanishqbaweja/fileconverter/actions/runs/50774051570/job/156683576250",
+    "startedAt": "2026-12-21T09:51:05Z",
+    "completedAt": "2026-12-21T09:58:22Z",
+    "steps": [
+      {
+        "completedAt": "2026-12-21T09:52:08Z",
+        "conclusion": "success",
+        "name": "Activate pinned Emscripten SDK without Docker",
+        "number": 7,
+        "startedAt": "2026-12-21T09:51:48Z",
+        "status": "completed"
+      },
+      {
+        "completedAt": "2026-12-21T09:58:16Z",
+        "conclusion": "success",
+        "name": "Rebuild and compare all ten qualified artifacts",
+        "number": 8,
+        "startedAt": "2026-12-21T09:52:08Z",
+        "status": "completed"
+      },
+      {
+        "completedAt": "2026-12-21T09:58:17Z",
+        "conclusion": "success",
+        "name": "Retain compact verification receipt only",
+        "number": 9,
+        "startedAt": "2026-12-21T09:58:16Z",
+        "status": "completed"
+      },
+      {
+        "completedAt": "2026-12-21T09:58:17Z",
+        "conclusion": "success",
+        "name": "Remove owned SDK, newly compiled files and private static package",
+        "number": 10,
+        "startedAt": "2026-12-21T09:58:17Z",
+        "status": "completed"
+      }
+    ]
+  },
+  "artifact": {
+    "digest": "sha256:76f442a1169785cf80446c505e7cc79d6fc62eeb978d84427b584a7e4b60f491",
+    "expired": false,
+    "id": 17426647601,
+    "name": "corrected-mkv-reproduction-receipt-50774051570",
+    "size_in_bytes": 1350
+  },
+  "name": "mkv-hevc-header-reproduction-receipt.json",
+  "sha": "1739e79e2f48e7885f9e587621b170ed8e166f54f4383b4f6b73219c65db268f",
+  "receipt": {
+    "schemaVersion": 1,
+    "status": "verified-fresh-exact-rebuild-and-private-package-layout",
+    "job": {
+      "GITHUB_RUN_ID": "50774051570",
+      "GITHUB_RUN_ATTEMPT": "1",
+      "GITHUB_JOB": "corrected-mkv-reproduction",
+      "GITHUB_SHA": "e96647d621058c8bbbcec7f8075f0943ffded43b"
+    },
+    "previousQualifiedBuild": {
+      "head": "0e2f2caa924413a1edc81c23c49c027dd952fec8",
+      "runId": "43691831594"
+    },
+    "rebuiltArtifacts": {
+      "within-direct.mjs": {
+        "bytes": 39795,
+        "sha256": "a9d567d7005260176675ad70cac83f63b1b7d87024420491ad8f676ac413e8f8"
+      },
+      "within-direct.wasm": {
+        "bytes": 2402953,
+        "sha256": "41c4a075de285d0d906b2711c5e5420a401235ab89e1f185abe5d48a830a3eba"
+      },
+      "build-manifest.json": {
+        "bytes": 12614,
+        "sha256": "16723e3b5e8e7a515851e0023b54b02847461d159810651f64ca24044416f536"
+      },
+      "within_remux.c": {
+        "bytes": 129062,
+        "sha256": "5c0a8caa8f3efeb6a024aa6708694203a1529d1d099e9e5faababd5be05c4bb6"
+      },
+      "LICENSE.ffmpeg-lgpl3": {
+        "bytes": 7651,
+        "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
+      },
+      "movenc.c": {
+        "bytes": 345610,
+        "sha256": "f927c6e1919a17186cade3b67565f4f418c3247b464e92f4f0a9eaeafdac1d6e"
+      },
+      "build-libraries.sh": {
+        "bytes": 3252,
+        "sha256": "49929353da80a2a42f49c5664ba3e9445b463a58a3dec2a4f22f9bc508a48857"
+      },
+      "config-components.h": {
+        "bytes": 75831,
+        "sha256": "c30d169bd302ebaecb9de56b7352de1153375d4cfb6d8f79d43fe69440b8a6bc"
+      },
+      "hevc-parser.c": {
+        "bytes": 12245,
+        "sha256": "9f8f39654688c25e02deb95793b7128fbb4b68e3073a392ac795a232154e3752"
+      },
+      "matroskadec.c": {
+        "bytes": 184909,
+        "sha256": "4aabbf70e250dbb3f3538abe27ae1e6030b336e794a055e846488437c9d4c1ee"
+      }
+    },
+    "wasmMemory": [
+      {
+        "imported": true,
+        "initialPages": 384,
+        "maximumPages": 1024,
+        "shared": true
+      }
+    ],
+    "abi": {
+      "symbol": "_within_remux",
+      "exportName": "Z",
+      "parameters": [
+        127
+      ],
+      "results": [
+        127
+      ],
+      "parameterCount": 1
+    },
+    "packaged": [
+      {
+        "relative": "engines/remux-qualification/mkv-header-41c4a075.mjs",
+        "bytes": 39795,
+        "sha256": "a9d567d7005260176675ad70cac83f63b1b7d87024420491ad8f676ac413e8f8"
+      },
+      {
+        "relative": "engines/remux-qualification/mkv-header-41c4a075.wasm",
+        "bytes": 2402953,
+        "sha256": "41c4a075de285d0d906b2711c5e5420a401235ab89e1f185abe5d48a830a3eba"
+      },
+      {
+        "relative": "engines/remux-qualification/LICENSE.ffmpeg-lgpl3",
+        "bytes": 7651,
+        "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
+      }
+    ],
+    "publishedArtifactsUnchanged": true,
+    "browserRun": false,
+    "publicAcceptance": false,
+    "deployed": false,
+    "mediaInputs": 0
+  }
+}

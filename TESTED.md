@@ -1,5 +1,19 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **MKV reader experiment rejected.**
+[First control](evidence/2026-12-21T09-56-37-948Z-mkv-io-reader-worker.json) caught a nested worker GET not
+counted by Playwright routing. The candidate did not reach validation;
+runtime removed. [Four fresh sessions](evidence/2026-12-21T09-58-55-820Z-mkv-io-reader-worker.json) now require
+the exact GETs at the local listener, no request bodies or denied paths,
+and full backing-file SHA-256. Chrome 159.0.8154.110. Synthetic 256 MiB
+copy only; four 256 KiB transfer credits, one reader and one pending
+write. Minimum/feed/feed/minimum: 888.775/1,482.625/1,192.090/1,109.790
+ms, +25.918/45.434/38.250/34.066 MiB. All files and profiles gone.
+Both matched pairs slower and higher peak. No production change.
+The [reproduction job](https://github.com/tanishqbaweja/fileconverter/actions/runs/50774051570)
+on e96647d6 produced [the exact earlier artifacts](evidence/2026-12-21-mkv-engine-rebuild.json).
+Replay: `node --test tests/mkv-minimum-read-evidence.test.mjs tests/mkv-static-delivery.test.mjs`.
+
 2026-12-21 UTC **3GP → M4V (MPEG-4 Part 2 video extraction) released.**
 [Results](evidence/2026-12-21T09-37-03-496Z-3gp-to-m4v-stress.html) · [JSON](evidence/2026-12-21T09-37-03-496Z-3gp-to-m4v-stress.json) · [CSV](evidence/2026-12-21T09-37-03-496Z-3gp-to-m4v-stress.csv).
 Chrome 159 on Windows, headless directory adapter. Directly encoded
