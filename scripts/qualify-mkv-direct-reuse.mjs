@@ -14,6 +14,7 @@ import { chromium } from "playwright";
 import { createOwnedRuntimeScratch, finishOwnedCleanup } from "./lib/owned-runtime-scratch.mjs";
 import { startOwnedProductionTestServer } from "./lib/owned-production-test-server.mjs";
 import { startClassifiedChromiumMemoryMonitor } from "./lib/birth-type-capture.mjs";
+import { startCensusMonitor } from "./lib/windows-census-monitor.mjs";
 import { stableWindow, sampleChromiumTree } from "./lib/chromium-private-memory.mjs";
 import { inspectInstalledChromePin, assertInstalledChromePinsEqual } from "./lib/installed-chrome-pin.mjs";
 import { inspectTimedTextBrowserPin, assertTimedTextBrowserPinsEqual } from "./lib/timed-text-browser-pins.mjs";
@@ -787,7 +788,8 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
     chrome.on("error", fail);
     identity = await queryReliableProcessIdentity(chrome.pid); assert.ok(identity); result.identity = identity;
     if (alternativeBrowser) await writeFile(path.join(runtime.directory, "browser-launch-birth.json"), JSON.stringify(identity), { flag: "wx" });
-    monitor = await startClassifiedChromiumMemoryMonitor(chrome.pid, runtime.directory, 100);
+    monitor = transferWriter ? await startCensusMonitor(chrome.pid, runtime)
+      : await startClassifiedChromiumMemoryMonitor(chrome.pid, runtime.directory, 100);
     if (scalingView) losslessJournal = await createLosslessNativeMemoryJournal(chrome.pid, path.join(runtime.directory, "scaling-native.ndjson"));
     let debugPort;
     for (let attempt = 0; attempt < 45 && !debugPort; attempt++) {
@@ -1103,6 +1105,12 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
           assert.equal(t.slotWorker.sent, t.slotWorker.returned);
           assert.equal(t.slotWorker.slotBytes, 1048576);
           assert.equal(t.slotWorker.sent, t.pipeline.submitted);
+          assert.ok(t.packing?.callbacks > 0, "All transfer cases must exercise the packed slot");
+          assert.equal(t.packing.full + t.packing.tails, t.slotWorker.sent);
+          if (row.state === "complete") {
+            assert.equal(t.packing.discardedBytes, 0);
+            assert.ok(t.packing.callbacks > t.slotWorker.sent, "Expected fewer handoffs than native callbacks");
+          }
           assert.equal(row.metrics.activeWorkerCount, 2);
         }
         if (pipelineCheck) {
@@ -1582,6 +1590,7 @@ async function arm(mode, fixture, fixtureRuntime, baseline, protectedJobs = 1) {
           cleanupAboveIdleMiB: result.cleanupStable ? (result.cleanupStable.privateBytes - result.loaded.privateBytes) / 1048576 : null };
       }
     }
+    if (transferWriter && result.memory?.unavailableSamples) fail(new Error("Incomplete packed MKV process-tree census"));
     if (result.status !== "failed-not-acceptance" && (!result.memory || result.memory.incrementalPrivateMiB > 250 ||
         result.memory.cleanupAboveIdleMiB === null || result.memory.cleanupAboveIdleMiB > 96)) fail(new Error("Unchanged native peak/cleanup gate failed"));
     if (errorSeen) { result.status = "failed-not-acceptance"; result.failures.push(String(errorSeen).slice(0, 2048)); }
@@ -1640,7 +1649,10 @@ try {
   if (pipelineCheck) {
     if (transferWriter) sourceFiles.push("lib/staged-worker-coordinator.ts");
     const styles = [...assets].filter(name => /^\/assets\/[\w-]+\.css$/.test(name));
-    if (transferWriter) sourceFiles.push("workers/mkv-transfer.worker.ts", "scripts/lib/mkv-transfer-original.mjs");
+    if (transferWriter) sourceFiles.push("workers/mkv-transfer.worker.ts", "scripts/lib/mkv-transfer-original.mjs",
+      "scripts/lib/windows-census-monitor.mjs", "scripts/lib/windows-memory-census-source.mjs", "scripts/lib/windows-memory-census.cs",
+      "scripts/lib/windows-tree-monitor.cs", "scripts/lib/windows-process-birth-proof.cs", "scripts/lib/windows-tree-monitor-birth-aware.ps1",
+      "scripts/lib/birth-aware-memory-observer-source.mjs", "scripts/lib/persistent-chromium-memory.mjs");
     if (transferScale) sourceFiles.push(transferOriginalReceipt.file, "scripts/lib/mkv-protected-copy-contract.mjs",
       "scripts/lib/mpeg2-original-gate.mjs", "scripts/lib/mkv-protected-repeat-contract.mjs");
     if (transferLifetime) sourceFiles.push("scripts/lib/mkv-worker-lifetimes.mjs", "scripts/lib/cdp-realm-memory.mjs");

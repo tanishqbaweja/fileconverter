@@ -911,7 +911,7 @@ export async function runMediaRemux({
     // Record exactly the argument used by this call, not inferred encoder state.
     if (!usesCertifiedSpecialistAbi) metrics.audioQualityArgument = qualityArgument;
     if (mkvInputLifecycle) mkvInputLifecycle.nativeReadyAt = Date.now();
-    let result: number;
+    let result: number | undefined;
     try {
       result = await engineModule.ccall(
         aiffSpecialistCore ? "within_aiff" : "within_remux",
@@ -922,7 +922,7 @@ export async function runMediaRemux({
       );
     } finally {
       if (mkvInputLifecycle) mkvInputLifecycle.nativeSettledAt = Date.now();
-      if (pipeline) await pipeline.drain();
+      if (pipeline) await pipeline.drain(result === 0 && !isCancelled());
     }
     if (isCancelled()) {
       throw new DOMException("Conversion cancelled", "AbortError");

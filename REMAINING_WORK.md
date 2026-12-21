@@ -1,5 +1,47 @@
 # Remaining work audit
 
+2026-12-21 UTC — [Packed adverse gate](evidence/2026-12-21T06-41-21-830Z-mkv-transfer-small.json)
+passed 402/402 active full-tree samples, peak +191.242 MiB,
+cleanup +20.883. Three independent 11,894,121-byte MP4s, each
+14 → 13 writes. Cancellation at 32,765,748 output bytes, packed
+rejection on first destination write, both followed by correct
+saves. 5/5 workers retired and verified cleanup. Unchanged original,
+no public approval. Advance this changed implementation to the
+full original; verify counts and overhead against the archived writer.
+
+2026-12-21 UTC — Wrapped destination now forwards the same
+transfer slot. The private transfer runner checks packing on faults
+as well as saves and rejects any active measurement gap. Uses the
+50 ms census instead of per-PID scans. Production build, TS, lint,
+55 tests and diff passed. Adverse gate in progress.
+
+2026-12-21 UTC — [First packed control](evidence/2026-12-21T06-38-33-960Z-mkv-transfer-small.json)
+three correct 11,894,121-byte MP4s in 13 rather than 14 writes,
+5/5 file workers retired, 178.770 MiB observed, +16.508 cleanup.
+Insufficient for advancement: one unavailable reading, and the
+existing rejection wrapper did not forward the new packing slot.
+Fix the wrapper and use the existing 50 ms full-tree census, then
+require complete coverage and the packed path on every fault.
+
+2026-12-21 UTC T-07/M-03 — Private transfer slot now packs
+contiguous AVIO output, dispatches at 7/8 occupancy to retain overlap,
+and waits for the same slot across capacity. A seek, truncate or drain
+fences the prior output. No partial-tail disclosure or extra buffer.
+Production build, TS, lint and 28 focused tests green including real
+detachment, boundary split, >4 GiB seek, rejection and tail discard.
+Proceed only through the existing small Chrome adverse gate.
+
+2026-12-21 UTC T-07/M-03 — Full video blocker: [Windows original,
+prior transferred writer](evidence/2026-12-21T01-52-54-732Z-mkv-transfer-original-repeats.json)
+submitted 4740 writes for 2,962,151,594 B and waited 4739 times.
+The later standby run waited 4738/4739 times before job 3 failed.
+Consider filling the single existing 1 MiB slot across native callbacks,
+splitting a callback at capacity and waiting for acknowledgement before
+copying its tail. 2825 full-or-tail writes possible if all contiguous.
+This is not a service fix. No new buffer, parallel writes, or public
+route. Contrast with Linux near-10 GB (9602 calls before packing),
+which has less room for improvement.
+
 2026-12-21 UTC M-03/P-06 — [Fresh Linux CPU rebuild](https://github.com/tanishqbaweja/fileconverter/actions/runs/50742704016)
 of d54cd75f passed. All five files, 809,810 bytes, match Git and the
 local published tree (8f2e886c6082c89c5bd5254e30396244bff696c94b5779c291f026002b9d78e9).

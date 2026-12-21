@@ -72,13 +72,16 @@ export async function openTransferredMkvOutput(
   };
   return {
     requiresOwnedWriteBuffer: false, maximumWriteBytes: capacity, additionalWorkerCount: 1,
+    mkvSlot: () => new Uint8Array(ready()),
     async write(op) {
       const source = op instanceof Uint8Array ? op : op.data;
       const offset = op instanceof Uint8Array ? position : op.position ?? position;
       if (!source.byteLength || source.byteLength > capacity || !Number.isSafeInteger(offset) ||
           offset < 0 || !Number.isSafeInteger(offset + source.byteLength)) throw new RangeError("Invalid MKV file extent.");
       const data = new Uint8Array(ready(), 0, source.byteLength);
-      data.set(source);
+      // In the packed pipeline the source is already the occupied prefix
+      // of this slot. Ordinary calls must still snapshot before suspension.
+      if (data.buffer !== source.buffer || source.byteOffset !== 0) data.set(source);
       slot = undefined;
       transfer.copiedBytes += data.byteLength;
       const next = offset + data.byteLength;

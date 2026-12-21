@@ -421,6 +421,7 @@ function injectDestinationFault(
     requiresOwnedWriteBuffer: writable.requiresOwnedWriteBuffer,
     additionalWorkerCount: writable.additionalWorkerCount,
     sharedBufferBytes: writable.sharedBufferBytes,
+    ...(writable.mkvSlot && { mkvSlot: () => writable.mkvSlot!() }),
     async write(operation) {
       await writable.write(operation);
       failOnce();
