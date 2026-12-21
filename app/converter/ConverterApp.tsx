@@ -10,7 +10,7 @@ import { acquireOpfsActivity, batchUsesOpfs, describeOpfsSweep, sweepOpfsTempora
 import { isTimedTextPickerQualification, isTimedTextQualification, MKV_SUBRIP_ID, MKV_SUBRIP_LIMIT, timedTextTrackChoices, TIMED_TEXT_QUALIFICATION_INPUTS } from "../../lib/timed-text-qualification";
 import { CORRECTED_DIRECT_MKV_BORROW_QUERY_VALUE, CORRECTED_DIRECT_MKV_PIPELINE_QUERY_VALUE, CORRECTED_DIRECT_MKV_PROFILE, CORRECTED_DIRECT_MKV_QUERY, CORRECTED_DIRECT_MKV_WINDOW_QUERY_VALUE } from "../../lib/mkv-corrected-direct-qualification";
 import { isVideoFlac } from "../../lib/video-flac-qualification";
-import { AVC_MP4_ID, mkvAvcSizeProblem, privateHevcMovPreview, type PrivateIsoClock } from "../../lib/mkv-iso-clock-qualification";
+import { AVC_MP4_ID, isMkvIsoCopy, mkvAvcSizeProblem, privateHevcMovPreview, type PrivateIsoClock } from "../../lib/mkv-iso-clock-qualification";
 import { MKV_MPEG4_AAC_PROFILE, privateMkvMpeg4Preview } from "../../lib/mkv-mpeg4-aac-qualification";
 import { MKV_HEVC_ID, mkvHevcSizeProblem } from "../../lib/mkv-hevc-limit";
 import { addMkvPickerCandidate, localMkvPicker } from "../../lib/mkv-picker-qualification";
@@ -63,6 +63,7 @@ import {
   initialMkvCopyProfile,
   mkvMovSourceProblem,
   mkvAvcMp4SourceProblem,
+  mkvStartupNotice,
   selectAutomaticMediaProfile,
   type MediaPlanAction,
 } from "../../lib/media-conversion-plan";
@@ -606,6 +607,9 @@ export function ConverterApp() {
   );
   const selectedProfile = automaticRoute?.profile ?? requestedProfile;
   const profileId = selectedProfile?.id ?? null;
+  const avcTimingNotice = useMemo(() => inputFormat === "mkv" && inspections &&
+    (!profileId || isMkvIsoCopy(profileId)) ? mkvStartupNotice(inspections) : null,
+    [inputFormat, inspections, profileId]);
   const automaticRouteNotice = automaticRoute?.reason ?? null;
   const isTimedTextJob = selectedProfile?.id === MKV_SUBRIP_ID ||
     (timedTextQualification && isTimedTextQualification(selectedProfile?.id));
@@ -2699,7 +2703,11 @@ export function ConverterApp() {
                 </section>
               ) : null}
 
-              {!selectedProfile && inputFormat === "mkv" ? (
+              {avcTimingNotice ? (
+                <p className="warning" role="status" data-testid="mkv-startup-timing">
+                  {avcTimingNotice}{!selectedProfile ? " Choose a destination to review what it keeps." : ""}
+                </p>
+              ) : !selectedProfile && inputFormat === "mkv" ? (
                 <p className="warning" role="status" data-testid="mkv-destination-choice">
                   {sourceInspectionStatus === "inspecting"
                     ? "Checking which destinations can copy your video and audio…"

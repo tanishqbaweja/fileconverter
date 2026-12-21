@@ -1,5 +1,22 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **Public high-rate MKV timing warning, rejection and reselection.**
+[Chrome 159 report](evidence/2026-12-21T11-20-10-253Z-mkv-avc-mp4.json). Built production page,
+no test bridge, headless OS picker adapter. The same 33,891,532 B
+input as the failed startup control filled the 2 MiB probe in three
+H.264 blocks (2,122,945 B payload). Inspection used 4,234 B total.
+No automatic destination. The mixed batch specifically warned for
+file 2. MP4, MOV and 3GP explicit choices retained the notice; M4A did
+not. The real MP4 timing rejection showed the summary and expandable
+native diagnostic; no partial bytes remained. Normal H.264 reselection
+restored automatic MP4 and cleared the previous destination and error.
+Five valid active samples, none missing, peak +142.168 MiB, cleanup
++13.410 MiB. 18 static reads, zero unexpected requests, both engine
+responses through the service worker. Owned profile and output removed.
+Before/after local original: 2,958,573,265 B and SHA-256 31f36695…b9db34.
+No successful save or large-file claim. Replay the pinned evidence via
+`node --test tests/mkv-avc-startup-warning.test.mjs`.
+
 2026-12-21 UTC **5.39 GB H.264 MKV → MP4 · first full save verified, repeat rejected.**
 [Report](evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4-scale.html) · [CSV](evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4-scale.csv) · [JSON](evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4-scale.json) · [Raw receipt](evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4.json).
 Windows Chrome 159.0.8154.110 headless, identical input SHA and same

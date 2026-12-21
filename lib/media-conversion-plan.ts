@@ -1121,6 +1121,23 @@ export function chapterCopyAlternative(
   }) ? mkv : null;
 }
 
+function avcOpening(source: MediaSourceInspection) {
+  return source.streams?.find(s => s.mediaType === "video" &&
+    normalizedCodec(s.codec) === "H.264" && s.avcStartup)?.avcStartup;
+}
+
+export function mkvStartupNotice(inspections: readonly MediaSourceInspection[]): string | null {
+  for (const [index, source] of inspections.entries()) {
+    const sample = avcOpening(source);
+    if (!sample) continue;
+    const prefix = inspections.length > 1 ? `File ${index + 1}: ` : "";
+    const subject = sample.blocks === 1 ? "The first H.264 block fills" :
+      `The first ${sample.blocks} H.264 blocks fill`;
+    return prefix + subject + " the 2 MiB timing window. MP4, MOV and 3GP stream copy may stop if the original frame times can’t be verified.";
+  }
+  return null;
+}
+
 // Only for the initial suggestion, never for a destination the user picked.
 // A codec match is insufficient: an extractor may silently lose the audio,
 // and a successful small-file test is not a large-file qualification.
@@ -1131,6 +1148,9 @@ export function initialMkvCopyProfile(
 ): ConversionProfile | null {
   if (!Number.isSafeInteger(sourceBytes) || sourceBytes <= 0 ||
       !inspection.streams?.some(stream => stream.mediaType === "video")) return null;
+  // The opening block sizes are only a risk indicator. Ask the user to
+  // choose explicitly rather than jumping to TS or a lossy video encoder.
+  if (avcOpening(inspection)) return null;
   for (const output of ["mp4", "mov", "webm-av1", "ogv", "mpeg-ts"]) {
     const profile = candidates.find(candidate =>
       candidate.input === "mkv" && candidate.output === output && candidate.route === "stream-copy" &&

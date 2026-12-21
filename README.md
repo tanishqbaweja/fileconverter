@@ -634,6 +634,19 @@ rejects such inputs rather than guessing frame times. A [33.9 MB example](eviden
 hit this limit. The [larger inspection window](evidence/2026-12-21T11-04-01-341Z-mkv-avc-mp4.json)
 is still a private experiment.
 
+The [public picker](evidence/2026-12-21T11-20-10-253Z-mkv-avc-mp4.json) now asks you to choose
+the destination when it detects unusually large opening H.264 blocks.
+This is a warning, not a verdict on timestamps. Explicit MP4, MOV and
+3GP selections still go through the normal timing checks. The scan
+examines one known-size Matroska cluster, starting only if the first
+video SimpleBlock is visible in the header scan and its payload is at
+least 256 KiB. It warns if up to seven unlaced video blocks already
+fill the 2 MiB budget. It skips payloads by offset, checks at most
+24 headers of up to 23 bytes and shares the existing 64 KiB inspection
+limit. Lacing, block groups, unknown sizes and later bitrate changes
+can prevent advance detection. A failed copy retains the native
+diagnostic under **Technical details**.
+
 The `mkv-avc-mp4` engine uses FFmpeg's MP4 muxer, a fixed 32 MiB
 unshared Wasm heap and one worker. AVIO reads, writes and peak queued
 data are bounded to 256 KiB each. [Release results](evidence/2026-12-21T10-37-40-091Z-mkv-to-mp4-avc-stress.html)

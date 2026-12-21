@@ -61,6 +61,9 @@ export interface SourceStreamInspection {
   isoVideoPresentation?: IsoVideoPresentation;
   /** Matroska/WebM track declarations, not codec payload or output metadata. */
   matroskaVideoPresentation?: MatroskaVideoPresentation;
+  /** Unlaced opening blocks which already fill the ISO writer's timing probe.
+   * This is a warning, not a claim that any decode timestamp is missing. */
+  avcStartup?: { blocks: number; payloadBytes: number };
   /** Matroska TrackEntry CodecDelay, not an inferred count of audio samples. */
   codecDelayNs?: number;
   durationSeconds: number | null;
@@ -1961,6 +1964,7 @@ function ebmlVint(
   bytes: Uint8Array,
   offset: number,
   stripMarker: boolean,
+  trackNumber = false,
 ): EbmlVint | null {
   if (offset >= bytes.byteLength || bytes[offset] === 0) return null;
   let marker = 0x80;
@@ -1977,7 +1981,49 @@ function ebmlVint(
     unknown = unknown && bytes[offset + index] === 0xff;
     if (!Number.isSafeInteger(value)) return { length, value: null };
   }
-  return { length, value: unknown ? null : value };
+  return { length, value: unknown && !trackNumber ? null : value };
+}
+
+// The current MKV ISO copy builds use a 2 MiB stream-info probe. Even
+// seven pictures were insufficient in the measured high-rate case. Only
+// investigate large opening blocks; ordinary inputs get no new disk I/O.
+// Never treat a cluster size, audio, padding or an attachment as video.
+async function inspectAvcStartup(
+  prefix: Uint8Array, cluster: { start: number; end: number }, track: number,
+  read: (start: number, end: number) => Promise<Uint8Array | undefined>,
+): Promise<SourceStreamInspection["avcStartup"]> {
+  const budget = 2 * 1024 * 1024;
+  if (cluster.end - cluster.start <= budget) return;
+  const length = ebmlVint(prefix, cluster.start + 4, true);
+  if (length?.value == null) return;
+  let at = cluster.start + 4 + length.length;
+  let blocks = 0, payloadBytes = 0;
+  // One header is <=4 ID + 8 length + 8 track + 3 timestamp/flag bytes.
+  // No more than 24 small reads, charged against the shared 64 KiB limit.
+  for (let i = 0; i < 24 && at < cluster.end; i++) {
+    const stop = Math.min(cluster.end, at + 23);
+    if (blocks === 0 && stop > prefix.length) return;
+    const header = await read(at, stop);
+    if (!header) return;
+    const id = ebmlVint(header, 0, false);
+    if (!id?.value || id.length > 4) return;
+    const size = ebmlVint(header, id.length, true);
+    if (size?.value == null) return;
+    const body = id.length + size.length;
+    if (body + size.value > cluster.end - at) return;
+    at += body + size.value;
+    if (id.value === 0xa0) return; // BlockGroup: no inference across an unexamined block.
+    if (id.value !== 0xa3) continue;
+    const number = ebmlVint(header, body, true, true);
+    if (!number?.value || size.value <= number.length + 3) return;
+    if (number.value !== track) continue;
+    const flags = header[body + number.length + 2];
+    if (flags & 0x06) return; // Lacing: a block can represent several frames.
+    payloadBytes += size.value - number.length - 3;
+    if (++blocks === 1 && payloadBytes < budget / 8) return;
+    if (payloadBytes >= budget) return { blocks, payloadBytes };
+    if (blocks === 7) return;
+  }
 }
 
 function matroskaCodec(codecId: string): string {
@@ -2515,6 +2561,13 @@ async function inspectMatroska(file: Blob): Promise<MediaSourceInspection> {
   const matroskaAttachments = attachment && indexedSegment && attachment.end - attachment.start >= 20 &&
     (hint === undefined || hint === attachment.offset - indexedSegment.start)
     ? await inspectAttachedFiles(attachment, readHintBytes) : undefined;
+  const number = primary.matroskaTrackNumber;
+  if (resolvedDocType.toLowerCase() === "matroska" && primary.mediaType === "video" &&
+      primary.codec === "H.264/AVC" && number && tracks.filter(t => t.number === number).length === 1 &&
+      indexedSegment && cluster?.end != null && cluster.end <= indexedSegment.end) {
+    const startup = await inspectAvcStartup(bytes, { start: cluster.start, end: cluster.end }, number, readHintBytes);
+    if (startup) primary.avcStartup = startup;
+  }
   return {
     mediaType: primary.mediaType as "audio" | "video",
     container:

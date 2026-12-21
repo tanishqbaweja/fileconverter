@@ -1,5 +1,24 @@
 # Remaining work audit
 
+2026-12-21 UTC M-02/M-03 — [Public high-rate picker](evidence/2026-12-21T11-20-10-253Z-mkv-avc-mp4.json)
+passed on the actual failure source, with normal automatic selection
+recovered on a compatible input. Browser picker post-error selection,
+batch index, native diagnostic and no partial output verified. Chrome
+159.0.8154.110, 5/5 active readings, +142.168 MiB, cleanup +13.410 MiB.
+Original unchanged by size and hash. 367 focused tests, TS, affected
+lint, production build and 405-profile audit passed. This is a bounded
+warning, not a complete timestamp probe or a new large-file approval.
+Do not repeat this control unless inspection or picker behavior changes.
+
+2026-12-21 UTC M-02/M-03 — new bounded high-rate AVC inspection.
+Exact high-rate reproduction bcba4027…63f52, 33,891,532 B. Three
+unlaced video blocks declare 2,122,945 B. 4,234 B total inspected
+(4 KiB scout plus six 23-byte header reads). Normal route no
+longer selected automatically on this signal; preserve explicit
+choice and native rejection. 111 focused passes, build/lint/TS
+passed before moving guidance into display-only error details.
+No repeat of multi-GB failures. Public picker verification pending.
+
 2026-12-21 UTC M-03/M-04/P-05/T-07 — [5.39 GB private H.264 MP4](evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4-scale.html)
 · [source and validation](evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4.json) · [data](evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4-scale.csv).
 Matched exact source, browser, private admission rule and production

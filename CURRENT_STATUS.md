@@ -4,6 +4,16 @@ Updated 2026-12-21 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## MKV timing preflight · public picker updated
+
+[Production picker](evidence/2026-12-21T11-20-10-253Z-mkv-avc-mp4.json). A detected large
+H.264 opening now pauses the automatic choice, including batches.
+Explicit copy remains possible. The actual rejection retains technical
+details; switching back to a normal input clears the warning, error and
+destination. 367 focused checks, build, TypeScript, affected lint and
+405-profile evidence audit passed. No new writer, size limit or service
+exception. Replay `node --test tests/mkv-avc-startup-warning.test.mjs`.
+
 ## H.264 MKV → MP4 · first 5.39 GB save verified; repeat blocked
 
 [Results](evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4-scale.html) · [JSON](evidence/2026-12-21T11-05-38-048Z-mkv-avc-mp4-scale.json) · [Original failure](evidence/2026-12-21T10-53-55-483Z-mkv-avc-mp4-scale.html).

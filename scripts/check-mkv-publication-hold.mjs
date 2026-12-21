@@ -93,9 +93,10 @@ const hevcSeries = /^--hevc-mov-(repeats|recovery)$/.exec(process.argv[2] ?? "")
 const hevcMov = !!hevcSeries || process.argv[2] === "--hevc-mov";
 const journaled = longVideo || originalFlac || (hevcMov && !hevcSeries);
 const videoFlac = originalFlac || flacRecovery || mp4FlacOnly || process.argv[2] === "--video-flac";
-const avcProbe = /^--avc-mp4-probe-(control|candidate|5gb)$/.exec(process.argv[2] ?? "")?.[1];
+const avcProbe = /^--avc-mp4-probe-(control|candidate|5gb|picker)$/.exec(process.argv[2] ?? "")?.[1];
+const avcPicker = avcProbe === "picker";
 const avcScale = avcProbe === "5gb";
-const probeBuild = avcProbe && avcProbe !== "control";
+const probeBuild = avcProbe === "candidate" || avcScale;
 const avcMp4 = !!avcProbe || /^--avc-mp4-(?:quality|stress|recovery=\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z:[a-f0-9]{64})$/.test(process.argv[2] ?? "");
 const isoVariable = process.argv[2] === "--iso-clock-vfr" || process.argv[2] === "--avc-mp4-quality";
 const isoOffline = process.argv[2] === "--iso-clock-offline";
@@ -312,6 +313,12 @@ try {
         const { stageAvcMp4 } = await import("./lib/stage-mkv-avc-mp4.mjs");
         if (avcProbe) {
           report.probeTrial = avcProbe;
+          if (avcPicker) {
+            for (const file of ["scripts/lib/check-avc-startup-picker.mjs", "lib/conversion-error-presentation.ts",
+              "workers/media-source-inspection.worker.ts", "scripts/lib/select-owned-local-browser-file.mjs"])
+              report.sourcePins[file] = sha(await readFile(path.join(root, file)));
+            await copyFile(path.join(root, "fixtures/media/remux-source.mkv"), fixture);
+          }
           for (const file of ["scripts/lib/mkv-avc-scale.mjs", "scripts/lib/linux-mkv-scale.mjs",
             "scripts/lib/mkv-protected-repeat-contract.mjs", "scripts/lib/bounded-native-lines.mjs"])
             report.sourcePins[file] = sha(await readFile(path.join(root, file)));
@@ -345,6 +352,7 @@ try {
       if (avcProbe) report.scope = avcScale ?
         "Private H.264 MKV + AAC to MP4, 5.39 GB synthetic input. Exact-size admission and candidate probe. Not HEVC or public qualification." :
         "H.264 high-rate startup regression. Two synthetic GOPs only, not scale or release proof: " + avcProbe;
+      if (avcPicker) report.scope = "Public high-rate timing warning, explicit choice, actual rejection and recovery of normal selection. No successful conversion or scale claim.";
     }
   } else if (transport) {
     for (const file of ["scripts/lib/check-original-mpeg-ts.mjs", "scripts/lib/mpeg2-original-gate.mjs",
@@ -482,7 +490,7 @@ try {
     if (!name.includes("..")) assets.add(`/${dir}/${name.replaceAll("\\", "/")}`);
   for (const name of await readdir(client)) assets.add("/" + name);
   if (privateSite) for (const f of report.served) assets.add("/" + f.relative);
-  if (mkvPicker) {
+  if (mkvPicker || avcPicker) {
     // A controlled page can attempt a request that never reaches route().
     // Count attempts independently without copying bodies, headers or paths.
     const audit = report.pageTraffic = { reads: 0, unexpected: 0, controlledEngineResponses: 0 };
@@ -561,7 +569,7 @@ try {
     }
     await context.addInitScript(`window.__WITHIN_AUDIO_VALIDATION_CHUNK__=(${encodeBoundedValidationChunk.toString()});`);
     const offline = aacOffline || isoOffline || avcWebm === "offline" ? await prepareOfflineClock({ page, server, assets, report }) : null;
-    if (!mkvPicker) await page.goto(server.baseURL + (aacChoice || chapters || mediaBatch || subrip === "picker" ? "/" :
+    if (!mkvPicker) await page.goto(server.baseURL + (avcPicker || aacChoice || chapters || mediaBatch || subrip === "picker" ? "/" :
       avcWebm ? avcWebmQuery : hevcMov ? hevcMovQuery : isoClock ? isoQuery : mpeg4 ? specialistQuery : "/?test=1&directory=1"));
     if (mkvPicker) {
       uiDrainTimer = setInterval(() => {
@@ -577,6 +585,16 @@ try {
         origin: server.baseURL, debugPort });
       assert.ok(report.pageTraffic.reads > 0 && report.pageTraffic.unexpected === 0);
       report.status = pickerPrivacy ? "passed-private-mp4-picker-privacy" : "passed-private-mkv-mp4-picked-file";
+    } else if (avcPicker) {
+      uiDrainTimer = setInterval(() => {
+        if (!draining && !uiDrainError) drain().catch(error => { uiDrainError = error; });
+      }, 500);
+      const { checkAvcStartupPicker } = await import("./lib/check-avc-startup-picker.mjs");
+      await checkAvcStartupPicker({ page, runtime, report, samples, drain, fixture, root, stamp });
+      assert.deepEqual(report.pageErrors, []);
+      assert.deepEqual(report.forbiddenRequests, []);
+      assert.ok(report.pageTraffic.reads > 0 && report.pageTraffic.unexpected === 0);
+      for (const asset of report.served) assert.ok(report.engineRequests.includes("/" + asset.relative));
     } else if (mobile) {
       uiDrainTimer = setInterval(() => {
         if (!draining && !uiDrainError) drain().catch(error => { uiDrainError = error; });

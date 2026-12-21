@@ -11,6 +11,16 @@ export function presentConversionError(message: string): {
   nativeDetail: string | null;
 } {
   const prefix = message.slice(0, STORAGE_ERROR_CLASSIFICATION_CHARACTERS);
+  // Only match complete, known wrapper diagnostics, never user metadata
+  // mentioning timing. Keep the original message for Technical details.
+  if (/(?:^| \| )(?:Cannot preserve invalid or missing input timestamps\.|H\.264 startup decode timestamps could not be verified within the fixed packet, byte and timeline bounds\.)(?= \| |$)/.test(prefix)) {
+    return {
+      summary: "Stream copy stopped because the original timing couldn’t be verified. " +
+        "This can happen with large opening frames or missing timestamps. " +
+        "Keep the original MKV, or choose another format and review which tracks it keeps.",
+      nativeDetail: message,
+    };
+  }
   const privateStorageWriteFailed =
     /^Failed to execute ['"](?:write|truncate|flush)['"] on ['"]FileSystemSyncAccessHandle['"]:\s*(?:No space available|The quota has been exceeded|Quota exceeded)/i.test(prefix);
   return privateStorageWriteFailed
