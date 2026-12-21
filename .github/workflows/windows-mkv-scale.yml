@@ -10,9 +10,9 @@ permissions:
   contents: read
 jobs:
   windows:
-    if: contains(github.event.head_commit.message, '[windows-mkv-host]')
+    if: contains(github.event.head_commit.message, '[windows-mkv-host]') || contains(github.event.head_commit.message, '[windows-mkv-five]')
     runs-on: windows-2025
-    timeout-minutes: 10
+    timeout-minutes: 42
     env:
       WRANGLER_SEND_METRICS: "false"
       NEXT_TELEMETRY_DISABLED: "1"
@@ -30,6 +30,31 @@ jobs:
       - run: node scripts/ci-owned-runtime.mjs prepare
       - name: Check disk, memory, Chrome and 50 ms native monitor without media
         run: node scripts/windows-mkv-preflight.mjs
+      - name: Require the exact prior receipts before a synthetic scale run
+        if: contains(github.event.head_commit.message, '[windows-mkv-five]')
+        run: |
+          $env:NODE_OPTIONS = '--import=' + ([Uri](Resolve-Path scripts/lib/hidden-unit-subprocesses.mjs).Path).AbsoluteUri
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "NODE_OPTIONS=$env:NODE_OPTIONS"
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --import ./scripts/lib/hidden-unit-subprocesses.mjs --test tests/windows-mkv-gates.test.mjs tests/linux-minimum-series.test.mjs tests/mkv-transfer-minimum-evidence.test.mjs
+      - name: Production build
+        if: contains(github.event.head_commit.message, '[windows-mkv-five]')
+        run: npm run build
+      - name: Run synthetic Windows scale
+        if: contains(github.event.head_commit.message, '[windows-mkv-five]')
+        id: scale
+        run: node scripts/windows-mkv-scale.mjs
+      - name: Retain only the Windows measurements
+        if: always() && (steps.scale.outcome == 'success' || steps.scale.outcome == 'failure')
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-mkv-5gb
+          path: |
+            ${{ env.TMPDIR }}/windows-mkv-native.json.gz
+            ${{ env.TMPDIR }}/windows-mkv-report.json
+          if-no-files-found: error
+          retention-days: 1
       - name: Remove owned runtime
         if: always()
         env:

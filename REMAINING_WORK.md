@@ -1,5 +1,25 @@
 # Remaining work audit
 
+2026-12-21 UTC A-09/T-03 — Windows hosted synthetic 5.35 GB
+qualification prepared. Preflight requires stock Chrome, unchanged
+page and both worker binaries plus 16 source pins, authenticated
+recovery and prior byte references. Git FFmpeg 7e3781e3 only
+generates synthetic input in owned scratch; two-loop digest and full
+digest required. 50 ms native journal, 3 same-tab + 1 fresh planned.
+16/16 replay and monitor checks passed, lint and YAML clean. First
+negative control flagged the historical stop before seeing the peak;
+now check 250 MiB first and still require an after-reading and
+unbroken series on passes. No Windows result until artifacts verified.
+
+2026-12-21 UTC A-09/T-03 — [Windows 2025 CPU preflight](https://github.com/tanishqbaweja/fileconverter/actions/runs/50754382297)
+passed 1af533e8. 234,902,597,632 B disk free; 13,774,782,464 B
+free RAM, 17,433,665,536 B free commit. Installed Chrome 159.0.8154.59
+(not the local .110 patch), gcc/make, 23 readings at 50 ms, same
+16efcfcb… observer as local. Owned CI scratch removed. Local 7 tests
+passed. No browser started, no media. Next: verify generator at
+7e3781e3, production site and real browser with normal services.
+Do not transfer results across Windows hosts.
+
 2026-12-21 UTC A-09/T-03 — Separate Windows CPU preflight. The
 local Windows model-service failure remains binding. A second host can
 establish whether a different stock Windows installation sees the same
