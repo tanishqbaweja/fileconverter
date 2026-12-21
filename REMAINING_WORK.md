@@ -1,5 +1,37 @@
 # Remaining work audit
 
+2026-12-21 UTC P-08 — [banked HEVC writes](evidence/2026-12-21T15-52-36-100Z-mkv-hevc-mp4-packed-writer-pair.json) **rejected**.
+One normal Windows Chrome session, 4/4 complete original MP4 hashes
+and timelines match the independently decoded control. Worker times
+18.414 / 21.118 / 19.690 / 19.220 s. Preparing a disjoint bank
+while writing nearly the entire file did not improve elapsed time.
+5,651 writes vs 2,908, 14.68% and 2.44% slower in opposite orders.
+All 1,279 active samples present; active peaks +157.410 / +161.297 /
++162.984 / +193.879 MiB, cleanup ≤+46.954 MiB. Scratch, browser
+and output removed, original SHA-256 identical. Retain diagnostics
+only. Do not expand this implementation to the 5.35 GB test.
+
+2026-12-21 UTC P-08/T-07 — `--hevc-mp4-packed-writer-pair` on the
+canonical original, alternating serial / banked / banked / serial in
+one stock Chrome. Freshly verified baseline reference, full byte
+identity to independent decode, timings, acknowledgements, 250 MiB
+complete tree, cleanup ≤96 MiB. Require at least 5% lower worker time
+in **both** comparisons without a higher worst active peak. The
+banked variant must demonstrate bytes copied during a write and
+combined queue ≤1 MiB with one submitted operation. Reject incomplete
+evidence; no change to the local 5.35 GB or 10 GB holds.
+
+2026-12-21 UTC P-08/T-03 — private HEVC packed output overlap. The
+[5.35 GB first series save](evidence/2026-12-21T14-46-03-363Z-mkv-hevc-mp4-packed-5gb-series.json) stalled on
+2,607 of 5,401 writes. Split ownership of the **same** 1 MiB allocation,
+at most one 512 KiB write in flight and one disjoint half preparing.
+Counts both against queue, releases only acknowledged bytes. Unchanged
+256 KiB BYOB, fixed 24 MiB engine. Production build, TS, affected lint,
+45 focused tests passed (held-buffer mutation, >4 GiB offsets, backward
+seeks, abort, late failure). Initial relative-path identity guard refused
+a manual precheck; canonical original hash 31f36695…b9db34 and size
+2,958,573,265 B verified. No release or speed claim.
+
 2026-12-21 UTC T-10 / P-04 — MP4 → IVF release regression:
 `node scripts/run-unit-suite.mjs portable` across 942 files finished
 in 257.36 s, **3,613 passed, one skip, zero failures**, 165 separate

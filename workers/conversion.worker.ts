@@ -3993,7 +3993,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
     const videoFlac = qualifyVideoFlac(workerScope.location.hostname, profileId, message.destination.mode);
     const privateIsoClock = requireIsoClock(message.privateIsoClock, workerScope.location.hostname, profileId, message.destination.mode);
     const hevcMov = privateIsoClock === "hevc-mov";
-    const packedHevc = privateIsoClock === "hevc-mp4-packed";
+    const packedHevc = privateIsoClock === "hevc-mp4-packed" || privateIsoClock === "hevc-mp4-banked";
     const hevcMp4 = privateIsoClock === "hevc-mp4" || packedHevc;
     if (isAvcWebm(profileId)) {
       const problem = avcWebmSizeProblem([file]);
@@ -4123,6 +4123,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
     if (singleSlotWriter && message.destination.mode === "handle") {
       const { openCorrectedDirectMkvOutput, openTransferredMkvOutput } = await import("./mkv-corrected-direct-output");
       const transfer = metrics.mkvOutputTransfer = { strategy: borrowedMkvWrites ? "borrow" : "copy", copiedBytes: 0, borrowedBytes: 0,
+        ...(privateIsoClock === "hevc-mp4-banked" ? { banks: { bytesDuringWrite: 0, waits: 0 } } : {}),
         ...(packedHevc ? { localPackedSlot: { capacityBytes: CORRECTED_DIRECT_MKV_WRITE_BYTES, allocations: 0, released: false } } :
           mp4Slot ? { avcSlot: { capacityBytes: AVC_SLOT_BYTES, allocations: 0, released: false } } : {}),
         ...(pipelineMkv || hevcMov || mp4Slot ? { pipeline: { submitted: 0, completed: 0, completedBytes: 0, readsDuringWrite: 0, blockedHandoffs: 0 } } : {}) };

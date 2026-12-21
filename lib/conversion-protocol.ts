@@ -11,8 +11,9 @@ export interface MkvOutputTransfer {
   borrowedBytes: number;
   /** Unpacked MP4, reused in the converter worker until completion or abort. */
   avcSlot?: { capacityBytes: number; allocations: number; released: boolean };
-  /** Private HEVC only. This buffer holds either a partial batch or one pending write. */
+  /** Private HEVC only. At most 1 MiB total between staged bytes and the one pending write. */
   localPackedSlot?: { capacityBytes: number; allocations: number; released: boolean };
+  banks?: { bytesDuringWrite: number; waits: number };
   slotWorker?: { sent: number; returned: number; stopped: boolean; slotBytes: number };
   packing?: { callbacks: number; split: number; seeks: number; full: number; tails: number; discardedBytes: number };
   minimumReads?: { calls: number; bytes: number; maxBytes: number; short: number; allocations: number; waitMs: number };

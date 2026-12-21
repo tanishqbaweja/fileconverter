@@ -36,6 +36,7 @@ import { checkIsoAac, prepareIsoAac, prepareScaleAac } from "./lib/check-mkv-iso
 import { prepareOfflineClock } from "./lib/iso-clock-offline.mjs";
 import { hevcMovQuery, isoQuery, stageIsoClock, verifyIsoClock } from "./lib/stage-mkv-iso-clock.mjs";
 import { hevcMp4Query as originalHevcQuery, packedHevcQuery, stageHevcMp4, verifyHevcMp4 } from "./lib/stage-hevc-mp4.mjs";
+import { bankQuery, checkWriterPair, writerPairBaseline } from "./lib/hevc-writer-pair.mjs";
 import { prepareHevcMp4Control, checkHevcMp4Control, checkHevcMp4Original } from "./lib/check-hevc-mp4.mjs";
 import { checkOriginalHevcMov } from "./lib/check-original-hevc-mov.mjs";
 import { checkHevcMovRepeats } from "./lib/check-hevc-mov-repeats.mjs";
@@ -95,11 +96,12 @@ const originalFlac = process.argv[2] === "--video-flac-original";
 const hevcSeries = /^--hevc-mov-(repeats|recovery)$/.exec(process.argv[2] ?? "")?.[1];
 const hevcMov = !!hevcSeries || process.argv[2] === "--hevc-mov";
 const hevcMp4Original = process.argv[2] === "--hevc-mp4-original";
-const packedHevc = /^--hevc-mp4-packed-(dual|repeats|recovery|5gb|5gb-series)$/.exec(process.argv[2] ?? "")?.[1];
+const packedHevc = /^--hevc-mp4-packed-(dual|repeats|recovery|5gb|5gb-series|writer-pair)$/.exec(process.argv[2] ?? "")?.[1];
+const writerComparison = packedHevc === "writer-pair";
 const hevcScaleSeries = packedHevc === "5gb-series";
 const hevcScale = packedHevc === "5gb";
 const hevcMp4Query = packedHevc ? packedHevcQuery : originalHevcQuery;
-const hevcMp4Series = /^--hevc-mp4-(?:packed-)?(repeats|recovery)$/.exec(process.argv[2] ?? "")?.[1];
+const hevcMp4Series = writerComparison ? packedHevc : /^--hevc-mp4-(?:packed-)?(repeats|recovery)$/.exec(process.argv[2] ?? "")?.[1];
 const hevcMp4 = !!packedHevc || !!hevcMp4Series || hevcMp4Original || process.argv[2] === "--hevc-mp4-dual";
 const journaled = hevcScale || hevcMp4Original || longVideo || originalFlac || (hevcMov && !hevcSeries);
 const videoFlac = originalFlac || flacRecovery || mp4FlacOnly || process.argv[2] === "--video-flac";
@@ -334,7 +336,12 @@ try {
         report.sourcePins[file] = sha(await readFile(path.join(root, file)));
       }
       const { requireHevcControl, requirePackedHevcControl } = await import("./lib/hevc-mp4-control-evidence.mjs");
-      report.control = await (packedHevc ? requirePackedHevcControl : requireHevcControl)(report);
+      if (writerComparison) {
+        report.scope = "Private HEVC MP4. Full original, packed local writer, serial and banked packing; no public qualification.";
+        for (const file of ["scripts/lib/hevc-writer-pair.mjs","scripts/lib/replay-hevc-mov-series.mjs"])
+          report.sourcePins[file] = sha(await readFile(path.join(root,file)));
+        report.writerControl = await writerPairBaseline(report);
+      } else report.control = await (packedHevc ? requirePackedHevcControl : requireHevcControl)(report);
       if (hevcScale || hevcScaleSeries) {
         report.scope = hevcScaleSeries ? "Three synthetic 5.35 GB packed HEVC MP4 saves plus cancellation and rejected write after 4 GiB. Private only." :
           "First synthetic 5.35 GB private HEVC to MP4, packed local writer. Not repeat or release acceptance.";
@@ -636,6 +643,7 @@ try {
     const specialistPage = avcWebm && (request.url() === server.baseURL + avcWebmQuery ||
       avcWebmRecovery && request.url() === server.baseURL + avcWebmQuery + "&fault=write") ||
       hevcMp4 && (request.url() === server.baseURL + hevcMp4Query ||
+      writerComparison && request.url() === server.baseURL + bankQuery ||
       hevcMp4Series === "recovery" && request.url() === server.baseURL + hevcMp4Query + "&fault=write") ||
       hevcMov && (request.url() === server.baseURL + hevcMovQuery ||
       hevcSeries === "recovery" && request.url() === server.baseURL + hevcMovQuery + "&fault=write") ||
@@ -765,7 +773,9 @@ try {
         await checkWebmScale({ page, profile, report, samples, drain, runtime });
         report.status = "passed-webm-scale-" + webmScale;
       } else if (hevcMp4) {
-        if (hevcScaleSeries) {
+        if (writerComparison) {
+          await checkWriterPair({ page,profile,runtime,report,samples,drain,original,baseURL:server.baseURL });
+        } else if (hevcScaleSeries) {
           const {checkHevcScaleSeries} = await import("./lib/check-hevc-mp4-scale-series.mjs");
           await checkHevcScaleSeries({page,profile,runtime,report,samples,drain,baseURL:server.baseURL});
         } else if (hevcScale) {

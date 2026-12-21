@@ -13,8 +13,8 @@ export interface RandomAccessDestination {
   additionalWorkerCount?: number;
   sharedBufferBytes?: number;
   maximumWriteBytes?: number;
-  /** Private MKV only: one local or transferable slot; unavailable until the write settles. */
-  mkvSlot?(): Uint8Array<ArrayBuffer>;
+  /** Private MKV: one slot. A banked writer exposes only the half not being written. */
+  mkvSlot?(bank?: 0 | 1): Uint8Array<ArrayBuffer>;
   write(data: DestinationWrite): Promise<void>;
   writeSync?(data: DestinationWrite): boolean;
   rotate?(): Promise<void>;

@@ -23,6 +23,11 @@ export function createMkvOutputPipeline(
   let failure: { reason: unknown } | undefined;
   let handingOff = false;
   const local = transfer.localPackedSlot;
+  const banks = transfer.banks;
+  if (banks && !local) throw new Error("MP4 banks require the local packed slot.");
+  const extent = banks ? capacity / 2 : capacity;
+  let bank: 0 | 1 = 0;
+  let writing = 0;
   if (local && (!writer.mkvSlot || writer.additionalWorkerCount || transfer.avcSlot ||
       transfer.slotWorker || local.capacityBytes !== capacity || local.released || local.allocations))
     throw new Error("Invalid local packed MP4 writer.");
@@ -30,9 +35,14 @@ export function createMkvOutputPipeline(
     ? transfer.packing = { callbacks: 0, split: 0, seeks: 0, full: 0, tails: 0, discardedBytes: 0 }
     : undefined;
   let start = 0, filled = 0;
+  const updateQueue = () => {
+    metrics.queuedBytes = writing + filled;
+    metrics.peakQueuedBytes = Math.max(metrics.peakQueuedBytes, metrics.queuedBytes);
+  };
   const checkError = () => { if (failure) throw failure.reason; };
   const settled = () => {
-    metrics.queuedBytes = 0;
+    writing = 0;
+    updateQueue();
     metrics.pendingOperations = 0;
     pending = undefined;
   };
@@ -42,8 +52,8 @@ export function createMkvOutputPipeline(
     const write = writer.write({ type: "write", position, data: source });
     stats.submitted++;
     metrics.pendingOperations = metrics.peakPendingOperations = 1;
-    metrics.queuedBytes = bytes;
-    metrics.peakQueuedBytes = Math.max(metrics.peakQueuedBytes, bytes);
+    writing = bytes;
+    updateQueue();
     metrics.maxWriteChunkBytes = Math.max(metrics.maxWriteChunkBytes, bytes);
     pending = write.then(() => {
       stats.completed++;
@@ -59,23 +69,34 @@ export function createMkvOutputPipeline(
   };
   const sendSlot = () => {
     if (!packing || !writer.mkvSlot || !filled || pending) throw new Error("Invalid MKV slot state.");
-    const data = writer.mkvSlot().subarray(0, filled);
-    if (filled === capacity) packing.full++;
+    const data = writer.mkvSlot(banks ? bank : undefined).subarray(0, filled);
+    if (filled === extent) packing.full++;
     else packing.tails++;
     filled = 0;
+    if (banks) bank = bank === 0 ? 1 : 0;
     return submit(start, data);
   };
   const refused = async () => {
     await wait();
     throw new Error("The MKV writer did not snapshot the entire chunk before suspension.");
   };
+  const waitForWriter = async () => {
+    if (!banks || !pending) throw new Error("No pending bank to wait for.");
+    banks.waits++;
+    stats.blockedHandoffs++;
+    await wait();
+    checkActive();
+  };
   const drain = async (commit = true) => {
     if (handingOff) throw new Error("Cannot drain during an MKV handoff.");
     if (filled) {
       if (!commit) {
         if (packing) packing.discardedBytes += filled;
-        filled = metrics.queuedBytes = 0;
+        filled = 0;
+        updateQueue();
       } else {
+        if (pending) await waitForWriter();
+        checkError();
         checkActive();
         if (!sendSlot()) await refused();
       }
@@ -95,7 +116,7 @@ export function createMkvOutputPipeline(
           position < 0 || !Number.isSafeInteger(position + bytes)) throw new RangeError("Invalid MKV output extent.");
       handingOff = true;
       try {
-        if (pending) { stats.blockedHandoffs++; await pending; }
+        if (pending && !banks) { stats.blockedHandoffs++; await pending; }
         checkError();
         checkActive();
         if (!packing || !writer.mkvSlot) {
@@ -105,6 +126,7 @@ export function createMkvOutputPipeline(
         packing.callbacks++;
         if (filled && position !== start + filled) {
           packing.seeks++;
+          if (pending) await waitForWriter();
           if (!sendSlot()) await refused();
           await wait();
           checkActive();
@@ -113,19 +135,21 @@ export function createMkvOutputPipeline(
         // chunk straddles a boundary, wait for the *same* slot to return.
         for (let used = 0; used < bytes;) {
           if (!filled) start = position + used;
-          const count = Math.min(capacity - filled, bytes - used);
-          writer.mkvSlot().set(source.subarray(used, used + count), filled);
+          const count = Math.min(extent - filled, bytes - used);
+          if (pending && banks) banks.bytesDuringWrite += count;
+          writer.mkvSlot(banks ? bank : undefined).set(source.subarray(used, used + count), filled);
           used += count;
           filled += count;
-          metrics.queuedBytes = filled;
-          metrics.peakQueuedBytes = Math.max(metrics.peakQueuedBytes, filled);
+          updateQueue();
           // Dispatch nearly full fragments immediately so input reads can
           // still overlap their write. Avoid waiting for the slot just to
           // append a short suffix of the next AVIO chunk.
-          if (filled >= capacity * 7 / 8) {
+          if (filled >= (banks ? extent : capacity * 7 / 8)) {
+            if (pending) await waitForWriter();
             if (!sendSlot()) await refused();
             if (used < bytes) {
               packing.split++;
+              if (banks) continue;
               stats.blockedHandoffs++;
               await wait();
               checkActive();
