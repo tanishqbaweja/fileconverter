@@ -1,5 +1,54 @@
 # Remaining work audit
 
+2026-12-21 UTC P-06/M-03 — New private Matroska audio-only
+packet copier recipe. Retain the current FFmpeg handler for profiles
+2 and 19, final flush and error handling, no other dispatch. Fixed
+24 MiB unshared JSPI, source digest 30d32e8d…; six native build
+contract tests and lint passed. UI, measurements and qualification
+remain in progress. No production routing change in this build commit.
+
+2026-12-21 UTC M-03/P-06 — [Static cache rejected](evidence/2026-12-21T05-49-09-042Z-mkv-aac-choice.json).
+One Wasm request, compiled → reused, both payload/PCM proofs complete.
+AAC +224.207, cleanup +92.941, M4A +253.961 and cleanup +80.488 MiB.
+M4A worker 184.42→85.38 ms, but over the unchanged budget. Removed only
+this trial's cache additions. No user files changed, outputs removed.
+Next strategy: dedicated fixed unshared MKV AAC packet-copy engine;
+no reuse of a prior instance or artificial delay.
+
+2026-12-21 UTC M-03/P-06 — Candidate single static-code
+slot for raw AAC and M4A direct files only, SRI pinned and cleared
+on unrelated work, expiry, error or page teardown. Each request
+gets a new worker, instance, memory and destination. 141 tests,
+production build, type and diff checks passed. Lint flagged a
+reserved module variable; renamed, rebuilt, lint and types clean.
+Require compiled → reused and a single real engine request in the
+same previously failing two-output Chrome sequence.
+
+2026-12-21 UTC M-03/P-06 — [First browser run](evidence/2026-12-21T05-43-45-397Z-mkv-aac-choice.json)
+**failed memory** despite both independently correct outputs. Raw
+AAC 99,153 B copied the first language's 376 packets; only the declared
+1,024-sample trim aligned PCM. M4A 200,733 B retained both languages,
+packet and PCM digests and edit lists. AAC +204.984 MiB, M4A +273.180.
+PID 25344 was 71.36 MiB before save 1, 148.76 after, 226.08 at save
+2. No role attribution. Both workers loaded the 9.87 MB general core.
+Try reusing only the compiled static code, never a worker or file.
+Zero forbidden requests; outputs and scratch gone.
+
+2026-12-21 UTC M-03/M-06 — Fixture preflight and driver lint passed.
+Generated local 820,772 B three-stream MKV: 376 AAC packets spa at
+48 kHz and 346 fra at 44.1 kHz, distinct PCM and packet digests,
+1,024 skip samples each. Additional single and AAC+MP3 inputs check
+batch eligibility. No arbitrary offset search; raw AAC verification
+uses only the source skip. Synthetic files removed after preflight.
+
+2026-12-21 UTC M-03/M-06 — Implemented an explicit MKV raw AAC
+→ M4A output choice when a detected startup skip or additional AAC
+track would otherwise be lost. Shared edit timing checks in planner
+and writer. Per-track language and timing notes, batch trim warnings,
+registry disclosures. No automatic switch, no video-output claim.
+Production build, TypeScript, scoped lint, diff and **108/108** unit
+checks passed. Await live multi-track payload and decoded PCM proof.
+
 2026-12-21 UTC P-08/M-03 — [Native buffering graph](evidence/2026-12-21T05-27-52-815Z-mpeg-ts-native-buffered.html)
 and CSV, both census replays and earlier transport report verified.
 207/207 focused tests, scoped lint and diff checks passed.
