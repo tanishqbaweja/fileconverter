@@ -36,34 +36,41 @@ export async function checkHevcMovRepeats(context, recovery) {
 }
 
 export async function checkHevcIsoSeries({ page, profile, report, samples, drain, original, baseURL }, recovery,
-  { file, pin, prior, query, name, profileId, bind, checkSlot }) {
-  const mp4 = profileId === "mkv-to-mp4-hevc" && name === "test.mp4";
+  { file, pin, prior, query, name, profileId, bind, checkSlot, scale }) {
+  if (scale) {
+    assert.ok(!recovery && report.packedHevc === "5gb-series" && profileId === "mkv-to-mp4-hevc");
+    assert.equal(name, "within-test-scaled-hevc.mp4");
+  }
+  const mp4 = profileId === "mkv-to-mp4-hevc" && (scale || name === "test.mp4");
   assert.ok(mp4 || (profileId === "mkv-to-mov" && name === "test.mov"));
   assert.equal(prior.profileId, profileId);
   report.decodeReference = { file, pin, bytes: prior.metrics.outputBytes, sha256: prior.validation.sha256 };
   report.loaded = await settleTree(drain, samples);
   report.jobs = [];
-  const plan = recovery ? ["cancel", "save", "reject", "save"] : ["save", "save", "save"];
+  const plan = scale ? ["save", "cancel", "save", "reject", "save"] :
+    recovery ? ["cancel", "save", "reject", "save"] : ["save", "save", "save"];
+  const stopAfter = scale ? 2**32 : 16 * MiB;
   for (const [index, action] of plan.entries()) {
     if (recovery && index >= 2)
       await page.goto(baseURL + query + (action === "reject" ? "&fault=write" : ""));
     await page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
-    const job = { action, selection: await selectExactLocalOriginal(page, original) };
+    const job = { action, selection: scale ? await scale.select(page) : await selectExactLocalOriginal(page, original) };
     report.jobs.push(job);
     await page.getByTestId("media-inspection-status").getByText(/These stream facts came from bounded local header reads/).waitFor({ state: "attached" });
     await page.getByTestId("format-select").selectOption(profileId);
-    await page.getByTestId("media-plan-stream-1").filter({ hasText: /105\.375 ms/ }).waitFor();
+    await page.getByTestId("media-plan-stream-1").filter({ hasText: scale ? /21\.333 ms/ : /105\.375 ms/ }).waitFor();
     const button = page.getByTestId("convert-button");
     assert.ok(await button.isEnabled());
     const workers = page.workers().filter(w => w.url().includes("/assets/conversion.worker-"));
     assert.equal(workers.length, 1);
+    if (scale && action === "reject") job.rejectAt = await scale.arm(page,workers[0]);
     workers[0].once("close", () => { job.workerClosedAt = Date.now(); });
     const storage = () => page.evaluate(async () => {
       const { usage, quota } = await navigator.storage.estimate();
       return { usage, quota };
     });
     job.storageBefore = await storage();
-    assert.ok(job.storageBefore.quota - job.storageBefore.usage > 4 * 1024 ** 3);
+    assert.ok(job.storageBefore.quota - job.storageBefore.usage > (scale ? 6 : 4) * 1024 ** 3);
     await drain();
     job.start = Date.now();
     try {
@@ -91,7 +98,7 @@ export async function checkHevcIsoSeries({ page, profile, report, samples, drain
         assert.deepEqual(report.forbiddenRequests, []);
         assert.ok(Date.now() - job.start < 600000);
         // Only settled writes advance this pipeline's output counter.
-        if (action === "cancel" && !job.acknowledged && job.state === "running" && job.metrics.outputBytes >= 16 * MiB) {
+        if (action === "cancel" && !job.acknowledged && job.state === "running" && job.metrics.outputBytes >= stopAfter) {
           job.acknowledged = job.metrics.outputBytes;
           await page.getByRole("button", { name: "Cancel safely", exact: true }).click({ timeout: 5000 });
         }
@@ -102,7 +109,7 @@ export async function checkHevcIsoSeries({ page, profile, report, samples, drain
       if (action !== "save") {
         if (action === "cancel") {
           assert.equal(job.state, "cancelled");
-          assert.ok(job.acknowledged >= 16 * MiB);
+          assert.ok(job.acknowledged >= stopAfter);
         } else {
           assert.equal(job.state, "error");
           assert.match(job.error, /destination rejected a bounded write/i);
@@ -113,6 +120,7 @@ export async function checkHevcIsoSeries({ page, profile, report, samples, drain
           return true;
         }, name);
         assert.ok(job.emptyOrAbsent);
+        if (scale) scale.checkStop(job,report.decodeReference.bytes);
         continue;
       }
       assert.equal(job.state, "complete", job.error ?? "Incomplete HEVC stream copy");
@@ -139,7 +147,7 @@ export async function checkHevcIsoSeries({ page, profile, report, samples, drain
         }
         job.sha256 = hash.digest("hex");
         assert.equal(job.sha256, report.decodeReference.sha256);
-        job.timeline = await readMkvMp4TimelineBoxes(binding.file, { protectedPrefix: true });
+        job.timeline = await readMkvMp4TimelineBoxes(binding.file, scale ? { scalingPrefix: true } : { protectedPrefix: true });
         assert.deepEqual(job.timeline, prior.validation.timeline);
       } finally { await assertOpfsOutputValidationBackingUnchanged(binding); }
     } catch (error) {

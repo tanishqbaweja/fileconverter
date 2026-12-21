@@ -94,11 +94,13 @@ const originalFlac = process.argv[2] === "--video-flac-original";
 const hevcSeries = /^--hevc-mov-(repeats|recovery)$/.exec(process.argv[2] ?? "")?.[1];
 const hevcMov = !!hevcSeries || process.argv[2] === "--hevc-mov";
 const hevcMp4Original = process.argv[2] === "--hevc-mp4-original";
-const packedHevc = /^--hevc-mp4-packed-(dual|repeats|recovery)$/.exec(process.argv[2] ?? "")?.[1];
+const packedHevc = /^--hevc-mp4-packed-(dual|repeats|recovery|5gb|5gb-series)$/.exec(process.argv[2] ?? "")?.[1];
+const hevcScaleSeries = packedHevc === "5gb-series";
+const hevcScale = packedHevc === "5gb";
 const hevcMp4Query = packedHevc ? packedHevcQuery : originalHevcQuery;
 const hevcMp4Series = /^--hevc-mp4-(?:packed-)?(repeats|recovery)$/.exec(process.argv[2] ?? "")?.[1];
 const hevcMp4 = !!packedHevc || !!hevcMp4Series || hevcMp4Original || process.argv[2] === "--hevc-mp4-dual";
-const journaled = hevcMp4Original || longVideo || originalFlac || (hevcMov && !hevcSeries);
+const journaled = hevcScale || hevcMp4Original || longVideo || originalFlac || (hevcMov && !hevcSeries);
 const videoFlac = originalFlac || flacRecovery || mp4FlacOnly || process.argv[2] === "--video-flac";
 const releaseScale = process.argv[2] === "--avc-mp4-release-scale";
 const avcProbe = releaseScale ? "release5gb" : /^--avc-mp4-probe-(control|candidate|5gb|picker|slot5gb|slot5gb-recovery|slot10gb)$/.exec(process.argv[2] ?? "")?.[1];
@@ -158,7 +160,7 @@ async function drain() {
       if (samples.length > 256) samples.splice(0, samples.length - 256);
       return;
     }
-    assert.ok(samples.length + batch.samples.length <= (avcScale ? 30000 : 10000));
+    assert.ok(samples.length + batch.samples.length <= (avcScale || hevcScaleSeries ? 30000 : 10000));
     samples.push(...batch.samples);
   }).finally(() => { draining = null; });
   return draining;
@@ -210,8 +212,8 @@ try {
   if (subrip) report.scope = "Headless full MKV subtitle extraction to SRT; not video output or a release claim. " + subrip;
   const disk = await statfs(root);
   report.availableBytes = disk.bavail * disk.bsize;
-  assert.ok(report.availableBytes >= (journaled || hevcMp4Series || hevcSeries || mkvPicker || avcScale ? 24 : transport ? 12 : isoStress || runMov || fullM4a || mpeg4Recovery || flacRecovery ? 8 : 1) * 1024 ** 3);
-  if (!videoCheck || (mkvPicker && !pickerPrivacy) || mpeg4Recovery || journaled || hevcMp4Series || hevcSeries || subrip || flacRecovery) report.originalBefore = await checkedOriginal(original);
+  assert.ok(report.availableBytes >= (journaled || hevcScaleSeries || hevcMp4Series || hevcSeries || mkvPicker || avcScale ? 24 : transport ? 12 : isoStress || runMov || fullM4a || mpeg4Recovery || flacRecovery ? 8 : 1) * 1024 ** 3);
+  if (!videoCheck || (mkvPicker && !pickerPrivacy) || mpeg4Recovery || journaled || hevcScaleSeries || hevcMp4Series || hevcSeries || subrip || flacRecovery) report.originalBefore = await checkedOriginal(original);
   report.host = await inspectStressHostMemory(); assert.equal(report.host.safeToStart, true);
   for (const file of ["scripts/check-mkv-publication-hold.mjs", "app/converter/ConverterApp.tsx", "lib/capability-registry.ts", "lib/published-catalogue.ts", "evidence/public-profile-evidence.json",
     "lib/media-conversion-plan.ts", "scripts/lib/protected-mkv-mov.mjs", "scripts/lib/opfs-output-validation-backing.mjs", "workers/conversion.worker.ts", "workers/media-remux.ts"])
@@ -310,7 +312,7 @@ try {
       "workers/random-access-destination.ts","workers/mkv-input-reader-lifecycle.ts"])
       report.sourcePins[file] = sha(await readFile(path.join(root,file)));
     report.staged = await stageHevcMp4(root, runtime);
-    if (hevcMp4Original || hevcMp4Series) {
+    if (hevcScale || hevcScaleSeries || hevcMp4Original || hevcMp4Series) {
       if (hevcMp4Series) for (const name of ["hevc-mp4-original-evidence", "hevc-mov-original-evidence", "check-hevc-mov-repeats"]) {
         const file = "scripts/lib/" + name + ".mjs";
         report.sourcePins[file] = sha(await readFile(path.join(root, file)));
@@ -325,6 +327,22 @@ try {
       }
       const { requireHevcControl, requirePackedHevcControl } = await import("./lib/hevc-mp4-control-evidence.mjs");
       report.control = await (packedHevc ? requirePackedHevcControl : requireHevcControl)(report);
+      if (hevcScale || hevcScaleSeries) {
+        report.scope = hevcScaleSeries ? "Three synthetic 5.35 GB packed HEVC MP4 saves plus cancellation and rejected write after 4 GiB. Private only." :
+          "First synthetic 5.35 GB private HEVC to MP4, packed local writer. Not repeat or release acceptance.";
+        if (hevcScaleSeries) for (const name of ["check-hevc-mp4-scale-series","hevc-mp4-scale-evidence","check-hevc-mov-repeats"]) {
+          const file = "scripts/lib/" + name + ".mjs";
+          report.sourcePins[file] = sha(await readFile(path.join(root,file)));
+        }
+        for (const name of ["check-hevc-mp4-scale","mkv-large-scaling","mkv-large-scaling-reference","mkv-avc-scale",
+          "select-owned-local-browser-file","replay-hevc-mov-series","hevc-mp4-original-evidence","streamed-decoded-hash",
+          "linux-mkv-scale","mkv-hevc-header-core-reference","mkv-large-scaling-report"]) {
+          const file = "scripts/lib/" + name + ".mjs";
+          report.sourcePins[file] = sha(await readFile(path.join(root,file)));
+        }
+        const {prepareHevcScale} = await import("./lib/check-hevc-mp4-scale.mjs");
+        await prepareHevcScale(runtime,report);
+      }
     } else report.dual = await prepareHevcMp4Control(root, runtime);
     report.preLaunch=await inspectStressHostMemory();
     assert.ok(report.preLaunch.safeToStart);
@@ -654,7 +672,7 @@ try {
     // or choosing between baselines. Stop at the first stable window.
     if (report.isoRecovery) report.blankTimeoutMs = 90000;
     report.blank = await settleTree(drain, samples, report.blankTimeoutMs);
-    if (journaled || hevcMp4Series || hevcSeries || fullCopy || runMov || webmScale || mkvPicker || avcScale) {
+    if (journaled || hevcScaleSeries || hevcMp4Series || hevcSeries || fullCopy || runMov || webmScale || mkvPicker || avcScale) {
       const script = "scripts/lib/chromium-burst-role-witness.mjs";
       report.sourcePins[script] = sha(await readFile(path.join(root, script)));
       try {
@@ -670,7 +688,7 @@ try {
       const debug = (await readFile(path.join(profile,"DevToolsActivePort"),"utf8")).trim().split(/\r?\n/)[1];
       assert.match(debug,/^\/devtools\/browser\/[a-f0-9-]+$/);
       slotMonitor = await observeMkvWorkerLifetimes({ browser,page,origin:server.baseURL,
-        socketUrl:"ws://127.0.0.1:" + debugPort + debug, passive: Boolean(hevcMp4Series) });
+        socketUrl:"ws://127.0.0.1:" + debugPort + debug, passive: Boolean(hevcMp4Series || hevcScaleSeries) });
       report.slotWorkers = slotMonitor.record;
     }
     const offline = aacOffline || isoOffline || avcWebm === "offline" ? await prepareOfflineClock({ page, server, assets, report }) : null;
@@ -739,7 +757,13 @@ try {
         await checkWebmScale({ page, profile, report, samples, drain, runtime });
         report.status = "passed-webm-scale-" + webmScale;
       } else if (hevcMp4) {
-        if (hevcMp4Series) {
+        if (hevcScaleSeries) {
+          const {checkHevcScaleSeries} = await import("./lib/check-hevc-mp4-scale-series.mjs");
+          await checkHevcScaleSeries({page,profile,runtime,report,samples,drain,baseURL:server.baseURL});
+        } else if (hevcScale) {
+          const {checkHevcScale} = await import("./lib/check-hevc-mp4-scale.mjs");
+          await checkHevcScale({page,profile,runtime,report,samples,drain,journal,slotMonitor});
+        } else if (hevcMp4Series) {
           const { checkHevcMp4Series } = await import("./lib/hevc-mp4-original-evidence.mjs");
           await checkHevcMp4Series({ page, profile, report, samples, drain, original, baseURL: server.baseURL },
             hevcMp4Series === "recovery");

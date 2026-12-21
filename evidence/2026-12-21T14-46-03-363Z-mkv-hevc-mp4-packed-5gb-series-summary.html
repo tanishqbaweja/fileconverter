@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>5.35 GB HEVC stream copy · memory rejection</title>
+<style>body{max-width:1180px;margin:3rem auto;padding:0 1rem;color:#163243;font:16px/1.5 system-ui}
+h1{line-height:1.1}a{color:#075b70}strong{color:#9f2d11}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{padding:10px;text-align:left;border-bottom:1px solid #cee1e6}.scroll{overflow:auto}
+.bar{position:relative;min-width:138px;background:#edf2f4;text-align:right}
+i,b{position:absolute;inset:0 auto 0 0;background:#a6ddd8}.fail i{background:#f7ba9c}
+b{left:71.42857%;background:#b52f0e;width:2px}span{position:relative;padding:0 6px;background:#ffffffcc}</style>
+<main><p>Windows • Chrome 159.0.8154.110 • Headless, production worker, test folder adapter</p>
+<h1>5.35 GB HEVC → MP4: <strong>not approved</strong></h1>
+<p>Two complete 5,350,648,662-byte MP4s matched by SHA-256. One intentional cancellation
+after 4 GiB passed. The following save exceeded the 250 MiB limit and was cancelled before completion.
+The late write fault and final recovery were not reached.</p>
+<div class="scroll"><table><thead><tr><th>Receipt</th><th>Result</th><th>Peak Δ MiB</th><th>Worker s</th><th>Read wait s</th>
+<th>Observed bytes</th><th>Input MiB/s</th><th>Cleanup Δ MiB</th></tr></thead><tbody><tr class="">
+<td><a href="2026-12-21T14-34-33-636Z-mkv-hevc-mp4-packed-5gb.json">Full validation</a></td><td>saved</td>
+<td><div class="bar"><i style="width:42.506%"></i><b></b><span>148.77</span></div></td><td><div class="bar"><i style="width:54.835%"></i><span>35.64</span></div></td>
+<td>14.524</td><td>5,350,648,662</td>
+<td>143.092</td><td>1.59</td></tr><tr class="">
+<td><a href="2026-12-21T14-46-03-363Z-mkv-hevc-mp4-packed-5gb-series.json">Repeat</a></td><td>saved</td>
+<td><div class="bar"><i style="width:45.581%"></i><b></b><span>159.53</span></div></td><td><div class="bar"><i style="width:65.943%"></i><span>42.86</span></div></td>
+<td>21.802</td><td>5,350,648,662</td>
+<td>118.99</td><td>4.367</td></tr><tr class="">
+<td><a href="2026-12-21T14-46-03-363Z-mkv-hevc-mp4-packed-5gb-series.json">Cancel</a></td><td>cancelled</td>
+<td><div class="bar"><i style="width:47.389%"></i><b></b><span>165.86</span></div></td><td><div class="bar"><i style="width:44.658%"></i><span>29.03</span></div></td>
+<td>15.847</td><td>4,321,968,683</td>
+<td>—</td><td>40.199</td></tr><tr class="fail">
+<td><a href="2026-12-21T14-46-03-363Z-mkv-hevc-mp4-packed-5gb-series.json">Recovery</a></td><td>over limit</td>
+<td><div class="bar"><i style="width:83.491%"></i><b></b><span>292.22</span></div></td><td><div class="bar"><i style="width:82.975%"></i><span>53.93</span></div></td>
+<td>36.06</td><td>4,737,129,298</td>
+<td>—</td><td>28.813</td></tr></tbody></table></div>
+<p>Peak Δ is the complete Chrome tree's peak private bytes during the job minus the stable blank baseline.
+The red line is 250 MiB. Cleanup Δ is relative to loaded idle. Interrupted jobs show the last observed worker progress,
+not a saved file. Read wait includes time that overlaps writes.</p>
+<h2>What stopped recovery?</h2>
+<p>All 3054 session readings were available. 12 active readings exceeded the limit.
+The peak rose from +160.12 MiB before Chrome's model service started to
++292.22 MiB. The service used 164.04 MiB at that peak.
+Later the tree reached +370.95 MiB outside conversion. Nothing was excluded.</p>
+<h2>Independent verification</h2>
+<p>The first output was decoded and compared against the authenticated source:
+259,200 video frames and 507,600 AAC packets,
+including the initial 1024-sample edit. Video pixels and PCM matched.
+Both indexes have 1,065 seek entries beyond 4 GiB.
+MP4 enables the only video and audio tracks by default; the MKV does not mark them as default.</p>
+<p>All generated media and browser profiles were removed. <a href="2026-12-21T14-46-03-363Z-mkv-hevc-mp4-packed-5gb-series-summary.json">Run data</a> ·
+<a href="2026-12-21T14-46-03-363Z-mkv-hevc-mp4-packed-5gb-series-summary.csv">Memory timeline</a></p></main></html>

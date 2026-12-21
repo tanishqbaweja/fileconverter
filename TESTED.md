@@ -1,5 +1,29 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **5.35 GB packed HEVC/AAC MKV → MP4 · private repeat failed.**
+[Comparison](evidence/2026-12-21T14-46-03-363Z-mkv-hevc-mp4-packed-5gb-series-summary.html) · [JSON](evidence/2026-12-21T14-46-03-363Z-mkv-hevc-mp4-packed-5gb-series-summary.json) · [CSV](evidence/2026-12-21T14-46-03-363Z-mkv-hevc-mp4-packed-5gb-series-summary.csv) ·
+[full independent validation](evidence/2026-12-21T14-34-33-636Z-mkv-hevc-mp4-packed-5gb.json) · [repeat](evidence/2026-12-21T14-46-03-363Z-mkv-hevc-mp4-packed-5gb-series.json).
+Windows headless Chrome 159.0.8154.110 with normal services, production
+worker, local private engine, selected-folder adapter. Exact 5,347,972,392 B
+source → 5,350,648,662 B MP4 in 35.643 s; +148.770 MiB, 581 active
+samples. No re-encode. All 259,200 video / 507,600 audio packets
+and known video timestamps matched, 1,024-sample AAC edit. Independently
+decoded every frame (430.441 s) and PCM (9.377 s); hashes match the
+authenticated full source. Both 5,400-entry indexes include 1,065
+positions beyond 4 GiB. Sole audio/video become enabled by default.
+
+New session: full output matched in 42.863 s at +159.535 MiB;
+cancelled after 4,321,968,683 B at +165.863 MiB. Next save stopped
+at +252.773 MiB; last progress 4,737,129,298 B. Active peak through
+cancellation +292.219 MiB including 164.043 MiB of independently
+birth-matched Chrome model service. Twelve of 876 readings over the
+limit, 3,054 session readings with none missing. Overall peak outside
+conversion +370.953 MiB. Write rejection and final recovery not reached.
+All outputs, fixtures and scratch removed; storage zero, original unchanged.
+148 focused tests and scoped lint passed; replay without media using
+`node --test tests/mkv-hevc-packed-scale.test.mjs`. No unchanged
+rerun, near-10 GB qualification, service exclusions or release.
+
 2026-12-21 UTC **Full original HEVC + 5.1 AAC → MP4, private JSPI writer.**
 [Comparison](evidence/2026-12-21T14-21-41-734Z-mkv-hevc-mp4-packed-repeats-comparison.html) · [data](evidence/2026-12-21T14-21-41-734Z-mkv-hevc-mp4-packed-repeats-comparison.json) ·
 [CSV](evidence/2026-12-21T14-21-41-734Z-mkv-hevc-mp4-packed-repeats-comparison.csv) · [full decode](evidence/2026-12-21T13-52-20-176Z-mkv-hevc-mp4-original.json) ·

@@ -17,6 +17,7 @@ import { mkvProtectedCopy, assertMkvProtectedSource } from "./mkv-protected-copy
 import { readMkvMp4TimelineBoxes } from "./mkv-mp4-timeline-boxes.mjs";
 import { bindProtectedMkvOutputValidationBacking, assertOpfsOutputValidationBackingUnchanged } from "./opfs-output-validation-backing.mjs";
 import { selectExactLocalOriginal } from "./mpeg2-original-gate.mjs";
+import { selectOwnedLocalBrowserFile } from "./select-owned-local-browser-file.mjs";
 import { cancelBrowserConversionBeforeCleanup } from "./cancel-browser-conversion-before-cleanup.mjs";
 import { settleTree } from "./protected-mkv-mov.mjs";
 
@@ -183,15 +184,20 @@ export function checkOriginalMpeg4(context) {
 export async function checkOriginalVideo({ page, profile, runtime, report, samples, drain, original, journal, slotMonitor }, policy) {
   const { name, profileId, quotaGiB, heapMiB, audioPlan, videoPlan, bind, validate } = policy;
   const hevcMov = name === "test.mov" && profileId === "mkv-to-mov" && quotaGiB === 4 && heapMiB === 24;
-  const hevcMp4 = name === "test.mp4" && profileId === "mkv-to-mp4-hevc" && quotaGiB === 4 && heapMiB === 24;
+  const scale = name === "within-test-scaled-hevc.mp4" && profileId === "mkv-to-mp4-hevc" &&
+    heapMiB === 24 && report.packedHevc === "5gb" && quotaGiB === 6;
+  const hevcMp4 = scale || (name === "test.mp4" && profileId === "mkv-to-mp4-hevc" && quotaGiB === 4 && heapMiB === 24);
   assert.ok((name === "test.mp4" && profileId === "mkv-to-mp4-mpeg4" && quotaGiB === 4 && heapMiB === 64) ||
     (name === "test-flac.mkv" && profileId === "mkv-to-mkv-flac" && quotaGiB === 12 && heapMiB === 32) || hevcMov || hevcMp4);
   const source = await probe(original, runtime);
-  assertMkvProtectedSource(source);
+  if (scale) policy.checkSource(source);
+  else assertMkvProtectedSource(source);
   report.loaded = await settleTree(drain, samples);
   if (hevcMp4) await slotMonitor.capture("loaded");
   const job = report.fullJob = { sourceCodec: "hevc", profileId, workerClosedAt: null };
-  job.selection = await selectExactLocalOriginal(page, original);
+  job.selection = scale ? await selectOwnedLocalBrowserFile(page, original, runtime.directory) :
+    await selectExactLocalOriginal(page, original);
+  if (scale) assert.equal(job.selection.selectedFileBytes, report.fixture.bytes);
   await page.getByTestId("media-inspection-status").getByText(/These stream facts came from bounded local header reads/).waitFor({ state: "attached" });
   await page.getByTestId("format-select").selectOption(job.profileId);
   assert.equal(await page.getByTestId("format-select").inputValue(), profileId);
@@ -260,7 +266,7 @@ export async function checkOriginalVideo({ page, profile, runtime, report, sampl
           pageHeapBytes: state.pageHeapBytes, workerHeapBytes: job.workerHeapBefore === null || job.end ? null : await workerHeap().catch(() => null),
           storage: await storage(), peakPrivateMiB: memory.incrementalPrivateMiB });
         console.log(JSON.stringify({ elapsed: Math.round(elapsed / 1000), seconds, bytes: job.metrics.outputBytes,
-          peakMiB: memory.incrementalPrivateMiB, remainingSeconds: seconds > 0 ? Math.round(elapsed / 1000 * (mkvProtectedCopy.seconds / seconds - 1)) : null }));
+          peakMiB: memory.incrementalPrivateMiB, remainingSeconds: seconds > 0 ? Math.round(elapsed / 1000 * (Number(source.format.duration) / seconds - 1)) : null }));
         nextProgress = elapsed + (hevcMov ? 5000 : hevcMp4 ? 15000 : 60000);
       }
     } while (!job.end);
@@ -275,7 +281,7 @@ export async function checkOriginalVideo({ page, profile, runtime, report, sampl
     assert.deepEqual([m.peakPendingOperations, m.queuedBytes, m.pendingOperations, m.peakWasmMemoryBytes], [1, 0, 0, heapMiB * MiB]);
     assert.ok(m.maxReadChunkBytes > 0 && m.maxReadChunkBytes <= 262144);
     for (const k of ["maxWriteChunkBytes", "peakQueuedBytes"])
-      assert.ok(m[k] > 0 && m[k] <= (hevcMov ? MiB : 262144));
+      assert.ok(m[k] > 0 && m[k] <= (hevcMov || scale ? MiB : 262144));
     if (hevcMp4) policy.checkSlot(m);
     if (hevcMov) {
       const { strategy, pipeline, copiedBytes, borrowedBytes } = m.mkvOutputTransfer;

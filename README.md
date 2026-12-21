@@ -923,6 +923,14 @@ recovery passed. Neither session reproduced the previous model-service
 spike. This is not a general speed guarantee or approval for larger files.
 The HEVC writer is private; public H.264 uses its separate 256 KiB slot.
 
+At [5.35 GB](evidence/2026-12-21T14-46-03-363Z-mkv-hevc-mp4-packed-5gb-series-summary.html) the packed HEVC writer
+completed two byte-identical MP4s in 35.64 and 42.86 seconds. The first
+was independently decoded. Both MP4 seek indexes point beyond 4 GiB.
+An intentional cancellation after 4.32 GB cleaned up, but the next save
+exceeded the memory limit. Its +292.22 MiB peak included 164.04 MiB
+from Chrome's model service. The later +370.95 MiB session peak occurred
+outside conversion. No new HEVC route or higher limit was released.
+
 A [private pipelined direct writer](evidence/2026-12-20T13-35-24-978Z-mkv-pipeline-original-repeats.html)
 overlaps packet processing with a single pending 1 MiB write. Four complete
 2.96 GB saves matched the independently decoded MP4 and peaked at or below

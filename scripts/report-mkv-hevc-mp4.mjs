@@ -14,7 +14,7 @@ const series = "evidence/2026-12-21T14-21-41-734Z-mkv-hevc-mp4-packed-repeats.js
 const recovery = "evidence/2026-12-21T14-24-16-882Z-mkv-hevc-mp4-packed-recovery.json";
 export const prefix = series.replace(".json", "-comparison");
 
-function windowStats(active, blank) {
+export function windowStats(active, blank) {
   assert.ok(active.length && active.every(s => Number.isFinite(s.privateBytes) && Number.isFinite(s.rssBytes)));
   const peak = active.reduce((a,b) => a.privateBytes >= b.privateBytes ? a : b);
   const rss = active.reduce((a,b) => a.rssBytes >= b.rssBytes ? a : b);
@@ -31,7 +31,7 @@ function windowStats(active, blank) {
   return { peak, rss, count: active.length, missing: 0, exceeded: over.length, rows: Array.from(buckets.values()) };
 }
 
-function summarize(id, source, r, j, stats, csv) {
+export function summarize(id, source, r, j, stats, csv) {
   const {peak,rss,count,missing,exceeded,rows} = stats;
   const m = j.metrics, t = m.mkvOutputTransfer, saved = j.state === "complete";
   assert.ok(j.outputRemoved && !missing && count);
@@ -40,7 +40,7 @@ function summarize(id, source, r, j, stats, csv) {
   if (j.memory) assert.equal(peakOverBlank, j.memory.incrementalPrivateMiB);
   for (const row of rows) csv.push([id,...row].join(","));
   return { id, source, outcome: saved ? "saved" : exceeded ? "over limit" : j.state,
-    inputBytes: r.originalBefore.bytes, observedBytes: m.outputBytes,
+    inputBytes: r.fixture?.bytes ?? r.originalBefore.bytes, observedBytes: m.outputBytes,
     outputSha256: saved ? j.sha256 ?? j.validation.sha256 : null,
     workerSeconds: round(m.elapsedMs/1000), activeSeconds: round((j.end-j.start)/1000),
     inputMiBps: saved ? round(m.inputBytes*1000/m.elapsedMs/MiB) : null,
