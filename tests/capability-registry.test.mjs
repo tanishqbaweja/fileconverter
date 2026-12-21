@@ -141,7 +141,7 @@ test("every public FFmpeg profile discloses route and metadata behavior", () => 
   const publicMedia = conversionProfiles.filter(
     (profile) => profile.public && profile.engine.startsWith("ffmpeg-"),
   );
-  assert.equal(publicMedia.length, 276); // The general HEVC/MP4 writer remains withheld.
+  assert.equal(publicMedia.length, 277); // The general HEVC/MP4 writer remains withheld.
   for (const profile of publicMedia) {
     const metadata = profile.metadataLimitations.join(" ");
     const allLimitations = [
@@ -683,8 +683,14 @@ test("every FFmpeg profile is declared by the reproducible Wasm manifest or its 
   const build = readFileSync("media/ffmpeg/build-remux.sh");
   const manifest = JSON.parse(bytes);
   const bindings = browserRemuxProfiles(bytes, build, conversionProfiles);
-  assert.deepEqual([...bindings], ["3gp-to-m4v"]);
-  const [mobile] = JSON.parse(readFileSync("media/ffmpeg/browser-remux-profiles.json")).bindings;
+  assert.deepEqual([...bindings], ["3gp-to-m4v", "mp4-to-ivf"]);
+  const [mobile, ivf] = JSON.parse(readFileSync("media/ffmpeg/browser-remux-profiles.json")).bindings;
+  assert.deepEqual(ivf, { profileId: "mp4-to-ivf", sourceProfile: "mp4-to-webm-av1",
+    writerProfile: "mkv-to-ivf", module: "within-remux", demuxer: "mov", muxer: "ivf",
+    bitstreamFilters: ["av1_frame_merge", "vp9_superframe"], nativeProfile: 38 });
+  assert.match(readFileSync("workers/conversion.worker.ts", "utf8"),
+    /profileId === "mkv-to-ivf" \|\| profileId === "mp4-to-ivf" \|\| profileId === "webm-to-ivf"\s+\? 38\b/);
+  assert.match(readFileSync("media/ffmpeg/within_remux.c", "utf8"), /const int ivf_output = profile == 38;/);
   assert.deepEqual(mobile, { profileId: "3gp-to-m4v", sourceProfile: "3gp-to-h264",
     writerProfile: "mp4-to-m4v", module: "within-remux", demuxer: "mov", muxer: "m4v",
     parser: "mpeg4video", nativeProfile: 15 });

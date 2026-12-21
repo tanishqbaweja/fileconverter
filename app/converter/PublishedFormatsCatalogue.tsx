@@ -4,6 +4,7 @@
 import { memo, useMemo, useState } from "react";
 import { formatById } from "../../lib/capability-registry";
 import { MKV_HEVC_ID } from "../../lib/mkv-hevc-limit";
+import { MP4_IVF_LABEL, MP4_IVF_LIMIT_LABEL } from "../../lib/mp4-ivf";
 import { MKV_TRANSPORT_ID } from "../../lib/mkv-transport-limit";
 import { MKV_WEBM_COPY_ID } from "../../lib/mkv-webm-limit";
 import { cataloguePage, CATALOGUE_QUERY_LIMIT } from "../../lib/published-catalogue";
@@ -51,10 +52,12 @@ export const PublishedFormatsCatalogue = memo(function PublishedFormatsCatalogue
           <article key={slot} data-profile-id={profile.id}>
             <span>{formatById(profile.input)?.label}</span>
             <b aria-hidden="true">→</b>
-            <span>{formatById(profile.output)?.label}</span>
+            <span>{profile.id === "mp4-to-ivf" ? MP4_IVF_LABEL : formatById(profile.output)?.label}</span>
             <small>
-              {profile.route} · {profile.id === MKV_HEVC_ID || profile.id === MKV_WEBM_COPY_ID || profile.id === MKV_TRANSPORT_ID || profile.id === "mkv-to-mp4-avc" ? "input limit" : "tested to"}{" "}
-              {profile.maxTestedBytes == null ? "pending" : formatBytes(profile.maxTestedBytes)}
+              {profile.route} · {profile.id === "mp4-to-ivf" ? MP4_IVF_LIMIT_LABEL : <>
+                {profile.id === MKV_HEVC_ID || profile.id === MKV_WEBM_COPY_ID || profile.id === MKV_TRANSPORT_ID || profile.id === "mkv-to-mp4-avc" ? "input limit" : "tested to"}{" "}
+                {profile.maxTestedBytes == null ? "pending" : formatBytes(profile.maxTestedBytes)}
+              </>}
             </small>
           </article>
         ))}

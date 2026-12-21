@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { conversionProfiles, publicProfilesFor } from "../lib/capability-registry.ts";
+import { MP4_IVF_LIMITS, mp4IvfCodec, mp4IvfProblem } from "../lib/mp4-ivf.ts";
 import { privateHevcMovPreview, requireIsoClock } from "../lib/mkv-iso-clock-qualification.ts";
 import { addMkvPickerCandidate } from "../lib/mkv-picker-qualification.ts";
 import {
@@ -148,6 +149,31 @@ function inspection(streams, metadataSignals = []) {
     maximumInspectionBytes: 1024,
   };
 }
+
+test("MP4 IVF copies only the first video and enforces its own codec's tested file size", () => {
+  const route = publicProfilesFor("mp4").find(p => p.id === "mp4-to-ivf");
+  assert.equal(route.route, "stream-copy");
+  assert.equal(route.maxTestedBytes, 170007911);
+  assert.deepEqual(MP4_IVF_LIMITS, { AV1:148917852, VP9:170007911 });
+  assert.doesNotMatch([...route.metadataLimitations, ...route.fidelityLimitations].join(" "), /VP8/);
+  for (const [codec, size] of Object.entries(MP4_IVF_LIMITS)) {
+    const source = inspection([stream("audio", "AAC"), stream("video", codec), stream("video", "H.264")]);
+    assert.equal(mp4IvfCodec(source), codec);
+    assert.equal(mp4IvfProblem({size}, source), null);
+    for (const invalid of [0, -1, NaN, 1.5, Infinity, size+1])
+      assert.ok(mp4IvfProblem({size:invalid}, source)?.includes(size.toLocaleString("en-US")));
+    const result = planMediaConversion(route, source);
+    assert.deepEqual(result.blockingReasons, []);
+    assert.deepEqual(result.streams.map(s => s.action), ["exclude", "copy", "exclude"]);
+  }
+  assert.ok(mp4IvfProblem({size:1024}, null));
+  for (const codec of ["H.264","VP8","HEVC","Unknown"]) {
+    const bad = inspection([stream("video",codec), stream("video","AV1")]);
+    assert.equal(mp4IvfCodec(bad), null);
+    assert.match(mp4IvfProblem({size:1},bad), /AV1 or VP9/);
+    assert.ok(planMediaConversion(route, bad).blockingReasons.length);
+  }
+});
 
 test("initial MKV suggestions preserve all detected audio/video and respect the evidence size", () => {
   const candidates = publicProfilesFor("mkv");

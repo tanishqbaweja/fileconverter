@@ -58,15 +58,17 @@ test("a clean checkout needs no hidden reports; an existing corrupted original c
       "evidence/raw-hevc-webm-feasibility-2026-09-09.json"
     ];
     const direct = manifest.profiles.filter(p => ["mkv-to-aac", "mkv-to-m4a", "mkv-to-mov", "mkv-to-3gp", "mkv-to-srt", "h264-to-mp4",
-      "h264-to-webm", "h264-to-webm-vp9", "3gp-to-m4v", "mkv-to-mp4-avc"].includes(p.profileId));
-    for (const file of [bundleFile, ...names, ...direct.map(p => "evidence/" + p.repeatableEvidence.report)])
+      "h264-to-webm", "h264-to-webm-vp9", "3gp-to-m4v", "mkv-to-mp4-avc", "mp4-to-ivf"].includes(p.profileId));
+    const reportsToCopy = new Set(direct.flatMap(p => [p.repeatableEvidence, p.maximumSizeEvidence]
+      .map(ref => "evidence/" + ref.report)));
+    for (const file of [bundleFile, ...names, ...reportsToCopy])
       await copyFile(path.join(root, file), path.join(rootCopy, file));
     const result = await verifyStressEvidence(rootCopy, manifest);
     assert.deepEqual(result, {
       projectedReports: 383, projectedRuns: 1152, localOriginalsRechecked: 0,
       // The new AVC MP4 receipt has three maximum-size production saves.
       // Its two interruption rows and the old smaller runs are not stress saves.
-      trackedReports: 10, trackedCompletedRuns: 54, retainedSummaryReports: 17, retainedSummaryProfiles: 15,
+      trackedReports: 12, trackedCompletedRuns: 66, retainedSummaryReports: 17, retainedSummaryProfiles: 15,
     });
     const ref = manifest.profiles[0].repeatableEvidence;
     await mkdir(path.join(rootCopy, reports), { recursive: true });

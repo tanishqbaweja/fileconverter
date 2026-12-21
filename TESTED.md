@@ -1,5 +1,29 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **MP4 → IVF (video only) released with codec-specific limits.**
+[VP9](evidence/2026-12-21T15-16-51-434Z-mp4-to-ivf-stress.html) · [AV1](evidence/2026-12-21T15-24-15-224Z-mp4-to-ivf-stress.html) · [public picker and small saves](evidence/2026-12-21T15-39-09-241Z-mp4-ivf-picker.json).
+
+| Source, AAC excluded | MP4 input limit | IVF output | Frames at 24 fps | Engine time | Peak Δ private |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| VP9, 1920×1080 | 170,007,911 B | 169,271,013 B | 1,440 | 2.166–2.883 s | +195.430 MiB |
+| AV1, 640×360 | 148,917,852 B | 144,520,682 B | 8,640 | 2.597–3.122 s | +221.785 MiB |
+
+Each synthetic MP4 passed three full saves plus three more in a fresh
+session with cancellation and rejected-write recovery. One reusable
+256 KiB browser input buffer, writes and queue ≤256 KiB, 32 MiB Wasm.
+Checked IVF headers, frame lengths, every timestamp, compressed payloads
+(AV1 temporal delimiters added) and every independently decoded frame.
+No audio, subtitle or metadata preservation, no variable-rate guarantee.
+This is packet copy, not a re-encode or multi-GB result. No native dialog.
+No forbidden requests; scratch fixtures, outputs and browser profiles removed.
+The public picker excluded H.264, and two 96-frame saves using the test
+directory adapter matched the [original control](evidence/2026-12-21T15-15-21-287Z-mp4-ivf-control.json) byte-for-byte.
+Replay without generating media: `node scripts/report-mp4-ivf.mjs --check`.
+Production build, TypeScript, affected lint, remux profile sync, 406/406
+evidence audit and local portable suite (3,613 passed, one skip, zero
+failures) passed. Separate prerequisite-bound suites and the new hosted
+Playwright case are not claimed by the portable run.
+
 2026-12-21 UTC **1 MiB continuous BYOB input rejected for packed HEVC MP4.**
 [Comparison](evidence/2026-12-21T15-01-21-729Z-mkv-hevc-mp4-packed-input-pair-summary.html) · [JSON](evidence/2026-12-21T15-01-21-729Z-mkv-hevc-mp4-packed-input-pair-summary.json) ·
 [CSV](evidence/2026-12-21T15-01-21-729Z-mkv-hevc-mp4-packed-input-pair-summary.csv) · [candidate code](https://github.com/tanishqbaweja/fileconverter/commit/5de89df6c389aedcebc4104a14d31e630a198bce).
@@ -17424,8 +17448,8 @@ Updated 2026-11-16 from the capability registry, retained successful Chrome stre
 
 ## Current totals
 
-- Public passed conversion profiles: **405**
-- Public profiles with retained successful Chrome stress evidence: **405**
+- Public passed conversion profiles: **406**
+- Public profiles with retained successful Chrome stress evidence: **406**
 - PDF profiles: **0** (intentionally prohibited)
 
 ## Active optimization log

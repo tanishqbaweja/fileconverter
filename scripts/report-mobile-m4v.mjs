@@ -105,23 +105,22 @@ export const receipts = [
 ];
 
 const evidence = new URL("../evidence/", import.meta.url);
-export function render(report) {
+export function render(report, labels = {}) {
   const rows = [...report.runs, ...report.additional];
   const columns = ["action", "state", "sourceBytes", "outputBytes", "elapsedMs", "engineMs", "incrementalPrivateMiB",
     "conversionOnlyPrivateMiB", "cleanupAboveIdleMiB", "peakRssBytes", "peakQueuedBytes", "peakPendingOperations", "samples"];
   const csv = [columns.join(","), ...rows.map(row => columns.map(key => row[key] ?? "").join(","))].join("\n") + "\n";
   const html = `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>3GP to M4V | Headless Chrome verification</title>
+<title>${labels.title ?? "3GP to M4V"} | Headless Chrome verification</title>
 <style>body{font:16px/1.55 system-ui;color:#123348;max-width:64rem;margin:3rem auto;padding:0 1rem}
 h1,h2{line-height:1.1}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td{padding:.5rem;text-align:left;border-bottom:1px solid #aed1d9}meter{width:100%;accent-color:#067568}
 section{overflow:auto}small{color:#40596c}a{color:#006650}</style>
 <main><p>Within · Chrome ${report.browser} · Windows · Headless</p>
-<h1>3GP to elementary MPEG-4 video</h1>
+<h1>${labels.heading ?? "3GP to elementary MPEG-4 video"}</h1>
 <p>${report.source.bytes.toLocaleString("en-US")} bytes in. Each successful save produced ${report.runs[0].outputBytes.toLocaleString("en-US")} bytes. No transcoding.
-One exact decoder header plus the original video packets; all 1,440 decoded pictures matched.
-AAC and container timestamps excluded. The encoded rate is 24 fps; the raw stream has no container clock.</p>
+${labels.detail ?? "One exact decoder header plus the original video packets; all 1,440 decoded pictures matched.\nAAC and container timestamps excluded. The encoded rate is 24 fps; the raw stream has no container clock."}</p>
 <h2>Private memory above blank Chrome</h2>
 <p>Bars end at 250 MiB. Cleanup is measured from the loaded site, with a separate 96 MiB maximum.
 The first three conversions share a browser. The remaining five use a new browser.</p>

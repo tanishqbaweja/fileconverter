@@ -23,6 +23,7 @@ import { isTimedTextQualification, MKV_SUBRIP_ID, requirePrivateTimedTextSelecti
 import { CORRECTED_DIRECT_MKV_WRITE_BYTES, requireCorrectedDirectMkvBorrowedWrites, requireCorrectedDirectMkvInputWindow, requireCorrectedDirectMkvQualification, requireMkvOutputPipeline } from "../lib/mkv-corrected-direct-qualification";
 import { qualifyVideoFlac } from "../lib/video-flac-qualification";
 import { AVC_MP4_ID, AVC_SLOT_BYTES, HEVC_MP4_ID, isMkvIsoCopy, mkvAvcSizeProblem, requireIsoClock } from "../lib/mkv-iso-clock-qualification";
+import { mp4IvfProblem } from "../lib/mp4-ivf";
 import { needsMkvAacSpecialist } from "../lib/mkv-aac-timing";
 import { qualifyMkvMpeg4Aac } from "../lib/mkv-mpeg4-aac-qualification";
 import { isVpxDecoderProfile, validateVpxVideoOptions, assertVpxSource, estimateVpxStageBytes } from "../lib/vpx-decoder-policy";
@@ -4010,6 +4011,12 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
         typeof Reflect.get(WebAssembly, "promising") !== "function"))
       throw new Error("The MKV timing engine requires WebAssembly JSPI. Update your browser before saving.");
     singleUseWorker = privateMkvMpeg4Aac;
+    if (profileId === "mp4-to-ivf") {
+      const { inspectMediaSource } = await import("../lib/media-source-inspection");
+      const problem = mp4IvfProblem(file, await inspectMediaSource(file, "mp4"));
+      if (problem) throw new Error(problem);
+      singleUseWorker = true;
+    }
     const correctedDirectMkvInputWindow = requireCorrectedDirectMkvInputWindow(message.correctedDirectMkvInputWindow, correctedDirectMkv);
     const borrowedMkvWrites = requireCorrectedDirectMkvBorrowedWrites(message.correctedDirectMkvBorrowedWrites, correctedDirectMkv, correctedDirectMkvInputWindow);
     const pipelineMkv = requireMkvOutputPipeline(message.correctedDirectMkvPipeline, correctedDirectMkv, correctedDirectMkvInputWindow, borrowedMkvWrites);
@@ -4210,6 +4217,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
         profileId === "mkv-to-webm-av1" ||
         profileId === "mp4-to-webm-av1" ||
         profileId === "mkv-to-ivf" ||
+        profileId === "mp4-to-ivf" ||
         profileId === "webm-to-ivf" ||
         profileId === "ivf-to-webm" ||
         profileId === "ivf-to-mkv" ||
@@ -5037,6 +5045,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
       profileId === "mkv-to-webm-av1" ||
       profileId === "mp4-to-webm-av1" ||
       profileId === "mkv-to-ivf" ||
+      profileId === "mp4-to-ivf" ||
       profileId === "webm-to-ivf" ||
       profileId === "ivf-to-webm" ||
       profileId === "ivf-to-mkv" ||
@@ -5185,7 +5194,7 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
             ? 17
           : profileId === "ivf-to-webm"
             ? 17
-          : profileId === "mkv-to-ivf" || profileId === "webm-to-ivf"
+          : profileId === "mkv-to-ivf" || profileId === "mp4-to-ivf" || profileId === "webm-to-ivf"
             ? 38
           : profileId === "mkv-to-m4v" ||
             profileId === "mp4-to-m4v" ||

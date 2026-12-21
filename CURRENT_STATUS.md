@@ -4,6 +4,21 @@ Updated 2026-12-21 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## MP4 → IVF · 406 public profiles
+
+[Public picker](evidence/2026-12-21T15-39-09-241Z-mp4-ivf-picker.json) · [VP9](evidence/2026-12-21T15-16-51-434Z-mp4-to-ivf-stress.html) · [AV1](evidence/2026-12-21T15-24-15-224Z-mp4-to-ivf-stress.html).
+Video-only extraction, not a transcode. First track VP9 up to 170,007,911 B
+or AV1 up to 148,917,852 B. Six full verified saves per codec in two
+sessions, plus cancel and write rejection. Maximum full-tree deltas:
++195.430 and +221.785 MiB respectively. Directory adapter, no native dialog.
+
+The larger **HEVC/AAC MKV → MP4** writer is still private. [5.35 GB
+recovery](evidence/2026-12-21T14-46-03-363Z-mkv-hevc-mp4-packed-5gb-series-summary.html)
+reached +292.219 MiB including Chrome's model service. [Larger reads](evidence/2026-12-21T15-01-21-729Z-mkv-hevc-mp4-packed-input-pair-summary.html)
+were slower. Keep the 256 KiB reader and the unchanged process-tree rule.
+Do not repeat these trials unchanged. The H.264 result below does not
+apply to HEVC. No Colab VM is required for the Windows memory gate.
+
 ## H.264 MKV → MP4 · 5.42 GB public production range passed
 
 [Graph](evidence/2026-12-21T12-57-38-565Z-mkv-avc-mp4-scale.html) · [public evidence](evidence/2026-12-21T12-57-38-565Z-mkv-to-mp4-avc-stress.json)

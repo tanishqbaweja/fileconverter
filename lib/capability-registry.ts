@@ -1,4 +1,5 @@
 import { AVC_WEBM_LIMIT } from "./avc-webm.ts";
+import { MP4_IVF_LIMITS } from "./mp4-ivf.ts";
 import { VIDEO_FLAC_INPUTS } from "./video-flac-qualification.ts";
 import { AVC_MP4_ID, AVC_MP4_LIMIT } from "./mkv-iso-clock-qualification.ts";
 import { isTimedTextQualification, MKV_SUBRIP_ID, MKV_SUBRIP_LIMIT, TIMED_TEXT_QUALIFICATION_INPUTS } from "./timed-text-qualification.ts";
@@ -1703,7 +1704,8 @@ function av1WebmProfile(
 const ivfExtractionEvidence = {
   mkv: 170_427_228,
   webm: 170_426_767,
-} as const satisfies Record<"mkv" | "webm", number>;
+  mp4: MP4_IVF_LIMITS.VP9,
+} as const satisfies Record<"mkv" | "webm" | "mp4", number>;
 
 function ivfExtractionProfile(
   input: keyof typeof ivfExtractionEvidence,
@@ -1723,12 +1725,14 @@ function ivfExtractionProfile(
     cpuClass: "low",
     memoryClass: "bounded-medium",
     metadataLimitations: [
-      "The first non-attached video stream must be AV1, VP8, or VP9; an incompatible first video stream is rejected even if a later stream is compatible.",
+      input === "mp4"
+        ? `The first non-attached video stream must be AV1 (MP4 limit ${MP4_IVF_LIMITS.AV1.toLocaleString("en-US")} bytes) or VP9 (MP4 limit ${MP4_IVF_LIMITS.VP9.toLocaleString("en-US")} bytes). Other codecs are rejected.`
+        : "The first non-attached video stream must be AV1, VP8, or VP9; an incompatible first video stream is rejected even if a later stream is compatible.",
       "Audio, subtitles, attachments, data, additional video streams, chapters, language, rotation, aspect-ratio, color, and general container metadata are explicitly excluded because IVF cannot represent them.",
       "IVF has one fixed frame-rate time base. A valid average source frame rate is required, and variable frame timing is normalized to that rate.",
     ],
     fidelityLimitations: [
-      "VP8 and VP9 compressed packets are copied byte-for-byte. AV1 remains compressed and is not decoded or re-encoded, but FFmpeg adds the temporal-delimiter OBU framing required by its IVF path; independently decoded frames remain exact.",
+      `${input === "mp4" ? "VP9" : "VP8 and VP9"} compressed packets are copied byte-for-byte. AV1 remains compressed and is not decoded or re-encoded, but FFmpeg adds the temporal-delimiter OBU framing required by its IVF path; independently decoded frames remain exact.`,
     ],
     maxTestedBytes: ivfExtractionEvidence[input],
     automatedTestStatus: "passed",
@@ -6356,6 +6360,7 @@ export const conversionProfiles: readonly ConversionProfile[] = (
     av1WebmProfile("mp4"),
     ivfExtractionProfile("mkv"),
     ivfExtractionProfile("webm"),
+    ivfExtractionProfile("mp4"),
     ivfInputProfile("webm-av1"),
     ivfInputProfile("mkv"),
     containerMp3Profile("mkv"),

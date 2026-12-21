@@ -551,13 +551,14 @@ function planCompatibleWebmCopy(
 
 function planIvfCopy(
   streams: readonly SourceStreamInspection[],
+  mp4: boolean,
 ): readonly MediaStreamPlan[] {
   let firstVideoSeen = false;
   return streams.map((stream, index) => {
     const codec = normalizedCodec(stream.codec);
     if (stream.mediaType === "video" && !firstVideoSeen) {
       firstVideoSeen = true;
-      const compatible = WEBM_COPY_VIDEO_CODECS.has(codec);
+      const compatible = mp4 ? codec === "AV1" || codec === "VP9" : WEBM_COPY_VIDEO_CODECS.has(codec);
       return planItem(
         stream,
         index,
@@ -566,6 +567,7 @@ function planIvfCopy(
           ? codec === "AV1"
             ? "The first AV1 video stream remains compressed; FFmpeg adds only the IVF temporal-delimiter framing required for AV1."
             : `The first ${codec} video stream is packet-copied byte-for-byte into IVF.`
+          : mp4 ? "MP4 to IVF requires AV1 or VP9 in the first video stream. Other video codecs cannot be copied."
           : "The first video stream is not AV1, VP8, or VP9; this fixed IVF copy profile rejects the conversion even if a later compatible stream exists.",
       );
     }
@@ -573,7 +575,8 @@ function planIvfCopy(
       stream,
       index,
       "exclude",
-      "IVF includes only the first non-attached AV1, VP8, or VP9 video stream; this source element is explicitly excluded.",
+      mp4 ? "IVF includes only the first AV1 or VP9 video stream. This source element is excluded."
+        : "IVF includes only the first non-attached AV1, VP8, or VP9 video stream; this source element is explicitly excluded.",
     );
   });
 }
@@ -646,7 +649,7 @@ function planStreamCopy(
   streams: readonly SourceStreamInspection[],
 ): readonly MediaStreamPlan[] {
   if (profile.output === "webm-av1") return planCompatibleWebmCopy(streams);
-  if (profile.output === "ivf") return planIvfCopy(streams);
+  if (profile.output === "ivf") return planIvfCopy(streams, profile.input === "mp4");
   if (profile.output === "ogv") return planCompatibleOgvCopy(streams);
   if (profile.output === "avi") return planCompatibleAviCopy(streams);
   if (VIDEO_ELEMENTARY_OUTPUTS.has(profile.output)) {

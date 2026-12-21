@@ -362,10 +362,11 @@ export async function runMediaRemux({
   const avcByob = avcWebmInput && remuxProfile === 5;
   const isoM4v = remuxProfile === 15 && (profileId === "3gp-to-m4v" ||
     profileId === "mp4-to-m4v" || profileId === "mov-to-m4v");
+  const isoIvf = remuxProfile === 38 && profileId === "mp4-to-ivf";
   if (privateMkvMpeg4Aac && (profileId !== MKV_MPEG4_AAC_PROFILE || remuxProfile !== 4 || correctedDirectMkv ||
       vpxDecoderCore || webCodecsVp9Core || aiffSpecialistCore || mpeg2SplitCore || singleThreadVideoCore || lowMemoryVideoCore))
     throw new Error("The private MKV MPEG-4 + AAC core cannot substitute for another profile.");
-  const mkvInputLifecycle: ConversionMetrics["mkvInputLifecycle"] = isoM4v || avcByob || isoClock || videoFlac || privateMkvMpeg4Aac || correctedDirectMkv || mkvAac || mkvTransport ? {
+  const mkvInputLifecycle: ConversionMetrics["mkvInputLifecycle"] = isoM4v || avcByob || isoIvf || isoClock || videoFlac || privateMkvMpeg4Aac || correctedDirectMkv || mkvAac || mkvTransport ? {
     opened: 0, released: 0, releaseFailures: 0, nativeReadyAt: null, nativeSettledAt: null, inputFinalizedAt: null,
   } : undefined;
   if (mkvInputLifecycle) metrics.mkvInputLifecycle = mkvInputLifecycle;
@@ -382,7 +383,7 @@ export async function runMediaRemux({
     try { await releaseMkvInputReader(reader, reason); mkvInputLifecycle.released++; }
     catch (error) { mkvInputLifecycle.releaseFailures++; throw error; }
   };
-  const persistentAudioInput = isoM4v || avcByob || mkvAac || mkvTransport || requiresPersistentVorbisInput(profileId, remuxProfile, file.size) || privateMkvMpeg4Aac || videoFlac || isoClock;
+  const persistentAudioInput = isoM4v || avcByob || mkvAac || mkvTransport || requiresPersistentVorbisInput(profileId, remuxProfile, file.size) || privateMkvMpeg4Aac || videoFlac || isoClock || isoIvf;
   const audioInputTransport = persistentAudioInput ? {
     strategy: "persistent-byob" as const, maximumBufferBytes: MAX_AVIO_CHUNK, readCalls: 0, streamOpens: 0, seekReopens: 0,
     explicitBufferAllocations: 0, explicitAllocatedBufferBytes: 0, maximumReadBytes: 0, inFlight: 0, peakInFlight: 0,
@@ -446,7 +447,7 @@ export async function runMediaRemux({
   // TS, M4V and raw ADTS muxers emit many short contiguous writes. Keep one direct
   // destination buffer and wait for every flush before accepting more.
   const coalescedOutput =
-    (isoM4v || mkvTransport || (mkvAac && remuxProfile === 19) ||
+    (isoM4v || isoIvf || mkvTransport || (mkvAac && remuxProfile === 19) ||
       remuxProfile === 2 ||
       remuxProfile === 3 ||
       remuxProfile === 6 ||

@@ -3066,6 +3066,7 @@ async function runMediaRoute(
     | "mkv-to-webm-av1"
     | "mp4-to-webm-av1"
     | "mkv-to-ivf"
+    | "mp4-to-ivf"
     | "webm-to-ivf"
     | "mkv-to-mp3"
     | "mp4-to-mp3"
@@ -6349,6 +6350,20 @@ test("browser FFmpeg losslessly copies AV1 and primed Opus from MP4 to bounded l
 });
 
 for (const route of [
+  {
+    label: "MP4 AV1",
+    profileId: "mp4-to-ivf" as const,
+    sourcePath: av1OpusMp4FixturePath,
+    outputPath: ivfExtractionOutputPaths.av1,
+    codec: "av1",
+    fourCc: "AV01" as const,
+    width: 640,
+    height: 360,
+    frameCount: 96,
+    durationSeconds: 4,
+    minimumBytes: 100_000,
+    packetExact: false,
+  },
   {
     label: "Matroska AV1",
     profileId: "mkv-to-ivf" as const,

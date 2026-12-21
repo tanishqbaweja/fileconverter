@@ -4270,6 +4270,24 @@
       }
     },
     {
+      "profileId": "mp4-to-ivf",
+      "maxTestedBytes": 170007911,
+      "repeatableEvidence": {
+        "report": "2026-12-21T15-24-15-224Z-mp4-to-ivf-stress.json",
+        "reportSha256": "069f4a7bebee370308ccdf51da9a818dbc63873733d202a6e6193e8069c05ece",
+        "runs": 3,
+        "sourceBytes": 148917852,
+        "incrementalPrivateMiB": 221.78515625
+      },
+      "maximumSizeEvidence": {
+        "report": "2026-12-21T15-16-51-434Z-mp4-to-ivf-stress.json",
+        "reportSha256": "7ea5923a0979cfa2f66978af7c544078d0770af291c7d4fcad5392d5beff64dc",
+        "runs": 3,
+        "sourceBytes": 170007911,
+        "incrementalPrivateMiB": 195.4296875
+      }
+    },
+    {
       "profileId": "mp4-to-m2v",
       "maxTestedBytes": 136284917,
       "repeatableEvidence": {

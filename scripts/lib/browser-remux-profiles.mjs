@@ -27,7 +27,12 @@ export function browserRemuxProfiles(manifestSource, buildScript, registry) {
     }
     assert.ok(manifest.enabledDemuxers.includes(b.demuxer));
     assert.ok(manifest.enabledMuxers.includes(b.muxer));
-    assert.ok(manifest.enabledParsers.includes(b.parser));
+    if (b.profileId === "mp4-to-ivf") {
+      assert.equal(b.nativeProfile, 38);
+      assert.equal(b.parser, undefined);
+      assert.deepEqual(b.bitstreamFilters, ["av1_frame_merge", "vp9_superframe"]);
+      for (const filter of b.bitstreamFilters) assert.ok(manifest.enabledBitstreamFilters.includes(filter));
+    } else assert.ok(manifest.enabledParsers.includes(b.parser));
     assert.ok(manifest.modules.some(m => m.name === b.module && m.profiles.includes("stream-copy")));
     ids.add(b.profileId);
   }

@@ -17,13 +17,13 @@ import { bindLargeAudioOutputValidationBacking, assertOpfsOutputValidationBackin
 const output = "within-test-mobile.m4v";
 const MiB = 1048576;
 
-async function native(runtime, program, args) {
+export async function native(runtime, program, args) {
   const { stdout } = await promisify(execFile)(program, ["-v", "error", ...args], {
     env: runtime.env, cwd: runtime.directory, windowsHide: true, timeout: 120000, maxBuffer: 65536,
   });
   return stdout.trim();
 }
-async function digest(file, start = 0) {
+export async function digest(file, start = 0) {
   const hash = createHash("sha256");
   for await (const chunk of createReadStream(file, { start })) hash.update(chunk);
   return hash.digest("hex");
@@ -36,12 +36,12 @@ async function prefix(file, length) {
     return bytes;
   } finally { await handle.close(); }
 }
-async function probe(runtime, file) {
+export async function probe(runtime, file) {
   return JSON.parse(await native(runtime, "ffprobe", ["-count_packets", "-show_entries",
     "stream=codec_name,codec_tag_string,codec_type,width,height,pix_fmt,avg_frame_rate,r_frame_rate,nb_read_packets,extradata_size,duration:format=format_name,size,duration:format_tags=major_brand",
     "-of", "json", file]));
 }
-async function videoHash(runtime, file, decoded) {
+export async function videoHash(runtime, file, decoded) {
   const hash = await native(runtime, "ffmpeg", ["-nostdin", "-xerror", "-threads", "1", "-i", file,
     "-map", "0:v:0", ...(decoded ? ["-fps_mode", "passthrough", "-pix_fmt", "yuv420p", "-threads", "1"] : ["-c:v", "copy"]),
     "-f", "hash", "-hash", "sha256", "-"]);
@@ -104,18 +104,26 @@ async function validate(runtime, source, job, file) {
   assert.equal(v.frames, source.frames, "Decoded frames changed");
 }
 
-export async function checkMobileVideo({ runtime, page, profile, report, samples, drain, baseURL, mobile }) {
+export async function checkMobileVideo(context) {
+  return checkVideoExtraction(context, { output, validate, extension:"m4v",
+    expectedPlan:/first video stream is copied losslessly as MPEG-4 Part 2/i });
+}
+
+export async function checkVideoExtraction({ runtime, page, profile, report, samples, drain, baseURL, mobile },
+  { output: fixedOutput, validate, extension, expectedPlan }) {
   const state = () => page.evaluate(() => window.__WITHIN_TEST__.getState());
   const ready = () => page.waitForFunction(() => window.__WITHIN_TEST__?.getState().workerStatus === "ready");
   await ready();
   report.loaded = await settleTree(drain, samples);
   report.jobs = [];
-  const actions = mobile !== "recovery" ? ["save", "save", "save"] :
+  const actions = mobile === "control" ? report.sources.map(()=>"save") :
+    mobile !== "recovery" ? ["save", "save", "save"] :
     ["fresh", "cancel", "save", "reject", "save"];
   for (const [index, action] of actions.entries()) {
     const source = report.sources[mobile === "control" ? index : 0];
+    const output = fixedOutput ?? source.name.replace(/\.mp4$/, ".ivf");
     const file = path.join(runtime.directory, source.name);
-    const id = source.container + "-to-m4v";
+    const id = source.container + "-to-" + extension;
     if (action === "reject" || actions[index - 1] === "reject")
       await page.goto(baseURL + "/?test=1&directory=1" + (action === "reject" ? "&fault=write" : ""));
     await ready();
@@ -126,7 +134,7 @@ export async function checkMobileVideo({ runtime, page, profile, report, samples
     await page.waitForFunction(() => window.__WITHIN_TEST__.getState().jobState === "idle");
     await page.getByTestId("format-select").selectOption(id);
     const plan = page.getByTestId("media-conversion-plan");
-    await plan.getByText(/first video stream is copied losslessly as MPEG-4 Part 2/i).first().waitFor({ state: "attached", timeout: 7000 });
+    await plan.getByText(expectedPlan).first().waitFor({ state: "attached", timeout: 7000 });
     job.plan = await plan.innerText();
     assert.match(job.plan, /AAC/);
     assert.match(job.plan, /exclude/i);
@@ -152,6 +160,7 @@ export async function checkMobileVideo({ runtime, page, profile, report, samples
       job.end = Date.now();
       job.state = final.jobState;
       job.error = final.error;
+      if (extension==="ivf") job.warnings = final.warnings;
       const m = job.metrics = final.metrics;
       await drain();
       assert.deepEqual([m.queuedBytes, m.pendingOperations], [0, 0]);
@@ -207,5 +216,5 @@ export async function checkMobileVideo({ runtime, page, profile, report, samples
       assert.equal(await digest(file), source.sha256);
     }
   }
-  assert.equal(report.conversions, 3);
+  assert.equal(report.conversions, mobile === "control" && extension === "ivf" ? 2 : 3);
 }

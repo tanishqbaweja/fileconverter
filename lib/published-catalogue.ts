@@ -1,4 +1,5 @@
 import { conversionProfiles, formatById, isPublishedProfile, type ConversionProfile } from "./capability-registry";
+import { MP4_IVF_LABEL } from "./mp4-ivf";
 
 export const CATALOGUE_PAGE_SIZE = 24;
 export const CATALOGUE_QUERY_LIMIT = 128;
@@ -9,7 +10,8 @@ const entries = published.map(profile => ({
   search: [profile.id, profile.input, profile.output, profile.route,
     ...[profile.input, profile.output].flatMap(id => {
       const format = formatById(id);
-      return format ? [format.label, format.category, ...format.extensions] : [];
+      const label = profile.id === "mp4-to-ivf" && id === "ivf" ? MP4_IVF_LABEL : format?.label;
+      return format ? [label, format.category, ...format.extensions] : [];
     })].join(" ").toLowerCase(),
 }));
 

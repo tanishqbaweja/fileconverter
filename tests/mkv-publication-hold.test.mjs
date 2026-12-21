@@ -28,7 +28,7 @@ test("production Chrome rendered the current hold, video-only fallback and trim 
   assert.deepEqual(r.forbiddenRequests, []);
   assert.equal(r.publishedRoutes, 403);
   assert.equal(r.publishedRoutes, conversionProfiles.filter(p =>
-    isPublishedProfile(p) && !["3gp-to-m4v", "mkv-to-mp4-avc"].includes(p.id)).length);
+    isPublishedProfile(p) && !["3gp-to-m4v", "mkv-to-mp4-avc", "mp4-to-ivf"].includes(p.id)).length);
   assert.equal(r.conversions, 0);
 });
 test("MKV transport limit follows public evidence and applies to each batch member", async () => {
@@ -185,10 +185,31 @@ test("active evidence withholds general MP4 but adds the independent AVC writer,
   assert.equal(avcHash, "7919d93d5e7bbb372f716d738e2945f60c52b060b5f77e75946f0a1cbefdf19c");
   const avcMp4 = { report: avcName, reportSha256: avcHash, runs: 3, sourceBytes: 5420421371, incrementalPrivateMiB: 177.1640625 };
   profiles.push({ profileId: "mkv-to-mp4-avc", maxTestedBytes: avcMp4.sourceBytes, repeatableEvidence: avcMp4, maximumSizeEvidence: avcMp4 });
+  const ivf = {
+    "profileId": "mp4-to-ivf",
+    "maxTestedBytes": 170007911,
+    "repeatableEvidence": {
+      "report": "2026-12-21T15-24-15-224Z-mp4-to-ivf-stress.json",
+      "reportSha256": "069f4a7bebee370308ccdf51da9a818dbc63873733d202a6e6193e8069c05ece",
+      "runs": 3,
+      "sourceBytes": 148917852,
+      "incrementalPrivateMiB": 221.78515625
+    },
+    "maximumSizeEvidence": {
+      "report": "2026-12-21T15-16-51-434Z-mp4-to-ivf-stress.json",
+      "reportSha256": "7ea5923a0979cfa2f66978af7c544078d0770af291c7d4fcad5392d5beff64dc",
+      "runs": 3,
+      "sourceBytes": 170007911,
+      "incrementalPrivateMiB": 195.4296875
+    }
+  };
+  for (const ref of [ivf.repeatableEvidence, ivf.maximumSizeEvidence])
+    assert.equal(sha(await readFile("evidence/" + ref.report)), ref.reportSha256);
+  profiles.push(ivf);
   profiles.sort((a,b) => a.profileId.localeCompare(b.profileId));
   assert.deepEqual(current, { ...before, profiles });
-  assert.equal(before.profiles.length, 403); assert.equal(current.profiles.length, 405);
-  assert.equal(conversionProfiles.filter(isPublishedProfile).length, 405);
+  assert.equal(before.profiles.length, 403); assert.equal(current.profiles.length, 406);
+  assert.equal(conversionProfiles.filter(isPublishedProfile).length, 406);
 });
 
 test("historical registry adapter reverses only exact reviewed hold; unrelated mutations remain rejected", async () => {

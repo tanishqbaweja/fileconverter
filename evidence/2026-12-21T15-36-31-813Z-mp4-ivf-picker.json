@@ -1,0 +1,536 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-21T15:36:31.814Z",
+  "scope": "MP4 to video-only IVF packet extraction using the production browser and headless directory adapter: picker",
+  "headless": true,
+  "windowsHide": true,
+  "conversions": 0,
+  "publicEngineReplacement": false,
+  "wholeGoalComplete": false,
+  "failures": [
+    "locator.selectOption: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('format-select')\u001b[22m\n\n    at checkMp4Ivf (H:\\Github Repositories\\fileconverter\\scripts\\lib\\check-mp4-ivf.mjs:146:45)\n    at async file:///H:/Github%20Repositories/fileconverter/scripts/check-mkv-publication-hold.mjs:733:7"
+  ],
+  "requests": 29,
+  "forbiddenRequests": [],
+  "sourcePins": {
+    "scripts/check-mkv-publication-hold.mjs": "12c2bad79f701c18b8153762be5c1328cda9aa33f66947148b0e2c1b51825649",
+    "app/converter/ConverterApp.tsx": "820015f227844c6c6e7af5eeaa26ea96201895925701aa58a11dbaadc2621f68",
+    "lib/capability-registry.ts": "16ebeb8fad9023d9a4780871f760871f1add84ce0e288b47ec0d89d4a7fdd226",
+    "lib/published-catalogue.ts": "5e608338709d34ff3d6a668fe9162e3f1db4221e7517ecc0dfa47a5a2bc8b6d8",
+    "evidence/public-profile-evidence.json": "348c82bb766b9a7e47bcd39f90e8d84c2c3ab2867c9cfe4b4122909de23b4d32",
+    "lib/media-conversion-plan.ts": "db0a33578a784e293d6cf71d46637c710221bd38b9f045e01d13f437433c94b5",
+    "scripts/lib/protected-mkv-mov.mjs": "ea95c91e5ec0b575cad4c0e814706bb061a425ffc56ed2301e03a7264187f4e9",
+    "scripts/lib/opfs-output-validation-backing.mjs": "a0772269283c165f765bd8dd2c987f100c98dfdc7c1805a0f7b2d7b5b57bacab",
+    "workers/conversion.worker.ts": "d4470899d5eb20dec25be85ce3d6aed84753625a8ac15b0e80ce9399609c58bd",
+    "workers/media-remux.ts": "d1e49cc8a0db9b749cdc268b41923be577ef48a88935a2fafafbeea6b7e3f050",
+    "scripts/lib/check-mobile-video.mjs": "0c6576e6942713b2d8b083eef7f311f6d76a4f8b90426db1aeb09cbc6d9095eb",
+    "lib/media-source-inspection.ts": "9707ca3c1c64e29246d9e946027aee797dc6788ef948074f973d1cb34fc1dc6a",
+    "lib/m4v-configuration.ts": "f4ee718eef2f6a88bd19fcc87ecaed93fd44854ce5c8cfc0e635da3d37b0b353",
+    "scripts/lib/windows-census-monitor.mjs": "0c9e689d727b02e43b82ba17071e1a8e9d7f1f273c51a2a685d79caadd9239ce",
+    "scripts/lib/check-mp4-ivf.mjs": "65fbc6eb38c81b25b0a463899b4ba5f65678c9e129cbbbf3cdc6c93e952ef86f",
+    "lib/mp4-ivf.ts": "4357d26b3df20dc173b2128a7623f9e7bc6e9c5bb8cb3c04e7aca413f97e4f5e",
+    "public/engines/remux/within-remux.wasm": "3979aaebab7dae4e298902a2cfd18a4f53fe2ccd142526687c5ac1049e471b17",
+    "public/engines/remux/within-remux.mjs": "93fa0582e5373714575ef80f0a65ecc80b106401410b7a96733326c2573961f1"
+  },
+  "availableBytes": 926426980352,
+  "host": {
+    "acquiredAt": "2026-12-21T15:36:35.0180760Z",
+    "freePhysicalBytes": 6126899200,
+    "freeVirtualBytes": 6567161856,
+    "requiredPhysicalBytes": 2147483648,
+    "requiredVirtualBytes": 2147483648,
+    "safeToStart": true,
+    "primaryConversionLimitMiB": 250,
+    "primaryMemoryFormulaChanged": false,
+    "noProcessesKilled": true
+  },
+  "browser": {
+    "version": "159.0.8154.110",
+    "launcher": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "bytes": 4767384,
+      "sha256": "1eafef42ac27271aeca2096f4ae99b4aea52e7056eefa166443ae4616c310852",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "12103424000192521",
+        "birthtimeNs": "1797618315511025100",
+        "mtimeNs": "1797302854848541000"
+      }
+    },
+    "library": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\159.0.8154.110\\chrome.dll",
+      "bytes": 319224472,
+      "sha256": "fa51226062aeb2794845a2fdd29a1eabccb2878efe36dfa6c6103b4046d37fb0",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "5066549582426129",
+        "birthtimeNs": "1797618315527916700",
+        "mtimeNs": "1797302863659581000"
+      }
+    }
+  },
+  "runtime": "H:\\Github Repositories\\fileconverter\\work\\mkv-publication-check-qBBOA2",
+  "sources": [
+    {
+      "name": "within-test-ivf-vp9.mp4",
+      "container": "mp4",
+      "codec": "vp9",
+      "seconds": 4,
+      "recipe": [
+        "-nostdin",
+        "-n",
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc2=size=640x360:rate=24:duration=4",
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=659:sample_rate=48000:duration=4",
+        "-map",
+        "0:v:0",
+        "-map",
+        "1:a:0",
+        "-map_metadata",
+        "-1",
+        "-c:v",
+        "libvpx-vp9",
+        "-deadline",
+        "realtime",
+        "-cpu-used",
+        "8",
+        "-row-mt",
+        "0",
+        "-tile-columns",
+        "1",
+        "-threads:v",
+        "2",
+        "-b:v",
+        "30M",
+        "-minrate",
+        "30M",
+        "-maxrate",
+        "30M",
+        "-bufsize",
+        "15M",
+        "-undershoot-pct",
+        "0",
+        "-overshoot-pct",
+        "0",
+        "-g",
+        "48",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "96k",
+        "-fflags",
+        "+bitexact",
+        "-movflags",
+        "+faststart",
+        "-f",
+        "mp4"
+      ],
+      "bytes": 1560694,
+      "probe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "vp9",
+            "codec_type": "video",
+            "codec_tag_string": "vp09",
+            "width": 640,
+            "height": 360,
+            "pix_fmt": "yuv420p",
+            "r_frame_rate": "24/1",
+            "avg_frame_rate": "24/1",
+            "duration": "4.000000",
+            "nb_read_packets": "96"
+          },
+          {
+            "codec_name": "aac",
+            "codec_type": "audio",
+            "codec_tag_string": "mp4a",
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "duration": "4.000000",
+            "nb_read_packets": "189",
+            "extradata_size": 5
+          }
+        ],
+        "format": {
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "duration": "4.000000",
+          "size": "1560694",
+          "tags": {
+            "major_brand": "isom"
+          }
+        }
+      },
+      "sha256": "5f09700335208cb07c39c2b9e4c7850d9c17a142fd598c3de40935a399ab781b",
+      "packets": "0d88484128fcad8fc0f093b5fdc7d02f6641d1edff06623c26096faddaaaedb4",
+      "frames": "59a9a0e4844dcd4fd06aac12090a991cf15a4f38c060fed632bf036ebc77265c"
+    },
+    {
+      "name": "within-test-ivf-av1.mp4",
+      "container": "mp4",
+      "codec": "av1",
+      "seconds": 4,
+      "recipe": [
+        "-nostdin",
+        "-n",
+        "-i",
+        "fixtures/media/av1-opus-source.mkv",
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=659:sample_rate=48000:duration=4",
+        "-map",
+        "0:v:0",
+        "-map",
+        "1:a:0",
+        "-map_metadata",
+        "-1",
+        "-c:v",
+        "copy",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "96k",
+        "-fflags",
+        "+bitexact",
+        "-movflags",
+        "+faststart",
+        "-f",
+        "mp4"
+      ],
+      "bytes": 1656998,
+      "probe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "av1",
+            "codec_type": "video",
+            "codec_tag_string": "av01",
+            "width": 640,
+            "height": 360,
+            "pix_fmt": "yuv420p",
+            "r_frame_rate": "24/1",
+            "avg_frame_rate": "32000/1333",
+            "duration": "3.999000",
+            "nb_read_packets": "96",
+            "extradata_size": 17
+          },
+          {
+            "codec_name": "aac",
+            "codec_type": "audio",
+            "codec_tag_string": "mp4a",
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "duration": "4.000000",
+            "nb_read_packets": "189",
+            "extradata_size": 5
+          }
+        ],
+        "format": {
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "duration": "4.000000",
+          "size": "1656998",
+          "tags": {
+            "major_brand": "isom"
+          }
+        }
+      },
+      "sha256": "37c25a576e967fcc9db5f58a34ef0214b494a9f34aa49f700fb2dca61c73695c",
+      "packets": "ac229ed09da793b718dcd6fc73d8ddbf6da12ee42ad7e4e39970a6625355d192",
+      "frames": "8c7400be9d700b6a5fe5291236a313b991c6177d473e4bfd2e9ad6e5f722248e"
+    }
+  ],
+  "incompatible": {
+    "name": "within-test-ivf-h264.mp4",
+    "container": "mp4",
+    "codec": "h264",
+    "seconds": 4,
+    "recipe": [
+      "-nostdin",
+      "-n",
+      "-f",
+      "lavfi",
+      "-i",
+      "testsrc2=size=640x360:rate=24:duration=4",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=frequency=659:sample_rate=48000:duration=4",
+      "-map",
+      "0:v:0",
+      "-map",
+      "1:a:0",
+      "-map_metadata",
+      "-1",
+      "-c:v",
+      "libx264",
+      "-threads:v",
+      "1",
+      "-preset",
+      "ultrafast",
+      "-c:a",
+      "aac",
+      "-b:a",
+      "96k",
+      "-fflags",
+      "+bitexact",
+      "-movflags",
+      "+faststart",
+      "-f",
+      "mp4"
+    ],
+    "bytes": 913981,
+    "probe": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "codec_tag_string": "avc1",
+          "width": 640,
+          "height": 360,
+          "pix_fmt": "yuv420p",
+          "r_frame_rate": "24/1",
+          "avg_frame_rate": "24/1",
+          "duration": "4.000000",
+          "nb_read_packets": "96",
+          "extradata_size": 40
+        },
+        {
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "codec_tag_string": "mp4a",
+          "r_frame_rate": "0/0",
+          "avg_frame_rate": "0/0",
+          "duration": "4.000000",
+          "nb_read_packets": "189",
+          "extradata_size": 5
+        }
+      ],
+      "format": {
+        "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+        "duration": "4.000000",
+        "size": "913981",
+        "tags": {
+          "major_brand": "isom"
+        }
+      }
+    },
+    "sha256": "2a78aaa947a979ad678ffe8d775a9c8246a005fe5aa255bf50e93c9e0c0a986b"
+  },
+  "preLaunch": {
+    "acquiredAt": "2026-12-21T15:36:43.9627086Z",
+    "freePhysicalBytes": 6006034432,
+    "freeVirtualBytes": 6440304640,
+    "requiredPhysicalBytes": 2147483648,
+    "requiredVirtualBytes": 2147483648,
+    "safeToStart": true,
+    "primaryConversionLimitMiB": 250,
+    "primaryMemoryFormulaChanged": false,
+    "noProcessesKilled": true
+  },
+  "serverLaunch": {
+    "schemaVersion": 1,
+    "role": "owned-production-test-server",
+    "identity": {
+      "pid": 30484,
+      "parentPid": 34592,
+      "createdAt": "2026-12-21T15:36:44.1503310Z"
+    },
+    "root": "H:\\Github Repositories\\fileconverter",
+    "directory": "H:\\Github Repositories\\fileconverter\\work\\mkv-publication-check-qBBOA2",
+    "executable": "C:\\Program Files\\nodejs\\node.exe",
+    "arguments": [
+      "node_modules/wrangler/bin/wrangler.js",
+      "dev",
+      "--config",
+      "dist/server/wrangler.json",
+      "--port",
+      "50836",
+      "--persist-to",
+      "H:\\Github Repositories\\fileconverter\\work\\mkv-publication-check-qBBOA2\\wrangler"
+    ],
+    "baseURL": "http://127.0.0.1:50836",
+    "windowsHide": true,
+    "nestedSubprocessPreload": "--import=\"file:///H:/Github%20Repositories/fileconverter/scripts/lib/hidden-unit-subprocesses.mjs\""
+  },
+  "launch": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--user-data-dir=H:\\Github Repositories\\fileconverter\\work\\mkv-publication-check-qBBOA2\\profile",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "about:blank"
+  ],
+  "browserBirth": {
+    "pid": 26136,
+    "parentPid": 34592,
+    "createdAt": "2026-12-21T15:36:48.1172310Z"
+  },
+  "pageErrors": [],
+  "blank": {
+    "stable": true,
+    "privateBytes": 327135232,
+    "spreadBytes": 1777664,
+    "rssBytes": 691101696,
+    "firstTimestamp": "2026-12-21T15:36:58.0622649Z",
+    "lastTimestamp": "2026-12-21T15:37:01.1074721Z",
+    "sampleCount": 12,
+    "minimumElapsedMs": 8000
+  },
+  "catalogue": "MP4 video\n→\nIVF elementary video (AV1/VP8/VP9)\nstream-copy · tested to 162 MiB",
+  "publicPicker": [
+    {
+      "codec": "vp9",
+      "selection": {
+        "method": "DOM.setFileInputFiles",
+        "selectedLocalPathCount": 1,
+        "selectedFileBytes": 1560694,
+        "contentPayloadsSent": 0,
+        "nodeFileContentsRead": false,
+        "productionInputElementUsed": true,
+        "fileMetadataUnchanged": true
+      },
+      "offered": true,
+      "plan": "Conversion plan\nBased on the bounded source scan\nCOPY\nStream 1: VP9\nThe first VP9 video stream is packet-copied byte-for-byte into IVF.\nEXCLUDE\nStream 2: AAC\nIVF includes only the first AV1 or VP9 video stream. This source element is excluded.\n\nDetected User metadata box. Exact tag, chapter, artwork, attachment, language, and container handling follows the selected destination limitations below."
+    },
+    {
+      "codec": "av1",
+      "selection": {
+        "method": "DOM.setFileInputFiles",
+        "selectedLocalPathCount": 1,
+        "selectedFileBytes": 1656998,
+        "contentPayloadsSent": 0,
+        "nodeFileContentsRead": false,
+        "productionInputElementUsed": true,
+        "fileMetadataUnchanged": true
+      },
+      "offered": true,
+      "plan": "Conversion plan\nBased on the bounded source scan\nCOPY\nStream 1: AV1\nThe first AV1 video stream remains compressed; FFmpeg adds only the IVF temporal-delimiter framing required for AV1.\nEXCLUDE\nStream 2: AAC\nIVF includes only the first AV1 or VP9 video stream. This source element is excluded.\n\nDetected User metadata box. Exact tag, chapter, artwork, attachment, language, and container handling follows the selected destination limitations below."
+    },
+    {
+      "codec": "h264",
+      "selection": {
+        "method": "DOM.setFileInputFiles",
+        "selectedLocalPathCount": 1,
+        "selectedFileBytes": 913981,
+        "contentPayloadsSent": 0,
+        "nodeFileContentsRead": false,
+        "productionInputElementUsed": true,
+        "fileMetadataUnchanged": true
+      },
+      "offered": false
+    }
+  ],
+  "browserCleanup": {
+    "status": "owned-observed-pids-absent",
+    "identity": {
+      "pid": 26136,
+      "parentPid": 34592,
+      "createdAt": "2026-12-21T15:36:48.1172310Z"
+    },
+    "observedPids": [
+      26136,
+      1148,
+      13368,
+      17612,
+      23684,
+      29144,
+      29760,
+      30576,
+      30956,
+      36564,
+      36816,
+      38176,
+      39384,
+      41760,
+      32792,
+      13352,
+      31392,
+      12980,
+      17224,
+      17440,
+      31036,
+      27524,
+      25800,
+      7208,
+      37688,
+      8512,
+      29380,
+      39412,
+      12572,
+      25268
+    ],
+    "observations": [
+      {
+        "acquiredAt": "2026-12-21T15:37:40.114Z",
+        "current": [],
+        "unavailable": null
+      }
+    ],
+    "commandErrors": [],
+    "rootKillAttempted": false,
+    "rootIdentityMatched": false,
+    "individualChildKills": false,
+    "pidReuseTreatedConservatively": true,
+    "maximumCensusQueries": 4,
+    "gracefulClose": {
+      "rootIdentityMatched": true,
+      "requestAttempted": true,
+      "maximumCensusQueries": 4,
+      "observations": [
+        {
+          "acquiredAt": "2026-12-21T15:37:36.934Z",
+          "current": [],
+          "unavailable": null
+        }
+      ],
+      "allObservedPidsAbsent": true
+    }
+  },
+  "birthCleanup": {
+    "allObservedBirthsAbsent": true,
+    "observedPidCount": 30,
+    "reused": [],
+    "unresolved": [],
+    "noProcessesKilled": true
+  },
+  "memoryDiagnostic": {
+    "acceptanceMetric": false,
+    "reason": "Whole session; active conversion window reported separately",
+    "samples": 678,
+    "validSamples": 678,
+    "missingSamples": 0,
+    "peakCompleteTreePrivateBytes": 488239104
+  },
+  "observer": {
+    "generatedSha256": "16efcfcb53a434413e980f766a254a1c28c2c66d3c14989a2246f4627489e527",
+    "censusSha256": "7494ded091cacaa2af466e27da9c9c19d5861d7ed8cb058d3322ed107f8b1560",
+    "parentSha256": "26bb39b72e37aa93f7a46be54e884754d7a1e57512e828a94f0c09cd8e9e516f",
+    "backend": "SystemProcessInformation-x64",
+    "intervalMs": 50,
+    "sequence": 678,
+    "observerCpuMs": 8578.125,
+    "proofs": [],
+    "memoryFormulaChanged": false,
+    "processNameOrSandboxExclusions": false
+  },
+  "ownedRuntimeRemoved": true,
+  "archive": {
+    "file": "evidence/2026-12-21T15-36-31-813Z-mp4-ivf-picker-native.json.gz",
+    "sha256": "16b4de8d3bd56d990fd77b2a4db068d9c2bb8b43130cb275c392b56896affc3e",
+    "bytes": 40427
+  },
+  "status": "failed-mp4-ivf-picker",
+  "finishedAt": "2026-12-21T15:37:48.002Z"
+}

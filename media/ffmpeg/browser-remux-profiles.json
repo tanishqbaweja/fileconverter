@@ -12,6 +12,16 @@
       "muxer": "m4v",
       "parser": "mpeg4video",
       "nativeProfile": 15
+    },
+    {
+      "profileId": "mp4-to-ivf",
+      "sourceProfile": "mp4-to-webm-av1",
+      "writerProfile": "mkv-to-ivf",
+      "module": "within-remux",
+      "demuxer": "mov",
+      "muxer": "ivf",
+      "bitstreamFilters": ["av1_frame_merge", "vp9_superframe"],
+      "nativeProfile": 38
     }
   ]
 }

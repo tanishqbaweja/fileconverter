@@ -10,6 +10,7 @@ import { build } from "esbuild";
 import { conversionProfiles, formatById } from "../lib/capability-registry.ts";
 import { MKV_HEVC_ID } from "../lib/mkv-hevc-limit.ts";
 import { MKV_TRANSPORT_ID } from "../lib/mkv-transport-limit.ts";
+import { MP4_IVF_LABEL, MP4_IVF_LIMIT_LABEL } from "../lib/mp4-ivf.ts";
 import { MKV_WEBM_COPY_ID } from "../lib/mkv-webm-limit.ts";
 import { readPreCatalogueUi } from "./helpers/historical-published-ui.mjs";
 import { preTimedTextIntegration } from "../scripts/lib/reviewed-timed-text-integration.mjs";
@@ -140,6 +141,10 @@ test("current component reuses only stateless display slots and preserves the te
     .replace('import { MKV_HEVC_ID } from "../../lib/mkv-hevc-limit";\n', "")
     .replace('import { MKV_WEBM_COPY_ID } from "../../lib/mkv-webm-limit";\n', "")
     .replace('import { MKV_TRANSPORT_ID } from "../../lib/mkv-transport-limit";\n', "")
+    .replace('import { MP4_IVF_LABEL, MP4_IVF_LIMIT_LABEL } from "../../lib/mp4-ivf";\n', "")
+    .replace('profile.id === "mp4-to-ivf" ? MP4_IVF_LABEL : ', "")
+    .replace('{profile.id === "mp4-to-ivf" ? MP4_IVF_LIMIT_LABEL : <>\n                ', "")
+    .replace('                {profile.maxTestedBytes == null ? "pending" : formatBytes(profile.maxTestedBytes)}\n              </>}', '              {profile.maxTestedBytes == null ? "pending" : formatBytes(profile.maxTestedBytes)}')
     .replace('{profile.id === MKV_HEVC_ID || profile.id === MKV_WEBM_COPY_ID || profile.id === MKV_TRANSPORT_ID || profile.id === "mkv-to-mp4-avc" ? "input limit" : "tested to"}', "tested to")
     .replace("        {/* Display-only slots have no local state; reuse their DOM on pagination. */}\n", "")
     .replace("view.profiles.map((profile, slot) => (", "view.profiles.map(profile => (")
@@ -149,7 +154,7 @@ test("current component reuses only stateless display slots and preserves the te
   assert.doesNotMatch(card, /<(?:input|button|select|textarea|[A-Z])\b|\bon[A-Z]\w*=|\bref=|dangerouslySetInnerHTML/);
 });
 
-test("all 405 cards retain registry order and content except the four MKV input limits", () => {
+test("all 406 cards retain registry order, four MKV limits and the two MP4 IVF codec limits", () => {
   const tree = ts.createSourceFile("old.tsx", oldApp, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   let expression, formatter;
   const visit = node => {
@@ -161,6 +166,12 @@ test("all 405 cards retain registry order and content except the four MKV input 
   const Reference = runInNewContext(compile(`${formatter}\nfunction Reference(){return ${expression};}\nReference;`),
     { exports: {}, conversionProfiles, formatById, require: requireJsx });
   const expected = articleHtml(renderToStaticMarkup(createElement(Reference)));
+  const ivfIndex = published.findIndex(p => p.id === "mp4-to-ivf");
+  assert.ok(ivfIndex >= 0);
+  expected[ivfIndex] = expected[ivfIndex].replace("IVF elementary video (AV1/VP8/VP9)", "IVF video only (AV1/VP9)")
+    .replace("tested to 162 MiB", "AV1 ≤ 148,917,852 B · VP9 ≤ 170,007,911 B");
+  assert.equal(cataloguePage("mp4-to-ivf vp8", 0).total, 0);
+  assert.equal(cataloguePage("mp4-to-ivf av1 vp9", 0).total, 1);
   const limitedIndex = published.findIndex(p => p.id === "mkv-to-hevc");
   const avcIndex = published.findIndex(p => p.id === "mkv-to-mp4-avc");
   assert.match(expected[avcIndex], /tested to 5\.0 GiB/);
@@ -181,6 +192,7 @@ test("all 405 cards retain registry order and content except the four MKV input 
   const render = (query, page) => {
     let calls = 0;
     const Component = runInNewContext(code, { exports: {}, memo, useMemo, cataloguePage, CATALOGUE_QUERY_LIMIT, formatById, MKV_HEVC_ID, MKV_WEBM_COPY_ID, MKV_TRANSPORT_ID,
+      MP4_IVF_LABEL, MP4_IVF_LIMIT_LABEL,
       useState: () => [calls++ === 0 ? query : page, () => {}], require: requireJsx });
     return renderToStaticMarkup(createElement(Component));
   };
@@ -188,7 +200,7 @@ test("all 405 cards retain registry order and content except the four MKV input 
   for (let page = 0; page < cataloguePage("", 0).pages; page++) {
     const cards = articleHtml(render("", page)); assert.ok(cards.length > 0 && cards.length <= 24); observed.push(...cards);
   }
-  assert.equal(expected.length, 405); assert.deepEqual(observed, expected);
+  assert.equal(expected.length, 406); assert.deepEqual(observed, expected);
   assert.equal(published.some(profile => profile.id === "svg-to-png"), false);
   assert.equal(published.some(profile => profile.id === "opus-to-ogg"), false);
   for (const query of ["PNG", "NO_MATCH_音楽", "   "]) {
