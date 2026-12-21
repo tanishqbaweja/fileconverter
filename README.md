@@ -3191,6 +3191,12 @@ process, cancelled the job and deleted the partial file. The
 [production selector](evidence/2026-12-21T02-15-04-108Z-mkv-publication-ui.json) keeps stream copy
 unavailable and warns that MPEG-4 Part 2 output has no audio.
 
+[H.264 software encoder comparison](evidence/2026-12-21T02-20-13-283Z-software-avc-comparison.html):
+the private High and Constrained Baseline trials both produced real
+AVC output at the requested 4 Mb/s within tolerance. Neither achieved
+the required 0.98 SSIM or passed standalone frame-rate checks. These
+results do not affect already supported H.264 packet-copy routes.
+
 **Raw H.264 → MP4 timing.** An Annex B video has no container timestamps.
 The MP4 option uses the nominal progressive sequence clock and assumes
 constant frame intervals. A missing or unsuitable clock or reordered

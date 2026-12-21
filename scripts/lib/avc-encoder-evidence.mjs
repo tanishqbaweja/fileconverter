@@ -12,6 +12,9 @@ export const cases = [
   ["evidence/2026-12-20T21-27-20-204Z-software-avc.json", "bdce12509a7e8843957f32a28b45ea2bc9d6a41da5dd1940b35b5fe06c2e5ef1"],
   ["evidence/2026-12-20T21-30-06-833Z-software-avc.json","9c511f925009897e673e3be0c1e77c956496d088b9ce28425565f294af15887b"],
 ];
+export const highProfile = [
+  "evidence/2026-12-21T02-20-13-283Z-software-avc.json", "15c3cae8c4290792ca12e78def526d54115743f24d697fcec958a23f7ecbe7c6",
+];
 
 export function verifyAvcRun(r, samples) {
   assert.ok(r.headless && r.windowsHide && r.blank.stable && r.loaded.stable);
@@ -42,6 +45,12 @@ export function verifyAvcRun(r, samples) {
   assert.ok(j.cleanupMiB <= 96);
 
   const c = m.config, [s] = v.streams;
+  if (r.avcProfile === "high" || c.codec === "avc1.640028" || s.profile === "High") {
+    assert.deepEqual([r.avcProfile, c.codec, s.profile, c.latencyMode, c.bitrate],
+      ["high", "avc1.640028", "High", "quality", 4000000]);
+    assert.ok(v.packetClock && v.quality && v.bt709);
+    assert.equal(v.rateBps, m.outputBytes * 8 / 3);
+  }
   assert.deepEqual([c.hardwareAcceleration, c.avc.format, c.width, c.height, c.framerate],
     ["prefer-software", "annexb", 1920, 804, 24]);
   assert.deepEqual([s.codec_name, s.width, s.height, s.pix_fmt, s.nb_read_frames, s.has_b_frames],

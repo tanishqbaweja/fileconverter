@@ -1,0 +1,41 @@
+{
+  "scope": "Private software-preferred AVC • Chrome 159 headless • 72 generated I420 frames, 1920×804 at 24 fps. Not a movie conversion.",
+  "results": [
+    {
+      "file": "evidence/2026-12-20T21-30-06-833Z-software-avc.json",
+      "profile": "Constrained Baseline",
+      "mode": "quality",
+      "target": 4000000,
+      "actual": 3993264,
+      "within": true,
+      "ssim": 0.971118,
+      "quality": false,
+      "aggregateClock": false,
+      "packetClock": 24,
+      "elapsedMs": 1413.7300000190735,
+      "bytes": 1497474,
+      "peakMiB": 98.03125,
+      "valid": 16,
+      "cleanupMiB": 22.55859375,
+      "status": "failed-software-avc"
+    },
+    {
+      "file": "evidence/2026-12-21T02-20-13-283Z-software-avc.json",
+      "profile": "High",
+      "mode": "quality",
+      "target": 4000000,
+      "actual": 3996573.3333333335,
+      "within": true,
+      "ssim": 0.971144,
+      "quality": false,
+      "aggregateClock": false,
+      "packetClock": 24,
+      "elapsedMs": 1640.8899999856949,
+      "bytes": 1498715,
+      "peakMiB": 149.1171875,
+      "valid": 18,
+      "cleanupMiB": -17.36328125,
+      "status": "failed-software-avc"
+    }
+  ]
+}

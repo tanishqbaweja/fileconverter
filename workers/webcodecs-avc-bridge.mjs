@@ -3,13 +3,14 @@
 export const AVC_MAX_PACKET = 1024 * 1024;
 export const AVC_SDR = Object.freeze({ primaries: "bt709", transfer: "bt709", matrix: "bt709", fullRange: false });
 
-export function softwareAvcConfig(width, height, fps, bitrate, latencyMode = "realtime") {
+export function softwareAvcConfig(width, height, fps, bitrate, latencyMode = "realtime", profile = "baseline") {
+  if (profile !== "baseline" && profile !== "high") throw new RangeError("Unknown AVC profile");
   if (!["realtime", "quality"].includes(latencyMode)) throw new RangeError("Unknown AVC latency mode");
   if (![width, height, fps, bitrate].every(Number.isSafeInteger) ||
       width < 16 || width > 1920 || width % 2 || height < 16 || height > 1080 || height % 2 ||
       fps < 1 || fps > 30 || bitrate < 100000 || bitrate > 10000000)
     throw new RangeError("AVC requires even 16–1920 × 16–1080 dimensions, 1–30 fps and 0.1–10 Mb/s");
-  return { codec: "avc1.420028", width, height, framerate: fps, bitrate,
+  return { codec: profile === "high" ? "avc1.640028" : "avc1.420028", width, height, framerate: fps, bitrate,
     hardwareAcceleration: "prefer-software", latencyMode, bitrateMode: "variable",
     avc: { format: "annexb" } };
 }
@@ -22,9 +23,9 @@ export function verifyAvcSupport(request, response) {
   }
 }
 
-export async function openSoftwareAvc({ width, height, fps, bitrate, signal, latencyMode,
+export async function openSoftwareAvc({ width, height, fps, bitrate, signal, latencyMode, profile,
   Encoder = globalThis.VideoEncoder, Frame = globalThis.VideoFrame }) {
-  const config = softwareAvcConfig(width, height, fps, bitrate, latencyMode);
+  const config = softwareAvcConfig(width, height, fps, bitrate, latencyMode, profile);
   signal?.throwIfAborted();
   if (!Encoder?.isConfigSupported || !Frame) throw new DOMException("Missing WebCodecs", "NotSupportedError");
   verifyAvcSupport(config, await Encoder.isConfigSupported(config));

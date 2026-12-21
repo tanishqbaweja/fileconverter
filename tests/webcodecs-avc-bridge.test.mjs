@@ -44,6 +44,16 @@ test("AVC support must preserve the requested framing, geometry, rate and prefer
   }));
 });
 
+test("the private high-profile comparison changes only the codec profile", () => {
+  const args = [1920, 804, 24, 4000000, "quality"];
+  const original = softwareAvcConfig(...args);
+  const high = softwareAvcConfig(...args, "high");
+  assert.equal(original.codec, "avc1.420028");
+  assert.deepEqual(high, { ...original, codec: "avc1.640028" });
+  assert.throws(() => verifyAvcSupport(high, { supported: true, config: original }), /codec/);
+  assert.throws(() => softwareAvcConfig(...args, "unknown"), /profile/);
+});
+
 test("the destination must consume each packet before reuse, even on immediate output", async () => {
   const cfg = source(), e = await openSoftwareAvc(cfg);
   const consumed = Promise.withResolvers(), entered = Promise.withResolvers();

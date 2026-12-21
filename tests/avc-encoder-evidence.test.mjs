@@ -2,10 +2,24 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { gunzipSync } from "node:zlib";
-import { cases, replayAvc, verifyAvcRun } from "../scripts/lib/avc-encoder-evidence.mjs";
+import { cases, highProfile, replayAvc, verifyAvcRun } from "../scripts/lib/avc-encoder-evidence.mjs";
 import { conversionProfiles, isPublishedProfile } from "../lib/capability-registry.ts";
 
 const read = name => readFile(new URL("../" + name, import.meta.url));
+
+test("High Profile at 4 Mb/s: exact SPS and packet clock do not waive SSIM or standalone timing", async () => {
+  const [before, after] = await Promise.all([replayAvc(cases[2]), replayAvc(highProfile)]);
+  assert.equal(before.target, after.target);
+  assert.equal(before.mode, after.mode);
+  assert.equal(after.ssim, 0.971144);
+  assert.ok(after.within && !after.quality && !after.aggregateClock);
+  assert.equal(after.packetClock, 24);
+  assert.equal(after.status, "failed-software-avc");
+  const r = JSON.parse(await read(highProfile[0]));
+  const rows = JSON.parse(gunzipSync(await read(r.archive.file), { maxOutputLength: 16 * 1048576 }));
+  r.avc.validation.streams[0].profile = "Constrained Baseline";
+  assert.throws(() => verifyAvcRun(r, rows));
+});
 
 test("all three raw encoder trials stay rejected even with acceptable rates, queues and memory", async () => {
   const rows = await Promise.all(cases.map(replayAvc));

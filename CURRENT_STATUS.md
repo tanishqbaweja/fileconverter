@@ -170,6 +170,16 @@ Neither passes the 250 MiB whole-tree limit. Hosted tests do not change that.
 
 ## Private H.264 encoding • real output, picture quality failed
 
+[High vs Constrained Baseline](evidence/2026-12-21T02-20-13-283Z-software-avc-comparison.html).
+Both used the same Chrome 159 build, source hash, quality mode, 4 Mb/s
+target, 24 fps, colors and frame size. High was confirmed by the SPS
+and FFprobe, not just the requested configuration. SSIM 0.971144 vs
+0.971118, below 0.98. Both also failed the standalone stream clock
+check despite correct packet durations. No further profile-only trials
+or scaling this encoder. The remaining priority is compatible stream
+preservation on real published media paths, not repeating the held
+MKV writers. Replay: `node scripts/report-software-avc.mjs --check --profiles`.
+
 [Three runs](evidence/2026-12-20T21-30-06-833Z-software-avc-comparison.html) · [4 Mb/s detail](evidence/2026-12-20T21-30-06-833Z-software-avc.json).
 Chrome 159, WebCodecs with a software preference, 72 generated I420
 frames each. 1920×804, 24 fps. Only the final run checked all packet

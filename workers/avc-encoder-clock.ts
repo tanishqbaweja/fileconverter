@@ -1,12 +1,14 @@
 import { inspectAvcSps } from "../lib/elementary-video-inspection.ts";
 
-// Only the encoder's own progressive baseline output. Annex B has no
+// Only the encoder's own progressive Baseline or High output. Annex B has no
 // container timestamps. Add timing only for an independently checked,
 // constant cadence. Never replace conflicting timing or rewrite pictures.
-export function timedSps(payload: Uint8Array, width: number, height: number, fps: number) {
+export function timedSps(payload: Uint8Array, width: number, height: number, fps: number, expectedProfile: 66 | 100 = 66) {
   const { header, profile, frameOnly, timingBit, reader } = inspectAvcSps(payload);
   const { bytes, position, read, ue } = reader;
-  if (header.width !== width || header.height !== height || profile !== 66 ||
+  if ((expectedProfile !== 66 && expectedProfile !== 100) || profile !== expectedProfile)
+    throw new Error(`AVC profile mismatch: expected ${expectedProfile}, received ${profile}`);
+  if (header.width !== width || header.height !== height ||
       !frameOnly || timingBit === null || !Number.isInteger(fps) || fps < 1 || fps > 30)
     throw new Error("Unsupported AVC sequence parameters");
   const hasClock = position() !== timingBit + 1;
@@ -46,7 +48,7 @@ export function timedSps(payload: Uint8Array, width: number, height: number, fps
 
 // A single SPS per access unit. Preserve the NAL header, picture bytes,
 // start codes and all non-SPS data. No whole-packet output copy.
-export function timedAnnexB(packet: Uint8Array, width: number, height: number, fps: number) {
+export function timedAnnexB(packet: Uint8Array, width: number, height: number, fps: number, expectedProfile: 66 | 100 = 66) {
   if (packet.length > 1048576) throw new RangeError("AVC packet exceeds 1 MiB");
   let begin = -1, end = -1, nals = 0;
   for (let i = 2; i < packet.length; i++) {
@@ -60,6 +62,6 @@ export function timedAnnexB(packet: Uint8Array, width: number, height: number, f
   if (begin === -1) return null;
   if (end === -1) end = packet.length;
   while (end > begin && !packet[end - 1]) end--;
-  const sps = timedSps(packet.subarray(begin, end), width, height, fps);
+  const sps = timedSps(packet.subarray(begin, end), width, height, fps, expectedProfile);
   return [packet.subarray(0, begin), sps, packet.subarray(end)];
 }

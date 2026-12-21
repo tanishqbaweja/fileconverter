@@ -1,5 +1,19 @@
 # Tested conversion ledger
 
+2026-12-21 UTC **H.264 High vs Constrained Baseline: both rejected**.
+[Report](evidence/2026-12-21T02-20-13-283Z-software-avc-comparison.html) · [CSV](evidence/2026-12-21T02-20-13-283Z-software-avc-comparison.csv) ·
+[High Profile](evidence/2026-12-21T02-20-13-283Z-software-avc.json). Same 72 generated I420
+frames, 1920×804 at 24 fps, 4 Mb/s quality mode, software preference,
+Chrome 159.0.8154.110 headless. High Profile confirmed in output.
+All frames independently decoded. Full-tree peak 149.117 MiB, 18/18
+active readings, cleanup −17.363 MiB over loaded idle. Worker 1.641 s
+vs 1.414 s previously. One trial per setting, no speed claim.
+High Profile delivered 3,996,573 bit/s, 0.971144 SSIM vs 0.971118
+Baseline. Both miss 0.98. SPS and 72 packet durations matched 24 fps;
+raw aggregate rates 48/1 and 25/1 failed. One frame and one write
+maximum pending. No residual input, output, worker profile or server.
+This is not a movie, audio, hardware or MP4 mux test. No public change.
+
 2026-12-21 UTC **Private transferred writer, 5.35 GB Windows scale: failed**.
 [Report](evidence/2026-12-21T02-05-59-521Z-mkv-hevc-header-core-production-static-scale-5gb-repeats.html) ·
 [Process identity](evidence/2026-12-21T02-05-59-521Z-mkv-hevc-header-core-production-static-scale-5gb-repeats-sessions.json) ·

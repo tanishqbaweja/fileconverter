@@ -13,8 +13,8 @@ globalThis.onmessage = async ({ data }) => {
   if (data.action === "cancel") { controller.abort(); return; }
   if (started) return;
   started = true;
-  const { file, handle, latencyMode, bitrate } = data;
-  const stats = { config: softwareAvcConfig(width, height, fps, bitrate, latencyMode), frames, clockHeaders: 0,
+  const { file, handle, latencyMode, bitrate, requestedProfile = "baseline" } = data;
+  const stats = { config: softwareAvcConfig(width, height, fps, bitrate, latencyMode, requestedProfile), frames, clockHeaders: 0,
     inputBytes: 0, outputBytes: 0, maxRead: 0, maxWrite: 0, pending: 0, peakPending: 0,
     peakQueued: 0, readCalls: 0, frameBytes: bytes, encoded: false, closed: false };
   let reader, writer, encoder;
@@ -23,7 +23,7 @@ globalThis.onmessage = async ({ data }) => {
         file.size !== bytes * frames || handle?.name !== "within-test-avc.h264")
       throw new Error("Only the exact I420 benchmark is supported");
     const startedAt = performance.now();
-    encoder = await openSoftwareAvc({ width, height, fps, bitrate, latencyMode, signal: controller.signal });
+    encoder = await openSoftwareAvc({ width, height, fps, bitrate, latencyMode, profile: requestedProfile, signal: controller.signal });
     stats.readyMs = performance.now() - startedAt;
     writer = asynchronousFileStreamDestination(await openEmptyFileStream(handle));
     reader = file.stream().getReader({ mode: "byob" });
@@ -41,7 +41,7 @@ globalThis.onmessage = async ({ data }) => {
         stats.inputBytes += value.byteLength;
       }
       await encoder.encode(pixels, time(i), time(i + 1) - time(i), i % 48 === 0, async raw => {
-        const parts = timedAnnexB(raw, width, height, fps);
+        const parts = timedAnnexB(raw, width, height, fps, requestedProfile === "high" ? 100 : 66);
         if (parts) stats.clockHeaders++;
         if (!stats.clockHeaders) throw new Error("First AVC packet is missing its sequence header");
         for (const packet of parts ?? [raw]) for (let at = 0; at < packet.length; at += chunk) {

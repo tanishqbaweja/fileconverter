@@ -3,12 +3,22 @@ import test from "node:test";
 import { inspectAvcSps } from "../lib/elementary-video-inspection.ts";
 import { timedAnnexB, timedSps } from "../workers/avc-encoder-clock.ts";
 
-function baseline(flags = "0000") {
+function baseline(flags = "0000", high = false) {
   // 16x16, frame_mbs_only, POC 2, one reference. VUI but no timing.
-  const syntax = ["1", "1", "011", "010", "0", "11", "11", "0", "1", "00000", flags, "1"].join("");
-  return Buffer.from([66, 192, 40, ...syntax.padEnd(Math.ceil(syntax.length / 8) * 8, "0")
+  // High: 4:2:0, 8-bit luma/chroma, no transform bypass or scaling list.
+  const syntax = ["1", high ? "0101100" : "", "1", "011", "010", "0", "11", "11", "0", "1", "00000", flags, "1"].join("");
+  return Buffer.from([high ? 100 : 66, high ? 0 : 192, 40, ...syntax.padEnd(Math.ceil(syntax.length / 8) * 8, "0")
     .match(/.{8}/g).map(s => parseInt(s, 2))]);
 }
+
+test("High Profile timing requires the actual matching SPS and preserves its profile", () => {
+  const high = baseline("0000", true);
+  assert.throws(() => timedSps(high, 16, 16, 24), /profile mismatch/);
+  assert.throws(() => timedSps(baseline(), 16, 16, 24, 100), /profile mismatch/);
+  const result = inspectAvcSps(timedSps(high, 16, 16, 24, 100));
+  assert.equal(result.profile, 100);
+  assert.equal(result.header.frameRate, 24);
+});
 
 test("only add absent progressive timing; multiple start codes and picture data are preserved", () => {
   const sps = baseline();

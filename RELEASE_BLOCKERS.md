@@ -25,6 +25,7 @@ Use [the current checkpoint](CURRENT_STATUS.md) and the
   at 348.184 MiB. The browser model service used 283.582 MiB alone.
   Do not rerun unchanged or move this build to 9.51 GB.
 - **B02–B05:** The [H.264 encoder trials](evidence/2026-12-20T21-30-06-833Z-software-avc-comparison.html)
+  and [High Profile](evidence/2026-12-21T02-20-13-283Z-software-avc-comparison.html)
   missed the quality threshold. Existing public packet copy, video-only
   encoding and separate audio extraction do not provide a lossless MP4
   of the original. Do not rerun these implementations unchanged.

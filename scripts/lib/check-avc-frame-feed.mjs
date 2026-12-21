@@ -52,6 +52,7 @@ async function validate(runtime, file, job) {
   const proof = job.validation = { ...parsed, sha256: await digest(file) };
   assert.equal(parsed.streams.length, 1);
   const [v] = parsed.streams;
+  if (job.result.config.codec === "avc1.640028") assert.equal(v.profile, "High");
   assert.deepEqual([v.codec_type, v.codec_name, v.width, v.height, v.pix_fmt, v.has_b_frames, Number(v.nb_read_frames)],
     ["video", "h264", 1920, 804, "yuv420p", 0, 72]);
   assert.equal(Number(parsed.format.size), job.result.outputBytes);
@@ -115,7 +116,7 @@ export async function checkAvc({ page, profile, runtime, report, drain, samples 
   try {
     job.start = Date.now();
     assert.ok(VIDEO_BIT_RATES_BPS.includes(report.avcBitrate));
-    job.result = await page.evaluate(async ({ relative, output, latencyMode, bitrate }) => {
+    job.result = await page.evaluate(async ({ relative, output, latencyMode, bitrate, requestedProfile }) => {
       const file = document.querySelector('[data-testid="file-input"]').files[0];
       const root = await navigator.storage.getDirectory();
       if (!(await root.entries().next()).done) throw new Error("Expected empty test storage");
@@ -127,14 +128,17 @@ export async function checkAvc({ page, profile, runtime, report, drain, samples 
           timer = setTimeout(() => reject(new Error("AVC deadline")), 60000);
           worker.onerror = event => reject(new Error(event.message));
           worker.onmessage = event => resolve(event.data);
-          worker.postMessage({ file, handle, latencyMode, bitrate });
+        worker.postMessage({ file, handle, latencyMode, bitrate, requestedProfile });
         });
       } finally { clearTimeout(timer); worker.terminate(); }
-    }, { relative, output, latencyMode: report.avcMode, bitrate: report.avcBitrate });
+    }, { relative, output, latencyMode: report.avcMode, bitrate: report.avcBitrate, requestedProfile: report.avcProfile });
     job.end = Date.now();
     const m = job.result;
     assert.ok(m.closed && !m.readerReleaseFailed);
+    assert.equal(m.config.codec, report.avcProfile === "high" ? "avc1.640028" : "avc1.420028");
     if (!m.encoded) {
+      if (report.avcProfile === "high" && /^Error: AVC profile mismatch: expected 100, received \d+$/.test(m.error))
+        throw new Error(m.error);
       assert.match(m.error, /NotSupportedError: Requested software AVC configuration unavailable/);
       return;
     }

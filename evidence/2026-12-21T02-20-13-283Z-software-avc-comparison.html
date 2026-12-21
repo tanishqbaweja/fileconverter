@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>H.264 encoder trials</title><style>body{font:16px/1.55 system-ui;color:#153641;max-width:76rem;margin:3vw auto;padding:1rem}
+a{color:#055f5a}h1{line-height:1.12}p{max-width:90ch}div{overflow:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:.65rem;border-bottom:1px solid #d0dadc;white-space:nowrap}th:first-child{text-align:left}
+meter{display:block;width:100%;min-width:6rem}</style>
+<main><small>Private software-preferred AVC • Chrome 159 headless • 72 generated I420 frames, 1920×804 at 24 fps. Not a movie conversion.</small><h1>No setting reached 0.98 SSIM</h1>
+<p>Both files decoded fully and met the 15% bitrate tolerance. Neither met the picture quality threshold.
+The same generated frames, rate, size, quality mode and Chrome version were used. One trial each; no speedup is established.</p>
+<div><table><thead><tr><th>Mode · target</th><th>Actual bit/s</th><th>Worker s</th><th>SSIM</th><th>Peak Δ MiB</th><th>Readings</th><th>Cleanup Δ MiB</th></tr></thead>
+<tbody><tr><th><a href="2026-12-20T21-30-06-833Z-software-avc.json">Constrained Baseline · 4 Mb/s</a></th>
+<td>3,993,264</td><td>1.414</td>
+<td><meter min="0" max="1" value="0.971118"></meter> 0.971118</td>
+<td><meter min="0" max="250" value="98.03125"></meter> 98.031</td>
+<td>16</td><td>22.559</td></tr>
+<tr><th><a href="2026-12-21T02-20-13-283Z-software-avc.json">High · 4 Mb/s</a></th>
+<td>3,996,573</td><td>1.641</td>
+<td><meter min="0" max="1" value="0.971144"></meter> 0.971144</td>
+<td><meter min="0" max="250" value="149.1171875"></meter> 149.117</td>
+<td>18</td><td>-17.363</td></tr></tbody></table></div>
+<p>Each 4 Mb/s run had an independently verified fixed 24 fps sequence header and 72 exact packet durations.
+The raw demuxer reported 48/1 and 25/1 as aggregate rates, so the separate interoperability check failed.
+Rates are calculated as encoded bits divided by three seconds.</p>
+<p>Peak uses the complete tree minus stable blank, cleanup uses stable loaded idle. All temporary media and profiles removed.
+No HEVC decode, audio, MP4 mux, physical accelerator proof or release claim.
+<a href="2026-12-21T02-20-13-283Z-software-avc-comparison.json">Data</a> · <a href="2026-12-21T02-20-13-283Z-software-avc-comparison.csv">CSV</a></p></main></html>

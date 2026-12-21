@@ -74,7 +74,8 @@ const isoOffline = process.argv[2] === "--iso-clock-offline";
 const isoReference = /^--iso-clock-recovery=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
 const isoStress = isoReference ? "recovery" : /^--iso-clock-(stress|fresh)$/.exec(process.argv[2] ?? "")?.[1];
 const isoClock = isoOffline || !!isoStress || isoVariable || process.argv[2] === "--iso-clock";
-const avc = /^--software-avc-(quality|realtime)(?:-4m)?$/.exec(process.argv[2] ?? "")?.[1];
+const avcHigh = process.argv[2] === "--software-avc-high-quality-4m";
+const avc = avcHigh ? "quality" : /^--software-avc-(quality|realtime)(?:-4m)?$/.exec(process.argv[2] ?? "")?.[1];
 const privateSite = mpeg4 || videoFlac || hevcMov || avc;
 const isoAac = isoClock || process.argv[2] === "--iso-aac";
 const webmScale = /^--webm-scale-(control|5gb)$/.exec(process.argv[2] ?? "")?.[1];
@@ -165,6 +166,7 @@ try {
   const fixture = path.join(runtime.directory, "selection-only.mkv");
   if (avc) {
     report.avcMode = avc;
+    report.avcProfile = avcHigh ? "high" : "baseline";
     report.avcBitrate = process.argv[2].endsWith("-4m") ? 4000000 : 2000000;
     report.scope = "Software-preferred WebCodecs H.264 encoder alone. 72 generated I420 frames. No MKV decode, audio, container or release acceptance.";
     for (const file of ["scripts/lib/check-avc-frame-feed.mjs", "scripts/lib/avc-frame-feed.worker.mjs",
