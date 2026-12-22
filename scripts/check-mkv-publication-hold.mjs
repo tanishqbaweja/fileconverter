@@ -165,6 +165,7 @@ const original = path.join(root, "test.mkv");
 const report = { schemaVersion: 1, startedAt: new Date().toISOString(), scope: "Unmodified production public/private selector and catalogue only; no conversion or memory acceptance",
   headless: true, windowsHide: true, conversions: 0, publicEngineReplacement: false, wholeGoalComplete: false, failures: [], requests: 0, forbiddenRequests: [], sourcePins: {} };
 let runtime, server, child, browser, identity, monitor, preparedCensus;
+let emptyChapterStartup=false;
 const samples = [];
 let draining, journal, roleSession, roleWitness, slotMonitor;
 let uiDrainTimer, uiDrainError;
@@ -449,6 +450,7 @@ try {
       report.censusPreparationMs=report.censusCompiledAt-preparation;
       console.log(JSON.stringify({phase:"census-compiled",elapsedMs:report.censusPreparationMs}));
       for (const file of ["scripts/lib/mkv-avc-scale.mjs","scripts/lib/mkv-avc-slot-recovery.mjs","lib/mkv-avc-chapters.ts",
+        "scripts/lib/failed-chapter-startup.mjs",
         "scripts/lib/mkv-protected-repeat-contract.mjs","scripts/lib/bounded-native-lines.mjs"])
         report.sourcePins[file] = sha(await readFile(path.join(root,file)));
     }
@@ -1102,8 +1104,13 @@ finally {
       report.browserCleanup = await cleanupWithGrace({ identity, observedPids,
         requestGracefulClose: gracefulCdpExit(browser), disconnect: async () => { await browser?.close(); } });
       const current = await queryObservedPidCensus(observedPids);
-      report.birthCleanup = reconcileChromiumBirths({ identity, observedPids, samples: census, current });
-      assert.equal(report.birthCleanup.allObservedBirthsAbsent, true);
+      if (chapterScale && !census.length && report.failures.length && !report.blank) {
+        assert.deepEqual(current,[]);
+        emptyChapterStartup=true;
+      } else {
+        report.birthCleanup = reconcileChromiumBirths({ identity, observedPids, samples: census, current });
+        assert.equal(report.birthCleanup.allObservedBirthsAbsent, true);
+      }
     }
     report.memoryDiagnostic = journal ? { acceptanceMetric: false, reason: "All phases; active window under fullJob", ...journal.all() } :
       { acceptanceMetric: false, reason: videoCheck || fullCopy ? "Whole session; active conversion window reported separately" : runMov ? "Whole session; active window is reported separately under mov" : "UI-only, no conversion and no stable blank qualification", samples: samples.length,
@@ -1118,7 +1125,10 @@ finally {
     if (journal) await journal.save(path.join(root, "evidence", stamp + suffix + "-native.ndjson.gz"));
   } catch (error) { report.failures.push("Journal: " + error); process.exitCode = 1; }
   try {
-    assert.ok(!identity || report.birthCleanup?.allObservedBirthsAbsent, "Keep active profile for safe diagnosis");
+    if (emptyChapterStartup) {
+      const {verifyFailedChapterStartup}=await import("./lib/failed-chapter-startup.mjs");
+      report.failedStartupCleanup=await verifyFailedChapterStartup(report,runtime);
+    } else assert.ok(!child || report.birthCleanup?.allObservedBirthsAbsent, "Keep active profile for safe diagnosis");
     await runtime?.close(); report.ownedRuntimeRemoved = Boolean(runtime);
     for (const [file, hash] of Object.entries(report.sourcePins)) assert.equal(sha(await readFile(path.join(root, file))), hash, file);
   } catch (error) { report.failures.push("Owned cleanup/source pins: " + error); process.exitCode = 1; }

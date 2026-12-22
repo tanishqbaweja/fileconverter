@@ -1,5 +1,13 @@
 # Remaining work audit
 
+2026-12-22 UTC T-07 — isolated pre-first-sample chapter scale
+cleanup. Still fails acceptance with zero rows. Require observed root
+exit, matching original launch records, exact repository runtime and
+fresh independent zero-reference census after server/monitor cleanup
+before calling the original identity-checked scratch closer. 29 tests
+including live Windows query and simulated conflicting references,
+scoped lint, syntax and diff passed. No media generated.
+
 2026-12-22 UTC M-03/T-03 — [5.415 GB startup failure](evidence/2026-12-22T12-33-08-393Z-avc-chapters.json)
 after complete synthetic source validation. Chrome root launched,
 monitor ready timeout before first sample, no app conversions; no
