@@ -1,5 +1,28 @@
 # Tested conversion ledger
 
+2026-12-22 UTC **Private WebM VP9/Opus → MP4: three rejected controls.**
+[Initial](evidence/2026-12-21T18-40-40-140Z-webm-vp9-mp4.json) ·
+[Opus copy](evidence/2026-12-21T18-47-11-309Z-webm-vp9-mp4.json) ·
+[ALAC](evidence/2026-12-22T06-17-37-073Z-webm-vp9-mp4.json) ·
+[paired Wasm builds](evidence/2026-12-22-webm-vp9-alac-build.json).
+Headless installed Chrome, synthetic 95,150-byte source, actual browser worker,
+selected directory adapter. First writer stopped on an indexed superframe.
+Corrected video parser preserved all 48 VP9 packets and decoded frames.
+Opus copy played 648 unwanted samples; ALAC re-encode fixed the clock
+(96,000 ticks at 48 kHz, 24 packets), but failed exact decoded PCM.
+The 123,076-byte ALAC/VP9 save took 169 ms of engine time on this tiny file,
++108.313 MiB full-tree active peak, 7,670 B maximum queued, one pending
+write, −6.879 MiB after cleanup. Outputs and disposable runtimes removed.
+
+Source-only FFmpeg N-122712-g7e3781e3ca-20260211 comparison: default
+vs `-cpuflags 0` differed on 22 of 96,000 signed samples by one step,
+first at index 4,101 (3737 vs 3738). One thread alone did not change
+the result. The scalar SHA-256 matches the decoded browser ALAC; the
+default SHA-256 does not. Neither hash nor acceptance rules changed.
+Replay `node scripts/report-webm-vp9-mp4.mjs`; recompute the source
+diagnostic with `node scripts/diagnose-vp9-opus-pcm.mjs`. No additional
+browser conversion, scale, headed or release coverage implied.
+
 2026-12-21 UTC **HEVC → MP4 · ordinary picked-file UI, no test URL.**
 [Original](evidence/2026-12-21T18-10-44-356Z-mp4-hevc-picked-original-summary.html) · [scale](evidence/2026-12-21T18-13-21-519Z-mp4-hevc-picked-5gb-summary.html) ·
 [production notice](evidence/2026-12-21T18-20-53-957Z-mkv-publication-ui.json) · [initial preflight](evidence/2026-12-21T18-07-47-388Z-mp4-hevc-picked-original.json).

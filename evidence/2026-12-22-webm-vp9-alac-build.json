@@ -1,0 +1,134 @@
+{
+  "build": {
+    "head": "252e6455d037586a7a19ffa316bb17f58ce007d7",
+    "run": "50873624914",
+    "sdk": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.4 (fe5be6afdff43ad58860d821fcc8572a23f92d19)\nCopyright (C) 2026 the Emscripten authors (see AUTHORS.txt)\nThis is free and open source software under the MIT license.\nThere is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n",
+    "release": "464beb5e7bf0c311e68b45ae2f04e9cc2af88851abb4082231742a74d97b524c",
+    "config": [
+      "--cc=emcc",
+      "--cxx=em++",
+      "--ar=emar",
+      "--ranlib=emranlib",
+      "--nm=emnm",
+      "--arch=wasm",
+      "--target-os=none",
+      "--enable-cross-compile",
+      "--disable-everything",
+      "--disable-autodetect",
+      "--disable-programs",
+      "--disable-doc",
+      "--disable-debug",
+      "--disable-network",
+      "--disable-devices",
+      "--disable-avdevice",
+      "--disable-avfilter",
+      "--enable-avformat",
+      "--enable-avcodec",
+      "--enable-avutil",
+      "--disable-swscale",
+      "--enable-swresample",
+      "--enable-demuxer=matroska",
+      "--enable-parser=vp9,opus",
+      "--enable-decoder=opus",
+      "--enable-encoder=alac",
+      "--enable-bsf=aac_adtstoasc",
+      "--enable-muxer=mp4",
+      "--disable-pthreads",
+      "--disable-w32threads",
+      "--disable-os2threads",
+      "--disable-asm",
+      "--disable-runtime-cpudetect",
+      "--disable-iconv",
+      "--disable-zlib",
+      "--disable-bzlib",
+      "--disable-lzma",
+      "--extra-cflags=-O3 -fno-math-errno -msimd128",
+      "--extra-ldflags=-O3"
+    ],
+    "link": [
+      "specialist.c",
+      "-I.",
+      "-DWITHIN_VIDEO_THREADS=1",
+      "libavformat/libavformat.a",
+      "libavcodec/libavcodec.a",
+      "libswresample/libswresample.a",
+      "libavutil/libavutil.a",
+      "-O3",
+      "-flto",
+      "-msimd128",
+      "-sMALLOC=emmalloc",
+      "-sFILESYSTEM=0",
+      "-sMODULARIZE=1",
+      "-sEXPORT_ES6=1",
+      "-sENVIRONMENT=worker",
+      "-sASSERTIONS=0",
+      "-sWASM_BIGINT=1",
+      "-sJSPI=1",
+      "-sJSPI_EXPORTS=[\"within_remux\"]",
+      "-sJSPI_IMPORTS=[\"within_input_read\",\"within_output_write\",\"within_output_truncate\",\"within_output_flush\",\"within_output_rotate\"]",
+      "-sALLOW_MEMORY_GROWTH=0",
+      "-sIMPORTED_MEMORY=1",
+      "-sINITIAL_MEMORY=33554432",
+      "-sMAXIMUM_MEMORY=33554432",
+      "-sSTACK_SIZE=1048576",
+      "-sEXPORTED_FUNCTIONS=[\"_within_remux\"]",
+      "-sEXPORTED_RUNTIME_METHODS=[\"ccall\"]",
+      "-Wl,--no-entry",
+      "-o",
+      "../package/within-webm-vp9-mp4.mjs"
+    ],
+    "files": {
+      "within-webm-vp9-mp4.wasm": {
+        "sha256": "0f6fef02266060ecdcbe9a1e2df843efc6abcca04499db9268f671735103417a",
+        "bytes": 1008857
+      },
+      "within-webm-vp9-mp4.mjs": {
+        "sha256": "771cc7f8bcca6f3a9ff8c8913993f3ae2abc1c9aad612da9deab10f14e2fc4f3",
+        "bytes": 22327
+      },
+      "LICENSE.LGPLv2.1": {
+        "sha256": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30",
+        "bytes": 26517
+      },
+      "config_components.h": {
+        "sha256": "c5a73c800cfd415d386f3654f4d59928bfbfd1b4fa9d0919b107b37701a80c63",
+        "bytes": 75831
+      }
+    },
+    "patches": {},
+    "wrapper": "673d573003f15629097e5e1029d00aa9c4f561cb30e961671cf69bf03898d912",
+    "muxer": "769cb679dc3addd6677d77348c076755aa8ae1797a0f4929012e73fa09deef89",
+    "header": "c818a5337b0ee7d9d6644fe9db46777ae150008a37e34173bbda6fc06fe3a712",
+    "heapBytes": 33554432,
+    "publicAcceptance": false
+  },
+  "pin": "e94e628c0805a16f664ddf5e08ca3707d46dbc558c9b16ae3a95e41347577996",
+  "archives": [
+    [
+      17469837178,
+      "private-mkv-webm-vp9-mp4-repeat-50873624914",
+      "sha256:636adfc5da238bd0cb99636e91faf0586d3bf0e3d18d1cc00bb2f45a5af21fc4",
+      454443
+    ],
+    [
+      17468979199,
+      "private-mkv-webm-vp9-mp4-50873624914",
+      "sha256:ca8052bb5943d5e8ff68a5e00bc25be780b9434ce04dae9b430db66195be3bc9",
+      454443
+    ]
+  ],
+  "jobs": [
+    [
+      "mkv-iso-clock (webm-vp9-mp4)",
+      "success",
+      "https://github.com/tanishqbaweja/fileconverter/actions/runs/50873624914/job/157026664480",
+      "completed"
+    ],
+    [
+      "mkv-iso-clock (webm-vp9-mp4-repeat)",
+      "success",
+      "https://github.com/tanishqbaweja/fileconverter/actions/runs/50873624914/job/157026665156",
+      "completed"
+    ]
+  ]
+}

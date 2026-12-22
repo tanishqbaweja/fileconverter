@@ -300,8 +300,6 @@ function containerCodecCompatible(
 ): boolean {
   const codec = normalizedCodec(stream.codec);
   if (profile.output === "mkv") return mkvCompatible(stream);
-  if (profile.id === VP9_MP4_ID)
-    return stream.mediaType === "video" ? codec === "VP9" : stream.mediaType === "audio" && codec === "Opus";
   if (stream.mediaType === "subtitle") return false;
   if (profile.id === "mkv-to-mov" || profile.id === AVC_MP4_ID || profile.id === HEVC_MP4_ID)
     return stream.mediaType === "video" ? codec === (isPrivateHevcMov(profile) || profile.id === HEVC_MP4_ID ? "HEVC" : "H.264") : codec === "AAC";
@@ -971,7 +969,13 @@ export function planMediaConversion(
   }
   const streams = sourceStreams(inspection);
   const plannedStreams =
-    profile.route === "stream-copy"
+    profile.id === VP9_MP4_ID
+      ? streams.map((stream,i)=>stream.mediaType === "video" && stream.codec === "VP9"
+        ? planItem(stream,i,"copy","Copy VP9 packets without re-encoding the video.")
+        : stream.mediaType === "audio" && stream.codec === "Opus"
+        ? planItem(stream,i,"re-encode","Decode Opus to 16-bit PCM and encode ALAC at 48 kHz, preserving channel count. Audio may grow.")
+        : planItem(stream,i,"reject","Only VP9 video and optional Opus audio are accepted."))
+      : profile.route === "stream-copy"
       ? planStreamCopy(profile, streams)
       : profile.engine === "ffmpeg-audio"
         ? planAudioReencode(profile, streams, audioOptions)

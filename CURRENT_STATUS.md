@@ -1,8 +1,17 @@
 # Current project checkpoint
 
-Updated 2026-12-21 UTC. Read this first after resuming; then follow the cited receipts.
+Updated 2026-12-22 UTC. Read this first after resuming; then follow the cited receipts.
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
+
+## WebM VP9/Opus → MP4 · private, not accepted
+
+[Full results](TESTED.md) · [browser receipt](evidence/2026-12-22T06-17-37-073Z-webm-vp9-mp4.json).
+The superframe and end-trim fixes worked. Exact PCM did not: the two
+native source decodes vary by CPU features (22 samples). The ALAC result
+matches only the scalar decode. Do not substitute the scalar oracle or
+rerun unchanged. Replay with `node scripts/report-webm-vp9-mp4.mjs`.
+No change to the public profiles or the separate large MKV gates.
 
 ## HEVC MKV → MP4 · ordinary destination picker, still withheld
 

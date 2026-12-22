@@ -4,12 +4,12 @@ import type { MediaSourceInspection } from "./media-source-inspection.ts";
 export const VP9_MP4_ID = "webm-to-mp4-vp9";
 export const VP9_MP4_BASE = "/engines/remux-qualification/within-webm-vp9-mp4";
 export const vp9Mp4Preview: ConversionProfile = {
-  id: VP9_MP4_ID, input: "webm", output: "mp4", engine: "ffmpeg-remux", route: "stream-copy",
+  id: VP9_MP4_ID, input: "webm", output: "mp4", engine: "ffmpeg-remux", route: "re-encode",
   cpuClass: "low", memoryClass: "bounded-medium", maxTestedBytes: null, public: false, automatedTestStatus: "pending",
   browserRequirements: ["WebAssembly", "WebAssembly JSPI", "Web Workers", "BYOB byte streams", "File System Access",
     "SharedArrayBuffer", "cross-origin isolation"],
-  metadataLimitations: ["Private VP9 Profile 0 and optional mono or stereo Opus packet copy. No extra tracks or chapters. Unsupported tags may be lost."],
-  fidelityLimitations: ["Requires a player with VP9 and Opus in MP4 support. Direct seekable file, up to 65,536 packets per track."],
+  metadataLimitations: ["Private VP9 Profile 0 copy with optional mono or stereo Opus converted to ALAC. No extra tracks or chapters. Unsupported tags may be lost."],
+  fidelityLimitations: ["ALAC stores the decoded 16-bit audio at 48 kHz and can increase file size. Requires a player with VP9 and ALAC in MP4 support. Up to 65,536 input packets per track."],
 };
 
 export function vp9Mp4Problem(source: MediaSourceInspection | null) {

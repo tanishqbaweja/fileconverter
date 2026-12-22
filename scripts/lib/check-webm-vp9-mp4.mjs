@@ -45,17 +45,35 @@ export function checkContent(before,after) {
   assert.equal(before.summary.sha256,sourcePin);
   assert.notEqual(after.summary.sha256,sourcePin);
   assert.match(after.summary.format.format_name,/mp4/);
-  assert.deepEqual(after.summary.streams.map(s=>s.codec_tag_string),["vp09","Opus"]);
-  assert.deepEqual(after.summary.packets,[48,101]);
-  for(const [i,t] of before.tracks.entries()){
-    const out=after.tracks[i];
-    assert.equal(t.length,out.length);
-    for(const [index,p] of t.entries()){
-      assert.match(p.data_hash,/^SHA256:[a-f0-9]{64}$/);
-      assert.equal(p.data_hash,out[index].data_hash);
-      for(const k of ["pts_time","dts_time","duration_time"])
-        assert.ok(Math.abs(Number(p[k])-Number(out[index][k]))<=0.001001,k+" "+i+":"+index);
-    }
+  assert.deepEqual(after.summary.streams.map(s=>s.codec_tag_string),["vp09","alac"]);
+  assert.deepEqual(after.summary.streams.map(s=>s.codec_name),["vp9","alac"]);
+  assert.deepEqual(before.summary.packets,[48,101]);
+  assert.deepEqual(after.summary.packets,[48,24]);
+  assert.deepEqual(after.tracks.map(t=>t.length),after.summary.packets);
+  const [video,audio]=after.summary.streams;
+  for(const k of ["profile","width","height"])
+    assert.equal(video[k],before.summary.streams[0][k]);
+  assert.equal(audio.channels,before.summary.streams[1].channels);
+  assert.equal(audio.sample_rate,"48000");
+  assert.equal(audio.tags?.language,before.summary.streams[1].tags?.language);
+  // Audio is now encoded, so compare decoded samples and require contiguous
+  // ALAC timestamps with the exact trimmed duration, not Opus packet splits.
+  let next=0;
+  for(const p of after.tracks[1]){
+    assert.equal(Math.round(Number(p.pts_time)*48000),next);
+    assert.equal(p.dts_time,p.pts_time);
+    const samples=Math.round(Number(p.duration_time)*48000);
+    assert.ok(samples>0 && samples<=4096);
+    next+=samples;
+  }
+  assert.equal(next,96000);
+  assert.equal(before.tracks[0].length,48);
+  for(const [index,p] of before.tracks[0].entries()){
+    const out=after.tracks[0][index];
+    assert.match(p.data_hash,/^SHA256:[a-f0-9]{64}$/);
+    assert.equal(p.data_hash,out.data_hash);
+    for(const k of ["pts_time","dts_time","duration_time"])
+      assert.ok(Math.abs(Number(p[k])-Number(out[k]))<=0.001001,k+" video:"+index);
   }
   assert.equal(after.summary.streams[1].duration,"2.000000");
   assert.deepEqual(after.summary.hashes,before.summary.hashes);
@@ -71,7 +89,7 @@ export async function checkVp9({page,profile,runtime,report,samples,drain}) {
   await page.getByTestId("media-inspection-status").getByText(/bounded local header reads/).waitFor({state:"attached"});
   await page.getByTestId("format-select").selectOption(VP9_MP4_ID,{timeout:8000});
   job.plan=await page.getByTestId("media-conversion-plan").innerText();
-  assert.match(job.plan,/copy.*VP9.*copy.*Opus/is);
+  assert.match(job.plan,/copy.*VP9.*Opus.*16-bit PCM.*ALAC/is);
   const button=page.getByTestId("convert-button");
   assert.ok(await button.isEnabled());
   await drain();
@@ -113,8 +131,7 @@ export async function checkVp9({page,profile,runtime,report,samples,drain}) {
       assert.deepEqual(job.timeline.tracks.map(t=>t.kind),["vide","soun"]);
       const audio=job.timeline.tracks[1];
       assert.equal(audio.timeScale,48000);
-      assert.deepEqual(audio.edits,[{segmentDurationTicks:"96000",mediaTimeTicks:"312",mediaRateInteger:1,mediaRateFraction:0}]);
-      assert.equal(after.summary.streams[1].tags?.language,before.summary.streams[1].tags?.language);
+      assert.deepEqual(audio.edits,[{segmentDurationTicks:"96000",mediaTimeTicks:"0",mediaRateInteger:1,mediaRateFraction:0}]);
       job.verified=true;
     }finally{await assertOpfsOutputValidationBackingUnchanged(binding);}
   }finally{

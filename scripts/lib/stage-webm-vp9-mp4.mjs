@@ -12,16 +12,16 @@ import { copyPrivateMkvSite, verifyStaticAsset } from "./mkv-static-package.mjs"
 const sha=bytes=>createHash("sha256").update(bytes).digest("hex");
 const archives=[
   [
-    17468562089,
-    "private-mkv-webm-vp9-mp4-repeat-50872217891",
-    "sha256:9fc47ac57559922753aec4dfc495a5e6d82f4a12d3ba1b52165fe32325d309b6",
-    302130
+    17469837178,
+    "private-mkv-webm-vp9-mp4-repeat-50873624914",
+    "sha256:636adfc5da238bd0cb99636e91faf0586d3bf0e3d18d1cc00bb2f45a5af21fc4",
+    454443
   ],
   [
-    17467024769,
-    "private-mkv-webm-vp9-mp4-50872217891",
-    "sha256:8f111d0ab18513be17497dbfe6b5ec4b4674b3e010d1b83825a9222fa2f962ec",
-    302130
+    17468979199,
+    "private-mkv-webm-vp9-mp4-50873624914",
+    "sha256:ca8052bb5943d5e8ff68a5e00bc25be780b9434ce04dae9b430db66195be3bc9",
+    454443
   ]
 ];
 const stem="within-webm-vp9-mp4";
@@ -29,13 +29,14 @@ const dir="engines/remux-qualification/";
 const names=["LICENSE.LGPLv2.1","config_components.h",stem+".mjs",stem+".wasm"];
 export async function verifyVp9Build(build) {
   const read=name=>readFile(new URL("../../media/ffmpeg/"+name,import.meta.url),"utf8");
-  assert.equal(build.head,"f2b6cfa86ca2b04291d8e9183e089736ec5f21ba");
-  assert.equal(build.run,"50872217891");
+  assert.equal(build.head,"252e6455d037586a7a19ffa316bb17f58ce007d7");
+  assert.equal(build.run,"50873624914");
   assert.equal(build.publicAcceptance,false);
   assert.equal(build.wrapper,sha(webmMp4Source(await read("within_remux.c"),await read("webm-vp9-mp4.inc"))));
   assert.equal(build.muxer,"769cb679dc3addd6677d77348c076755aa8ae1797a0f4929012e73fa09deef89");
   assert.equal(build.heapBytes,33554432);
-  for(const flag of ["--disable-network","--disable-everything","--enable-parser=vp9,opus","--disable-pthreads","--enable-muxer=mp4"])
+  for(const flag of ["--disable-network","--disable-everything","--enable-parser=vp9,opus","--disable-pthreads","--enable-muxer=mp4",
+    "--enable-decoder=opus","--enable-encoder=alac","--enable-swresample"])
     assert.ok(build.config.includes(flag));
   for(const flag of ["-sFILESYSTEM=0","-sALLOW_MEMORY_GROWTH=0","-sJSPI=1"]) assert.ok(build.link.includes(flag));
 }

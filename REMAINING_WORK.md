@@ -1,5 +1,29 @@
 # Remaining work audit
 
+2026-12-22 UTC M-03/M-04/T-07 — source PCM comparison
+`node scripts/diagnose-vp9-opus-pcm.mjs`: 22 unequal samples,
+maximum difference one 16-bit step; index 4101 first. Removing AVX,
+AVX2 and FMA3 reproduced the scalar hash; one thread alone did not.
+An additional CPU flag list with unsupported sse4 spelling was refused
+by FFmpeg (no decode). Exact equality still required. Replay
+`node scripts/report-webm-vp9-mp4.mjs` rechecks three rejected reports,
+native samples, both builds for each, asset pins and cleanup. Added
+channel/rate, dimensions, packet-count and language assertions for
+future tests. TypeScript, scoped lint, 92 focused tests, 28 indexed
+layouts, manifest-only audit and diff passed. No public profile change.
+New installed Chrome 159.0.8154.113, unlike .110 in the MKV trials:
+run a four-minute normal-service blank diagnostic before any large retry.
+
+2026-12-22 UTC M-03/M-04 — [ALAC control](evidence/2026-12-22T06-17-37-073Z-webm-vp9-mp4.json)
+**rejected** on decoded PCM equality. 123,076 B MP4; 48 VP9 payloads,
+decoded video and 96,000-tick ALAC clock match. +108.313 MiB peak,
+−6.879 MiB cleanup. Output, runtime and observed Chrome births removed.
+Native source decode to pcm_s16le default: f53efc45…93af0, also with
+-flags +bitexact. With -cpuflags 0 -threads 1: 5a677ce9…3dfb5, exactly
+the browser ALAC decode. Different from the prior Opus end-trim bug.
+Keep the original native digest check, no waiver or unchanged retry.
+[Two CPU builds](evidence/2026-12-22-webm-vp9-alac-build.json) verified identical.
+
 2026-12-21 UTC M-03/M-04 — ALAC fallback retains VP9 superframes,
 changes audio only. Fixed 16,384 sample FIFO, one decoder, one ALAC
 encoder; sample count after decoder and encoder drain must match the

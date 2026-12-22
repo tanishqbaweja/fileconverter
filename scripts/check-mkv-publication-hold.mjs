@@ -303,10 +303,11 @@ try {
       report.sourcePins[file] = sha(await readFile(path.join(root, file)));
     report.inputs = await prepareMediaChapters(runtime);
   } else if (vp9Gate) {
-    report.scope="Private VP9/Opus WebM to seekable MP4, control only. No release approval.";
+    report.scope="Private VP9 packet copy and Opus to signed 16-bit ALAC in seekable MP4. Control only. No release approval.";
     for(const file of ["lib/webm-vp9-mp4.ts","scripts/lib/check-webm-vp9-mp4.mjs","scripts/lib/stage-webm-vp9-mp4.mjs",
       "scripts/lib/webm-vp9-mp4-build.mjs","media/ffmpeg/webm-vp9-mp4.inc","media/ffmpeg/within_remux.c",
-      "lib/media-source-inspection.ts","workers/random-access-destination.ts","scripts/lib/windows-census-monitor.mjs"])
+      "lib/media-source-inspection.ts","workers/random-access-destination.ts","scripts/lib/windows-census-monitor.mjs",
+      "scripts/lib/mkv-mp4-timeline-boxes.mjs","scripts/lib/video-flac-build.mjs"])
       report.sourcePins[file]=sha(await readFile(path.join(root,file)));
     report.staged=await vp9Build.stageVp9(root,runtime);
     report.fixture=await vp9Gate.prepareVp9(root,runtime);
