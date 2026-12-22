@@ -1,5 +1,29 @@
 # Tested conversion ledger
 
+2026-12-22 UTC **Private H.264/AAC MKV → MP4 with 255 chapters.**
+[Repeat](evidence/2026-12-22T06-46-13-747Z-avc-chapters-summary.html) · [Recovery](evidence/2026-12-22T06-49-54-978Z-avc-chapters-summary.html) ·
+[Raw repeat](evidence/2026-12-22T06-46-13-747Z-avc-chapters.json) · [Raw recovery](evidence/2026-12-22T06-49-54-978Z-avc-chapters.json).
+Two clean sessions of Chrome 159.0.8154.113, headless on Windows.
+Synthetic 163,340,725 B 720p stereo MKV → 163,357,218 B fragmented
+MP4. Stream copy, not a transcode. Six finished files identical.
+Four complete browser outputs independently decoded and packet checked:
+1,800 H.264, 3,376 AAC, 1,024-sample startup trim, and 255 timed chapter
+samples. The validator read 8,797 bytes of chapter packets with a
+269-byte buffer and checked every title, including a 255-byte UTF-8
+title, and every interval against the source. Two post-interruption
+saves matched the decoded control by full SHA-256, timeline and index.
+
+First session 6.873/2.918/2.229 s engine time; second 1.955/2.741/6.236 s
+for completed saves. No comparative speed claim. Cancellation requested
+at 135,879,246 B; 139,118,237 B discarded. Injected write rejection
+at 100,708,733 B. Full-process-tree peak +130.898 MiB, cleanup at most
++8.973 MiB over loaded idle. 513/513 active and 3,745/3,745 session
+samples valid. No forbidden requests. One in-flight write, 256 KiB
+queue, 32 MiB fixed Wasm. Both partials and all completed outputs
+removed, storage usage zero after every job; profiles removed.
+No arbitrary chapter structure, multi-GB or publication approval.
+Replay without media: `node scripts/report-avc-chapters.mjs --check`.
+
 2026-12-22 UTC **Private MKV → MP4 chapter preservation.**
 [Chrome report](evidence/2026-12-22T06-37-43-621Z-avc-chapters.json) · [two CPU builds](evidence/2026-12-22-avc-chapters-build.json).
 4/4 small direct-handle browser saves passed. Plain H.264/AAC produced

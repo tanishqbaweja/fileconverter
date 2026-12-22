@@ -124,7 +124,11 @@ export async function inspectWide() {
     loadedMiB:idle/MiB,rows,session,failures:r.failures};
 }
 
-export function wideFiles(data,stem=prefix,kind="repeat") {
+export function wideFiles(data,stem=prefix,kind="repeat",chaptered=false) {
+  const title=chaptered ? "Chaptered H.264 and AAC" : "High-rate H.264 and AAC";
+  const description=chaptered ? "Private browser stream copy · "+data.inputBytes.toLocaleString("en-US")+
+    " bytes, 72 seconds. 255 chapter ranges with UTF-8 titles; exact samples checked." :
+    "Private browser stream copy · 5,388,722,601 bytes, 318 seconds. 5,000,000-byte timing probe,";
   const fmt = n => Number.isFinite(n) ? n.toFixed(2) : "—";
   const csv = ["second,whole_tree_above_blank_MiB,active_above_blank_MiB,valid,unavailable",
     ...data.session.timeline.map(t=>[t.second,t.peakMiB,t.activeMiB,t.samples,t.unavailable].join(","))].join("\n")+"\n";
@@ -139,12 +143,12 @@ export function wideFiles(data,stem=prefix,kind="repeat") {
     return `<rect x="${i}" y="${max-y}" width="1" height="${y}" fill="${j?"#06756d":"#cdd8e3"}"><title>${t.second}s · ${fmt(t[k])} MiB</title></rect>`;
   }).join("")).join("");
   const html=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>H.264 MKV to MP4 · high-rate opening</title>
+<title>H.264 MKV to MP4 · ${chaptered?"chapters":"high-rate opening"}</title>
 <style>body{margin:2.5rem auto;max-width:1050px;padding:0 1rem;color:#192f42;font:16px/1.5 system-ui}
 th,td{border-bottom:1px solid #bfccd8;text-align:left;padding:.55rem}
 table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse}h1{line-height:1.1}a{color:#06756d}div{overflow:auto}</style>
-<main><h1>High-rate H.264 and AAC · ${kind} ${data.passed?"passed":"gate failed"}</h1>
-<p>Private browser stream copy · 5,388,722,601 bytes, 318 seconds. 5,000,000-byte timing probe,
+<main><h1>${title} · ${kind} ${data.passed?"passed":"gate failed"}</h1>
+<p>${description}
 32 MiB fixed Wasm, one 256 KiB write at a time. No public expansion.</p>
 <div><table><thead><tr><th>Run</th><th>Result</th><th>Bytes written</th><th>Engine s</th>
 <th>MiB/s</th><th>Peak Δ MiB</th><th>Cleanup Δ MiB</th><th>Valid / missing</th></tr></thead><tbody>${rows}</tbody></table></div>

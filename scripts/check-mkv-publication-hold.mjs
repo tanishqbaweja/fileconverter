@@ -115,14 +115,17 @@ const slotRecovery = releaseScale || avcProbe === "slot5gb-recovery";
 const nearTen = avcProbe === "slot10gb";
 const slotScale = nearTen || slotRecovery || avcProbe === "slot5gb";
 const avcScale = slotScale || wideRelease;
-const avcChapters = process.argv[2] === "--avc-chapters";
+const chapterStress = process.argv[2] === "--avc-chapters-stress";
+const chapterRecovery = /^--avc-chapters-recovery=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
+const chapterSeries = chapterStress || !!chapterRecovery;
+const avcChapters = chapterSeries || process.argv[2] === "--avc-chapters";
 const chapterQuery = isoQuery + "&mkv-direct=avc-chapters";
 const chapterAssets = avcChapters ? await import("./lib/stage-avc-chapters.mjs") : null;
 const avcMp4 = avcChapters || avcWritePair || !!avcProbe || /^--avc-mp4-(?:quality|stress|recovery=\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z:[a-f0-9]{64})$/.test(process.argv[2] ?? "");
-const isoVariable = avcChapters || process.argv[2] === "--iso-clock-vfr" || process.argv[2] === "--avc-mp4-quality";
+const isoVariable = process.argv[2] === "--avc-chapters" || process.argv[2] === "--iso-clock-vfr" || process.argv[2] === "--avc-mp4-quality";
 const isoOffline = process.argv[2] === "--iso-clock-offline";
-const isoReference = /^--(?:iso-clock|avc-mp4)-recovery=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
-const isoStress = avcWritePair ? "write-ab" : isoReference ? "recovery" : /^--(?:iso-clock|avc-mp4)-(stress|fresh)$/.exec(process.argv[2] ?? "")?.[1];
+const isoReference = chapterRecovery || /^--(?:iso-clock|avc-mp4)-recovery=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
+const isoStress = chapterStress ? "stress" : avcWritePair ? "write-ab" : isoReference ? "recovery" : /^--(?:iso-clock|avc-mp4)-(stress|fresh)$/.exec(process.argv[2] ?? "")?.[1];
 const isoClock = !!avcProbe || isoOffline || !!isoStress || isoVariable || process.argv[2] === "--iso-clock";
 const avcHigh = process.argv[2] === "--software-avc-high-quality-4m";
 const avc = avcHigh ? "quality" : /^--software-avc-(quality|realtime)(?:-4m)?$/.exec(process.argv[2] ?? "")?.[1];
@@ -437,7 +440,7 @@ try {
       report.wideReference = await wideGate.releaseReference(report);
     }
     report.inputs = avcProbe ? await prepareScaleAac(runtime, !avcScale, slotScale,nearTen) :
-      await prepareIsoAac(root, runtime, isoVariable, !!isoStress, isoOffline, avcMp4);
+      await prepareIsoAac(root, runtime, isoVariable, !!isoStress, isoOffline, avcMp4, chapterSeries);
     if (shippedWide) {
       for (const file of ["scripts/lib/check-avc-wide-release.mjs","scripts/lib/iso-clock-offline.mjs",
         "scripts/lib/select-owned-local-browser-file.mjs","public/sw.js","public/engines/mkv-avc-mp4/wide-manifest.json"])
@@ -468,9 +471,16 @@ try {
         const { stageAvcMp4 } = await import("./lib/stage-mkv-avc-mp4.mjs");
         if (chapterAssets) {
           report.avcChapters = true;
-          for (const file of ["scripts/lib/mkv-avc-chapters-build.mjs","scripts/lib/stage-avc-chapters.mjs"])
+          for (const file of ["scripts/lib/mkv-avc-chapters-build.mjs","scripts/lib/stage-avc-chapters.mjs",
+            "scripts/lib/private-iso-build-pair.mjs","scripts/lib/avc-chapter-stress.mjs",
+            "scripts/lib/mkv-worker-lifetimes.mjs","scripts/lib/cdp-realm-memory.mjs"])
             report.sourcePins[file] = sha(await readFile(path.join(root,file)));
           report.staged = await chapterAssets.stageAvcChapters(root,runtime);
+          if (chapterSeries) {
+            report.chapterSeries = isoStress;
+            report.preLaunch = await inspectStressHostMemory();
+            assert.ok(report.preLaunch.safeToStart);
+          }
         } else if (avcProbe) {
           report.probeTrial = avcProbe;
           for (const file of ["scripts/lib/mkv-avc-scale.mjs", "scripts/lib/linux-mkv-scale.mjs",
@@ -499,7 +509,7 @@ try {
         report.scope = "Production H.264 and stereo AAC synthetic 720p direct saves, not original HEVC. " + isoStress;
         report.isoRounds = isoStress === "stress" ? 3 : 1;
         report.isoRecovery = isoStress === "recovery";
-        if (isoReference) report.referencePin = { file: "evidence/" + isoReference[1] + (avcMp4 ? "-mkv-avc-mp4.json" : "-mkv-iso-aac.json"), digest: isoReference[2] };
+        if (isoReference) report.referencePin = { file: "evidence/" + isoReference[1] + (chapterRecovery ? "-avc-chapters.json" : avcMp4 ? "-mkv-avc-mp4.json" : "-mkv-iso-aac.json"), digest: isoReference[2] };
       }
       if (avcMp4) report.scope = "Release H.264 MKV to MP4, production pipeline, direct handle and synthetic input only. No HEVC or multi-GB acceptance. " + (isoStress || "timing and content");
       if (avcChapters) report.scope = "Private H.264/AAC MP4 chapter and timing control; no public acceptance.";
@@ -741,7 +751,7 @@ try {
       } catch { report.burstRoleWitnessUnavailable = true; }
     }
     await context.addInitScript(`window.__WITHIN_AUDIO_VALIDATION_CHUNK__=(${encodeBoundedValidationChunk.toString()});`);
-    if (slotScale || wideRelease || hevcMp4) {
+    if (slotScale || wideRelease || hevcMp4 || chapterSeries) {
       const { observeMkvWorkerLifetimes } = await import("./lib/mkv-worker-lifetimes.mjs");
       const debug = (await readFile(path.join(profile,"DevToolsActivePort"),"utf8")).trim().split(/\r?\n/)[1];
       assert.match(debug,/^\/devtools\/browser\/[a-f0-9-]+$/);
@@ -1127,7 +1137,7 @@ finally {
   if (pickedHevc) report.status = (report.failures.length ? "failed" : "passed") + "-private-mp4-hevc-picked-" +
     (pickedScale ? "5gb" : "original");
   if (avcMp4) report.status = (report.failures.length ? "failed" : "passed") + "-release-mkv-avc-mp4-" + (isoStress || "quality");
-  if (avcChapters) report.status = (report.failures.length ? "failed" : "passed") + "-private-avc-chapters";
+  if (avcChapters) report.status = (report.failures.length ? "failed" : "passed") + "-private-avc-chapters" + (chapterSeries ? "-" + isoStress : "");
   if (avcProbe) report.status = (report.failures.length ? "failed" : "passed") + "-mkv-avc-probe-" + avcProbe;
   if (releaseScale) report.status = (report.failures.length ? "failed" : "passed") + "-release-mkv-avc-mp4-scale";
   if (avcWritePair) report.status = (report.failures.length ? "failed" : "completed") + "-mkv-avc-slot-comparison";

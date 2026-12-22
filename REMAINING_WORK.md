@@ -1,5 +1,40 @@
 # Remaining work audit
 
+2026-12-22 UTC M-03/T-07 — 95 focused regressions, scoped lint,
+manifest-only audit for 406 profiles, prior high-rate graph and
+new [repeat](evidence/2026-12-22T06-46-13-747Z-avc-chapters-summary.html) /
+[recovery](evidence/2026-12-22T06-49-54-978Z-avc-chapters-summary.html) replays and diff passed.
+Next: verify raw Matroska chapter structure before the demuxer can
+drop nested, hidden or disabled markers. Require separate multi-GB
+chaptered qualification. No release or rerun of these sessions.
+
+2026-12-22 UTC M-03/T-07 — [fresh recovery](evidence/2026-12-22T06-49-54-978Z-avc-chapters.json)
+passed (three verified saves + two interruptions in one fresh Chrome).
+139,118,237 B final acknowledged cancellation, write rejected at
+100,708,733 B. Six completed MP4s identical across both sessions.
+0 storage after every job, all eight active workers stopped. 305/305
+fresh-session active readings, peak +130.898 MiB. Owned profiles gone.
+Initial graph replay expected duplicate FFprobe fields on identical
+post-fault outputs. Fixed to require full-file SHA, validated reference
+size, and the separate index/edit check; both replays passed. No rerun.
+Not an approval for arbitrary Matroska editions or multi-GB inputs.
+
+2026-12-22 UTC M-03/T-07 — [255 chapter stress](evidence/2026-12-22T06-46-13-747Z-avc-chapters.json)
+passed 3/3 in one tab on 163,340,725 B synthetic MKV. Three identical
+163,357,218 B MP4s, all 1,800 H.264 and 3,376 AAC packets unchanged.
+Full decodes, 1,024-sample AAC skip and 255 title samples exact,
+including 255 UTF-8 bytes. Engine 6.873/2.918/2.229 s. Peak +100.512 MiB,
+cleanup ≤8.973, 208/208 readings. All outputs and scratch gone, usage
+zero. Next: fresh browser, same hashes, 96 MiB late interruption checks.
+
+2026-12-22 UTC M-03/T-07 — chapter stress harness: 72 s 720p
+stereo, 255 markers and 255-byte UTF-8 final title, separate packet
+clock and bounded 269-byte sample checks. Recovery needs a different
+browser birth and pinned three-save report. Interruptions after 96 MiB
+only, target removed after each job. 22 focused tests, scoped lint,
+syntax and diff passed. Host free space 879,918,178,304 B at initial
+check. Private only. No rerun of the small conversion.
+
 2026-12-22 UTC M-03 — chapter replay, earlier chapter UI, VP9 and
 ISO timing evidence 17/17 passed. Scoped lint, diff and 406-profile
 manifest-only audit passed. This confirms the private small trial,

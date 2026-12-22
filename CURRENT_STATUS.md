@@ -4,15 +4,23 @@ Updated 2026-12-22 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
-## Private H.264/AAC MKV → MP4 chapter writer · small-file quality passed
+## Private H.264/AAC MKV → MP4 chapter writer · 163 MB repeat and recovery passed
+
+[Three saves](evidence/2026-12-22T06-46-13-747Z-avc-chapters-summary.html) ·
+[Fresh Chrome, two interruptions and recovery](evidence/2026-12-22T06-49-54-978Z-avc-chapters-summary.html).
+All six MP4 files identical. 255 exact chapter samples, full-tree
+peak +130.898 MiB; 513 valid active readings and no gaps. Replay with
+`node scripts/report-avc-chapters.mjs --check`. No rerun needed.
+Before release, reject ambiguous chapter structures (including hidden
+and nested markers the demuxer can flatten), verify the chaptered
+multi-GB path separately and check the public package/disclosures.
 
 [Four direct-handle jobs](evidence/2026-12-22T06-37-43-621Z-avc-chapters.json) in headless Chrome. Chapter
 titles and both ends retained, dual AAC trims and decoded content match,
 peak +160.793 MiB. No public change. Replay with
-`node --test tests/avc-chapter-preview.test.mjs`. Next: deterministic
-chaptered stress fixture with a long UTF-8 title, repeatability, late
-cancel/rejected writes and clean recovery. Check raw chapter samples
-as well as FFprobe. Do not treat the existing 5 GB release without
+`node --test tests/avc-chapter-preview.test.mjs`. The stress controls
+above also check raw chapter samples and Unicode title boundaries.
+Do not treat the existing 5 GB release without
 chapters as evidence for this candidate.
 
 ## Chrome .113 update · model service still active

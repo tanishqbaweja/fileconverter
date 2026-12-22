@@ -23,6 +23,7 @@ import { complexMkvFixture, bframeMkvFixture, positiveBFrameMkvFixture, assertBF
 import { compareMkvGapAwareVideoPackets } from "./mkv-gap-aware-video-fidelity.mjs";
 import { validateComplexFragmentedTimeline } from "./mkv-complex-presentation-timeline.mjs";
 import { isoQuery } from "./stage-mkv-iso-clock.mjs";
+import { chapterInput, inspectChapterList, chapterThreshold, armChapterRejection, checkChapterStop } from "./avc-chapter-stress.mjs";
 
 const options = runtime => ({ cwd: runtime.directory, env: runtime.env, windowsHide: true, timeout: 30000, maxBuffer: 131072 });
 async function inspect(runtime, input, scaled = false) {
@@ -76,11 +77,12 @@ const hashFile = async file => {
   return hash.digest("hex");
 };
 
-async function stressSource(runtime) {
+async function stressSource(runtime,chapterSeries) {
   // Deterministic signals only. No native user-file or output conversion.
   const name = "within-test-timing-stress.mkv", file = path.join(runtime.directory, name);
   const recipe = ["-v", "error", "-nostdin", "-n", "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=25:duration=72",
     "-f", "lavfi", "-i", "aevalsrc=0.25*sin(440*2*PI*t)|0.4*sin(740*2*PI*t):s=48000:d=72",
+    ...(chapterSeries ? await chapterInput(runtime) : []),
     "-c:v", "libx264", "-threads:v", "1", "-preset", "ultrafast", "-bf", "0", "-g", "25", "-sc_threshold", "0",
     "-b:v", "18M", "-minrate", "18M", "-maxrate", "18M", "-bufsize", "36M", "-x264-params", "nal-hrd=cbr:force-cfr=1",
     "-c:a", "aac", "-threads:a", "1", "-b:a", "192k", "-metadata:s:a:0", "language=eng",
@@ -91,7 +93,8 @@ async function stressSource(runtime) {
   assert.equal(facts.streams[1].startup.skip, 1024);
   assert.equal(Number(facts.streams[0].nb_read_packets), 1800);
   assert.ok(Number(facts.format.size) > 147131073 && Number(facts.format.size) <= 256 * 1048576);
-  return [{ name, recipe, fixture: "synthetic-720p-stereo", sha256: await hashFile(file), facts, stress: true }];
+  const chapters = chapterSeries ? {chapters:await inspectChapterList(file,options(runtime))} : {};
+  return [{ name, recipe, fixture: "synthetic-720p-stereo", sha256: await hashFile(file), facts, stress: true, ...chapters }];
 }
 
 export async function prepareScaleAac(runtime, startupOnly = false, slot = false, nearTen = false) {
@@ -105,9 +108,10 @@ export async function prepareScaleAac(runtime, startupOnly = false, slot = false
   return [{ ...input, facts }];
 }
 
-export async function prepareIsoAac(root, runtime, variable = false, stress = false, offline = false, avcMp4 = false) {
+export async function prepareIsoAac(root, runtime, variable = false, stress = false, offline = false, avcMp4 = false, chapterSeries = false) {
   assert.ok(!offline || (!variable && !stress));
-  if (stress) return stressSource(runtime);
+  assert.ok(!chapterSeries || (stress && avcMp4 && !variable));
+  if (stress) return stressSource(runtime,chapterSeries);
   const inputs = [];
   const pinned = [complexMkvFixture, bframeMkvFixture, positiveBFrameMkvFixture];
   if (avcMp4 && variable) {
@@ -242,6 +246,16 @@ async function validate(job, runtime, input, source, file) {
   assert.deepEqual(v.index.tracks.map(t => t.id), v.timeline.tracks.map(t => t.id));
   v.errors = [];
   const opts = options(runtime);
+  if (input.chapters) {
+    assert.ok(job.chapterTrial && input.stress && !input.variable);
+    v.chapters = await inspectChapterList(file,opts,true);
+    for (const [k,value] of Object.entries(input.chapters)) assert.equal(v.chapters[k],value);
+    assert.equal(v.timeline.tracks.length,3);
+    assert.equal(v.timeline.tracks[2].kind,"text");
+    assert.equal(v.timeline.tracks[2].timeScale,1000);
+    assert.equal(v.timeline.tracks[2].firstFragmentDecodeTimeTicks,"0");
+    assert.ok(!job.warnings.some(w=>/chapter.*exclu/i.test(w)));
+  }
   if (input.variable) await verifyVariableTimeline(runtime, input, source, file, job);
   for (const [label, input] of [["before", source], ["after", file]]) {
     const preview = v[label] = [];
@@ -274,15 +288,24 @@ async function validate(job, runtime, input, source, file) {
 
 async function verifiedStress(report) {
   const { file, digest: expected } = report.referencePin;
-  assert.match(file, report.avcMp4 ? /^evidence\/\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z-mkv-avc-mp4\.json$/ :
+  assert.match(file, report.chapterSeries ? /^evidence\/\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z-avc-chapters\.json$/ :
+    report.avcMp4 ? /^evidence\/\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z-mkv-avc-mp4\.json$/ :
     /^evidence\/\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z-mkv-iso-aac\.json$/);
   const data = await readFile(new URL("../../" + file, import.meta.url));
   const digest = createHash("sha256").update(data).digest("hex");
   assert.equal(digest, expected);
   const prior = JSON.parse(data);
-  assert.equal(prior.status, report.avcMp4 ? "passed-release-mkv-avc-mp4-stress" : "passed-release-mkv-iso-stress");
-  assert.ok(prior.staged.directReleaseAssets);
-  if (report.avcMp4) assert.ok(prior.avcMp4 && prior.staged.avcMp4);
+  if (report.chapterSeries) {
+    assert.equal(prior.status,"passed-private-avc-chapters-stress");
+    assert.ok(report.avcChapters && prior.avcChapters && prior.avcMp4 && prior.staged.privateOnly);
+    assert.deepEqual(report.staged,prior.staged);
+    assert.ok(prior.jobs.every(j=>j.chapterTrial && j.validation.chapters.packets===255 &&
+      j.memory.incrementalPrivateMiB<=250 && j.memory.unavailableSamples===0 && j.cleanupAboveIdleMiB<=96));
+  } else {
+    assert.equal(prior.status, report.avcMp4 ? "passed-release-mkv-avc-mp4-stress" : "passed-release-mkv-iso-stress");
+    assert.ok(prior.staged.directReleaseAssets);
+    if (report.avcMp4) assert.ok(prior.avcMp4 && prior.staged.avcMp4);
+  }
   assert.ok(prior.birthCleanup.allObservedBirthsAbsent && prior.ownedRuntimeRemoved);
   assert.deepEqual(prior.forbiddenRequests, []);
   assert.deepEqual(prior.failures, []);
@@ -322,6 +345,8 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
       assert.ok(report.staged.directReleaseAssets && !report.inputs[0].slotControl);
       assert.equal(report.inputs[0].sha256,report.wideReference.source);
       assert.equal(report.probeTrial,"wide-release");
+    } else if (report.chapterSeries) {
+      assert.ok(report.inputs[0].chapters && report.staged.privateOnly && report.avcChapters);
     } else assert.ok(report.inputs[0].slotControl && report.staged.directReleaseAssets);
     if (report.releaseAdmission || report.wideReference) {
       assert.ok(report.serverLaunch.arguments.includes("dist/server/wrangler.json"));
@@ -331,7 +356,9 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
   }
   report.jobs = [];
   const rounds = report.isoRounds ?? 1;
-  const lateRecovery = Boolean(report.slotRecovery || report.wideReference);
+  const chapterRecovery = report.chapterSeries==="recovery";
+  const lateRecovery = Boolean(report.slotRecovery || report.wideReference || chapterRecovery);
+  const threshold = chapterRecovery ? chapterThreshold : slotContent.threshold;
   assert.ok(rounds === 1 || rounds === 3);
   const sequence = report.writePair ? report.writePair.order.map(() => "save") : offline ? ["online", "offline"] :
     reference || lateRecovery ? ["fresh", "cancel", "save", "reject", "save"] : Array(rounds).fill("save");
@@ -353,7 +380,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
       assert.equal(origin, report.tabOrigin);
     }
     if (action === "offline" && extension === extensions[0] && input === report.inputs[0]) await offline.disconnect();
-    if (reference && index >= 3 && extension === extensions[0])
+    if (reference && !chapterRecovery && index >= 3 && extension === extensions[0])
       await page.goto(baseURL + isoQuery + (action === "reject" ? "&fault=write" : ""));
     const source = path.join(runtime.directory, input.name);
     const name = input.name.replace(/mkv$/, extension);
@@ -400,14 +427,15 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
     }
     job.plan = await page.getByTestId("media-conversion-plan").innerText();
     assert.match(job.plan, /copy.*AAC/is);
-    if (report.avcChapters && input.variable) {
+    if (report.avcChapters && (input.variable || input.chapters)) {
       assert.ok(report.staged.privateOnly && extension==="mp4" && report.avcMp4);
       assert.match(job.plan,/private MP4 test.*255 consecutive/is);
       job.chapterTrial = true;
     }
     const button = page.getByTestId("convert-button");
     assert.ok(await button.isEnabled());
-    if (lateRecovery && action === "reject") job.rejectAt = await armLateWrite(page,baseURL);
+    if (lateRecovery && action === "reject")
+      job.rejectAt = chapterRecovery ? await armChapterRejection(page,baseURL) : await armLateWrite(page,baseURL);
     if (action === "offline") await offline.checkPhase(extension + " ready");
     await drain();
     let seen = samples.length;
@@ -438,7 +466,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
         }
         await drain();
         assert.deepEqual(report.forbiddenRequests, []);
-        if (input.scaled) {
+        if (input.scaled || report.chapterSeries) {
           for (; seen < samples.length; ++seen) {
             const row = samples[seen], t = Date.parse(row.timestamp);
             if (t < job.start || t > (job.end ?? Infinity) || row.privateBytes === null) continue;
@@ -450,7 +478,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
             }
           }
           if (lateRecovery && action === "cancel" && !job.acknowledged && job.state === "running" &&
-              job.metrics?.outputBytes >= slotContent.threshold) {
+              job.metrics?.outputBytes >= threshold) {
             job.acknowledged = job.metrics.outputBytes;
             job.cancelAt = Date.now();
             await page.getByRole("button", { name: "Cancel safely", exact: true }).click({ timeout: 5000 });
@@ -474,7 +502,8 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
           return true;
         }, name);
         assert.ok(job.emptyOrAbsent);
-        if (lateRecovery) checkLateStop(job);
+        if (chapterRecovery) checkChapterStop(job,reference[0].metrics.outputBytes);
+        else if (lateRecovery) checkLateStop(job);
         if (report.wideReference) assert.ok(job.metrics.outputBytes<5389027555);
         continue;
       }
@@ -557,7 +586,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
       assert.ok(job.outputRemoved);
       job.after = await settleTree(drain, samples);
       if (slotMonitor) await capture(round+"-cleanup");
-      if (report.wideReference) {
+      if (report.wideReference || report.chapterSeries) {
         job.storageAfter = await page.evaluate(async ()=>(await navigator.storage.estimate()).usage);
         assert.equal(job.storageAfter,0);
       }
