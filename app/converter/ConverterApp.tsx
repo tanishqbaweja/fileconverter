@@ -1,5 +1,6 @@
 "use client";
 import { vp9Mp4Preview, vp9Mp4Problem } from "../../lib/webm-vp9-mp4";
+import { privateAvcChapterPreview } from "../../lib/mkv-iso-clock-qualification";
 
 import { PublishedFormatsCatalogue } from "./PublishedFormatsCatalogue";
 import { ConversionError } from "./ConversionError";
@@ -546,6 +547,7 @@ export function ConverterApp() {
   const testMkvMpeg4Aac = testDirectoryMode && requestedDirectMkv === "mpeg4-aac";
   const testHevcMov = testDirectoryMode && requestedDirectMkv === "hevc-mov";
   const testVp9Mp4 = testDirectoryMode && requestedDirectMkv === "vp9-mp4";
+  const testAvcChapters = testDirectoryMode && requestedDirectMkv === "avc-chapters";
   const testHevcMp4 = testDirectoryMode && (requestedDirectMkv === "hevc-mp4" || requestedDirectMkv === "hevc-mp4-packed");
   const testCorrectedDirectMkv = testDirectoryMode && (requestedDirectMkv === "1" || testWindowedDirectMkv || testBorrowedDirectMkv || testMkvPipeline);
   const testCleanupMode =
@@ -598,6 +600,7 @@ export function ConverterApp() {
     const available = testVp9Mp4 && inputFormat === "webm" && batchFiles.length === 1 &&
       inspections?.length === 1 && !vp9Mp4Problem(inspections[0]) ? [...base, vp9Mp4Preview] :
       testHevcMov ? base.map(privateHevcMovPreview) :
+      testAvcChapters ? base.map(privateAvcChapterPreview) :
       testHevcMp4 ? base.map(privateHevcMp4Preview) :
       hevcPicker && inputFormat === "mkv" ? withHevcPicker(base, batchFiles, inspections) :
       testMkvMpeg4Aac ? base.map(privateMkvMpeg4Preview) : base;
@@ -610,7 +613,7 @@ export function ConverterApp() {
       !(transportSizeProblem && profile.id === MKV_TRANSPORT_ID) &&
       !(avcSizeProblem && isAvcWebm(profile.id)) &&
       !(hevcSizeProblem && profile.id === MKV_HEVC_ID));
-  }, [availableProfiles, inputFormat, movProblem, hevcSizeProblem, transportSizeProblem, avcSizeProblem, webmCopyProblem, subripTooLarge, testMkvMpeg4Aac, testHevcMov, testHevcMp4, testVp9Mp4, avcMp4Eligible, ivfCompatible, ivfLimit, testMode, hevcPicker, batchFiles, inspections]);
+  }, [availableProfiles, inputFormat, movProblem, hevcSizeProblem, transportSizeProblem, avcSizeProblem, webmCopyProblem, subripTooLarge, testMkvMpeg4Aac, testHevcMov, testHevcMp4, testVp9Mp4, testAvcChapters, avcMp4Eligible, ivfCompatible, ivfLimit, testMode, hevcPicker, batchFiles, inspections]);
   const requestedProfile = useMemo(() => {
     if (requestedRoute.id === null && inputFormat === "mkv" && mediaBatch && inspections)
       return initialMkvBatchProfile(profiles, inspections, batchFiles);
@@ -1474,6 +1477,7 @@ export function ConverterApp() {
       ...((mkvPicker || testMkvTransfer) && selectedProfile.id === CORRECTED_DIRECT_MKV_PROFILE ? { correctedDirectMkvTransfer: true } : {}),
       ...(testMkvMpeg4Aac && selectedProfile.id === MKV_MPEG4_AAC_PROFILE ? { privateMkvMpeg4Aac: true } : {}),
       ...(testHevcMov && selectedProfile.id === "mkv-to-mov" ? { privateIsoClock: "hevc-mov" as const } : {}),
+      ...(testAvcChapters && selectedProfile.id === AVC_MP4_ID ? { privateIsoClock: "avc-chapters" as const } : {}),
       ...(testHevcMp4 && selectedProfile.id === HEVC_MP4_ID ? { privateIsoClock: requestedDirectMkv } : {}),
       ...(hevcPicker && selectedProfile.id === HEVC_MP4_ID ? { privateIsoClock: "hevc-mp4-packed" as const } : {}),
       ...(requestedDirectMkv === "avc-baseline" && selectedProfile.id === AVC_MP4_ID ? { privateIsoClock: "avc-baseline" as const } : {}),

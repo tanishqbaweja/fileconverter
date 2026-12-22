@@ -30,7 +30,16 @@ export function mkvAvcSizeProblem(
 export const HEVC_MOV_BASE = "/engines/remux-qualification/within-mkv-hevc-mov";
 export const HEVC_MP4_BASE = "/engines/remux-qualification/within-mkv-hevc-mp4";
 export const HEVC_MP4_ID = "mkv-to-mp4-hevc";
-export type PrivateIsoClock = "hevc-mov" | "hevc-mp4" | "hevc-mp4-packed" | "avc-baseline";
+export type PrivateIsoClock = "hevc-mov" | "hevc-mp4" | "hevc-mp4-packed" | "avc-baseline" | "avc-chapters";
+
+export function privateAvcChapterPreview(profile: ConversionProfile): ConversionProfile {
+  if (profile.id !== AVC_MP4_ID) return profile;
+  return { ...profile, public: false, automatedTestStatus: "pending", maxTestedBytes: null,
+    privateChapters: true, metadataLimitations: [
+      "Private H.264/AAC test. Copies simple chapter titles and ranges only. No editions, nested markers or extra chapter tags.",
+      "Excludes subtitles, attachments, artwork and unsupported metadata.",
+    ] } as ConversionProfile & { privateChapters: true };
+}
 
 // Decide from a bounded inspection of this file, never a caller flag
 // or the first item in a batch. FFmpeg must still verify every clock.
@@ -90,7 +99,7 @@ export function requireIsoClock(requested: unknown, hostname: string, id: string
       throw new Error("Private HEVC MP4 requires a local HEVC test and a selected file.");
     return requested;
   }
-  if (requested === "avc-baseline" && id === AVC_MP4_ID && destination === "handle" &&
+  if ((requested === "avc-baseline" || requested === "avc-chapters") && id === AVC_MP4_ID && destination === "handle" &&
       ["127.0.0.1", "localhost", "[::1]"].includes(hostname)) return requested;
   if (id === AVC_MP4_ID && (requested !== undefined || destination !== "handle"))
     throw new Error("H.264 MP4 copy requires a selected file and its own timing engine.");

@@ -177,6 +177,9 @@ function planAttachments(profile: ConversionProfile, inspection: MediaSourceInsp
 function planChapters(profile: ConversionProfile, inspection: MediaSourceInspection): Pick<MediaConversionPlan, "chapters"> {
   const source = inspection.chapters;
   if (!source) return {};
+  if (profile.id === AVC_MP4_ID && !profile.public && "privateChapters" in profile && profile.privateChapters === true)
+    return { chapters: { label: "Chapters · private MP4 test", action: "verify",
+      detail: "Check up to 255 consecutive chapter ranges from zero, in whole milliseconds, with titles of 1 to 255 UTF-8 bytes." } };
   const label = source.kind === "iso-list" ? `Chapters · ${source.entries} listed` :
     source.kind === "iso-track" ? "Chapters · linked text track" :
     source.kind === "matroska-index" ? "Chapters · indexed header" : "Chapters · container header";

@@ -181,6 +181,20 @@ async function verifyVariableTimeline(runtime, input, source, file, job) {
     "-show_data_hash", "sha256"])).packets.filter(p => p.stream_index < 3);
   const hashes = f => f.streams.map(s => s.index + "," + s.codec_type[0] + ",SHA256=" + s.decoded).join("\n");
   const sourceProbe = await facts(source), outputProbe = await facts(file);
+  if (job.chapterTrial) {
+    const ranges = probe => probe.chapters.map(c => [c.start_time,c.end_time,c.tags?.title]);
+    const original = ranges(sourceProbe);
+    const copied = ranges(outputProbe);
+    v.chapters = {original,copied,track:outputProbe.streams[3]?.codec_tag_string};
+    assert.deepEqual(original,[["0.000000","2.000000","Opening"],["2.000000","4.000000","Closing"]]);
+    assert.deepEqual(copied,original);
+    assert.equal(v.chapters.track,"text");
+    assert.equal(outputProbe.streams[3].codec_type,"data");
+    assert.equal(v.timeline.tracks.length,4);
+    assert.equal(v.timeline.tracks[3].timeScale,1000);
+    assert.equal(v.timeline.tracks[3].firstFragmentDecodeTimeTicks,"0");
+    assert.ok(!job.warnings.some(w=>/chapter.*exclu/i.test(w)));
+  }
   const sourcePackets = await packets(source), outputPackets = await packets(file);
   if (input.sha256 !== complexMkvFixture.sha256) assertBFrameMkvSource(sourceProbe, sourcePackets);
   assert.equal(sourceProbe.streams[0].has_b_frames, outputProbe.streams[0].has_b_frames);
@@ -188,15 +202,16 @@ async function verifyVariableTimeline(runtime, input, source, file, job) {
     { sourceIndex: 0, outputIndex: 0, sourceReorderDepth: sourceProbe.streams[0].has_b_frames });
   v.presentation = validateComplexFragmentedTimeline({
     sourceProbe, outputProbe, sourcePackets, outputPackets, sourceDecodedHashes: hashes(input.facts), outputDecodedHashes: hashes(v),
-    serializedTimeline: v.timeline, requirePositiveStart: input.sha256 === positiveBFrameMkvFixture.sha256,
+    serializedTimeline: job.chapterTrial ? {...v.timeline,tracks:v.timeline.tracks.slice(0,3)} : v.timeline,
+    requirePositiveStart: input.sha256 === positiveBFrameMkvFixture.sha256,
   });
   for (const k of ["pix_fmt", "display_aspect_ratio", "sample_aspect_ratio", "color_range",
     "color_space", "color_transfer", "color_primaries", "chroma_location"])
     assert.equal(sourceProbe.streams[0][k], outputProbe.streams[0][k]);
-  for (const k of ["subtitle", "attachment", "chapter"])
+  for (const k of job.chapterTrial ? ["subtitle","attachment"] : ["subtitle", "attachment", "chapter"])
     assert.ok(job.warnings.some(w => w.toLowerCase().includes(k)));
-  assert.deepEqual(outputProbe.chapters, []);
-  assert.deepEqual(outputProbe.streams.slice(1).map(s => s.disposition.default), [1, 0]);
+  if (!job.chapterTrial) assert.deepEqual(outputProbe.chapters, []);
+  assert.deepEqual(outputProbe.streams.slice(1).map(s => s.disposition.default), job.chapterTrial ? [1,0,0] : [1,0]);
   if (job.extension === "mov" || job.extension === "mp4") {
     assert.equal(outputProbe.format.tags.title, "Within complex remux fixture");
     assert.equal(outputProbe.format.tags.comment, "Deterministic multi-stream metadata");
@@ -207,7 +222,9 @@ async function validate(job, runtime, input, source, file) {
   const v = job.validation = await inspect(runtime, file, input.scaled);
   const expected = input.facts.streams;
   assert.equal(Number(v.format.size), job.metrics.outputBytes);
-  assert.deepEqual(v.codecs, expected.map(s => s.codec_name));
+  const codecs = expected.map(s => s.codec_name);
+  if (job.chapterTrial) codecs.push("bin_data");
+  assert.deepEqual(v.codecs, codecs);
   assert.match(v.format.tags.major_brand, job.extension === "mov" ? /^qt  $/ :
     job.extension === "mp4" ? /^(?:iso[m2-9]|mp4[12])$/ : /^3g/);
   v.timeline = await readMkvMp4TimelineBoxes(file, input.scaled ? { scalingPrefix: true } : { sustained: Boolean(input.stress) });
@@ -383,6 +400,11 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
     }
     job.plan = await page.getByTestId("media-conversion-plan").innerText();
     assert.match(job.plan, /copy.*AAC/is);
+    if (report.avcChapters && input.variable) {
+      assert.ok(report.staged.privateOnly && extension==="mp4" && report.avcMp4);
+      assert.match(job.plan,/private MP4 test.*255 consecutive/is);
+      job.chapterTrial = true;
+    }
     const button = page.getByTestId("convert-button");
     assert.ok(await button.isEnabled());
     if (lateRecovery && action === "reject") job.rejectAt = await armLateWrite(page,baseURL);

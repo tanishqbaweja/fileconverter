@@ -4,6 +4,17 @@ Updated 2026-12-22 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Private H.264/AAC MKV → MP4 chapter writer · small-file quality passed
+
+[Four direct-handle jobs](evidence/2026-12-22T06-37-43-621Z-avc-chapters.json) in headless Chrome. Chapter
+titles and both ends retained, dual AAC trims and decoded content match,
+peak +160.793 MiB. No public change. Replay with
+`node --test tests/avc-chapter-preview.test.mjs`. Next: deterministic
+chaptered stress fixture with a long UTF-8 title, repeatability, late
+cancel/rejected writes and clean recovery. Check raw chapter samples
+as well as FFprobe. Do not treat the existing 5 GB release without
+chapters as evidence for this candidate.
+
 ## Chrome .113 update · model service still active
 
 [Normal blank page](evidence/2026-12-22T06-21-38-827Z-normal-blank-large-child.json) with no site, worker or file.

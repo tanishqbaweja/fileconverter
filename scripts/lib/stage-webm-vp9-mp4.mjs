@@ -1,11 +1,8 @@
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
-import { promisify } from "node:util";
 import path from "node:path";
-import { unzipSync } from "fflate";
-import { checkBinary } from "./mkv-iso-clock-build.mjs";
+import { fetchPrivateIsoPair } from "./private-iso-build-pair.mjs";
 import { webmMp4Source, checkWebmMp4Components } from "./webm-vp9-mp4-build.mjs";
 import { copyPrivateMkvSite, verifyStaticAsset } from "./mkv-static-package.mjs";
 
@@ -26,7 +23,6 @@ const archives=[
 ];
 const stem="within-webm-vp9-mp4";
 const dir="engines/remux-qualification/";
-const names=["LICENSE.LGPLv2.1","config_components.h",stem+".mjs",stem+".wasm"];
 export async function verifyVp9Build(build) {
   const read=name=>readFile(new URL("../../media/ffmpeg/"+name,import.meta.url),"utf8");
   assert.equal(build.head,"252e6455d037586a7a19ffa316bb17f58ce007d7");
@@ -42,27 +38,7 @@ export async function verifyVp9Build(build) {
 }
 
 export async function fetchVp9Build(env) {
-  const bundles=await Promise.all(archives.map(async ([id,,digest,size])=>{
-    const {stdout:zip}=await promisify(execFile)("gh",["api","repos/tanishqbaweja/fileconverter/actions/artifacts/"+id+"/zip"],
-      {env,windowsHide:true,encoding:"buffer",maxBuffer:1048576,timeout:45000});
-    assert.equal(zip.length,size);
-    assert.equal("sha256:"+sha(zip),digest);
-    const allowed=[...names,"build.json"].sort();
-    const files=unzipSync(zip,{filter(entry){
-      assert.ok(allowed.includes(entry.name) && entry.originalSize>0 && entry.originalSize<=1048576);
-      return true;
-    }});
-    assert.deepEqual(Object.keys(files).sort(),allowed);
-    const build=JSON.parse(Buffer.from(files["build.json"]));
-    await verifyVp9Build(build);
-    for(const k of names) assert.deepEqual(build.files[k],{bytes:files[k].length,sha256:sha(files[k])});
-    checkBinary(files[stem+".wasm"],Buffer.from(files[stem+".mjs"]).toString());
-    checkWebmMp4Components(Buffer.from(files["config_components.h"]).toString());
-    return files;
-  }));
-  assert.deepEqual(bundles[0],bundles[1]);
-  const files=bundles[0];
-  return {files,proof:{build:JSON.parse(Buffer.from(files["build.json"])),pin:sha(files["build.json"]),archives}};
+  return fetchPrivateIsoPair(env,archives,stem,verifyVp9Build,checkWebmMp4Components);
 }
 
 export async function stageVp9(root,runtime) {

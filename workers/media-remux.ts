@@ -842,7 +842,10 @@ export async function runMediaRemux({
 
   const avcClock = avcWebm ? await (await import("../lib/elementary-video-inspection")).avcEncoderClock(file) : null;
   assertActive();
+  const chapterBase = privateIsoClock === "avc-chapters" && profileId === AVC_MP4_ID
+    ? "/engines/remux-qualification/within-mkv-avc-mp4" : null;
   const moduleUrl =
+    chapterBase ? chapterBase + ".mjs" :
     vp9Mp4 ? VP9_MP4_BASE + ".mjs" :
     smallCore ? MKV_AAC_BASE + ".mjs" :
     avcWebm ? avcWebm + ".mjs" :
@@ -872,6 +875,7 @@ export async function runMediaRemux({
         ? VP9_MODULE_URL
         : REMUX_MODULE_URL;
   const wasmUrl =
+    chapterBase ? chapterBase + ".wasm" :
     vp9Mp4 ? VP9_MP4_BASE + ".wasm" :
     smallCore ? MKV_AAC_BASE + ".wasm" :
     avcWebm ? avcWebm + ".wasm" :

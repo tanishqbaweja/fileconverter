@@ -1,5 +1,37 @@
 # Remaining work audit
 
+2026-12-22 UTC M-03 — chapter replay, earlier chapter UI, VP9 and
+ISO timing evidence 17/17 passed. Scoped lint, diff and 406-profile
+manifest-only audit passed. This confirms the private small trial,
+not a change in the public profile count or a headed test.
+
+2026-12-22 UTC M-03/T-07 — [private chapter control](evidence/2026-12-22T06-37-43-621Z-avc-chapters.json)
+4/4 small real MP4 saves in Chrome 159.0.8154.113. Plain H.264/AAC
+and three H.264/dual-AAC fixtures (variable intervals, B frames,
+positive start). Both 0–2–4 s titled ranges matched FFprobe exactly,
+fourth text track and seek entries present; all A/V payload, decoded
+content, edit and packet clock gates passed. Peak +160.793 MiB,
+27/27 active readings, zero forbidden requests, output files and
+profile removed. No multi-GB, interruption or public acceptance.
+Next: check exact chapter sample payload and Unicode boundaries,
+then qualify stress and both interruption recoveries. No change to
+the held HEVC or 10 GB public decisions.
+
+2026-12-22 UTC M-03 — [two CPU builds](evidence/2026-12-22-avc-chapters-build.json) at 7fc0567e
+passed. Initial 1 MiB VP9 fragment archive reader rejected the
+1,814,951-byte H.264 Wasm before any launch. Pinned this exact AVC
+entry length and both ZIP digests, rechecked all five assets identical,
+same compiler settings and 32 MiB fixed heap. 94 focused tests,
+lint and diff passed. Running private chapter quality control only.
+
+2026-12-22 UTC M-03 — private chapter UI/worker path requires a
+local test flag and a handle. Distinct qualification asset paths.
+Production build, TypeScript, lint and 75 focused tests passed;
+not a browser acceptance result. CI 50991108960 builds in progress.
+Use the unchanged quality corpus (plain plus three multi-track
+files), preserving the three A/V track checks and separately verifying
+the fourth timed chapter track, both exact titles and both ends.
+
 2026-12-22 UTC M-03/M-04 — WebM copy hold: inspected installed
 FFmpeg [MOV reader](https://github.com/FFmpeg/FFmpeg/blob/7e3781e3ca/libavformat/mov.c)
 and 8.1.2. The startup edit is not an end-discard signal to this

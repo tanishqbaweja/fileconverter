@@ -1,5 +1,21 @@
 # Tested conversion ledger
 
+2026-12-22 UTC **Private MKV → MP4 chapter preservation.**
+[Chrome report](evidence/2026-12-22T06-37-43-621Z-avc-chapters.json) · [two CPU builds](evidence/2026-12-22-avc-chapters-build.json).
+4/4 small direct-handle browser saves passed. Plain H.264/AAC produced
+only two tracks. The other three files each retained 72 H.264 packets,
+189 AAC packets on each of two tracks, 1,024-sample startup trims and
+identical decoded audio and video. FFprobe read Opening (0–2 s) and
+Closing (2–4 s) in all three; a separate text track and fragment index
+were present. Positive-start video still starts at 5 s. The subtitle
+and attachment remain explicitly excluded. No guarantee about hidden,
+nested or multilingual markers. Engine times 233/245/200/198 ms, not
+a speed comparison. Active full-tree peaks +160.793/81.594/87.984/94.676
+MiB, 27 readings, zero unavailable. At most one pending write, 256 KiB
+peak queue, fixed 32 MiB heap. No forbidden requests. Disposable
+outputs, profile and browser processes gone. No public or scaling claim.
+Replay: `node --test tests/avc-chapter-preview.test.mjs`.
+
 2026-12-22 UTC **[Chrome 159.0.8154.113 blank control](evidence/2026-12-22T06-21-38-827Z-normal-blank-large-child.json).**
 240.429 s on about:blank, all normal services. Model service at 180.203 s,
 259 MiB at tree peak, identified by native process birth and CDP.
