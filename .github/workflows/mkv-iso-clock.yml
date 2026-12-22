@@ -11,6 +11,7 @@ on:
       - "public/engines/mkv-iso/**"
       - "scripts/lib/mkv-iso-clock-build.mjs"
       - "scripts/lib/mkv-avc-mp4-build.mjs"
+      - "scripts/lib/mkv-avc-chapters-build.mjs"
       - "scripts/lib/webm-vp9-mp4-build.mjs"
       - "media/ffmpeg/webm-vp9-mp4.inc"
       - "tests/mkv-iso-clock-build.test.mjs"
@@ -27,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: ${{ fromJSON(contains(github.event.head_commit.message, '[webm-vp9-mp4]') && '["webm-vp9-mp4","webm-vp9-mp4-repeat"]' || contains(github.event.head_commit.message, '[hevc-native]') && '["hevc-mp4-native","hevc-mp4-native-repeat"]' || contains(github.event.head_commit.message, '[hevc-mp4]') && '["hevc-mp4","hevc-mp4-repeat"]' || contains(github.event.head_commit.message, '[avc-probe]') && '["avc-probe","avc-probe-repeat"]' || contains(github.event.head_commit.message, '[avc-mp4]') && '["avc-mp4","avc-mp4-repeat"]' || '["iso-clock","hevc-mov"]') }}
+        variant: ${{ fromJSON(contains(github.event.head_commit.message, '[avc-chapters]') && '["avc-chapters","avc-chapters-repeat"]' || contains(github.event.head_commit.message, '[webm-vp9-mp4]') && '["webm-vp9-mp4","webm-vp9-mp4-repeat"]' || contains(github.event.head_commit.message, '[hevc-native]') && '["hevc-mp4-native","hevc-mp4-native-repeat"]' || contains(github.event.head_commit.message, '[hevc-mp4]') && '["hevc-mp4","hevc-mp4-repeat"]' || contains(github.event.head_commit.message, '[avc-probe]') && '["avc-probe","avc-probe-repeat"]' || contains(github.event.head_commit.message, '[avc-mp4]') && '["avc-mp4","avc-mp4-repeat"]' || '["iso-clock","hevc-mov"]') }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -58,7 +59,9 @@ jobs:
         run: |
           runner_node="$(command -v node)"
           source "$TMPDIR/emsdk/emsdk_env.sh"
-          if [[ "${{ matrix.variant }}" == webm-vp9-mp4* ]]; then
+          if [[ "${{ matrix.variant }}" == avc-chapters* ]]; then
+            "$runner_node" scripts/build-mkv-iso-clock.mjs --avc-chapters
+          elif [[ "${{ matrix.variant }}" == webm-vp9-mp4* ]]; then
             "$runner_node" scripts/build-mkv-iso-clock.mjs --webm-vp9-mp4
           elif [[ "${{ matrix.variant }}" == hevc-mp4-native* ]]; then
             "$runner_node" scripts/build-mkv-iso-clock.mjs --hevc-mp4-native

@@ -1,5 +1,20 @@
 # Remaining work audit
 
+2026-12-22 UTC M-03/M-04 — WebM copy hold: inspected installed
+FFmpeg [MOV reader](https://github.com/FFmpeg/FFmpeg/blob/7e3781e3ca/libavformat/mov.c)
+and 8.1.2. The startup edit is not an end-discard signal to this
+reader. No unchanged retry, change of validator, or lossy substitution.
+New private H.264/AAC MKV → MP4 candidate: use actual timed chapter
+track and chpl with the existing 32 MiB bounded fragment writer.
+Up to 255 contiguous ranges from zero on a millisecond grid, only
+nonempty UTF-8 titles ≤255 B. Fail on extra chapter tags, gaps,
+write errors or truncation. No broad Matroska edition/nesting claim.
+Pinned patched FFmpeg muxer 70cee3ce…, wrapper bc67f1fc…; eight
+generator tests, lint, js-yaml parse (yaml package absent), diff
+passed. Complex and reordered sources both have 0/2/4 s boundaries
+but 4.031 s container durations. Require exact ends, independent
+A/V validation, privacy, memory and cleanup before any next step.
+
 2026-12-22 UTC P-08/T-07 — 7/7 process attribution and raw
 memory replay tests, scoped lint and diff passed. Verified both CDP
 and native identity, archiving and cleanup on .113. This blank-page

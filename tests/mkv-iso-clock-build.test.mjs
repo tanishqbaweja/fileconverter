@@ -3,9 +3,22 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { isoSource, checkBinary, checkComponents, heapBytes, hevcHeapBytes } from "../scripts/lib/mkv-iso-clock-build.mjs";
 import { createHash } from "node:crypto";
+import { chapterMuxer, chapterSource } from "../scripts/lib/mkv-avc-chapters-build.mjs";
 import { avcMp4Source, avcProbeSource, checkAvcMp4Components, hevcMp4Source, checkHevcMp4Components } from "../scripts/lib/mkv-avc-mp4-build.mjs";
 
 const read = file => readFile(new URL("../media/ffmpeg/" + file, import.meta.url), "utf8");
+test("private AVC chapter writer bounds the MP4 chapter list and retains packet timing", async () => {
+  const master = await read("within_remux.c"), prefix = await read("h264-startup-prefix.inc");
+  const source = chapterSource(master, prefix);
+  assert.equal(createHash("sha256").update(source).digest("hex"), "bc67f1fc0d2f2d79251a76dd4ec218084cb4bb615bc67f6c9ecb815a5f42ce85");
+  assert.throws(() => chapterMuxer("wrong source"));
+  for (const check of ["nb_chapters > 255", "av_strnlen(title->value, 256) > 255", "av_utf8_decode(",
+    "c->start != chapter_end_ns", "c->end % 1000000", "c->end <= c->start", "av_dict_count(c->metadata) != 1",
+    "initial_padding = (int)skip", "frag_keyframe+delay_moov+default_base_moof", "MP4 chapter copy failed"])
+    assert.ok(source.includes(check), check);
+  assert.doesNotMatch(source, /excluded from this MP4 remux profile/);
+  assert.match(avcMp4Source(master, prefix), /excluded from this MP4 remux profile/);
+});
 test("private HEVC MP4 only: preserve existing clocks and AAC trim without a video decoder or encoder",async()=>{
   const wrapper = hevcMp4Source(await read("within_remux.c"),await read("h264-startup-prefix.inc"));
   assert.equal(createHash("sha256").update(wrapper).digest("hex"),"d487aa05d9087c6f5b09326ac70f5eeeea1a4a725c6dc634a28462c9e6f10cda");

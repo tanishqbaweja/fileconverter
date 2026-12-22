@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { copyFile, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
+import { chapterSource, chapterMuxer } from "./lib/mkv-avc-chapters-build.mjs";
 import { fixedMp4Table,webmMp4Source,checkWebmMp4Components } from "./lib/webm-vp9-mp4-build.mjs";
 import { h264StartupHeaderSha256 } from "../media/ffmpeg/mkv-h264-startup-candidate.mjs";
 import { isoMuxer, isoSource, hevcMovRoles, checkBinary, checkComponents, heapBytes as h264HeapBytes, hevcHeapBytes } from "./lib/mkv-iso-clock-build.mjs";
@@ -19,10 +20,11 @@ const nativeOutput = process.argv[2] === "--hevc-mp4-native";
 const hevcMp4 = nativeOutput || process.argv[2] === "--hevc-mp4";
 const hevc = hevcMov || hevcMp4;
 const avcProbe = process.argv[2] === "--avc-mp4-probe";
-const avcMp4 = avcProbe || ["--avc-mp4", "--local-avc-mp4"].includes(process.argv[2]);
+const chapters = process.argv[2] === "--avc-chapters";
+const avcMp4 = chapters || avcProbe || ["--avc-mp4", "--local-avc-mp4"].includes(process.argv[2]);
 const local = ["--local", "--local-avc-mp4"].includes(process.argv[2]);
 assert.deepEqual(process.argv.slice(2), webmMp4 ? ["--webm-vp9-mp4"] : hevc ? [nativeOutput ? "--hevc-mp4-native" : hevcMp4 ? "--hevc-mp4" : "--hevc-mov"] : avcMp4 ?
-  [local ? "--local-avc-mp4" : avcProbe ? "--avc-mp4-probe" : "--avc-mp4"] : local ? ["--local"] : []);
+  [local ? "--local-avc-mp4" : chapters ? "--avc-chapters" : avcProbe ? "--avc-mp4-probe" : "--avc-mp4"] : local ? ["--local"] : []);
 const heapBytes = hevc ? hevcHeapBytes : h264HeapBytes;
 const stem = webmMp4 ? "within-webm-vp9-mp4" : hevcMp4 ? "within-mkv-hevc-mp4" : hevcMov ? "within-mkv-hevc-mov" : avcMp4 ? "within-mkv-avc-mp4" : "within-mkv-iso-clock";
 
@@ -56,7 +58,7 @@ const master = await text("within_remux.c");
 const file = path.join(ff, "libavformat/movenc.c");
 const original = await readFile(file), patch = await text("patches/mov-fragmented-aac-exact-priming.patch");
 const timedMuxer = webmMp4 ? fixedMp4Table(original) : avcMp4 || hevcMp4 ? makeMkvExactAacMovSource(original, patch).generated : isoMuxer(original, patch);
-const muxer = hevcMov ? hevcMovRoles(timedMuxer) : timedMuxer;
+const muxer = chapters ? chapterMuxer(timedMuxer) : hevcMov ? hevcMovRoles(timedMuxer) : timedMuxer;
 await writeFile(file, muxer);
 const header = await text("h264-startup-dts.h");
 assert.equal(sha(header), h264StartupHeaderSha256);
@@ -74,7 +76,7 @@ if (hevc) {
 const prefix = await text("h264-startup-prefix.inc");
 const wrapper = webmMp4 ? webmMp4Source(master,await text("webm-vp9-mp4.inc")) :
   hevcMp4 ? hevcMp4Source(master, prefix) : avcProbe ? avcProbeSource(master, prefix) :
-  avcMp4 ? avcMp4Source(master, prefix) : isoSource(master, prefix, hevc);
+  chapters ? chapterSource(master, prefix) : avcMp4 ? avcMp4Source(master, prefix) : isoSource(master, prefix, hevc);
 await writeFile(path.join(ff, "specialist.c"), wrapper, { flag: "wx" });
 const config = [
   "--cc=emcc", "--cxx=em++", "--ar=emar", "--ranlib=emranlib", "--nm=emnm", "--arch=wasm", "--target-os=none",
