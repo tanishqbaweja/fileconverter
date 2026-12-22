@@ -1,5 +1,20 @@
 # Remaining work audit
 
+2026-12-22 UTC P-08/T-07 — 7/7 process attribution and raw
+memory replay tests, scoped lint and diff passed. Verified both CDP
+and native identity, archiving and cleanup on .113. This blank-page
+result is not an acceptance run. No disposable media generated.
+
+2026-12-22 UTC P-08 — [Chrome .113 blank](evidence/2026-12-22T06-21-38-827Z-normal-blank-large-child.json)
+same four-minute normal-service control as .110. The service still
+started at 180.203 s; 259.000 MiB child, +234.938 MiB whole tree
+above first stable blank versus +258.301 in .110. One session each,
+not a speed or memory improvement claim. No converter loaded, no
+jobs, no acceptance decision. Exact CDP and native birth proof.
+2,204 valid, two unavailable. All 29 observed PIDs gone, scratch
+removed. No change to the underlying model service activation;
+do not repeat the 5.35 GB or 10 GB trial just for this patch.
+
 2026-12-22 UTC M-03/M-04/T-07 — source PCM comparison
 `node scripts/diagnose-vp9-opus-pcm.mjs`: 22 unequal samples,
 maximum difference one 16-bit step; index 4101 first. Removing AVX,

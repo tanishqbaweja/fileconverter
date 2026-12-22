@@ -1,5 +1,14 @@
 # Tested conversion ledger
 
+2026-12-22 UTC **[Chrome 159.0.8154.113 blank control](evidence/2026-12-22T06-21-38-827Z-normal-blank-large-child.json).**
+240.429 s on about:blank, all normal services. Model service at 180.203 s,
+259 MiB at tree peak, identified by native process birth and CDP.
+First stable blank 318.094 MiB, peak increase 234.938 MiB. Two samples
+unavailable, 2,204 valid. All 29 observed PIDs gone, profile removed.
+No converter load, input, output, or memory acceptance. The earlier
+.110 control measured +258.301 MiB. Replay both versions with
+`node --test tests/late-chromium-child.test.mjs`.
+
 2026-12-22 UTC **Private WebM VP9/Opus → MP4: three rejected controls.**
 [Initial](evidence/2026-12-21T18-40-40-140Z-webm-vp9-mp4.json) ·
 [Opus copy](evidence/2026-12-21T18-47-11-309Z-webm-vp9-mp4.json) ·

@@ -4,6 +4,14 @@ Updated 2026-12-22 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Chrome .113 update · model service still active
+
+[Normal blank page](evidence/2026-12-22T06-21-38-827Z-normal-blank-large-child.json) with no site, worker or file.
+Full-tree increase +234.938 MiB, below 250 on this occasion. The
+259 MiB model service was included. No conversion was run, and the
+service responsible for earlier large-job failures is still present.
+No timing workaround, replacement baseline or release decision.
+
 ## WebM VP9/Opus → MP4 · private, not accepted
 
 [Full results](TESTED.md) · [browser receipt](evidence/2026-12-22T06-17-37-073Z-webm-vp9-mp4.json).

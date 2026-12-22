@@ -56,6 +56,30 @@ test("same Chrome 159 library: between-job service ≠ active service ≠ unclas
   assert.equal(mov.jobs[2].overLimitSamples, 9);
 });
 
+test("Chrome .113 still starts the model service without a converter or a file", async () => {
+  const file = "evidence/2026-12-22T06-21-38-827Z-normal-blank-large-child.json";
+  const raw = JSON.parse(await readFile(new URL("../" + file, import.meta.url)));
+  const [s] = await replayLateChildren(file, "d0d17060bbd6d563ee188b25a014cfb43d9934a6650614d604332388b5c1e318");
+  assert.equal(s.browser, "159.0.8154.113");
+  assert.equal(s.librarySha256, "c573f213989e4ebe4528090ced8d92e2766324aebf94026682d246ab30de0c96");
+  assert.deepEqual([raw.converterLoaded, raw.inputsSelected, raw.conversionsPerformed, raw.featuresDisabled,
+    raw.baselineReplaced, raw.publicAcceptance, raw.memory.acceptanceMetric], [false, 0, 0, false, false, false, false]);
+  assert.ok(raw.actualObservationMs >= 240000 && raw.runtimeRemoved && raw.birthCleanup.allObservedBirthsAbsent);
+  assert.ok(raw.detached && raw.launch.includes("about:blank") && raw.launch.includes("--headless=new"));
+  assert.ok(raw.launch.every(flag => !flag.startsWith("--disable-")));
+  assert.deepEqual(raw.failures, []);
+  assert.deepEqual([s.valid, s.missing, s.jobs.length, s.children.length], [2204, 2, 0, 1]);
+  assert.equal(s.peakAfterBlankMiB, 234.9375);
+  assert.equal(s.peakAfterBlankMiB, raw.memory.incrementalOverEarlyBlankMiB);
+  const [child] = s.children;
+  assert.equal(child.origin, "bracketed CDP");
+  assert.equal(child.role, "on_device_model.mojom.OnDeviceModelService");
+  assert.equal(raw.roles[0].result.utilitySubtype, child.role);
+  assert.equal(raw.roles[0].nativeBirth.creationFileTime, child.creationFileTime);
+  assert.deepEqual([child.ageAtBirthMs, child.peak.processMiB, child.peak.sequence], [180203, 259, raw.memory.peak.sequence]);
+  assert.equal(child.activePeak, null);
+});
+
 test("the installed Chrome 159 blank control crossed the budget with no converter or media", async () => {
   const file = "evidence/2026-12-20T20-14-52-961Z-normal-blank-large-child.json";
   const raw = JSON.parse(await readFile(new URL("../" + file, import.meta.url)));
