@@ -97,8 +97,21 @@ async function stressSource(runtime,chapterSeries) {
   return [{ name, recipe, fixture: "synthetic-720p-stereo", sha256: await hashFile(file), facts, stress: true, ...chapters }];
 }
 
-export async function prepareScaleAac(runtime, startupOnly = false, slot = false, nearTen = false) {
-  const input = await generateAvcScale(runtime, startupOnly, slot, nearTen);
+export async function prepareScaleAac(runtime, startupOnly = false, slot = false, nearTen = false, chaptered = false, report = null) {
+  const input = await generateAvcScale(runtime, startupOnly, slot, nearTen, chaptered);
+  if (chaptered) {
+    // Keep generation evidence even if the fixture itself is rejected.
+    report.chapterPreflight = {bytes:input.chapterFixtureBytes,sha256:input.sha256,seconds:input.seconds};
+    const {checkRawChapterFile}=await import("./avc-chapter-stress.mjs");
+    const file=path.join(runtime.directory,input.name);
+    input.guard=await checkRawChapterFile(file,input.chapterFixtureBytes);
+    report.chapterPreflight.guard=input.guard;
+    input.chapters=await inspectChapterList(file,{...options(runtime),timeout:600000},false,input.seconds);
+    assert.equal(input.guard.chapters.count,input.chapters.count);
+    assert.equal(input.guard.chapters.endMs,input.chapters.endMs);
+    console.log(JSON.stringify({phase:"chapter-source-verified",...report.chapterPreflight}));
+    input.fixture="synthetic-720p-chapters-5gb";
+  }
   const facts = await inspect(runtime, path.join(runtime.directory, input.name), true);
   assert.deepEqual(facts.codecs, ["h264", "aac"]);
   const [v, a] = facts.streams;
@@ -140,10 +153,10 @@ export async function prepareIsoAac(root, runtime, variable = false, stress = fa
 
 // Read serialized sizes, not payloads. Every tfra absolute position must
 // point to a real moof, including entries for the secondary soundtrack.
-async function checkIndexes(file, size, scaled = false, nearTen = false) {
+async function checkIndexes(file, size, scaled = false, nearTen = false, chaptered = false) {
   const reader = await open(file, "r"), moofs = new Set(), headers = [];
   try {
-    if (scaled) return await inspectScaleIndex(reader, size, nearTen);
+    if (scaled) return await inspectScaleIndex(reader, size, nearTen, chaptered);
     const data = Buffer.alloc(8);
     for (let at = 0; at < size;) {
       assert.ok(headers.length < 512);
@@ -242,13 +255,13 @@ async function validate(job, runtime, input, source, file) {
     assert.ok(Math.abs(Number(v.format.duration) - Number(input.facts.format.duration)) < 0.05);
     v.sha256 = await hashFile(file);
   }
-  v.index = await checkIndexes(file, Number(v.format.size), input.scaled, input.nearTen);
+  v.index = await checkIndexes(file, Number(v.format.size), input.scaled, input.nearTen, !!input.chapters);
   assert.deepEqual(v.index.tracks.map(t => t.id), v.timeline.tracks.map(t => t.id));
   v.errors = [];
   const opts = options(runtime);
   if (input.chapters) {
     assert.ok(job.chapterTrial && input.stress && !input.variable);
-    v.chapters = await inspectChapterList(file,opts,true);
+    v.chapters = await inspectChapterList(file,input.scaled ? {...opts,timeout:600000} : opts,true,input.seconds);
     for (const [k,value] of Object.entries(input.chapters)) assert.equal(v.chapters[k],value);
     assert.equal(v.timeline.tracks.length,3);
     assert.equal(v.timeline.tracks[2].kind,"text");
@@ -356,9 +369,10 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
   }
   report.jobs = [];
   const rounds = report.isoRounds ?? 1;
-  const chapterRecovery = report.chapterSeries==="recovery";
+  const chapterScale = report.chapterSeries==="scale";
+  const chapterRecovery = chapterScale || report.chapterSeries==="recovery";
   const lateRecovery = Boolean(report.slotRecovery || report.wideReference || chapterRecovery);
-  const threshold = chapterRecovery ? chapterThreshold : slotContent.threshold;
+  const threshold = chapterRecovery && !chapterScale ? chapterThreshold : slotContent.threshold;
   assert.ok(rounds === 1 || rounds === 3);
   const sequence = report.writePair ? report.writePair.order.map(() => "save") : offline ? ["online", "offline"] :
     reference || lateRecovery ? ["fresh", "cancel", "save", "reject", "save"] : Array(rounds).fill("save");
@@ -368,6 +382,14 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
     if (slotMonitor) {
       const disk = await statfs(runtime.directory);
       assert.ok(disk.bavail * disk.bsize >= (input.nearTen ? 20 : 12) * 1024 ** 3);
+      if (chapterScale) {
+        const estimate = await page.evaluate(async () => {
+          const {usage,quota}=await navigator.storage.estimate();
+          return {usage,quota};
+        });
+        assert.ok(estimate.usage===0 && estimate.quota>Number(input.facts.format.size)*1.1);
+        (report.trialStorage ??= []).push(estimate);
+      }
       if (input.nearTen) {
         const estimate = await page.evaluate(async () => {
           const {usage,quota} = await navigator.storage.estimate();
@@ -435,7 +457,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
     const button = page.getByTestId("convert-button");
     assert.ok(await button.isEnabled());
     if (lateRecovery && action === "reject")
-      job.rejectAt = chapterRecovery ? await armChapterRejection(page,baseURL) : await armLateWrite(page,baseURL);
+      job.rejectAt = chapterRecovery ? await armChapterRejection(page,baseURL,chapterScale) : await armLateWrite(page,baseURL);
     if (action === "offline") await offline.checkPhase(extension + " ready");
     await drain();
     let seen = samples.length;
@@ -502,7 +524,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
           return true;
         }, name);
         assert.ok(job.emptyOrAbsent);
-        if (chapterRecovery) checkChapterStop(job,reference[0].metrics.outputBytes);
+        if (chapterRecovery) checkChapterStop(job,(reference ?? report.jobs)[0].metrics.outputBytes,chapterScale);
         else if (lateRecovery) checkLateStop(job);
         if (report.wideReference) assert.ok(job.metrics.outputBytes<5389027555);
         continue;
@@ -546,7 +568,7 @@ export async function checkIsoAac({ runtime, page, profile, report, samples, dra
           const sha256 = await hashFile(binding.file);
           assert.equal(sha256, control.validation.sha256);
           assert.deepEqual(await readMkvMp4TimelineBoxes(binding.file, input.scaled ? { scalingPrefix: true } : { sustained: true }), control.validation.timeline);
-          assert.deepEqual(await checkIndexes(binding.file, m.outputBytes, input.scaled, input.nearTen), control.validation.index);
+          assert.deepEqual(await checkIndexes(binding.file, m.outputBytes, input.scaled, input.nearTen, !!input.chapters), control.validation.index);
           job.validation = { sha256, identicalToDecodedControl: true, timelineAndIndexVerified: true, errors: [] };
         } else await validate(job, runtime, input, source, binding.file);
         if (offline) {

@@ -30,8 +30,9 @@ export function nearTenPreflight({usage,quota},inputBytes) {
 
 // Read only the box headers and the bounded MP4 index. A wrapping 32-bit
 // implementation may produce a plausible first hour and a corrupt tail.
-export async function inspectScaleIndex(reader, size, nearTen = false) {
+export async function inspectScaleIndex(reader, size, nearTen = false, chaptered = false) {
   assert.equal(typeof nearTen,"boolean");
+  assert.ok(typeof chaptered==="boolean" && !(nearTen && chaptered));
   assert.ok(Number.isSafeInteger(size) && (nearTen ? size >= 9_900_000_000 && size <= 10_300_000_000 :
     size > 2 ** 32 && size <= 6 * 1024 ** 3));
   const moofs = new Set(), header = Buffer.alloc(8), digest = createHash("sha256");
@@ -63,7 +64,7 @@ export async function inspectScaleIndex(reader, size, nearTen = false) {
   assert.equal(trailer.readUInt32BE(end + 12), trailer.length);
   const tracks = [];
   for (let pos = 8; pos < end;) {
-    assert.ok(pos + 24 <= end && tracks.length < 2);
+    assert.ok(pos + 24 <= end && tracks.length < (chaptered ? 3 : 2));
     const n = trailer.readUInt32BE(pos + 20), length = trailer.readUInt32BE(pos);
     assert.equal(trailer.toString("latin1", pos + 4, pos + 8), "tfra");
     assert.equal(trailer.readUInt8(pos + 8), 1);
@@ -77,7 +78,12 @@ export async function inspectScaleIndex(reader, size, nearTen = false) {
       if (offset >= 2 ** 33) ++above8GiB;
       last = offset;
     }
-    assert.ok(above4GiB > 0);
+    if (chaptered && tracks.length === 2) {
+      // All 255 timed text samples are emitted with the first fragment.
+      assert.equal(n,1);
+      assert.equal(last,moofs.values().next().value);
+      assert.equal(trailer.readBigUInt64BE(pos+24),0n);
+    } else assert.ok(above4GiB > 0);
     if (nearTen) {
       assert.equal(n,moofs.size,"Every video and audio fragment needs a seek entry");
       assert.ok(above8GiB > 0,"No seek entry found beyond 8 GiB");
@@ -85,7 +91,7 @@ export async function inspectScaleIndex(reader, size, nearTen = false) {
     tracks.push({ id: trailer.readUInt32BE(pos + 12), entries: n, above4GiB, ...(nearTen ? {above8GiB} : {}), last });
     pos += length;
   }
-  assert.deepEqual(tracks.map(t => t.id), [1, 2]);
+  assert.deepEqual(tracks.map(t => t.id), chaptered ? [1,2,3] : [1,2]);
   return { tracks, fragments: moofs.size, boxes: count, trailerBytes: trailer.length,
     headersAndTrailerSha256: digest.digest("hex") };
 }
@@ -111,7 +117,8 @@ export function checkSlotStart(packets) {
   return firstEight;
 }
 
-export async function generateAvcScale(runtime, startupOnly = false, slot = false, nearTen = false) {
+export async function generateAvcScale(runtime, startupOnly = false, slot = false, nearTen = false, chaptered = false) {
+  assert.ok(!chaptered || (slot && !startupOnly && !nearTen));
   assert.ok(typeof nearTen==="boolean" && (!nearTen || slot));
   assert.ok(!slot || !startupOnly);
   const { directory, env } = runtime;
@@ -133,7 +140,9 @@ export async function generateAvcScale(runtime, startupOnly = false, slot = fals
   try {
     const seedBytes = (await lstat(seedFile)).size;
     assert.ok(seedBytes > 2 ** 22 && seedBytes < 32 * 1048576);
-    const seconds = startupOnly ? 2 : nearTen ? nearTenSeconds : slot ? slotSeed.seconds : Math.ceil(5350000000 / seedBytes) + 1;
+    // Last whole GOP that fits the existing public ceiling *with* a chapter table.
+    const seconds = chaptered ? slotSeed.seconds-1 :
+      startupOnly ? 2 : nearTen ? nearTenSeconds : slot ? slotSeed.seconds : Math.ceil(5350000000 / seedBytes) + 1;
     const makeRecipe = (seconds, name) => ["-stream_loop", String(seconds - 1), "-i", seed, "-f", "lavfi", "-i",
       "aevalsrc=0.25*sin(440*2*PI*t)|0.4*sin(740*2*PI*t):s=48000:d=" + seconds,
       "-map", "0:v", "-map", "1:a", "-map_metadata", "-1", "-c:v", "copy",
@@ -159,6 +168,15 @@ export async function generateAvcScale(runtime, startupOnly = false, slot = fals
     }
     const name = nearTen ? nearTenName : trialName;
     const recipe = makeRecipe(seconds,name);
+    if (chaptered) {
+      const { chapterInput } = await import("./avc-chapter-stress.mjs");
+      recipe.splice(recipe.indexOf("-map"),4,...await chapterInput(runtime,seconds));
+      // -map_metadata -1 also drops the titles of explicitly mapped chapters.
+      // The generated ffmetadata input has chapter titles and no global tags.
+      const metadataIndex=recipe.indexOf("-map_metadata");
+      assert.equal(recipe[metadataIndex+1],"-1");
+      recipe[metadataIndex+1]="2";
+    }
     await ffmpeg(recipe);
     const file = path.join(directory, name), bytes = (await lstat(file)).size;
     assert.ok(startupOnly ? bytes > 8 * 1048576 && bytes <= 64 * 1048576 :
@@ -168,6 +186,10 @@ export async function generateAvcScale(runtime, startupOnly = false, slot = fals
       seedBytes, seedRecipe, recipe, seconds, sha256: await hashLocalFile(file), stress: true, scaled: !startupOnly };
     if (slot) {
       assert.ok(bytes >= 5400000000);
+      if (chaptered) {
+        assert.ok(bytes>5415516918 && bytes<=5420421371);
+        input.chapterFixtureBytes=bytes;
+      }
       input.slotControl = slotControl;
       input.fixture = nearTen ? "synthetic-720p-slot-10gb" : "synthetic-720p-slot-5gb";
       if (nearTen) input.nearTen = true;

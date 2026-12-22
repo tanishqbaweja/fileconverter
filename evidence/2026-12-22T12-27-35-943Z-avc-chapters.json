@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-22T12:27:35.950Z",
+  "scope": "Public H.264 MKV copy to MOV and 3GP: packet clocks, AAC trim, full decode and fragment index. Not multi-GB or HEVC evidence.",
+  "headless": true,
+  "windowsHide": true,
+  "conversions": 0,
+  "publicEngineReplacement": false,
+  "wholeGoalComplete": false,
+  "failures": [
+    "Error: Cannot verify simple MKV chapters for MP4. Use a single visible, unordered edition with enabled, flat chapters, one title per chapter and consecutive whole-millisecond times.\n    at requireSimple (file:///H:/Github%20Repositories/fileconverter/lib/mkv-avc-chapters.ts:14:21)\n    at inspectSimpleChapters (file:///H:/Github%20Repositories/fileconverter/lib/mkv-avc-chapters.ts:101:7)\n    at verifyAvcChapterSource (file:///H:/Github%20Repositories/fileconverter/lib/mkv-avc-chapters.ts:183:18)\n    at async checkRawChapterFile (file:///H:/Github%20Repositories/fileconverter/scripts/lib/avc-chapter-stress.mjs:37:17)\n    at async prepareScaleAac (file:///H:/Github%20Repositories/fileconverter/scripts/lib/check-mkv-iso-aac.mjs:105:17)\n    at async file:///H:/Github%20Repositories/fileconverter/scripts/check-mkv-publication-hold.mjs:449:36"
+  ],
+  "requests": 0,
+  "forbiddenRequests": [],
+  "sourcePins": {
+    "scripts/check-mkv-publication-hold.mjs": "3c82db6f96823cf22bb2d48767732cbf8ca6a8e87806aac904092226512c030d",
+    "app/converter/ConverterApp.tsx": "193a115ab478357ba3efdfadd60fab3bd19a47731243871677230100680bb1b8",
+    "lib/capability-registry.ts": "e085b255583cab0303ba2cfd2db416c5fc0a2f7e3432f93109deb170b95d5019",
+    "lib/published-catalogue.ts": "624f75ebeab5a42779e6cc2e14cbf245d5d2719683e2e2b4a52a7222321f87ba",
+    "evidence/public-profile-evidence.json": "348c82bb766b9a7e47bcd39f90e8d84c2c3ab2867c9cfe4b4122909de23b4d32",
+    "lib/media-conversion-plan.ts": "a1265e9894dbcdc2b908214c39627fafb55ea7ab3e04fe5be2d897429a2d85d0",
+    "scripts/lib/protected-mkv-mov.mjs": "ea95c91e5ec0b575cad4c0e814706bb061a425ffc56ed2301e03a7264187f4e9",
+    "scripts/lib/opfs-output-validation-backing.mjs": "a0772269283c165f765bd8dd2c987f100c98dfdc7c1805a0f7b2d7b5b57bacab",
+    "workers/conversion.worker.ts": "8142f044ae5182ef240b6fb5c5b3799daea01074bd835de3524c9bab4ec5d967",
+    "workers/media-remux.ts": "5e25cfa8c6d95e992ad99f1a2074049a0acebe501b97d796cb84c50de21e988a",
+    "scripts/lib/check-mkv-iso-aac.mjs": "167450c0e0e94c9834bfe3f4be6a890c8ffcb238acc8c195d14e35ee4fce1fa5",
+    "scripts/lib/mkv-mp4-timeline-boxes.mjs": "520150dcd22fc0c46e15184c830b0d1ca490becd774f075cad9f212272de1efe",
+    "scripts/lib/mkv-sustained-aac-fidelity.mjs": "aa300d2a13981e65f80d51f68079d8140152cd4fd4c1681135de0110e0d9d14d",
+    "scripts/lib/mkv-streaming-video-fidelity.mjs": "f6cee9703539ba65391284a6f29ea722ce734dd7e283e768d5b32518f00bc2b9",
+    "lib/m4a-aac-edits.ts": "64f7ee8a1b2590d52ec35276ee245d64ea9f97b840edd5b616bc6b62246edf3a",
+    "lib/media-source-inspection.ts": "9622ec14aeda1650545b8484daeed767fc4546ec2e7147a2dcaf58f0be67fb03",
+    "workers/random-access-destination.ts": "f24c4410d0e135909bc91a0ff4add50c605c5cbba778ec9c37f2399d0a7e62cf",
+    "public/engines/remux/within-remux.mjs": "93fa0582e5373714575ef80f0a65ecc80b106401410b7a96733326c2573961f1",
+    "public/engines/remux/within-remux.wasm": "3979aaebab7dae4e298902a2cfd18a4f53fe2ccd142526687c5ac1049e471b17",
+    "scripts/lib/mkv-avc-scale.mjs": "4e18f61e178d61cc928dcec1994051e1b63dad8301003604a79937d5846e5a26",
+    "scripts/lib/mkv-avc-slot-recovery.mjs": "493f0dedf7e90db8dfa17d3305e467b7d919e1bf3b1a3f9ff16eb0935559d35e",
+    "lib/mkv-avc-chapters.ts": "f9a434fc0612e69fbfa662efd3c17d0269d109ac46de4eab1b3a44bf63b88f8d",
+    "scripts/lib/mkv-protected-repeat-contract.mjs": "aeb635d6b5e347b4c8ef179e2d8273752bda228e441b5f622ce50c7dd08d869d",
+    "scripts/lib/bounded-native-lines.mjs": "e077e2d815722c1323734b8f49a3fd9f54ad16a98d1afc7b0696e549b3a07964"
+  },
+  "availableBytes": 873054191616,
+  "host": {
+    "acquiredAt": "2026-12-22T12:27:39.2085852Z",
+    "freePhysicalBytes": 7500890112,
+    "freeVirtualBytes": 12638539776,
+    "requiredPhysicalBytes": 2147483648,
+    "requiredVirtualBytes": 2147483648,
+    "safeToStart": true,
+    "primaryConversionLimitMiB": 250,
+    "primaryMemoryFormulaChanged": false,
+    "noProcessesKilled": true
+  },
+  "browser": {
+    "version": "159.0.8154.113",
+    "launcher": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "bytes": 4819096,
+      "sha256": "15462c6d9bfd83f047f47944637c605a0493e0dd973007d936a36678d6c001d4",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "28991922601748282",
+        "birthtimeNs": "1797913512913280500",
+        "mtimeNs": "1797470142980080000"
+      }
+    },
+    "library": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\159.0.8154.113\\chrome.dll",
+      "bytes": 319271064,
+      "sha256": "c573f213989e4ebe4528090ced8d92e2766324aebf94026682d246ab30de0c96",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "10977524092266657",
+        "birthtimeNs": "1797913512924863800",
+        "mtimeNs": "1797470147362904000"
+      }
+    }
+  },
+  "runtime": "H:\\Github Repositories\\fileconverter\\work\\mkv-static-delivery-tLdJCx",
+  "memoryDiagnostic": {
+    "acceptanceMetric": false,
+    "reason": "Whole session; active conversion window reported separately",
+    "samples": 0,
+    "validSamples": 0,
+    "missingSamples": 0,
+    "peakCompleteTreePrivateBytes": null
+  },
+  "ownedRuntimeRemoved": true,
+  "status": "failed-private-avc-chapters-scale",
+  "finishedAt": "2026-12-22T12:29:01.252Z"
+}

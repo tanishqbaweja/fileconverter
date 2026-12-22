@@ -4,6 +4,19 @@ Updated 2026-12-22 UTC. Read this first after resuming; then follow the cited re
 This is a navigation/checkpoint document, not a replacement for the complete
 specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complete.
 
+## Chaptered 5 GB trial · awaiting host memory
+
+New raw [chapter guard](lib/mkv-avc-chapters.ts) in the private worker;
+the earlier browser receipts predate it. [Node size truncation](evidence/2026-12-22T12-24-03-394Z-avc-chapters.json)
+and [title-less generator](evidence/2026-12-22T12-27-35-943Z-avc-chapters.json) failed before Chrome. Both
+causes corrected. [Host check](evidence/2026-12-22T12-30-25-554Z-avc-chapters.json) stopped before regeneration.
+Use the normal 2 GiB physical AND virtual check, and 24 GiB disk space.
+Resume with `node --import ./scripts/lib/hidden-unit-subprocesses.mjs --import ./scripts/lib/reliable-readonly-preflight.mjs scripts/check-mkv-publication-hold.mjs --avc-chapters-scale`.
+No valid large-file result yet. The test uses a chaptered synthetic
+1,103 s MKV and the pinned pair of private engine archives from
+run 50991108960. Rebuild and verify both if expired. Do not substitute
+the two failed preflight sources or the chapterless public evidence.
+
 ## Private H.264/AAC MKV → MP4 chapter writer · 163 MB repeat and recovery passed
 
 [Three saves](evidence/2026-12-22T06-46-13-747Z-avc-chapters-summary.html) ·
@@ -11,8 +24,7 @@ specification or [requirement audit](REMAINING_WORK.md). The goal is NOT complet
 All six MP4 files identical. 255 exact chapter samples, full-tree
 peak +130.898 MiB; 513 valid active readings and no gaps. Replay with
 `node scripts/report-avc-chapters.mjs --check`. No rerun needed.
-Before release, reject ambiguous chapter structures (including hidden
-and nested markers the demuxer can flatten), verify the chaptered
+Before release, validate the new raw chapter guard in Chrome, verify the chaptered
 multi-GB path separately and check the public package/disclosures.
 
 [Four direct-handle jobs](evidence/2026-12-22T06-37-43-621Z-avc-chapters.json) in headless Chrome. Chapter

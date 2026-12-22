@@ -127,7 +127,8 @@ export async function inspectWide() {
 export function wideFiles(data,stem=prefix,kind="repeat",chaptered=false) {
   const title=chaptered ? "Chaptered H.264 and AAC" : "High-rate H.264 and AAC";
   const description=chaptered ? "Private browser stream copy · "+data.inputBytes.toLocaleString("en-US")+
-    " bytes, 72 seconds. 255 chapter ranges with UTF-8 titles; exact samples checked." :
+    " bytes, "+(data.seconds??72)+" seconds. 255 chapter ranges with UTF-8 titles; "+
+    (data.chapters?.packets===255 ? "exact samples checked." : "output validation incomplete.") :
     "Private browser stream copy · 5,388,722,601 bytes, 318 seconds. 5,000,000-byte timing probe,";
   const fmt = n => Number.isFinite(n) ? n.toFixed(2) : "—";
   const csv = ["second,whole_tree_above_blank_MiB,active_above_blank_MiB,valid,unavailable",

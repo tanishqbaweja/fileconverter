@@ -1,5 +1,55 @@
 # Remaining work audit
 
+2026-12-22 UTC T-03 — [host held](evidence/2026-12-22T12-30-25-554Z-avc-chapters.json)
+after 53 tests and lint. 4,653,711,360 B free physical but only
+873,467,904 B free virtual; 2 GiB minimum preserved. No browser,
+scratch, test inputs or media created. Retain the corrected mapping.
+Archive source size, hash and raw guard results earlier in future
+trials so even a later preflight failure has diagnostic evidence.
+
+2026-12-22 UTC M-03/T-03 — [64-bit preflight](evidence/2026-12-22T12-27-35-943Z-avc-chapters.json)
+read the full 5,415,516,918 B Segment and rejected omitted titles
+at the first ChapterAtom, before browser launch. Scratch absent.
+Small generator-only diagnostic in owned scratch: -map_metadata -1
+removed every ChapterDisplay despite -map_chapters 2. Default and
+-map_metadata 2 both preserved 255 titles and exact 0–1,103,000 ms
+ranges, 13,260 B inspected each. Fixture metadata input 2 is now
+explicitly mapped. Size check compares the corrected generator stat
+to the preflight descriptor and still rejects the title-less size.
+No validator or public size relaxation. Synthetic diagnostic files
+removed in finally.
+
+2026-12-22 UTC M-03/T-03 — updated 64-bit fixture reader, exact end and short-read checks passed. 70 focused regressions, lint and diff passed. Retrying only because the Node preflight was fixed.
+
+2026-12-22 UTC T-03/M-03 — [first scale preflight](evidence/2026-12-22T12-24-03-394Z-avc-chapters.json)
+stopped before Chrome on a genuine 5,415,516,918 B, 1,103 s MKV.
+Node v24.7.0 [BlobFromFilePath](https://github.com/nodejs/node/blob/v24.7.0/src/node_blob.cc#L118)
+returns uint32 length; the Segment exceeded that reduced bound.
+Replaced only the independent preflight reader with positional file
+reads and a stat cross-check. Actual browser File path unchanged.
+No converted data created; owned directory verified absent. Assert
+the exact generated size next time, and preserve strict raw EBML checks.
+
+2026-12-22 UTC M-03/T-03/T-07 — 69 focused regressions, TypeScript,
+production build, scoped lint, diff and fresh two-archive verification
+passed. Testing the chaptered 5 GB worker with a 1,103 s seed loop,
+same QP 31 H.264 GOP and 192 kb/s stereo AAC, plus 255 chapters.
+1,104 s without chapters already fills the public size ceiling;
+this is a separate fixture, not a retry or substitute for an earlier
+failed test. Require >5.4 GB, both A/V seek tables beyond 4 GiB,
+all chapter samples and the opening chapter fragment, unchanged
+packet clocks and PCM, late cancellation and rejected write past
+4 GiB, three same-tab saves and cleanup. 873,511,272,448 B free.
+No publication, launch command: --avc-chapters-scale.
+
+2026-12-22 UTC M-03 — private chapter guard checks the raw Segment
+before opening the destination. At most 8,192 headers, 256 KiB total
+reads, 128 KiB largest slice; skip cluster contents. Rechecked the
+plain fixture (185 B read) and all three chaptered fixtures (701 B
+each, two chapters ending at 4 s). TypeScript, lint and diff passed.
+Guard not exercised by the earlier browser sessions. Include it in
+the chaptered scale trial. No change to public chapter exclusions.
+
 2026-12-22 UTC M-03/T-07 — 95 focused regressions, scoped lint,
 manifest-only audit for 406 profiles, prior high-rate graph and
 new [repeat](evidence/2026-12-22T06-46-13-747Z-avc-chapters-summary.html) /

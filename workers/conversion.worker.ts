@@ -4066,6 +4066,10 @@ async function runJob(message: Extract<WorkerRequest, { type: "start" }>) {
       if (reason) throw new Error(reason);
       wideAvc = needsWideAvcProbe(inspected);
       if (wideAvc && privateIsoClock) throw new Error("High-rate AVC requires the reusable MP4 slot.");
+      if (privateIsoClock === "avc-chapters") {
+        const { verifyAvcChapterSource } = await import("../lib/mkv-avc-chapters");
+        await verifyAvcChapterSource(file, Boolean(inspected?.chapters), assertActive);
+      }
     }
     if (profileId === "mkv-to-mov") {
       const { inspectMediaSource } = await import("../lib/media-source-inspection");

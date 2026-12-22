@@ -3,6 +3,7 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { chapterResults, sessions } from "../scripts/report-avc-chapters.mjs";
 import { wideFiles } from "../scripts/report-avc-wide.mjs";
+import { inspectScaleIndex } from "../scripts/lib/mkv-avc-scale.mjs";
 import {checkChapterList,checkChapterPacket,checkChapterStop,chapterThreshold} from "../scripts/lib/avc-chapter-stress.mjs";
 
 test("chapter samples require the complete UTF-8 payload, byte length and physical clock",()=>{
@@ -28,6 +29,7 @@ test("an early cancellation or rejection does not qualify as a late chapter reco
       mkvOutputTransfer:{pipeline:{completedBytes:chapterThreshold,completed:384,submitted:384},
         avcSlot:{capacityBytes:262144,allocations:1,released:true}}}};
   checkChapterStop(job,160000000);
+  assert.throws(()=>checkChapterStop(job,5416000000,true));
   for(const patch of [{acknowledged:chapterThreshold-1},{emptyOrAbsent:false},{state:"complete"}])
     assert.throws(()=>checkChapterStop({...job,...patch},160000000));
   const failed={...job,action:"reject",state:"error",rejectAt:chapterThreshold,
@@ -36,6 +38,48 @@ test("an early cancellation or rejection does not qualify as a late chapter reco
   job.metrics.mkvOutputTransfer.pipeline.submitted++;
   checkChapterStop(failed,160000000);
   assert.throws(()=>checkChapterStop({...failed,error:"unrelated"},160000000));
+});
+
+// Index reader unit test only; no fixture file or conversion claim.
+test("the one chapter offset must address the opening fragment, media indexes must reach beyond 4 GiB",async()=>{
+  const boxes=new Map();
+  let offset=0;
+  function box(type,size,body=Buffer.alloc(8)){
+    body.writeUInt32BE(size);
+    body.write(type,4,"latin1");
+    boxes.set(offset,body);
+    offset+=size;
+  }
+  box("ftyp",24);
+  box("moov",64);
+  const first=offset;
+  box("moof",80);
+  box("mdat",0xfffffffe);
+  const last=offset;
+  box("moof",80);
+  box("mdat",99);
+  const tail=Buffer.alloc(8+43*3+16);
+  function index(id,at) {
+    const p=8+(id-1)*43;
+    tail.writeUInt32BE(43,p);
+    tail.write("tfra",p+4,"latin1");
+    tail[p+8]=1;
+    tail.writeUInt32BE(id,p+12);
+    tail.writeUInt32BE(1,p+20);
+    tail.writeBigUInt64BE(BigInt(at),p+32);
+  }
+  tail.writeUInt32BE(16,tail.length-16);
+  tail.write("mfro",tail.length-12,"latin1");
+  tail.writeUInt32BE(tail.length,tail.length-4);
+  box("mfra",tail.length,tail);
+  const reader={async read(block,start,n,at){return {bytesRead:boxes.get(at).copy(block,start,0,n)};}};
+  index(1,last); index(2,last); index(3,first);
+  assert.deepEqual((await inspectScaleIndex(reader,offset,false,true)).tracks.map(t=>t.above4GiB),[1,1,0]);
+  await assert.rejects(inspectScaleIndex(reader,offset));
+  index(3,last);
+  await assert.rejects(inspectScaleIndex(reader,offset,false,true));
+  index(3,first); index(2,first);
+  await assert.rejects(inspectScaleIndex(reader,offset,false,true));
 });
 
 test("pinned chapter stress and recovery: six identical MP4s and two discarded partials",async()=>{

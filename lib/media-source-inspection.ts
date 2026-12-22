@@ -1960,7 +1960,7 @@ interface MatroskaTrack {
   videoHeader?: { start: number; end: number } | null;
 }
 
-function ebmlVint(
+export function ebmlVint(
   bytes: Uint8Array,
   offset: number,
   stripMarker: boolean,

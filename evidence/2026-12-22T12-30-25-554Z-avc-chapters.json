@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-22T12:30:25.567Z",
+  "scope": "Unmodified production public/private selector and catalogue only; no conversion or memory acceptance",
+  "headless": true,
+  "windowsHide": true,
+  "conversions": 0,
+  "publicEngineReplacement": false,
+  "wholeGoalComplete": false,
+  "failures": [
+    "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\nfalse !== true\n\n    at file:///H:/Github%20Repositories/fileconverter/scripts/check-mkv-publication-hold.mjs:238:57\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)"
+  ],
+  "requests": 0,
+  "forbiddenRequests": [],
+  "sourcePins": {},
+  "availableBytes": 872966803456,
+  "host": {
+    "acquiredAt": "2026-12-22T12:30:32.4998610Z",
+    "freePhysicalBytes": 4653711360,
+    "freeVirtualBytes": 873467904,
+    "requiredPhysicalBytes": 2147483648,
+    "requiredVirtualBytes": 2147483648,
+    "safeToStart": false,
+    "primaryConversionLimitMiB": 250,
+    "primaryMemoryFormulaChanged": false,
+    "noProcessesKilled": true
+  },
+  "memoryDiagnostic": {
+    "acceptanceMetric": false,
+    "reason": "Whole session; active conversion window reported separately",
+    "samples": 0,
+    "validSamples": 0,
+    "missingSamples": 0,
+    "peakCompleteTreePrivateBytes": null
+  },
+  "ownedRuntimeRemoved": false,
+  "status": "failed-private-avc-chapters-scale",
+  "finishedAt": "2026-12-22T12:30:33.006Z"
+}

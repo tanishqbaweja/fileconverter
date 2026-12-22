@@ -117,7 +117,8 @@ const slotScale = nearTen || slotRecovery || avcProbe === "slot5gb";
 const avcScale = slotScale || wideRelease;
 const chapterStress = process.argv[2] === "--avc-chapters-stress";
 const chapterRecovery = /^--avc-chapters-recovery=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
-const chapterSeries = chapterStress || !!chapterRecovery;
+const chapterScale = process.argv[2] === "--avc-chapters-scale";
+const chapterSeries = chapterScale || chapterStress || !!chapterRecovery;
 const avcChapters = chapterSeries || process.argv[2] === "--avc-chapters";
 const chapterQuery = isoQuery + "&mkv-direct=avc-chapters";
 const chapterAssets = avcChapters ? await import("./lib/stage-avc-chapters.mjs") : null;
@@ -125,7 +126,7 @@ const avcMp4 = avcChapters || avcWritePair || !!avcProbe || /^--avc-mp4-(?:quali
 const isoVariable = process.argv[2] === "--avc-chapters" || process.argv[2] === "--iso-clock-vfr" || process.argv[2] === "--avc-mp4-quality";
 const isoOffline = process.argv[2] === "--iso-clock-offline";
 const isoReference = chapterRecovery || /^--(?:iso-clock|avc-mp4)-recovery=(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z):([a-f0-9]{64})$/.exec(process.argv[2] ?? "");
-const isoStress = chapterStress ? "stress" : avcWritePair ? "write-ab" : isoReference ? "recovery" : /^--(?:iso-clock|avc-mp4)-(stress|fresh)$/.exec(process.argv[2] ?? "")?.[1];
+const isoStress = chapterScale ? "scale" : chapterStress ? "stress" : avcWritePair ? "write-ab" : isoReference ? "recovery" : /^--(?:iso-clock|avc-mp4)-(stress|fresh)$/.exec(process.argv[2] ?? "")?.[1];
 const isoClock = !!avcProbe || isoOffline || !!isoStress || isoVariable || process.argv[2] === "--iso-clock";
 const avcHigh = process.argv[2] === "--software-avc-high-quality-4m";
 const avc = avcHigh ? "quality" : /^--software-avc-(quality|realtime)(?:-4m)?$/.exec(process.argv[2] ?? "")?.[1];
@@ -180,7 +181,7 @@ async function drain() {
       if (samples.length > 256) samples.splice(0, samples.length - 256);
       return;
     }
-    assert.ok(samples.length + batch.samples.length <= (avcScale || hevcScaleSeries || pickedScale ? 30000 : 10000));
+    assert.ok(samples.length + batch.samples.length <= (avcScale || chapterScale || hevcScaleSeries || pickedScale ? 30000 : 10000));
     samples.push(...batch.samples);
   }).finally(() => { draining = null; });
   return draining;
@@ -230,6 +231,7 @@ try {
   if (hevcMov) report.scope = "Private HEVC/AAC copy to MOV on full test.mkv. Single headless production job, not a release.";
   if (hevcSeries) report.scope = "Private full HEVC MOV saves against a separately decoded file, not a release: " + hevcSeries;
   if (subrip) report.scope = "Headless full MKV subtitle extraction to SRT; not video output or a release claim. " + subrip;
+  if (chapterScale) report.scope = "Private 1,103-second 255-chapter H.264 and AAC MP4 trial. No public change.";
   const disk = await statfs(root);
   report.availableBytes = disk.bavail * disk.bsize;
   assert.ok(report.availableBytes >= (journaled || hevcScaleSeries || hevcMp4Series || hevcSeries || mkvPicker || avcScale ? 24 : transport ? 12 : isoStress || runMov || fullM4a || mpeg4Recovery || flacRecovery ? 8 : 1) * 1024 ** 3);
@@ -439,7 +441,14 @@ try {
         report.sourcePins[file] = sha(await readFile(path.join(root,file)));
       report.wideReference = await wideGate.releaseReference(report);
     }
-    report.inputs = avcProbe ? await prepareScaleAac(runtime, !avcScale, slotScale,nearTen) :
+    if (chapterScale) {
+      assert.ok(report.availableBytes >= 24 * 1024 ** 3);
+      for (const file of ["scripts/lib/mkv-avc-scale.mjs","scripts/lib/mkv-avc-slot-recovery.mjs","lib/mkv-avc-chapters.ts",
+        "scripts/lib/mkv-protected-repeat-contract.mjs","scripts/lib/bounded-native-lines.mjs"])
+        report.sourcePins[file] = sha(await readFile(path.join(root,file)));
+    }
+    report.inputs = chapterScale ? await prepareScaleAac(runtime,false,true,false,true,report) :
+      avcProbe ? await prepareScaleAac(runtime, !avcScale, slotScale,nearTen) :
       await prepareIsoAac(root, runtime, isoVariable, !!isoStress, isoOffline, avcMp4, chapterSeries);
     if (shippedWide) {
       for (const file of ["scripts/lib/check-avc-wide-release.mjs","scripts/lib/iso-clock-offline.mjs",
@@ -740,7 +749,7 @@ try {
     // or choosing between baselines. Stop at the first stable window.
     if (report.isoRecovery) report.blankTimeoutMs = 90000;
     report.blank = await settleTree(drain, samples, report.blankTimeoutMs);
-    if (journaled || hevcScaleSeries || hevcMp4Series || hevcSeries || fullCopy || runMov || webmScale || mkvPicker || avcScale) {
+    if (journaled || hevcScaleSeries || hevcMp4Series || hevcSeries || fullCopy || runMov || webmScale || mkvPicker || avcScale || chapterScale) {
       const script = "scripts/lib/chromium-burst-role-witness.mjs";
       report.sourcePins[script] = sha(await readFile(path.join(root, script)));
       try {

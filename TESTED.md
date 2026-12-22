@@ -1,5 +1,22 @@
 # Tested conversion ledger
 
+2026-12-22 UTC **Private chaptered MKV → MP4 scale preparation.**
+70 focused tests including independent EBML guard and offset handling,
+build, TypeScript and lint passed. 53 focused passes after the fixture
+mapping fix. Private worker skips cluster payloads and rejects hidden,
+disabled, nested, linked and ambiguous chapters; maximum total 256 KiB
+metadata reads. 701 B read per existing chaptered example. Production
+browser verification of this new check remains open.
+
+5,415,516,918 B input: [32-bit Node preflight](evidence/2026-12-22T12-24-03-394Z-avc-chapters.json)
+failed; [64-bit preflight](evidence/2026-12-22T12-27-35-943Z-avc-chapters.json) found missing titles.
+Generator-only comparison showed that mapping the title-bearing
+metadata input preserves 255 entries, unlike global metadata removal.
+Both large synthetic files and the comparison fixtures were removed.
+[Subsequent host check](evidence/2026-12-22T12-30-25-554Z-avc-chapters.json) held before file generation:
+833 MiB virtual available. No large browser conversion or performance
+result in these attempts. No changes to the released size limits.
+
 2026-12-22 UTC **Private H.264/AAC MKV → MP4 with 255 chapters.**
 [Repeat](evidence/2026-12-22T06-46-13-747Z-avc-chapters-summary.html) · [Recovery](evidence/2026-12-22T06-49-54-978Z-avc-chapters-summary.html) ·
 [Raw repeat](evidence/2026-12-22T06-46-13-747Z-avc-chapters.json) · [Raw recovery](evidence/2026-12-22T06-49-54-978Z-avc-chapters.json).
