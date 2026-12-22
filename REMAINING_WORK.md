@@ -1,5 +1,25 @@
 # Remaining work audit
 
+2026-12-22 UTC M-03/T-03 — [5.415 GB startup failure](evidence/2026-12-22T12-33-08-393Z-avc-chapters.json)
+after complete synthetic source validation. Chrome root launched,
+monitor ready timeout before first sample, no app conversions; no
+memory inference. Zero samples prevented normal scratch teardown.
+[Separate cleanup](evidence/2026-12-22-chapter-scale-startup-cleanup.json) verified exact server/browser
+launch records, canonical path/birth, no links or live directory users,
+full input SHA and removal. No further process kills. Preparing the
+unchanged 50 ms monitor before fixture generation now separates
+compilation from Chrome startup. Pilot 4,963 ms compile / 114 ms attach /
+9 samples; 20 checks, lint and diff passed. 12:43 UTC free virtual
+732,102,656 B, below 2 GiB. Hold expensive runs until safe.
+
+2026-12-22 UTC M-03/T-03 — host recovered to 6,149,824,512 B
+free physical and 12,106,272,768 B virtual. At 284aefd5 corrected
+5,415,524,726 B synthetic chapter source passed raw validation.
+SHA-256 53d1ff6803d083db49752a1edb30864822670a894c5faf0aa8837ccb3b5ffb9d.
+1,112 headers, 26,487 bytes read, 255 chapters to 1,103,000 ms.
+Not yet a browser result. Collect the existing --avc-chapters-scale
+session before any further generation.
+
 2026-12-22 UTC T-03 — [host held](evidence/2026-12-22T12-30-25-554Z-avc-chapters.json)
 after 53 tests and lint. 4,653,711,360 B free physical but only
 873,467,904 B free virtual; 2 GiB minimum preserved. No browser,

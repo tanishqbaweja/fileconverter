@@ -10,7 +10,12 @@ New raw [chapter guard](lib/mkv-avc-chapters.ts) in the private worker;
 the earlier browser receipts predate it. [Node size truncation](evidence/2026-12-22T12-24-03-394Z-avc-chapters.json)
 and [title-less generator](evidence/2026-12-22T12-27-35-943Z-avc-chapters.json) failed before Chrome. Both
 causes corrected. [Host check](evidence/2026-12-22T12-30-25-554Z-avc-chapters.json) stopped before regeneration.
-Use the normal 2 GiB physical AND virtual check, and 24 GiB disk space.
+The [corrected source](evidence/2026-12-22T12-33-08-393Z-avc-chapters.json) was verified (5,415,524,726 B)
+but the monitor timed out at Chrome startup. No browser output;
+[scratch removed](evidence/2026-12-22-chapter-scale-startup-cleanup.json). The monitor now compiles
+before generation. Its startup pilot passed, but the next host check
+reported only 698 MiB of virtual memory. Use the normal 2 GiB physical
+AND virtual check and 24 GiB disk space.
 Resume with `node --import ./scripts/lib/hidden-unit-subprocesses.mjs --import ./scripts/lib/reliable-readonly-preflight.mjs scripts/check-mkv-publication-hold.mjs --avc-chapters-scale`.
 No valid large-file result yet. The test uses a chaptered synthetic
 1,103 s MKV and the pinned pair of private engine archives from

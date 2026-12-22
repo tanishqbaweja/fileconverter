@@ -4,12 +4,22 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { gunzipSync } from "node:zlib";
 import { censusSource } from "../scripts/lib/windows-memory-census-source.mjs";
-import { validateCensusProofs } from "../scripts/lib/windows-census-monitor.mjs";
+import { deferredRootScript, validateCensusProofs } from "../scripts/lib/windows-census-monitor.mjs";
 import { compareCensus } from "../scripts/lib/windows-census-pair.mjs";
 import { replayTransport } from "../scripts/lib/mkv-transport-replay.mjs";
 import { replayChromiumBurstRoles, sameChromiumBirth } from "../scripts/lib/replay-chromium-burst-role.mjs";
 
 const sha = value => createHash("sha256").update(value).digest("hex");
+test("prepare the same census before Chrome starts, then bind one root and take all samples",async()=>{
+  const input=await readFile("scripts/lib/windows-tree-monitor-birth-aware.ps1","utf8");
+  const script=deferredRootScript(input);
+  assert.equal(sha(script),"c1871f11effd3e43d2a38da6dbb7db13ee45559b0051b1e6f6caf2494159c2c0");
+  const start=script.indexOf("  if ($RootPid -ne 0)");
+  const end=script.indexOf("  $monitor = New-Object");
+  assert.ok(start>script.indexOf("  Add-Type") && end>start);
+  assert.equal(script.slice(0,start)+script.slice(end),input);
+  assert.throws(()=>deferredRootScript(input+" "));
+});
 test("all 2,991 native samples replay, and the exact model-service birth is counted at the rejected peak", async () => {
   const r = await replayTransport("evidence/2026-12-21T05-09-53-140Z-mpeg-ts-census",
     "af1dd2f8c512609eaec34e84ba8617bc91044211598d348b069f48ba01017b0c");

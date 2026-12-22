@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { realpath, writeFile } from "node:fs/promises";
+import { readFile, realpath, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { validateNativeBatch } from "./persistent-chromium-memory.mjs";
 import { censusSource } from "./windows-memory-census-source.mjs";
@@ -26,15 +27,45 @@ export function validateCensusProofs(batch) {
 // Opt-in observer only. The wx source and compiler files are owned by the
 // caller's finally-cleaned runtime, not by the main process or the browser.
 export async function startCensusMonitor(rootPid, runtime) {
-  assert.equal(process.platform, "win32");
   assert.ok(Number.isSafeInteger(rootPid) && rootPid > 0);
+  return launchCensus(runtime,rootPid);
+}
+
+// Only insert a startup handshake. No warm-up samples, later blank,
+// changed census implementation or longer in-job observation deadlines.
+export function deferredRootScript(original) {
+  assert.equal(createHash("sha256").update(original).digest("hex"),
+    "cc2bd8b1cfeae4f98668d32e47afdc65039fb35489d6247db1071568b3259278");
+  const anchor="  $monitor = New-Object WithinDiagnostics.WindowsTreeMonitor";
+  assert.equal(original.split(anchor).length,2);
+  return original.replace(anchor,()=>`  if ($RootPid -ne 0) { throw 'Expected deferred root' }
+  [Console]::Out.WriteLine('{"compiled":true}')
+  $startRequest = [Console]::ReadLine()
+  if ($startRequest -eq 'quit') { return }
+  if ($startRequest -notmatch '^root:([1-9][0-9]{0,9})$') { throw 'Invalid census root' }
+  $RootPid = [int]$Matches[1]
+`+anchor);
+}
+
+export function prepareCensusMonitor(runtime) {
+  return launchCensus(runtime,0);
+}
+
+async function launchCensus(runtime,rootPid) {
+  assert.equal(process.platform, "win32");
   const dir = await realpath(runtime.directory);
   assert.equal(path.dirname(dir), path.resolve(import.meta.dirname, "../../work"));
   const { generated, ...pins } = await censusSource();
   const file = path.join(dir, "windows-memory-census.generated.cs");
   await writeFile(file, generated, { flag: "wx" });
-  const child = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-File",
-    path.join(import.meta.dirname, "windows-tree-monitor-birth-aware.ps1"),
+  let script=path.join(import.meta.dirname,"windows-tree-monitor-birth-aware.ps1");
+  if (!rootPid) {
+    const body=deferredRootScript(await readFile(script,"utf8"));
+    script=path.join(dir,"windows-census-wait-for-root.ps1");
+    await writeFile(script,body,{flag:"wx"});
+    pins.launcherSha256=createHash("sha256").update(body).digest("hex");
+  }
+  const child = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-File",script,
     "-SourcePath", file, "-SourceSha256", pins.generatedSha256, "-RootPid", String(rootPid), "-IntervalMs", "50"],
     { cwd: dir, env: runtime.env, windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
   let log = "", sequence = 0, cpuMs = 0, pending, closed, failure, proofs = [];
@@ -72,9 +103,22 @@ export async function startCensusMonitor(rootPid, runtime) {
     assert.equal(await exited, 0, log);
     if (failure) throw failure;
   })();
-  try { assert.equal((await receive(null, 15000)).ready, true); }
+  try {
+    if (!rootPid) {
+      assert.deepEqual(await receive(null,15000),{compiled:true});
+      return {close, async attach(pid){
+        assert.ok(!rootPid && Number.isSafeInteger(pid) && pid>0 && pid<=2147483647);
+        rootPid=pid;
+        assert.deepEqual(await receive("root:"+pid,15000),{ready:true});
+        return observer();
+      }};
+    }
+    assert.equal((await receive(null, 15000)).ready, true);
+  }
   catch (e) { await close().catch(() => {}); throw e; }
-  return { pid: child.pid, intervalMs: 50, close,
+  return observer();
+  function observer() {
+    return { pid: child.pid, intervalMs: 50, close,
     ownershipSummary: () => ({ ...pins, backend: "SystemProcessInformation-x64", intervalMs: 50,
       sequence, observerCpuMs: cpuMs, proofs, memoryFormulaChanged: false, processNameOrSandboxExclusions: false }),
     async drain() {
@@ -86,5 +130,6 @@ export async function startCensusMonitor(rootPid, runtime) {
       proofs = batch.ownershipProofs;
       return batch;
     },
-  };
+    };
+  }
 }

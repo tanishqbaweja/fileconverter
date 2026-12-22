@@ -1,0 +1,568 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-22T12:33:08.413Z",
+  "scope": "Private H.264/AAC MP4 chapter and timing control; no public acceptance.",
+  "headless": true,
+  "windowsHide": true,
+  "conversions": 0,
+  "publicEngineReplacement": false,
+  "wholeGoalComplete": false,
+  "failures": [
+    "Error: Census deadline exceeded\n    at Timeout.<anonymous> (file:///H:/Github%20Repositories/fileconverter/scripts/lib/windows-census-monitor.mjs:65:39)\n    at listOnTimeout (node:internal/timers:608:17)\n    at process.processTimers (node:internal/timers:543:7)",
+    "Browser cleanup: AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert.ok(Array.isArray(samples) && samples.length > 0 && samples.length <= 30000)\n",
+    "Owned cleanup/source pins: AssertionError [ERR_ASSERTION]: Keep active profile for safe diagnosis"
+  ],
+  "requests": 0,
+  "forbiddenRequests": [],
+  "sourcePins": {
+    "scripts/check-mkv-publication-hold.mjs": "18049e6711865c5a86dcdb9207627c127cafc9ddfc69a90b22db7fef62636cfb",
+    "app/converter/ConverterApp.tsx": "193a115ab478357ba3efdfadd60fab3bd19a47731243871677230100680bb1b8",
+    "lib/capability-registry.ts": "e085b255583cab0303ba2cfd2db416c5fc0a2f7e3432f93109deb170b95d5019",
+    "lib/published-catalogue.ts": "624f75ebeab5a42779e6cc2e14cbf245d5d2719683e2e2b4a52a7222321f87ba",
+    "evidence/public-profile-evidence.json": "348c82bb766b9a7e47bcd39f90e8d84c2c3ab2867c9cfe4b4122909de23b4d32",
+    "lib/media-conversion-plan.ts": "a1265e9894dbcdc2b908214c39627fafb55ea7ab3e04fe5be2d897429a2d85d0",
+    "scripts/lib/protected-mkv-mov.mjs": "ea95c91e5ec0b575cad4c0e814706bb061a425ffc56ed2301e03a7264187f4e9",
+    "scripts/lib/opfs-output-validation-backing.mjs": "a0772269283c165f765bd8dd2c987f100c98dfdc7c1805a0f7b2d7b5b57bacab",
+    "workers/conversion.worker.ts": "8142f044ae5182ef240b6fb5c5b3799daea01074bd835de3524c9bab4ec5d967",
+    "workers/media-remux.ts": "5e25cfa8c6d95e992ad99f1a2074049a0acebe501b97d796cb84c50de21e988a",
+    "scripts/lib/check-mkv-iso-aac.mjs": "1657c9018fc66f6902ceac208fe2d21d74d158c3e12377ccd96bc8377ed513c6",
+    "scripts/lib/mkv-mp4-timeline-boxes.mjs": "520150dcd22fc0c46e15184c830b0d1ca490becd774f075cad9f212272de1efe",
+    "scripts/lib/mkv-sustained-aac-fidelity.mjs": "aa300d2a13981e65f80d51f68079d8140152cd4fd4c1681135de0110e0d9d14d",
+    "scripts/lib/mkv-streaming-video-fidelity.mjs": "f6cee9703539ba65391284a6f29ea722ce734dd7e283e768d5b32518f00bc2b9",
+    "lib/m4a-aac-edits.ts": "64f7ee8a1b2590d52ec35276ee245d64ea9f97b840edd5b616bc6b62246edf3a",
+    "lib/media-source-inspection.ts": "9622ec14aeda1650545b8484daeed767fc4546ec2e7147a2dcaf58f0be67fb03",
+    "workers/random-access-destination.ts": "f24c4410d0e135909bc91a0ff4add50c605c5cbba778ec9c37f2399d0a7e62cf",
+    "public/engines/remux/within-remux.mjs": "93fa0582e5373714575ef80f0a65ecc80b106401410b7a96733326c2573961f1",
+    "public/engines/remux/within-remux.wasm": "3979aaebab7dae4e298902a2cfd18a4f53fe2ccd142526687c5ac1049e471b17",
+    "scripts/lib/mkv-avc-scale.mjs": "2060e49550b3153280f3a5a14d04f334efb793bdcdf060ad249e2dd7731c492b",
+    "scripts/lib/mkv-avc-slot-recovery.mjs": "493f0dedf7e90db8dfa17d3305e467b7d919e1bf3b1a3f9ff16eb0935559d35e",
+    "lib/mkv-avc-chapters.ts": "f9a434fc0612e69fbfa662efd3c17d0269d109ac46de4eab1b3a44bf63b88f8d",
+    "scripts/lib/mkv-protected-repeat-contract.mjs": "aeb635d6b5e347b4c8ef179e2d8273752bda228e441b5f622ce50c7dd08d869d",
+    "scripts/lib/bounded-native-lines.mjs": "e077e2d815722c1323734b8f49a3fd9f54ad16a98d1afc7b0696e549b3a07964",
+    "scripts/lib/stage-mkv-iso-clock.mjs": "15ac862365e9006de9187bfd24e5d8ef1434fa923f724b5360ca30e7ca9e5743",
+    "scripts/lib/mkv-iso-clock-build.mjs": "a9f81f912a848585e5a360ad3886d80b4a41c759a95a8bb62c0bd4b6f4bffb8c",
+    "lib/mkv-iso-clock-qualification.ts": "2825c77f03e0b7b5461d2a1711c9b49879815f1ae8cc1ef2573fa778fe678902",
+    "lib/conversion-protocol.ts": "4af06c4109154682aa4d8b3685c1a4904916359f0bdc68ebaf8b064f158facdf",
+    "media/ffmpeg/within_remux.c": "ae501a2e7b435b246a1056959ae93b7e573f1548b1729171eec5b215e0683068",
+    "workers/mkv-output-pipeline.ts": "9728e5664869b70a68d45eccc8437d65dc5ba6aa0360422901367cf76fc26349",
+    "workers/mkv-corrected-direct-output.ts": "051d5882acc6444159951a398a87c2f6f569a257fdcbb64b2dc6a2242e02f314",
+    "scripts/lib/mkv-avc-mp4-build.mjs": "730d485dc00df802d1dc114f4c4f81ba363a743d1321a9f2a3dc6ad875c6c8ce",
+    "scripts/lib/stage-mkv-avc-mp4.mjs": "02c8ab88ed84161114cb1d958cad6a5c1dd1b99cf48bc1fcd809770d224541d8",
+    "scripts/build-mkv-iso-clock.mjs": "3bf0cbdf338b95dc1ca1ea6a478bee6f538bbad91eb97f67eff8e8d6d1c67930",
+    "media/ffmpeg/h264-startup-prefix.inc": "e77569b73fdec3653e51ccfdd17eb862e5a093c97ffceebeccfb23317267e758",
+    "media/ffmpeg/h264-startup-dts.h": "c818a5337b0ee7d9d6644fe9db46777ae150008a37e34173bbda6fc06fe3a712",
+    "scripts/lib/windows-census-monitor.mjs": "0c9e689d727b02e43b82ba17071e1a8e9d7f1f273c51a2a685d79caadd9239ce",
+    "scripts/lib/mkv-avc-chapters-build.mjs": "34a72ae605f00eab04ae43c6e1ca8fc1ab17e087d7c11a8e60093d0dbd8ebc0a",
+    "scripts/lib/stage-avc-chapters.mjs": "ac847a738129cb889cd642c0229f68ca2d3520cff74681a473b635c8dbe6e1a8",
+    "scripts/lib/private-iso-build-pair.mjs": "7e5b88d4c817fe4f408ea1c3d724b8e2999bdde91627b21dc4d1a5b0a0be2933",
+    "scripts/lib/avc-chapter-stress.mjs": "d319972a82a53b3dfd794ed0336181a908b7fa92ffbdbc76ff3557a1374d3783",
+    "scripts/lib/mkv-worker-lifetimes.mjs": "98a2adff054c781dd40a5ab6a80027f18a4e800eba2fb5e855c40c1c3ace02e4",
+    "scripts/lib/cdp-realm-memory.mjs": "dacac72ad581a52fa46cdcec4fae3cf97e52f065c8594c4341ef6940be9e41bd"
+  },
+  "availableBytes": 872870510592,
+  "host": {
+    "acquiredAt": "2026-12-22T12:33:15.9162624Z",
+    "freePhysicalBytes": 5603725312,
+    "freeVirtualBytes": 9173393408,
+    "requiredPhysicalBytes": 2147483648,
+    "requiredVirtualBytes": 2147483648,
+    "safeToStart": true,
+    "primaryConversionLimitMiB": 250,
+    "primaryMemoryFormulaChanged": false,
+    "noProcessesKilled": true
+  },
+  "browser": {
+    "version": "159.0.8154.113",
+    "launcher": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "bytes": 4819096,
+      "sha256": "15462c6d9bfd83f047f47944637c605a0493e0dd973007d936a36678d6c001d4",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "28991922601748282",
+        "birthtimeNs": "1797913512913280500",
+        "mtimeNs": "1797470142980080000"
+      }
+    },
+    "library": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\159.0.8154.113\\chrome.dll",
+      "bytes": 319271064,
+      "sha256": "c573f213989e4ebe4528090ced8d92e2766324aebf94026682d246ab30de0c96",
+      "identity": {
+        "dev": "1386679384",
+        "ino": "10977524092266657",
+        "birthtimeNs": "1797913512924863800",
+        "mtimeNs": "1797470147362904000"
+      }
+    }
+  },
+  "runtime": "H:\\Github Repositories\\fileconverter\\work\\mkv-static-delivery-xsbSCp",
+  "chapterPreflight": {
+    "bytes": 5415524726,
+    "sha256": "53d1ff6803d083db49752a1edb30864822670a894c5faf0aa8837ccb3b5ffb9d",
+    "seconds": 1103,
+    "guard": {
+      "inspectedBytes": 26487,
+      "headers": 1112,
+      "chapters": {
+        "count": 255,
+        "endMs": 1103000
+      }
+    }
+  },
+  "inputs": [
+    {
+      "name": "within-test-scaled-avc.mkv",
+      "fixture": "synthetic-720p-chapters-5gb",
+      "seedBytes": 4885892,
+      "seedRecipe": [
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc2=s=1280x720:r=25:d=1,noise=alls=36:allf=t+u:all_seed=3721",
+        "-c:v",
+        "libx264",
+        "-threads:v",
+        "1",
+        "-preset",
+        "ultrafast",
+        "-qp",
+        "31",
+        "-bf",
+        "0",
+        "-g",
+        "25",
+        "-sc_threshold",
+        "0",
+        "-fflags",
+        "+bitexact",
+        "-f",
+        "matroska",
+        "within-test-avc-gop.mkv"
+      ],
+      "recipe": [
+        "-stream_loop",
+        "1102",
+        "-i",
+        "within-test-avc-gop.mkv",
+        "-f",
+        "lavfi",
+        "-i",
+        "aevalsrc=0.25*sin(440*2*PI*t)|0.4*sin(740*2*PI*t):s=48000:d=1103",
+        "-f",
+        "ffmetadata",
+        "-i",
+        "within-test-255-chapters.ffmeta",
+        "-map",
+        "0:v:0",
+        "-map",
+        "1:a:0",
+        "-map_chapters",
+        "2",
+        "-map_metadata",
+        "2",
+        "-c:v",
+        "copy",
+        "-c:a",
+        "aac",
+        "-threads:a",
+        "1",
+        "-b:a",
+        "192k",
+        "-metadata:s:a:0",
+        "language=eng",
+        "-fflags",
+        "+bitexact",
+        "-f",
+        "matroska",
+        "within-test-scaled-avc.mkv"
+      ],
+      "seconds": 1103,
+      "sha256": "53d1ff6803d083db49752a1edb30864822670a894c5faf0aa8837ccb3b5ffb9d",
+      "stress": true,
+      "scaled": true,
+      "chapterFixtureBytes": 5415524726,
+      "slotControl": {
+        "seedHash": "1f681920dee7f2fa68db0e6735917d3d965f9f9939122b84a3bfb5947424ce92",
+        "digest": "29ca2ecf7b31883b3049cdb6f4ae7fe899d3d96a2e9b36007cf0e79923713644",
+        "packets": [
+          {
+            "pts": 0,
+            "dts": 0,
+            "duration": 40,
+            "size": "294582"
+          },
+          {
+            "pts": 40,
+            "dts": 40,
+            "duration": 40,
+            "size": "191981"
+          },
+          {
+            "pts": 80,
+            "dts": 80,
+            "duration": 40,
+            "size": "190861"
+          },
+          {
+            "pts": 120,
+            "dts": 120,
+            "duration": 40,
+            "size": "191274"
+          },
+          {
+            "pts": 160,
+            "dts": 160,
+            "duration": 40,
+            "size": "191351"
+          },
+          {
+            "pts": 200,
+            "dts": 200,
+            "duration": 40,
+            "size": "190977"
+          },
+          {
+            "pts": 240,
+            "dts": 240,
+            "duration": 40,
+            "size": "190889"
+          },
+          {
+            "pts": 280,
+            "dts": 280,
+            "duration": 40,
+            "size": "191970"
+          },
+          {
+            "pts": 320,
+            "dts": 320,
+            "duration": 40,
+            "size": "191201"
+          },
+          {
+            "pts": 360,
+            "dts": 360,
+            "duration": 40,
+            "size": "190835"
+          },
+          {
+            "pts": 400,
+            "dts": 400,
+            "duration": 40,
+            "size": "191125"
+          },
+          {
+            "pts": 440,
+            "dts": 440,
+            "duration": 40,
+            "size": "191101"
+          }
+        ],
+        "firstEightBytes": 1633885
+      },
+      "guard": {
+        "inspectedBytes": 26487,
+        "headers": 1112,
+        "chapters": {
+          "count": 255,
+          "endMs": 1103000
+        }
+      },
+      "chapters": {
+        "count": 255,
+        "firstMs": 0,
+        "endMs": 1103000,
+        "maxTitleBytes": 255,
+        "sha256": "52ac8a6a9c4b4ccf7d1b108f56b97ea41d6d142670ed320c1f46f57b1a763da0"
+      },
+      "facts": {
+        "format": {
+          "duration": "1103.021000",
+          "size": "5415524726",
+          "tags": {}
+        },
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 1280,
+            "height": 720,
+            "r_frame_rate": "25/1",
+            "start_time": "0.000000",
+            "nb_read_packets": "27575",
+            "tags": {},
+            "decoded": "d9eebfefd7075b0503ca78895c934d94e13b203ddac4a28432619cef07e3c9c4"
+          },
+          {
+            "index": 1,
+            "codec_name": "aac",
+            "codec_type": "audio",
+            "sample_rate": "48000",
+            "channels": 2,
+            "r_frame_rate": "0/0",
+            "start_time": "0.000000",
+            "nb_read_packets": "51705",
+            "tags": {
+              "language": "eng"
+            },
+            "startup": {
+              "skip": 1024,
+              "pts": -0.021
+            },
+            "aac": "23b8c73e6f73d7083e68104f6bec56e0de5cf2f94da95985623ec254f5e1383a",
+            "decoded": "91e0969a18062d5165d435e4344c6f007b298a5e105039d00997e6206c42929b"
+          }
+        ],
+        "codecs": [
+          "h264",
+          "aac"
+        ]
+      }
+    }
+  ],
+  "avcMp4": true,
+  "avcChapters": true,
+  "staged": {
+    "build": {
+      "head": "7fc0567ea0262b50741793f37b85edf06a7a28d6",
+      "run": "50991108960",
+      "sdk": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.4 (fe5be6afdff43ad58860d821fcc8572a23f92d19)\nCopyright (C) 2026 the Emscripten authors (see AUTHORS.txt)\nThis is free and open source software under the MIT license.\nThere is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n",
+      "release": "464beb5e7bf0c311e68b45ae2f04e9cc2af88851abb4082231742a74d97b524c",
+      "config": [
+        "--cc=emcc",
+        "--cxx=em++",
+        "--ar=emar",
+        "--ranlib=emranlib",
+        "--nm=emnm",
+        "--arch=wasm",
+        "--target-os=none",
+        "--enable-cross-compile",
+        "--disable-everything",
+        "--disable-autodetect",
+        "--disable-programs",
+        "--disable-doc",
+        "--disable-debug",
+        "--disable-network",
+        "--disable-devices",
+        "--disable-avdevice",
+        "--disable-avfilter",
+        "--enable-avformat",
+        "--enable-avcodec",
+        "--enable-avutil",
+        "--disable-swscale",
+        "--enable-swresample",
+        "--enable-demuxer=matroska",
+        "--enable-decoder=h264",
+        "--enable-parser=h264,aac",
+        "--enable-bsf=aac_adtstoasc",
+        "--enable-muxer=mp4",
+        "--disable-pthreads",
+        "--disable-w32threads",
+        "--disable-os2threads",
+        "--disable-asm",
+        "--disable-runtime-cpudetect",
+        "--disable-iconv",
+        "--disable-zlib",
+        "--disable-bzlib",
+        "--disable-lzma",
+        "--extra-cflags=-O3 -fno-math-errno -msimd128",
+        "--extra-ldflags=-O3"
+      ],
+      "link": [
+        "specialist.c",
+        "-I.",
+        "-DWITHIN_VIDEO_THREADS=1",
+        "libavformat/libavformat.a",
+        "libavcodec/libavcodec.a",
+        "libswresample/libswresample.a",
+        "libavutil/libavutil.a",
+        "-O3",
+        "-flto",
+        "-msimd128",
+        "-sMALLOC=emmalloc",
+        "-sFILESYSTEM=0",
+        "-sMODULARIZE=1",
+        "-sEXPORT_ES6=1",
+        "-sENVIRONMENT=worker",
+        "-sASSERTIONS=0",
+        "-sWASM_BIGINT=1",
+        "-sJSPI=1",
+        "-sJSPI_EXPORTS=[\"within_remux\"]",
+        "-sJSPI_IMPORTS=[\"within_input_read\",\"within_output_write\",\"within_output_truncate\",\"within_output_flush\",\"within_output_rotate\"]",
+        "-sALLOW_MEMORY_GROWTH=0",
+        "-sIMPORTED_MEMORY=1",
+        "-sINITIAL_MEMORY=33554432",
+        "-sMAXIMUM_MEMORY=33554432",
+        "-sSTACK_SIZE=1048576",
+        "-sEXPORTED_FUNCTIONS=[\"_within_remux\"]",
+        "-sEXPORTED_RUNTIME_METHODS=[\"ccall\"]",
+        "-Wl,--no-entry",
+        "-o",
+        "../package/within-mkv-avc-mp4.mjs"
+      ],
+      "files": {
+        "within-mkv-avc-mp4.wasm": {
+          "sha256": "d12f6487793a9ce823e2a8d842d66c8df908aa632984da04352d6714735b9ec8",
+          "bytes": 1814951
+        },
+        "within-mkv-avc-mp4.mjs": {
+          "sha256": "ddc86820f3fe7bcb5d394fa58a38515f788cf9dba1b1ae53b35fdb2a7b77821f",
+          "bytes": 22964
+        },
+        "LICENSE.LGPLv2.1": {
+          "sha256": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30",
+          "bytes": 26517
+        },
+        "config_components.h": {
+          "sha256": "d7ae0a09f7828a96296f238339133296cb1a915cf9a4b56506101cad23fa0228",
+          "bytes": 75831
+        }
+      },
+      "patches": {},
+      "wrapper": "bc67f1fc0d2f2d79251a76dd4ec218084cb4bb615bc67f6c9ecb815a5f42ce85",
+      "muxer": "70cee3ce8872aacdc0b68e1ce4459dcb1e8edf6749b483db8c205e8aba72d5d9",
+      "header": "c818a5337b0ee7d9d6644fe9db46777ae150008a37e34173bbda6fc06fe3a712",
+      "heapBytes": 33554432,
+      "publicAcceptance": false
+    },
+    "pin": "b97a24ff9284b8b313485316800cd28f18fdea743b391a6b5586172f38d70ac6",
+    "archives": [
+      [
+        17518982255,
+        "private-mkv-avc-chapters-repeat-50991108960",
+        "sha256:15bc52bf1146588ed9c3979ac8d655aa442b7a8f5e69a8f9f06bf72e6ea3b345",
+        564054
+      ],
+      [
+        17517833776,
+        "private-mkv-avc-chapters-50991108960",
+        "sha256:6e22bf08d302786f9d5f71f5df79e3718f60d222b90343ca1acfa423723d0d2b",
+        564054
+      ]
+    ],
+    "privateOnly": true
+  },
+  "chapterSeries": "scale",
+  "preLaunch": {
+    "acquiredAt": "2026-12-22T12:38:42.1157678Z",
+    "freePhysicalBytes": 9624571904,
+    "freeVirtualBytes": 8341569536,
+    "requiredPhysicalBytes": 2147483648,
+    "requiredVirtualBytes": 2147483648,
+    "safeToStart": true,
+    "primaryConversionLimitMiB": 250,
+    "primaryMemoryFormulaChanged": false,
+    "noProcessesKilled": true
+  },
+  "isoRounds": 1,
+  "isoRecovery": false,
+  "serverLaunch": {
+    "schemaVersion": 1,
+    "role": "owned-production-test-server",
+    "identity": {
+      "pid": 59652,
+      "parentPid": 52736,
+      "createdAt": "2026-12-22T12:38:42.2161480Z"
+    },
+    "root": "H:\\Github Repositories\\fileconverter",
+    "directory": "H:\\Github Repositories\\fileconverter\\work\\mkv-static-delivery-xsbSCp",
+    "executable": "C:\\Program Files\\nodejs\\node.exe",
+    "arguments": [
+      "node_modules/wrangler/bin/wrangler.js",
+      "dev",
+      "--config",
+      "H:\\Github Repositories\\fileconverter\\work\\mkv-static-delivery-xsbSCp\\site\\server\\wrangler.json",
+      "--port",
+      "61172",
+      "--persist-to",
+      "H:\\Github Repositories\\fileconverter\\work\\mkv-static-delivery-xsbSCp\\wrangler"
+    ],
+    "baseURL": "http://127.0.0.1:61172",
+    "windowsHide": true,
+    "nestedSubprocessPreload": "--import=\"file:///H:/Github%20Repositories/fileconverter/scripts/lib/hidden-unit-subprocesses.mjs\""
+  },
+  "served": [
+    {
+      "relative": "engines/remux-qualification/within-mkv-avc-mp4.mjs",
+      "sha256": "ddc86820f3fe7bcb5d394fa58a38515f788cf9dba1b1ae53b35fdb2a7b77821f",
+      "bytes": 22964,
+      "maxRead": 16384,
+      "mime": "text/javascript; charset=utf-8",
+      "securityHeadersVerified": true
+    },
+    {
+      "relative": "engines/remux-qualification/within-mkv-avc-mp4.wasm",
+      "sha256": "d12f6487793a9ce823e2a8d842d66c8df908aa632984da04352d6714735b9ec8",
+      "bytes": 1814951,
+      "maxRead": 16384,
+      "mime": "application/wasm",
+      "securityHeadersVerified": true
+    }
+  ],
+  "engineRequests": [],
+  "launch": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--user-data-dir=H:\\Github Repositories\\fileconverter\\work\\mkv-static-delivery-xsbSCp\\profile",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "about:blank"
+  ],
+  "browserBirth": {
+    "pid": 33120,
+    "parentPid": 52736,
+    "createdAt": "2026-12-22T12:38:48.0362610Z"
+  },
+  "browserCleanup": {
+    "status": "owned-observed-pids-absent",
+    "identity": {
+      "pid": 33120,
+      "parentPid": 52736,
+      "createdAt": "2026-12-22T12:38:48.0362610Z"
+    },
+    "observedPids": [
+      33120
+    ],
+    "observations": [
+      {
+        "acquiredAt": "2026-12-22T12:39:11.634Z",
+        "current": [
+          {
+            "pid": 33120,
+            "parentPid": 52736,
+            "createdAt": "2026-12-22T12:38:48.0362610Z"
+          }
+        ],
+        "unavailable": null
+      },
+      {
+        "acquiredAt": "2026-12-22T12:39:17.275Z",
+        "current": [],
+        "unavailable": null
+      }
+    ],
+    "commandErrors": [
+      {
+        "name": "Error",
+        "message": "Command failed: taskkill.exe /PID 33120 /T /F\nERROR: The process with PID 60712 (child process of PID 33120) could not be terminated.\r\nReason: There is no running instance of the task.\r\r\nERROR: The process with PID 61932 (child process of PID 33120) could not be terminated.\r\nReason: There is no running instance of the task.\r\r\nERROR: The process with PID 34144 (child process of PID 33120) could not be terminated.\r\nReason: There is no running instance of the task.\r\r\nERROR: The process with PID 51540 (child process of PID 33120) could not be terminated.\r\nReason: There is no running instance of the task.\r\r\nERROR: The process with PID 57832 (child process of PID 33120) could not be terminated.\r\nReason: There is no running instance of the task.\r\r\nERROR: The process with PID 58004 (child process of PID 33120) could not be terminated.\r\nReason: There is no running instance of the task.\r\r\nERROR: The process with PID 61040 (child process of PID 33120) could not be terminated.\r\nReason: There is no running instance of the task.\r\r\nERROR: The process with PID 49088 (child process of PID 33120) could not be terminated.\r\nReason: There is no running instance of the task.\r\r\nERROR: The process with PID 2556 (child process of PID 33120) could not be terminated.\r\nReason: There is no running instance of the task.\r\r\nERROR: The process with PID 39800 (child process of PID 33120) could not be terminated.\r\nReason: There is no running instance of the task.\r\r\nERROR: The process with PID 34456 (child process of PID 33120) could not be terminated.\r\nReason: There is no running instance of the task.\r\r\nERROR: The process with PID 10968 (child process of PID 33120) could not be terminated.\r\nReason: There is no running instance of the task.\r\r\nERROR: The process with PID 32384 (child process of PID 33120) could not be terminated.\r\nReason: There is no running instance of the task.\r\r\nERROR: The process with PID 59580 (child process of PID 33120) could not be terminated.\r\nReason: There is no running instance of the task.\r\r\n",
+        "code": 128
+      }
+    ],
+    "rootKillAttempted": true,
+    "rootIdentityMatched": true,
+    "individualChildKills": false,
+    "pidReuseTreatedConservatively": true,
+    "maximumCensusQueries": 4,
+    "gracefulClose": {
+      "rootIdentityMatched": false,
+      "requestAttempted": false,
+      "maximumCensusQueries": 4,
+      "observations": [],
+      "allObservedPidsAbsent": false
+    }
+  },
+  "status": "failed-private-avc-chapters-scale",
+  "finishedAt": "2026-12-22T12:39:26.682Z"
+}

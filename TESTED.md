@@ -1,5 +1,14 @@
 # Tested conversion ledger
 
+2026-12-22 UTC **[Chapter scale source verified](evidence/2026-12-22T12-33-08-393Z-avc-chapters.json)**:
+5,415,524,726 B, 1,103 s. All 255 chapter titles and ranges present;
+26,487 B read by the raw metadata check. Native input decode completed.
+Windows process observer timed out before first sample. No conversion,
+no memory verdict. [Recovery](evidence/2026-12-22-chapter-scale-startup-cleanup.json): scratch absent,
+including synthetic input, profile and private package. The new prelaunch
+monitor pilot attached to a local process in 114 ms after compilation.
+Not a Chrome or scale pass. No limits changed.
+
 2026-12-22 UTC **Private chaptered MKV → MP4 scale preparation.**
 70 focused tests including independent EBML guard and offset handling,
 build, TypeScript and lint passed. 53 focused passes after the fixture

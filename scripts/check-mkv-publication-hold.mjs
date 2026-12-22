@@ -16,7 +16,7 @@ import { inspectInstalledChromePin } from "./lib/installed-chrome-pin.mjs";
 import { inspectStressHostMemory } from "./lib/host-memory-preflight.mjs";
 import { queryReliableProcessIdentity } from "./lib/reliable-owned-identity.mjs";
 import { startClassifiedChromiumMemoryMonitor } from "./lib/birth-type-capture.mjs";
-import { startCensusMonitor } from "./lib/windows-census-monitor.mjs";
+import { prepareCensusMonitor, startCensusMonitor } from "./lib/windows-census-monitor.mjs";
 import { stageTransportCensus } from "./lib/stage-transport-census.mjs";
 import { createChromiumBurstRoleWitness } from "./lib/chromium-burst-role-witness.mjs";
 import { checkedOriginal, checkProtectedMov, settleTree } from "./lib/protected-mkv-mov.mjs";
@@ -164,7 +164,7 @@ const suffix = avcChapters ? "-avc-chapters" : vp9Mp4 ? "-webm-vp9-mp4" : picked
 const original = path.join(root, "test.mkv");
 const report = { schemaVersion: 1, startedAt: new Date().toISOString(), scope: "Unmodified production public/private selector and catalogue only; no conversion or memory acceptance",
   headless: true, windowsHide: true, conversions: 0, publicEngineReplacement: false, wholeGoalComplete: false, failures: [], requests: 0, forbiddenRequests: [], sourcePins: {} };
-let runtime, server, child, browser, identity, monitor;
+let runtime, server, child, browser, identity, monitor, preparedCensus;
 const samples = [];
 let draining, journal, roleSession, roleWitness, slotMonitor;
 let uiDrainTimer, uiDrainError;
@@ -443,6 +443,11 @@ try {
     }
     if (chapterScale) {
       assert.ok(report.availableBytes >= 24 * 1024 ** 3);
+      const preparation=Date.now();
+      preparedCensus=await prepareCensusMonitor(runtime);
+      report.censusCompiledAt=Date.now();
+      report.censusPreparationMs=report.censusCompiledAt-preparation;
+      console.log(JSON.stringify({phase:"census-compiled",elapsedMs:report.censusPreparationMs}));
       for (const file of ["scripts/lib/mkv-avc-scale.mjs","scripts/lib/mkv-avc-slot-recovery.mjs","lib/mkv-avc-chapters.ts",
         "scripts/lib/mkv-protected-repeat-contract.mjs","scripts/lib/bounded-native-lines.mjs"])
         report.sourcePins[file] = sha(await readFile(path.join(root,file)));
@@ -660,7 +665,8 @@ try {
   let spawnError; child.on("error", error => { spawnError = error; });
   identity = await queryReliableProcessIdentity(child.pid); assert.ok(identity); report.browserBirth = identity;
   await writeFile(path.join(runtime.directory, "browser-launch.json"), JSON.stringify({ identity, args: report.launch, windowsHide: true }) + "\n", { flag: "wx" });
-  monitor = vp9Mp4 || censusTrial || aacTrial || mkvPicker || mobile || avcMp4 || hevcMp4 ? await startCensusMonitor(child.pid, runtime)
+  monitor = preparedCensus ? await preparedCensus.attach(child.pid) :
+    vp9Mp4 || censusTrial || aacTrial || mkvPicker || mobile || avcMp4 || hevcMp4 ? await startCensusMonitor(child.pid, runtime)
     : await startClassifiedChromiumMemoryMonitor(child.pid, runtime.directory, 100);
   if (journaled) journal = await originalJournal(child.pid, runtime.directory, report);
   let debugPort;
@@ -1105,7 +1111,7 @@ finally {
       peakCompleteTreePrivateBytes: Math.max(...samples.filter(s => Number.isFinite(s.privateBytes)).map(s => s.privateBytes), 0) || null };
   } catch (error) { report.failures.push("Browser cleanup: " + error); process.exitCode = 1; }
   try {
-    await finishOwnedCleanup([async () => monitor?.close(), async () => server?.close()]);
+    await finishOwnedCleanup([async () => (monitor ?? preparedCensus)?.close(), async () => server?.close()]);
     if ((privateSite || subrip || isoClock || avcWebm || censusTrial || aacTrial || mobile) && monitor) report.observer = monitor.ownershipSummary();
   } catch (error) { report.failures.push("Observer/server cleanup: " + error); process.exitCode = 1; }
   try {
